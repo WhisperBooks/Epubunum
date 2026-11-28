@@ -1,0 +1,286 @@
+# The link: how BookManager and a reader talk
+
+Written in zip 458 (2026-11-28) for the tvOS reader (Swift, a repository
+of its own), from the Delphi code as it is at zip 457:
+demos/common/uLink.pas (TLinkServer, TLinkClient, TLinkFinder,
+TLinkWatcher), demos/common/uBonjour.pas, demos/EpubReader/src/
+uStreamBook.pas, uReaderStreams.pas, uReaderLink.pas and
+demos/BookManager/src/uManager.pas. When those units change, this note
+changes with them. Where this note and the code differ, the code is right
+and this note is to be fixed.
+
+"Reader" below is any EpubReader (Android phone / TV, iPhone / iPad, the
+coming Apple TV); "BookManager" is the Windows program on the user's
+computer. Everything is on the home network: plain HTTP, no TLS, no
+outside service.
+
+## 1. The pieces
+
+| What | Where | Who |
+| --- | --- | --- |
+| Announcements | UDP port 47820, one line of JSON every 2 s | BookManager always; a reader only while its link panel is open |
+| HTTP server | TCP 47821, else the next free of 47822 - 47830 | BookManager always (its books, to paired readers); a reader only while its link panel is open (pairing, books sent to it) |
+| Bonjour service | `_epubunum._tcp` in `local.` | BookManager advertises; iPhone / iPad (and Apple TV) browse |
+| Pairing | a 6-digit code shown on the reader, typed into BookManager | once per reader and BookManager; kept by both |
+
+One token per pairing, made by the READER, works BOTH ways: BookManager
+calls the reader's server with it, and the reader calls BookManager's
+server with it.
+
+Constants (uLink.pas unless said):
+
+| Name | Value | Meaning |
+| --- | --- | --- |
+| LINK_DISCOVERY_PORT | 47820 | UDP announcements |
+| LINK_HTTP_PORT | 47821 | first HTTP port tried; up to +9 |
+| LINK_VERSION | 1 | "link" in /info and announcements |
+| LINK_GONE_SECONDS | 10 | a peer not heard this long is gone |
+| LINK_PAIR_MINUTES | 5 | a pairing code's life |
+| LINK_RANGE_MAX | 16 MiB | most bytes one /book call with a length gives |
+| STREAM_BLOCK (uStreamBook) | 512 KiB | the reader's block size for a streamed book |
+| STREAM_BLOCKS_KEPT (uStreamBook) | 32 | blocks a streamed book keeps in memory (16 MB) |
+| STREAM_KEEP_FREE (uStreamBook) | 1 GiB | never taken from the device's free space |
+| STREAM_LOOK_MS (uReaderStreams) | 20 s | the reader asks a paired BookManager for /books this often |
+| STREAM_GONE_CHECK_MS (uReaderStreams) | 2 s | the reader checks who has gone this often |
+| STREAMING_MS (uManager) | 30 s | BookManager counts a reader as "streaming" this long after its last call |
+| WATCH_EVERY_MS / _CONNECT_MS / _READ_MS | 2 s / 1.5 s / 3 s | a watched address's /info |
+| BONJOUR_AGAIN_MS (uBonjour) | 10 s | browse started again while nothing has an address |
+
+## 2. Names and ids
+
+- A program's ID: a GUID, lower case, no braces or hyphens, made once and
+  kept (BookManager's [Manager] Id; the reader's `linkId` in
+  EpubReader.json). It stays when the address changes; everything is
+  keyed by it except the reader's tokens (below).
+- A program's NAME: BookManager is "BookManager on <machine>" (plain
+  "BookManager" when the machine's name is not known). A reader is the
+  device's name (`PhoneName`: "iPad", "SHIELD Android TV" ...).
+- App names: `BookManager`, `EpubReader`, `EpubBuilder`.
+
+## 3. Announcements (UDP 47820)
+
+One UTF-8 JSON object a datagram, every 2 s:
+
+    {"link":1,"app":"BookManager","name":"BookManager on MONSTER","id":"<id>","port":47821}
+
+- `port` is the sender's HTTP port; 0 = no server (BookManager's
+  TLinkBeacon, sent only when its server could not start - a reader can
+  do nothing with it).
+- Sent to 255.255.255.255, to each network's own x.y.z.255 (the local
+  IPv4 addresses, 127.* and 169.254.* left out, re-read every 30 s), and
+  unicast to the addresses in SetDirect.
+- Goodbye: the same object with `"port":0,"bye":true`, sent twice, when a
+  program closes (LinkSayBye). The listener drops that id at once.
+- The listener (TLinkFinder) takes the sender's address from the
+  datagram, not from the JSON. A peer not heard for LINK_GONE_SECONDS is
+  gone.
+
+A READER's announcement (only while its link panel is open):
+`"app":"EpubReader"`, its name, its linkId, its server's port. On iOS
+there is NO broadcast (no multicast entitlement - Apple refused it, "use
+Bonjour"); only unicast copies to each BookManager heard (SetDirect),
+which iOS allows. BookManager must hear this to pair with the device or
+to send it books through its panel.
+
+iOS takes NO UDP in (zip 438): what reaches an iPad on 47820 arrives 13 -
+40 s late (a stale "bye" ended a running link). The iPad finds
+BookManager by Bonjour and by a typed address, both through /info
+(below). The Apple TV should do the same from the start.
+
+## 4. Finding BookManager without UDP (iOS, and the Apple TV)
+
+1. Bonjour: browse `_epubunum._tcp` in `local.`; resolve each instance to
+   host + port; ask the host's IPv4 addresses (169.254.* left out). Every
+   change reported as the whole list of 'address:port'. iOS's own browse
+   backs off (a BookManager started after the reader was found 68 s late):
+   while no name has an address, the browse is started again every 10 s
+   and names without an address resolved again. A name iOS remembers from
+   a closed BookManager can resolve to nothing for a while: try again.
+   - The instance name is BookManager's name with dots made hyphens (a
+     dot ends a DNS label). TXT: `app=BookManager`, `id=<its id>`,
+     `v=<its version, 0.0.N>`.
+   - Info.plist: `NSBonjourServices` = (`_epubunum._tcp`) - else
+     NoAuth (-65555); `NSLocalNetworkUsageDescription`; the Local
+     Network question answered Allow - else PolicyDenied (-65570), and
+     until it is answered connections fail with "No route to host".
+2. A typed address (kept as `managerHost`): 'host' or 'host:port'.
+   BookManager's Send to device tab shows its address.
+3. Watching (TLinkWatcher): every 2 s, GET http://host:port/info for each
+   address (typed + found). With no port given, the port that answered
+   last is tried first, then 47821 - 47830; a refused port or an HTTP
+   error goes on to the next port; a timeout or "no route" ends that
+   address's round. An answer with `"app":"BookManager"` and an id counts
+   as hearing it (the same as an announcement); it is gone
+   LINK_GONE_SECONDS after the last answer - so a closed BookManager's
+   books go faint in 10 - 12 s.
+   Bonjour's own "removed" is no help: it reached the iPad 40 s late.
+
+Get books from BookManager on iOS never asks for the address first: the
+panel opens and waits; "Address..." is a row on it.
+
+## 5. HTTP (both servers)
+
+- One request a connection (Indy, KeepAlive off: the server closes).
+- Every answer is JSON `application/json; charset=utf-8`, UTF-8 whatever
+  the header says, except /book and /slice. Errors:
+  `{"ok":false,"error":"<text>"}` with 401 (not paired), 403 (pairing:
+  wrong code, refused, none offered), 404 (no such book / call; no
+  tickets), 416 (/slice out of the book), 429 (tickets), 507 (an upload
+  refused: no room, wrong kind), 500 (anything else: the exception's
+  text). A client shows "error" as it is.
+- Query values are URL-encoded; paths are BookManager's own (Windows:
+  `C:\Users\...\Book.epub`) and only ever sent back as they came.
+- Request headers:
+  - `X-Link-Token: <token>` - every call but /info and the pairing ones.
+    A player that sets no headers puts it in the query: `&token=`.
+  - `X-Link-Client: <URL-encoded name>` - who calls (the reader's device
+    name); BookManager's Reader tab names a streaming reader by it.
+
+### Calls
+
+| Call | Token | Answer |
+| --- | --- | --- |
+| GET /info | no | `{"link":1,"app":..,"name":..,"id":..,"paired":<the token sent is good>,"ticket":<takes link-site tickets>}` |
+| POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}` |
+| POST /pair/confirm?client=NAME&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}`; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
+| POST /pair/ticket?client=NAME&ticket=T | no | pairing by the link site (EpubBuilder only; 404 elsewhere) |
+| GET /space | yes | `{"books":{"folder":..,"free":<bytes>},"audio":{..},"reserve":<bytes>}` |
+| GET /books | yes | `{"books":[{"path","name","folder","size","modified"}],"offers":[{"path","name","size"}]}` |
+| GET /book?path=P&offset=N | yes | the book from byte N to its end, `application/epub+zip`, headers `X-Link-Size` (the whole size), `X-Link-Offset` |
+| GET /book?path=P&offset=N&length=L | yes | exactly min(L, 16 MiB, size - N) bytes, `application/octet-stream`, same headers |
+| GET /slice?path=P&offset=N&length=L[&type=T][&token=K] | yes | bytes N .. N+L-1 of the book as a file of its own, `Accept-Ranges: bytes`, type T (default `audio/mp4`); a `Range:` header (one range; `a-b`, `a-`, `-n`) is RELATIVE TO THE SLICE: 206 + `Content-Range: bytes a-b/L`; none: 200, L bytes |
+| POST /taken?path=P[&error=E] | yes | an offer taken (E empty) or refused (E = why); `{"ok":<it was offered>}` |
+| POST /bye | yes | the caller is closing (OnBye); `{"ok":true}` |
+| POST /upload/check, POST /upload | yes | a file into the server's Books / Audio / Covers (below) |
+| GET /status, GET /log?from=N | yes | EpubBuilder's progress and log |
+
+/book and /slice answer 404 "no such book" unless the path is an .epub
+that exists and is in one of the server's listed folders (BookManager:
+its fetch folder, all sub folders) or offered to the caller.
+
+## 6. Pairing
+
+The reader's link panel ("Get books from BookManager") starts the
+reader's server (app EpubReader) and its announcements (unicast to the
+BookManagers heard, on iOS). Then:
+
+1. BookManager hears the device announcing. The device chosen on its
+   Reader tab (the one of last time, else the only one heard), heard and
+   not paired, is asked at once: BookManager POSTs
+   `/pair?client=BookManager%20on%20MONSTER` to the reader.
+2. The reader shows a 6-digit code (5 minutes). Refuse on the reader =
+   RefusePair: the next confirm gets 403 "refused".
+3. The user types the code into BookManager; BookManager POSTs
+   `/pair/confirm?client=...&code=...`.
+4. The reader makes the token (a GUID's 32 hex digits), keeps
+   `token=client` (its `linkTokens`: token=BookManager's NAME, a line a
+   pairing) and answers it.
+5. BookManager keeps `readerId=token` ([Paired]) and the reader's name,
+   and its own server takes that token from then on.
+
+So the reader finds the token for a BookManager BY ITS NAME
+(TReaderStreams.TokenFor: the last line whose value is the name heard in
+/info or an announcement), and BookManager finds the token for a reader
+by its id. A BookManager renamed (another machine name) is not paired any
+more.
+
+A reader that only streams (a TV, the iPad) closes the panel by itself
+1.5 s after a pairing (zip 432) - after the confirm's answer has gone (the
+server is never freed inside its own event). An Android phone keeps it
+open: books are sent through it.
+
+BookManager closing: POST /bye to the device chosen (if linking) and the
+UDP goodbye; the reader's panel closes.
+
+## 7. Streaming (a TV, the iPad - and the Apple TV)
+
+The reader keeps every BookManager it hears; one is "up" when it is
+heard (announcement or /info), the reader has a token for its name, and
+its server's port is known.
+
+- Its books are asked for when it comes up and every 20 s after
+  (`GET /books` with the token and X-Link-Client). Keep doing so: a
+  reader with no call for 30 s is not "streaming" on BookManager's
+  Reader tab, and books sent to it are not offered.
+- Its books are reachable only once it has ANSWERED a list (zip 431); a
+  failed list does not undo that, BookManager lost (10 s unheard) or heard
+  at another address / port does. While not reachable they show faint
+  ("Unavailable").
+- A streamed book is named `bookmanager://<BookManager id>/<URL-encoded
+  path>` in the library and in the settings.
+- READING A BOOK: random access by `GET /book?path=P&offset=N&length=L`,
+  blocks of 512 KiB, the last 32 kept. The size comes from /books (else
+  from `X-Link-Size` of a first 1-byte call). An EPUB is a ZIP: the
+  central directory at the end first, then the entries asked for.
+- PLAYING ITS AUDIO: the audio stored in the EPUB uncompressed (STORED -
+  EpubBuilder's books always): find the entry's data in the file (the
+  local header at the entry's offset: 30 bytes + name length + extra
+  length; AudioInBook), then give the player
+  `http://host:port/slice?path=P&offset=<data offset>&length=<size>&type=audio/mp4&token=<token>`.
+  AVPlayer played that on the iPad (plain http to an address; no ATS key
+  was needed - set NSAllowsLocalNetworking if a .local name is ever
+  used). A compressed audio entry cannot be sliced: it must be copied
+  out.
+- COPIES IN THE CACHE (zip 443): the first time a streamed book is
+  played, a whole copy is fetched in the background
+  (`GET /book?path=P&offset=<bytes of the .part already there>` into
+  `<cache>/EpubUnum/Books/<MD5 of the lower-cased address>.epub.part`,
+  renamed when its size is X-Link-Size), when it fits in half of the free
+  space beyond 1 GiB, counting the copies kept, the least used deleted to
+  make room. A copy is opened before the stream, kept as "used" by its
+  file time, dropped when its size is no longer BookManager's listed size;
+  a book with a copy is readable with BookManager away. The system may
+  empty the cache: nothing depends on a copy staying.
+- OFFERS (zips 441 - 442): Send on BookManager's Reader tab to a reader
+  that only streams puts the book in that reader's "offers" (/books).
+  The reader takes each offer once (not while an earlier list's thread
+  takes it): its file name (BookManager's, no folders), " (2)" ... when
+  another of that name and a different size is there, taken at once when
+  one of the same name and size is; refused "not an EPUB book" (another
+  extension) or "no room" when it would leave less than 1 GiB; else `GET /book?path=P&offset=..` as above into the
+  reader's Books folder; then `POST /taken?path=P` (with `&error=<why>`
+  when not taken) EITHER WAY - BookManager shows "on <device>" or
+  "refused by <device>". Send all new to a streaming reader offers every
+  book (it cannot be asked what the reader has).
+  A book taken is read from the device's copy from then on (its
+  library entry moves to the file, `"stream"` keeps the old name).
+
+## 8. Books sent to a linking reader (Android phones)
+
+While the reader's panel is open BookManager calls it: `/books` +
+`/space` every 20 s, and for each book `POST /upload/check` then
+`POST /upload` with the body = the file and headers
+`X-Link-Upload: 1`, `X-Link-Kind: book`, `X-Link-Name` (URL-encoded),
+`X-Link-Dir`, `X-Link-Size`, `X-Link-Batch` ('2/3'). The reader writes
+`<name>.part`, puts it in place when whole, never leaves less than its
+reserve free, and answers 507 with why when it will not. A reader with no
+Books folder of its own answers 507 "<app> takes no book files" - the Apple
+TV can do that, and take books through offers only.
+
+## 9. What the Apple TV needs (the same as the iPad's streaming)
+
+- Bonjour browse + resolve, watching /info every 2 s (no UDP listening).
+- The link panel: an HTTP server on 47821 - 47830 for /info, /pair,
+  /pair/confirm, /bye (and /books, /space, /upload - or 507 for
+  uploads), the unicast announcement to each BookManager heard every 2 s,
+  the code shown, Refuse, the panel closing itself after a pairing.
+- Kept between runs (tvOS keeps ~500 KB that is not purgeable): linkId,
+  linkTokens (token=name lines), managerHost, the library (addresses,
+  places). Books and covers only in the cache (purgeable) - streamed, the
+  copies and the books taken from offers there.
+- /books every 20 s per paired BookManager up; faint when not reachable;
+  /book blocks; /slice for the audio; whole copies in the cache; offers
+  taken (into the cache) and /taken.
+- The token in every call (header, or `&token=` for the player) and
+  X-Link-Client = the TV's name.
+
+## 10. Open, not in the protocol yet
+
+- No version check beyond `"link":1`: a change that breaks a reader raises
+  LINK_VERSION, and both sides should then say "update BookManager" /
+  "update EpubReader".
+- Nothing is encrypted and the token is sent in the clear on the home
+  network (and in /slice's address).
+- A lending library (CLAUDE.md, "design for it now"): /books would carry
+  a title id, rights, copies free and a loan's due date; a loan taken and
+  returned through the link.

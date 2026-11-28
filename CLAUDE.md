@@ -266,7 +266,10 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   test_leaderboard.py, test_link.py. (make_bookmanager_icon.py is
   replaced by make_icons.py: to delete.)
 - `notes/Building-distributions.md` (how every library and file of a
-  distribution is made - keep in step), `notes/Windows-on-Arm.md`.
+  distribution is made - keep in step), `notes/Windows-on-Arm.md`,
+  `notes/Link-protocol.md` (zip 458: BookManager's link as the readers
+  speak it - the tvOS reader's reference; KEEP IN STEP with uLink,
+  uBonjour, uStreamBook, uReaderStreams, uReaderLink).
 - `media/` - the reference texts (A Scandal in Bohemia = calibration and
   the Short benchmark, A Christmas Carol = Long; the .m4b git-ignored).
 - `web/` - www, leaderboard, link (see above).
@@ -431,11 +434,12 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    512 KB blocks, /slice with HTTP ranges, /taken, /bye; tokens as a
    header or ?token=; X-Link-Client) and demos/common/uBonjour.pas
    (_epubunum._tcp, TXT app / id / v); the reader's side in
-   demos/EpubReader/src/uStreamBook.pas and uReaderStreams.pas. FIRST
-   THERE: a protocol note written from those units (offered: it could be
-   written here, in this repository, as notes/Link-protocol.md, before
-   the new repository starts). The tvOS app is NOT Delphi: none of this
-   file's Delphi rules apply there; its own CLAUDE.md.
+   demos/EpubReader/src/uStreamBook.pas and uReaderStreams.pas. THE
+   PROTOCOL NOTE IS WRITTEN (zip 458, session 20): notes/Link-protocol.md
+   - section 9 is the Apple TV's list. Next: the new repository (its name
+   and owner the owner's - ask), its CLAUDE.md, then the Swift app. The
+   tvOS app is NOT Delphi: none of this file's Delphi rules apply there;
+   its own CLAUDE.md.
 - Then the plan's order: a headless BookManager (activation through
   link.epubunum.com) -> Fire TVs -> Kindle Fire 8 last; the reader free
   + EpubBuilder a paid DLC on Steam (archive: "NEXT PLAN OF ACTION:
@@ -1181,4 +1185,23 @@ demos/BookManager/src/uManager.pas, demos/BookManager/README.md (as zip
 Not 449's zip itself: its CLAUDE.md and uVersion.pas are older than the
 push.
 
-Last number used: 457
+## Session 20 (2026-11-28 16:20 -)
+- 16:20 "pull + continue": the push 7a1d9f7 "iOS Reader done - TV Time" =
+  zips to 457 (version 457; BookManager's "device" texts there).
+
+## Zip 458 (on top of the push 7a1d9f7): the link protocol note for the Apple TV
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: NEW
+notes/Link-protocol.md, demos/common/uVersion.pas (458), CLAUDE.md.
+- Written from uLink, uBonjour, uStreamBook, uReaderStreams, uReaderLink
+  and BookManager's uManager as they are at 457: the pieces and
+  constants, ids and names, the UDP announcements and goodbye, finding
+  BookManager without UDP (Bonjour + /info watching), every HTTP call
+  with its answers and errors, pairing (ONE token, made by the reader,
+  both ways; the reader keys it by BookManager's NAME, BookManager by the
+  reader's id), streaming (/books every 20 s, /book blocks, /slice for
+  the stored audio, cache copies, offers + /taken), uploads, and the
+  Apple TV's list (section 9). Nothing of the code changed.
+- RULE: a change to the link in those units changes the note in the same
+  zip.
+
+Last number used: 458
