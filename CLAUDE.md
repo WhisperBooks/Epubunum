@@ -1204,4 +1204,119 @@ notes/Link-protocol.md, demos/common/uVersion.pas (458), CLAUDE.md.
 - RULE: a change to the link in those units changes the note in the same
   zip.
 
-Last number used: 458
+- 16:32 - 18:20: the Apple TV reader in Swift, WhisperBooks/ReaderTVOS
+  (its own CLAUDE.md, its own zips ReaderTVOS-01 - 07: the project, the
+  log, Bonjour + /info, the link panel and pairing, BookManager's books
+  in its library, the icon, the launch screen). Built and run on the
+  owner's Apple TV 4K (2017, tvOS 26.6.1): found, paired, 14 books
+  listed - zip 458's protocol note was enough to write it from.
+
+## Zip 459 (on top of the push dd39f53): BookManager chooses the device that is linking
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/BookManager/src/uManager.pas, demos/BookManager/README.md,
+demos/common/uVersion.pas (459), CLAUDE.md.
+- Owner 18:20 (the Apple TV reader deleted and installed again: a new
+  linkId, the same name "Apple TV"): "Manager had a stale code so sat
+  there waiting - had to change and pair". BookManager kept the old id
+  chosen; it asks to pair by itself only for the device chosen.
+- PhonesHeard, first: the device chosen not among those linking (FPhones,
+  heard announcing) and exactly ONE other device linking = that one
+  chosen (ChoosePhone: the stale code row closed, its pairing state
+  reset), logged "phone: <name> (<id>) is linking and the device chosen
+  (<name>) is not - <name> chosen"; the rest of PhonesHeard then asks it
+  to pair at once when it is not paired.
+- Also when the device chosen is an iPad that only streams and an Android
+  phone opens its Get books from BookManager: the phone is chosen (the one
+  in the user's hand).
+- TO SEE: BookManager running with a device chosen, a reader installed
+  again (or another device) opening Get books from BookManager: chosen
+  within 2 s, the code on the device at once, nothing typed or picked.
+
+- 20:11 the owner, with the Apple TV reader stable (ReaderTVOS zips 08 -
+  21): "can we make the default action on entering a book to play
+  automatically. For a newly opened book this is just the start, for one
+  that's in-progress it's highlighted word. This should apply to all
+  existing Delphi apps as well" - zip 460 (ReaderTVOS-22 the same).
+
+## Zip 460 (on top of zip 459): a book plays as soon as it is opened
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (460), CLAUDE.md.
+- OpenPage (the open's last step, every platform) ends by queueing
+  AutoPlay(FBookFile) (TThread.ForceQueue: the page is drawn first).
+  AutoPlay: the same book still open, not opening, not playing, not in
+  the library, not in Learn to read (Play says the unit again there), the
+  book has clips - then btnPlayClick, as the Play button: from
+  RestoreWord's FSeekClip (the word it was left at), else the first
+  document's first clip (a new book's start). Logged "open: playing at
+  once (clip N, where it was left)" / "(from its start)".
+- TO SEE (each build: Win64, Android64, iOS, a Steam build): open a book
+  read before - the sentence lit and the voice at once; a new book - from
+  its start; Learn to read on - nothing plays. Not known until it runs:
+  a desktop's first Play copies the book's audio out (Known, not done) -
+  that wait now comes right after the open; a book reopened at the
+  program's start (if the desktop does that) plays then too.
+
+- 20:21 (460 on iOS): "open book - autoplay. Menu -> Library + open same
+  book - no autostart" - zip 461.
+
+## Zip 461 (on top of zip 460): the open book chosen again in the library plays too
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (461), CLAUDE.md.
+- Cause (the code, no log needed): OpenCover of the book already open
+  only hides the library (the book is not read again), so OpenPage and
+  its AutoPlay never ran. Now that branch queues AutoPlay(FBookFile) too
+  - from where it was (FSeekClip / the clip it was paused at: btnPlayClick
+  resumes), nothing when it still plays.
+- TO SEE (iPad): a book playing, Menu -> Library, its cover opened: back
+  on the page and playing at once; the log "open: playing at once ...".
+
+- 20:25 461 built ("looks OK"); 21:02: "Make the default reading mode for
+  new installs Highlight = Sentence + Highlight Type = All + Highlight
+  Word = On. Do this across all platforms" - zip 462 (ReaderTVOS-27).
+
+## Zip 462 (on top of zip 461): a new install highlights the sentence
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (462), CLAUDE.md.
+- FormCreate (before LoadSettings): FHighUnit := huSentence, FHighTrailing
+  := False, FHighWord := True (it was huWord - Default). LoadSettings
+  takes EpubReader.json's "highlight" over it, and SaveSettings always
+  writes it, so an install that has a settings file keeps its own
+  choice (also one never changed: written as "word"); only a new
+  install (no file, or a file without the key) starts with Sentence /
+  All / On.
+- TO SEE: a fresh install (Android: the app's data cleared; iOS: the app
+  deleted; desktop: EpubReader.json moved away) - a book read with its
+  sentence lit pale and the word over it; the menu Highlight Sentence,
+  type All, word On.
+
+- 21:18 - 21:22 (the Apple TV, ReaderTVOS-29: Play in the background, Off
+  by default): "you can't see the highlight out of app - which is it's
+  big selling point ... minimal attraction to target market"; asked
+  whether the iPad / Android get the same row: "OK" - zip 463.
+
+## Zip 463 (on top of zip 462): Play in the background - a menu row, Off at first (phone, tablet, TV)
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, src/uReaderSettings.pas,
+demos/EpubReader/README.md, demos/common/uVersion.pas (463), CLAUDE.md.
+- MENU_BACKGROUND = 20 (MENU_LAST 20; "Play in the background" last in
+  both TEXTS): on a TouchBuild only - the page's rows after
+  MENU_HIGH_WORD, the library's after MENU_SPEED (MainMenuIds); value
+  ON_OFF[FPlayBackground]; a choice / Left / Right toggles it
+  (SetPlayBackground: kept, logged, SaveSettings).
+- TReaderSettings.PlayBackground, EpubReader.json "playInBackground"
+  (False when not there - a new install and every install so far).
+- AppEvent, the app left (Android: WillBecomeInactive / EnteredBackground;
+  iOS: EnteredBackground only - its inactive is a system question or
+  Control Centre): FPlaying and not FPlayBackground = StopPlaying (paused:
+  Play goes on from the word), logged "app: left - the book paused (Play
+  in the background is Off)". iOS locking = EnteredBackground: the book
+  pauses; the lock screen's player shows it paused and can play it.
+- UIBackgroundModes=audio stays in the iOS VerInfo_Keys (On needs it).
+- TO SEE (iPad, Pixel, Shield): a book playing, Home / the lock button -
+  paused; back - paused at the word, Play goes on; the row On - the voice
+  goes on as before. Desktops: no row, nothing changed.
+
+Last number used: 463

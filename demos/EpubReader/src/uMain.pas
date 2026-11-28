@@ -198,8 +198,19 @@ type
       contents list from them, the notes menu. }
     procedure OpenChapters;
     { The open, last step: the page laid out where the book was left, the
-      library away, the book remembered; the frame gone. }
+      library away, the book remembered; the frame gone; then the book
+      plays (AutoPlay, queued). }
     procedure OpenPage;
+    { A book just opened plays at once (owner 2026-11-28 20:11: "the
+      default action on entering a book to play automatically"; OpenPage,
+      and OpenCover for the open book chosen again in the library - zip
+      461): from the word it was left at (RestoreWord's FSeekClip, or where
+      it was paused), else from its start -
+      btnPlayClick as Play does. Not in Learn to read (Play says the unit
+      again there), not when another book was opened meanwhile, the
+      library is showing or it plays already.
+      @param(ABook  FBookFile of the open that queued it) }
+    procedure AutoPlay(const ABook: string);
     { "Opening book" shown, at 0 %, in the reader's colours.
       @param(AFileName  the book) }
     procedure ProgressStart(const AFileName: string);
@@ -324,6 +335,11 @@ type
     { The word over the phrase / sentence in its own colour (Menu >
       Highlight word; saved). }
     FHighWord: Boolean;
+    { The book plays on when the app is left or the device locked (Menu >
+      Play in the background, a phone / tablet / TV; saved; Off by default
+      - owner 2026-11-28 21:21: "you can't see the highlight out of app -
+      which is it's big selling point"; zip 463). }
+    FPlayBackground: Boolean;
     { The phrase / sentence last highlighted (book words; FHiUnit = its
       UNIT_*, -1 = none): it is looked for again only when the read word
       leaves it (owner 15:56: "only needs to run when it changes"). }
@@ -1157,6 +1173,10 @@ type
       the word; AWord: the word over it in its own colour), keeps it,
       shows it on the word being read. }
     procedure SetHighlight(AUnit: THighlightUnit; ATrailing, AWord: Boolean);
+    { Menu > Play in the background: kept and saved (a phone / tablet / TV;
+      zip 463).
+      @param(AOn  the book plays on when the app is left) }
+    procedure SetPlayBackground(AOn: Boolean);
     { View > Highlight > Word / Phrase / Sentence (Tag = THighlightUnit). }
     procedure miHighClick(Sender: TObject);
     { View > Highlight > Trailing. }
@@ -1468,8 +1488,11 @@ const
   { The library: the book selected opened (the first row with a book
     selected; owner 2026-11-28 15:21; zip 447). Never on the page. }
   MENU_OPEN_BOOK = 19;
+  { Play in the background: On / Off (a phone, tablet or TV only; on the
+    page after Highlight word, in the library after Speed - zip 463). }
+  MENU_BACKGROUND = 20;
   { The last MENU_ id. }
-  MENU_LAST = 19;
+  MENU_LAST = 20;
   { Who holds the copyright, for About - A PLACEHOLDER until the owner
     says (the repository names no holder; WhisperBooks is its GitHub
     organisation). }
@@ -2570,6 +2593,14 @@ begin
     // kept whenever the app is left. Zip 323 - until now nothing was
     // kept on a phone at all, so every start read every book again and
     // the library was in the folder's order, not the order read.
+    // the book pauses unless Play in the background is On (zip 463: the
+    // highlight, the point of it, is not seen out of the app); Play goes
+    // on from the word when back
+    if FPlaying and not FPlayBackground then
+    begin
+      StopPlaying;
+      DebugLog('app: left - the book paused (Play in the background is Off)');
+    end;
     RememberBook;
     SaveSettings;
     DebugLog('app: left - place and settings saved');
@@ -2923,7 +2954,7 @@ end;
 procedure TfrmMain.OpenCover(AIndex: Integer);
 var
   I: Integer;
-  Name: string;
+  Name, Opened: string;
 begin
   I := AIndex;
   if (I < 0) or (I > High(FRecent)) or tmLibrary.Enabled or FOpening then
@@ -2934,6 +2965,14 @@ begin
     (not IsBookAddress(FRecent[I].FileName) and SameFileName(ExpandFileName(FRecent[I].FileName), FBookFile))) then
   begin
     HideLibrary;
+    // it plays as a book just opened does (zip 461 - the owner, 20:21:
+    // "Menu -> Library + open same book - no autostart")
+    Opened := FBookFile;
+    TThread.ForceQueue(nil,
+      procedure
+      begin
+        AutoPlay(Opened);
+      end);
     Exit;
   end;
   // opened from a timer: the click must not free its own image (the book
@@ -3095,6 +3134,16 @@ begin
     miHighWord.IsChecked := FHighWord;
     miHighWord.Enabled := FHighUnit <> huWord;
   end;
+end;
+
+procedure TfrmMain.SetPlayBackground(AOn: Boolean);
+begin
+  FPlayBackground := AOn;
+  if AOn then
+    DebugLog('menu: play in the background on')
+  else
+    DebugLog('menu: play in the background off');
+  SaveSettings;
 end;
 
 procedure TfrmMain.SetHighlight(AUnit: THighlightUnit; ATrailing, AWord: Boolean);
@@ -3720,6 +3769,7 @@ begin
   Result.HighUnit := FHighUnit;
   Result.HighTrailing := FHighTrailing;
   Result.HighWord := FHighWord;
+  Result.PlayBackground := FPlayBackground;
   Result.LinkId := FLinkId;
   Result.LinkTokens := FLinkTokens;
   Result.ManagerHost := FManagerHost;
@@ -3754,6 +3804,7 @@ begin
   FHighUnit := S.HighUnit;
   FHighTrailing := S.HighTrailing;
   FHighWord := S.HighWord;
+  FPlayBackground := S.PlayBackground;
   FBooksFolder := S.BooksFolder;
   if S.TextSizeRead then
     View1.FontSize := S.TextSize;
@@ -3863,7 +3914,13 @@ begin
   FSeekClip := -1;
   FUnitDoc := -1;
   FHiUnit := -1;
-  // the phrase / sentence chosen: the word over it in its own colour
+  // a new install reads with the sentence lit, all of it, the word over
+  // it in its own colour (owner 2026-11-28 21:02: "the default reading
+  // mode for new installs Highlight = Sentence + Highlight Type = All +
+  // Highlight Word = On"); EpubReader.json's "highlight" (always written)
+  // keeps an install's own choice
+  FHighUnit := huSentence;
+  FHighTrailing := False;
   FHighWord := True;
   lbToc.OnApplyStyleLookup := TocApplyStyle;
   // how far through the book, under the text
@@ -4571,6 +4628,7 @@ begin
     MENU_SIZE: Result := Format('%s  %d  %s', [#$2039, Round(View1.FontSize), #$203A]);
     MENU_SPEED: Result := Format('%s  %s  %s', [#$2039, lblSpeed.Text, #$203A]);
     MENU_DARK: Result := ON_OFF[FDark];
+    MENU_BACKGROUND: Result := ON_OFF[FPlayBackground];
     MENU_LEARN: Result := ON_OFF[FLearn];
     MENU_SORT: Result := Format('%s  %s  %s', [#$2039, LIBRARY_SORT_NAMES[FLibrarySort], #$203A]);
     MENU_HIGHLIGHT: Result := Format('%s  %s  %s', [#$2039, HIGHLIGHT_NAMES[FHighUnit], #$203A]);
@@ -4688,14 +4746,14 @@ const
     'Library order', 'Contents', 'Text size',
     'Speed', 'Dark mode', 'Highlight', 'Highlight type', 'Highlight word', 'Learn to read',
     'Controls', 'Cover of this book', 'Book storage', 'Remove the copy on this device', 'About', 'Exit',
-    'Open book');
+    'Open book', 'Play in the background');
   {$ELSE}
   TEXTS: array[MENU_RESUME..MENU_LAST] of string = ('Back to the book', 'Open a book',
     'Get books from BookManager', 'Library',
     'Library order', 'Contents', 'Text size',
     'Speed', 'Dark mode', 'Highlight', 'Highlight type', 'Highlight word', 'Learn to read',
     'Controls', 'Cover of this book', 'Book storage', 'Remove the copy on this device', 'Exit', 'About',
-    'Open book');
+    'Open book', 'Play in the background');
   {$ENDIF}
 var
   Items: TArray<TPadMenuItem>;
@@ -5999,9 +6057,14 @@ begin
   if not LibraryShowing then
   begin
     // the page: every row as before (an iPhone / iPad: About the last,
-    // no Exit - zip 418)
+    // no Exit - zip 418); a phone / tablet / TV: Play in the background
+    // after Highlight word (zip 463)
     for Id := MENU_RESUME to MENU_ABOUT do
+    begin
       Add(Id);
+      if (Id = MENU_HIGH_WORD) and TouchBuild then
+        Add(MENU_BACKGROUND);
+    end;
     Exit(L);
   end;
   // the library: no faded rows (owner 15:21: "Do not display any options
@@ -6026,6 +6089,8 @@ begin
   Add(MENU_SORT);
   Add(MENU_SIZE);
   Add(MENU_SPEED);
+  if TouchBuild then
+    Add(MENU_BACKGROUND);
   Add(MENU_DARK);
   Add(MENU_CONTROLS);
   Add(MENU_STORE);
@@ -6691,6 +6756,11 @@ begin
         SetHighlight(FHighUnit, FHighTrailing, not FHighWord);
         SetMainValue(MENU_HIGH_WORD);
       end;
+    MENU_BACKGROUND:
+      begin
+        SetPlayBackground(not FPlayBackground);
+        SetMainValue(MENU_BACKGROUND);
+      end;
     MENU_LEARN:
       if EpubUnum1.Book <> nil then
       begin
@@ -6757,6 +6827,8 @@ begin
     MENU_HIGH_TYPE:
       if FHighUnit <> huWord then
         SetHighlight(FHighUnit, not FHighTrailing, FHighWord);
+    MENU_BACKGROUND:
+      SetPlayBackground(not FPlayBackground);
     MENU_STORE:
       begin
         StepStore(ADelta);
@@ -7582,6 +7654,7 @@ procedure TfrmMain.OpenPage;
 var
   B: TEpubBook;
   I, First, Back: Integer;
+  Opened: string;
 begin
   B := EpubUnum1.Book;
   // the first linear document with words
@@ -7635,6 +7708,32 @@ begin
   // the store made to fit again: an index written for this book may have
   // taken it over its size (zip 397)
   TrimStore('a book opened');
+  // it plays at once - queued, so the page is drawn first
+  Opened := FBookFile;
+  TThread.ForceQueue(nil,
+    procedure
+    begin
+      AutoPlay(Opened);
+    end);
+end;
+
+procedure TfrmMain.AutoPlay(const ABook: string);
+var
+  B: TEpubBook;
+  From: string;
+begin
+  B := EpubUnum1.Book;
+  if (B = nil) or (Length(B.Clips) = 0) or FLearn or FPlaying or FOpening or LibraryShowing or
+    (FBookFile = '') or not SameText(FBookFile, ABook) then
+    Exit;
+  if FSeekClip >= 0 then
+    From := Format('clip %d, where it was left', [FSeekClip])
+  else if FClip >= 0 then
+    From := Format('clip %d, where it was paused', [FClip])
+  else
+    From := 'from its start';
+  DebugLog('open: playing at once (' + From + ')');
+  btnPlayClick(nil);
 end;
 
 procedure TfrmMain.OpenStep(APercent: Single; const AStage: string; AProc: TProc);

@@ -97,6 +97,9 @@ type
     HighTrailing: Boolean;
     { The word over the phrase / sentence in its own colour. }
     HighWord: Boolean;
+    { The book plays on when the app is left or the device locked (a
+      phone, tablet, TV; Off by default - zip 463). }
+    PlayBackground: Boolean;
     { The link: who this reader is. }
     LinkId: string;
     { The link: the BookManagers paired. }
@@ -322,6 +325,7 @@ begin
       end;
       O.TryGetValue<Boolean>('highlightTrailing', S.HighTrailing);
       O.TryGetValue<Boolean>('highlightWord', S.HighWord);
+      O.TryGetValue<Boolean>('playInBackground', S.PlayBackground);
       // another books folder, put in the settings by hand (not written)
       if O.TryGetValue<string>('booksFolder', Folder) and (Folder <> '') then
         S.BooksFolder := Folder;
@@ -400,6 +404,7 @@ begin
     O.AddPair('highlight', HIGHLIGHT_KEYS[S.HighUnit]);
     O.AddPair('highlightTrailing', TJSONBool.Create(S.HighTrailing));
     O.AddPair('highlightWord', TJSONBool.Create(S.HighWord));
+    O.AddPair('playInBackground', TJSONBool.Create(S.PlayBackground));
     // the link (a phone): who this reader is, the BookManagers paired
     if S.LinkId <> '' then
       O.AddPair('linkId', S.LinkId);

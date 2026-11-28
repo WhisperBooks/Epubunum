@@ -3435,6 +3435,18 @@ var
   I: Integer;
   Heard: Boolean;
 begin
+  // the device chosen is not linking and one other device is (its Get
+  // books from BookManager open): that one is chosen - a reader installed
+  // again comes back under a new id with the same name, and the device in
+  // the user's hand is the one linking (owner 2026-11-28 18:20, the Apple
+  // TV reinstalled: "Manager had a stale code so sat there waiting - had
+  // to change and pair")
+  if (FPhoneId <> '') and (Length(FPhones) = 1) and (FPhones[0].Id <> FPhoneId) then
+  begin
+    DebugLog(Format('phone: %s (%s) is linking and the device chosen (%s) is not - %s chosen',
+      [FPhones[0].Name, FPhones[0].Id, FPhone.Name, FPhones[0].Name]));
+    ChoosePhone(FPhones[0].Id);
+  end;
   Heard := False;
   for P in FPhones do
     if P.Id = FPhoneId then

@@ -164,7 +164,10 @@ books, streamed to a TV").
 On the phone, **Get books from BookManager** (EpubReader's Menu > Books
 folders) starts its link: while its panel is open the phone says where
 it is on the same network (the same Wi-Fi), and the **Reader** tab
-lists it (the one chosen last time, else the only one, is chosen).
+lists it (the one chosen last time, else the only one, is chosen; when
+the one chosen is not linking and one other device is, that one is
+chosen - a reader installed again comes back under a new id, and the
+device whose panel is open is the one in your hand, zip 459).
 BookManager says where it is too (a UDP announcement every two seconds),
 so the phone answers it directly - the computer learns the phone's
 address that way, and its first connection is not lost. A phone not

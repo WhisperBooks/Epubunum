@@ -63,7 +63,15 @@ The highlight covers the word, not the punctuation around it: in
 
 **Highlight** (the menu; on a desktop View > Highlight) says what is lit
 while the book is read aloud: the Word, or the Phrase or the Sentence it
-is in. With a phrase or sentence, **Highlight type** is All (the whole
+is in. A new install starts with Sentence, All, Highlight
+word On (zip 462); a choice made is kept.
+
+**Play in the background** (the menu, on a phone, tablet or TV: on the
+page after Highlight word, in the library after Speed) is Off at first:
+leaving the app, or locking the device, pauses the book - the highlight
+is what the reader is for, and it is not seen from outside the app. On,
+the voice goes on (the lock screen's player controls it). Play goes on
+from the word when back (zip 463). With a phrase or sentence, **Highlight type** is All (the whole
 of it) or Trailing (only up to the word being read), and **Highlight
 word** On lights the phrase / sentence pale and the word over it in the
 highlight colour (Off: all of it in the highlight colour). With Word the
@@ -79,7 +87,10 @@ Windows, `~/Library/Application Support/EpubReader` on macOS,
 last 10 books with the place you left each one. `"debug": true` (set by
 hand in the file; false otherwise) shows debugging aids such as File >
 Go to Footnote - a list of the book's notes. Any book opens where you
-left it - the sentence lit, and Play starts there. Books are matched by
+left it - the sentence lit - and plays from there at once; a book not
+read before plays from its start (zip 460; the open book chosen again
+in the library too, zip 461; not in Learn to read, where
+Play says the highlighted words again). Books are matched by
 file name for now (a book moved to another folder keeps its place).
 
 ## Graphics (Windows)
