@@ -1,0 +1,265 @@
+(* @abstract(The reader's small routines with no form in them: what kind
+  of build this is, the library's title and sort keys, a word's end of
+  phrase, the find box's key, a few log lines.)
+
+  Moved out of uMain unchanged (zip 416, the first stage of its split -
+  owner 2026-11-28 11:25). Any thread unless a routine says otherwise. *)
+
+unit uReaderUtil;
+
+interface
+
+uses
+  System.SysUtils;
+
+{ @true in a build for a phone, a tablet or a TV box (Android, iOS): no
+  menu bar, no mouse, a screen that may be narrow and tall. }
+function TouchBuild: Boolean;
+
+{ @true where the window is the page alone and the pad's menu has the
+  rest (Library, Contents, Text size ...): Steam's Big Picture, and a
+  phone or tablet - no tool bar across the top, no contents panel beside
+  the page. Zip 321: on a phone held upright the contents panel left the
+  page one word wide. }
+function MenuLayout: Boolean;
+
+{ The library's title (zip 396): "Library - 12 books available (18
+  unavailable)" - the unavailable part only when there are any.
+  @param(AHere  books that can be read now)
+  @param(AAway  books faint: gone, or their BookManager away)
+  @returns(the title) }
+function LibraryTitle(AHere, AAway: Integer): string;
+
+{ True when word AWord ends a phrase: its last character, after closing
+  quotes and brackets, is , ; : . ! ? or a dash (U+2012 - U+2015, which
+  EpubUnum leaves on the word before it), or the word closes a bracket. }
+function EndsPhrase(const AWord: string): Boolean;
+
+{ AText lower case, without the punctuation around it (EpubWordCore). }
+function FindKey(const AText: string): string;
+
+{ Logs what WifiAwake said - nothing where it does nothing (iOS: the
+  empty "link: " lines of 2026-11-28).
+  @param(AText  its answer) }
+procedure LogWifi(const AText: string);
+
+{$IFDEF IOS}
+{ An address as typed, made plain: no scheme, path or spaces
+  ('http://192.168.1.91/' -> '192.168.1.91'; 'MONSTER.local:47822' kept). }
+function CleanManagerHost(const AText: string): string;
+{$ENDIF}
+
+{$IFDEF LINUX}
+{ The faces Skia finds for a few family names, and where fontconfig would
+  look, into the debug log: inside Steam's Linux runtime the reader crashed
+  (access violation reading address 0, in a library) on the first page
+  laid out with Skia (owner, Steam Deck, 2026-11-17) - is there a face at
+  all? }
+procedure LogFontProbe;
+{$ENDIF}
+
+{ AName as sorted: 'Isaac Asimov' -> 'Asimov, Isaac' (a name with a
+  comma is taken as it is; Jr., Sr., II, III stay with the surname). }
+function AuthorSortOf(const AName: string): string;
+
+{ The year in a dc:date ('1951', '2012-03-01', 'March 1951'): its first
+  four digits in a row, 0 when none. }
+function YearOf(const ADate: string): Integer;
+
+{ Two sort keys, an empty one after anything (a book without that detail
+  goes last), else without case. }
+function CompareSortKeys(const X, Y: string): Integer;
+
+{ A title as sorted: without case, and without a leading The / A / An. }
+function TitleSortOf(const ATitle: string): string;
+
+implementation
+
+uses
+  {$IFDEF LINUX}
+  // LogFontProbe: the faces Skia finds
+  System.Skia,
+  {$ENDIF}
+  Epub.Layout, uDebugLog, uSteam;
+
+function TouchBuild: Boolean;
+begin
+  {$IF Defined(ANDROID) or Defined(IOS)}
+  Result := True;
+  {$ELSE}
+  Result := False;
+  {$ENDIF}
+end;
+
+function MenuLayout: Boolean;
+begin
+  Result := SteamBigPicture or TouchBuild;
+end;
+
+function LibraryTitle(AHere, AAway: Integer): string;
+const
+  BOOKS: array[Boolean] of string = ('books', 'book');
+begin
+  Result := Format('Library - %d %s available', [AHere, BOOKS[AHere = 1]]);
+  if AAway > 0 then
+    Result := Result + Format(' (%d unavailable)', [AAway]);
+end;
+
+function EndsPhrase(const AWord: string): Boolean;
+var
+  N: Integer;
+begin
+  Result := False;
+  N := Length(AWord);
+  if (N > 0) and CharInSet(AWord[N], [')', ']']) then
+    Exit(True);
+  while (N > 0) and ((AWord[N] = '"') or (AWord[N] = '''') or (Ord(AWord[N]) = $2019) or
+    (Ord(AWord[N]) = $201D) or (Ord(AWord[N]) = $BB)) do
+    Dec(N);
+  if N = 0 then
+    Exit;
+  Result := CharInSet(AWord[N], [',', ';', ':', '.', '!', '?']) or
+    ((Ord(AWord[N]) >= $2012) and (Ord(AWord[N]) <= $2015));
+end;
+
+function FindKey(const AText: string): string;
+var
+  F, L: Integer;
+begin
+  F := 1;
+  L := Length(AText);
+  EpubWordCore(AText, F, L);
+  Result := LowerCase(Copy(AText, F, L - F + 1));
+end;
+
+procedure LogWifi(const AText: string);
+begin
+  if AText <> '' then
+    DebugLog('link: ' + AText);
+end;
+
+{$IFDEF IOS}
+function CleanManagerHost(const AText: string): string;
+var
+  P: Integer;
+begin
+  Result := Trim(AText);
+  if SameText(Copy(Result, 1, 7), 'http://') then
+    Delete(Result, 1, 7)
+  else if SameText(Copy(Result, 1, 8), 'https://') then
+    Delete(Result, 1, 8);
+  P := Pos('/', Result);
+  if P > 0 then
+    Result := Copy(Result, 1, P - 1);
+  Result := StringReplace(Result, ' ', '', [rfReplaceAll]);
+end;
+{$ENDIF}
+
+{$IFDEF LINUX}
+procedure LogFontProbe;
+const
+  NAMES: array[0..5] of string = ('sans-serif', 'serif', 'monospace', 'DejaVu Sans', 'Noto Sans',
+    'Liberation Sans');
+  {$IFDEF POSIX}
+  FOLDERS: array[0..4] of string = ('/etc/fonts', '/usr/share/fonts', '/run/host/fonts',
+    '/run/host/user-fonts', '/run/host/local-fonts');
+  {$ENDIF}
+var
+  I: Integer;
+  T: ISkTypeface;
+  Name, Line: string;
+begin
+  Line := '';
+  for I := -1 to High(NAMES) do
+  begin
+    if I < 0 then
+      Name := GetEnvironmentVariable('EPUBREADER_FONT')
+    else
+      Name := NAMES[I];
+    if Name = '' then
+      Continue;
+    try
+      T := TSkTypeface.MakeFromName(Name, TSkFontStyle.Create(TSkFontWeight.Normal, TSkFontWidth.Normal,
+        TSkFontSlant.Upright));
+      if T = nil then
+        Line := Line + Format('%s -> NONE; ', [Name])
+      else
+        Line := Line + Format('%s -> %s; ', [Name, T.FamilyName]);
+    except
+      on E: Exception do
+        Line := Line + Format('%s -> %s: %s; ', [Name, E.ClassName, E.Message]);
+    end;
+  end;
+  DebugLog('fonts: ' + Line);
+  {$IFDEF POSIX}
+  Line := '';
+  for I := 0 to High(FOLDERS) do
+    if DirectoryExists(FOLDERS[I]) then
+      Line := Line + FOLDERS[I] + ' yes; '
+    else
+      Line := Line + FOLDERS[I] + ' NO; ';
+  DebugLog('fonts: folders ' + Line + 'FONTCONFIG_FILE=' + GetEnvironmentVariable('FONTCONFIG_FILE') +
+    ' FONTCONFIG_PATH=' + GetEnvironmentVariable('FONTCONFIG_PATH'));
+  {$ENDIF}
+end;
+{$ENDIF}
+
+function AuthorSortOf(const AName: string): string;
+var
+  Words: TArray<string>;
+  Last, Rest, Tail: string;
+  N, I: Integer;
+begin
+  Result := Trim(AName);
+  if (Result = '') or (Pos(',', Result) > 0) then
+    Exit;
+  Words := Result.Split([' '], TStringSplitOptions.ExcludeEmpty);
+  N := Length(Words);
+  if N < 2 then
+    Exit;
+  Last := Words[N - 1];
+  Tail := UpperCase(Last.TrimRight(['.', ',']));
+  if (N > 2) and ((Tail = 'JR') or (Tail = 'SR') or (Tail = 'II') or (Tail = 'III') or (Tail = 'IV')) then
+  begin
+    Dec(N);
+    Last := Words[N - 1] + ' ' + Last;
+  end;
+  Rest := '';
+  for I := 0 to N - 2 do
+    if Rest = '' then
+      Rest := Words[I]
+    else
+      Rest := Rest + ' ' + Words[I];
+  Result := Last + ', ' + Rest;
+end;
+
+function YearOf(const ADate: string): Integer;
+var
+  I: Integer;
+begin
+  for I := 1 to Length(ADate) - 3 do
+    if CharInSet(ADate[I], ['0'..'9']) and CharInSet(ADate[I + 1], ['0'..'9']) and
+      CharInSet(ADate[I + 2], ['0'..'9']) and CharInSet(ADate[I + 3], ['0'..'9']) then
+      Exit(StrToIntDef(Copy(ADate, I, 4), 0));
+  Result := 0;
+end;
+
+function CompareSortKeys(const X, Y: string): Integer;
+begin
+  if (X = '') <> (Y = '') then
+    Exit(Ord(X = '') - Ord(Y = ''));
+  Result := CompareText(X, Y);
+end;
+
+function TitleSortOf(const ATitle: string): string;
+begin
+  Result := LowerCase(Trim(ATitle));
+  if Result.StartsWith('the ') then
+    Result := Copy(Result, 5, MaxInt)
+  else if Result.StartsWith('an ') then
+    Result := Copy(Result, 4, MaxInt)
+  else if Result.StartsWith('a ') then
+    Result := Copy(Result, 3, MaxInt);
+end;
+
+end.

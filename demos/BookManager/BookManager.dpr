@@ -21,6 +21,8 @@ uses
   uLink in '..\common\uLink.pas',
   // the link site: an account's installations pair without a code (HTTPS)
   uLinkSite in '..\common\uLinkSite.pas',
+  // BookManager as a Bonjour service (an iPhone / iPad finds it by that)
+  uBonjour in '..\common\uBonjour.pas',
   // where dropped files go
   uRoute in 'src\uRoute.pas',
   // the transfers and the poll (threads)

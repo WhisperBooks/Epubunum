@@ -145,6 +145,10 @@ function StoreText(ABytes: Int64): string;
 implementation
 
 uses
+  {$IFDEF POSIX}
+  // System.SysUtils.DeleteFile's inline body expands only with it (H2443)
+  Posix.Unistd,
+  {$ENDIF}
   System.IOUtils, System.DateUtils, System.Math, System.StrUtils, System.Generics.Collections,
   System.Generics.Defaults, uLink;
 
@@ -167,7 +171,7 @@ function StoreFree(const AFolder: string): Int64;
 var
   Folder, Up: string;
 begin
-  Result := -1;
+  // -1 (not known) by the except branch: every way out sets it (H2077)
   try
     Folder := ExcludeTrailingPathDelimiter(AFolder);
     // up to one that is there (at most the volume's root)

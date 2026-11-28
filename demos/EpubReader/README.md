@@ -148,7 +148,7 @@ this is needed only when the controls change.
 
 The menu: Back to the book, Open a book, Get books from BookManager (a
 phone; faded elsewhere), Library, Library order, Contents, Text size,
-Speed, Dark mode, Highlight, Highlight type, Highlight word, Learn to read, Controls, Exit, About (the version and
+Speed, Dark mode, Highlight, Highlight type, Highlight word, Learn to read, Controls, Exit (not on iOS: an iOS app does not quit itself), About (the version and
 the copyright, and Licences: the outside components of that build - Skia,
 Skia4Delphi, FFmpeg on a desktop, Android's libraries on a phone,
 Steamworks in a Steam build - each licence a page at a time; on a desktop
@@ -211,6 +211,24 @@ and centred. Click a cover to read that book; with a book open, its own
 cover or Esc goes back to it. File > Library shows it at any time. A
 book that is no longer there is shown faint (a click takes it off the
 list).
+
+**On a phone, a tablet (and by touch on a TV box) a tap SELECTS a cover**
+- the frame goes round it - **and a press (held a quarter of a second)
+opens it** (owner 2026-11-28, zips 445 / 447). The D-pad selects the same
+way; OK opens. A desktop's click still opens.
+
+**The library's menu** (zip 447) shows only what can be done there - no
+faded rows. With no book selected: Get books from BookManager (where
+there is a link), Books folders (Android) / Open a book (a desktop),
+Library order, Text size, Speed, Dark mode, Controls, Book storage, Exit
+(not on an iPhone / iPad) and About. With a book selected its title is
+the menu's title and its rows come first: Open book, Remove the copy on
+this device (only when there is a copy here that may go), Get books from
+BookManager, Cover of this book (the selected book's, open or not). On
+the book's page the menu is as before (rows that mean nothing faded).
+A selected book that cannot be read now (faint: not there, or its
+BookManager away with no copy kept here) has no Open book or Cover row,
+and the menu's title says "- unavailable" (zip 450).
 
 Each time the library shows (at start-up too), EpubBuilder's output
 folder (Transcribed - or the one set in EpubBuilder) is looked through:
@@ -338,7 +356,7 @@ Android 17). What differs from a desktop:
   panel; nothing of it runs otherwise. While the panel is open the phone
   says where it is on the network, answers BookManager directly, keeps
   the screen on and its Wi-Fi awake (Android's low-latency Wi-Fi lock).
-  BookManager's **Send to phone** tab lists it by its name ("Google
+  BookManager's **Reader** tab lists it by its name ("Google
   Pixel 10a"); not paired yet, BookManager asks to pair at once and the
   code shows in the panel (**Refuse** says no) - typed there, they are
   paired, once. The panel shows each book as it comes ("Receiving "...", book
@@ -349,7 +367,11 @@ Android 17). What differs from a desktop:
   the panel closes by itself. **Cancel** (or Back) ends the link and goes
   back to the menu it was started from; **Done** - faded until something
   has happened (paired, BookManager in touch, a book received) - ends it
-  and shows the library. Leaving the app ends it too. EPUBs only; 500 MB of the phone are always left
+  and shows the library. A TV, an iPhone or iPad (they stream
+  BookManager's books, nothing is sent to them) needs no Done: the panel
+  closes by itself 1.5 s after pairing, and the library shows the books.
+  A phone keeps it open - its books come through it. Leaving the app ends
+  it too. EPUBs only; 500 MB of the phone are always left
   free. Uninstalling the reader deletes that folder and its books. The
   pairings are kept in the settings ("linkId", "linkTokens"); every call
   that reaches the phone is in the debug log ("link: GET /books from
@@ -361,13 +383,24 @@ Android 17). What differs from a desktop:
   across the top and no contents panel beside the page. It keeps clear of
   the status and navigation bars.
 - **A bar of six buttons at the foot:** Menu, a page back, a sentence
-  back, Play / pause, a sentence on, a page on.
+  back, Play / pause, a sentence on, a page on - on the book's page only.
+  In the library the bar is hidden (nothing there plays or turns a
+  page) and Menu is at the right of the library's title (zip 419).
 - **Menu** is the pad's menu, used by touch: Library, Books folders, Get
   books from BookManager, Library order, Contents, Text size, Speed, Dark mode, Highlight,
   Highlight type, Highlight word, Learn to read. A tap on Text size or
   Speed is one step up, and from the top it goes round to the bottom; a
-  tap on Library order, Highlight or Highlight type is the next one.
+  tap on Library order, Highlight, Highlight type or Book storage is the
+  next one. A tap on a value's left arrow (the left half of the value)
+  is a step the other way - down, or the one before (zip 421).
   A tap beside the menu closes it.
+  A finger that scrolls the menu (or slides more than 10 points) chooses
+  nothing when it is let go - only a tap does (zip 448).
+  The line of keys at the menu's foot ("Enter choose  Esc back ...") is
+  not shown on a phone or tablet used by touch; once a key comes (a
+  keyboard, a pad seen as keys - not the system's Back) the menus show it
+  from the next one on (zip 454). A TV names its remote's buttons there
+  as before.
 - **Back** (the system's) leaves the menu; from a book goes to the
   library; from the library goes back to the open book, or with no book
   open leaves the app.
@@ -455,7 +488,8 @@ the rest.
   ready (N s)", "... stopped ... - again later", "... FAILED ...".
 
 The unit is `src/uBookPrep.pas` (the list, the worker, pause / resume,
-the join); what preparing a book is lives in `uMain.pas` (PrepareBook).
+the join); what preparing a book is lives in `uChapters.pas` (PrepareBook;
+in uMain until zip 416).
 
 ### Android TV (zip 381, first build for the NVIDIA Shield)
 
@@ -499,6 +533,13 @@ knows it is on a TV by the system's leanback feature and then:
   so (zip 401: a dark shade and "Unavailable" in its middle - faded alone
   was not to be seen on the TV): gone, or their BookManager not
   running. The log names them when the list changes.
+  A BookManager that closes is taken for gone 10 s after its last
+  answer, looked for every 2 s: its books go faint about 10 - 12 s after
+  it closes (zip 451; it was up to 30 s - the 20 s look alone). Its list
+  is still asked for every 20 s.
+  While a menu is open the library behind it is not redrawn (the change
+  waits); it shows within 2 s of the menu closing (zip 455 - it waited
+  for the next 20 s look).
 - **The menu fades what means nothing there** (zip 396): Back to the
   book, Contents, Learn to read and Cover of this book with no book
   open; Library and Contents over the library. Choosing a faded row does
@@ -575,7 +616,99 @@ or "... does not answer (...)". To change the address: Cancel, then Get
 books from BookManager again (the last one is offered). iOS asks once
 whether EpubReader may use the local network (Info.plist's
 NSLocalNetworkUsageDescription): without a yes nothing is reached.
-Finding it by itself (Bonjour) is the next step.
+
+**Bonjour (zip 434).** BookManager is a Bonjour service too (`_epubunum._tcp`,
+zip 433), and the reader looks for it all the time it streams
+(`demos/common/uBonjour.pas`: Apple's C DNS-SD calls - DNSServiceBrowse,
+Resolve, GetAddrInfo - from libSystem; no entitlement, as Apple's own mDNS
+responder does the multicast). What it finds, `address:port`, is asked for
+`/info` beside the address typed (once when they are the same address), so
+a BookManager is found with no address typed, and again when its address
+changes. Info.plist lists the type (`NSBonjourServices`, in
+`info.plist.TemplateiOS.xml`): without it iOS refuses the browse. The log:
+"bonjour: looking for _epubunum._tcp ...", "bonjour: found "BookManager on
+PC" at 192.168.1.91:47821 (PC.local.)", "stream: Bonjour finds BookManager
+at ..."; "... left the network" when BookManager closes. Get books from
+BookManager never asks for the address first (zips 435, 437): with
+BookManager found the panel opens at once (an address typed before that
+BookManager does not answer at is forgotten: "link: BookManager answers at
+..., not at the address typed ... - that one forgotten"); with none found
+yet - BookManager started after the reader - the panel opens too, says
+"Looking for BookManager on this network (Bonjour)", and Bonjour looks
+again at once; BookManager is found within seconds of starting (while
+nothing is found the browse starts again every 10 s - iOS's own queries
+back off to a minute and more). The panel's **Address...** row types an
+address (the old way; an empty one drops the address kept).
+
+**UDP is not listened to on iOS (zip 438).** BookManager's announcements
+did reach the iPad - but 13 to 40 s late: a BookManager closed half a
+minute before was shown as there, and the "bye" of one closed earlier
+ended the link panel of the one running then. On an iPhone / iPad
+BookManager is heard only by Bonjour and the address typed (asked for
+`/info` every 2 s); its goodbye comes by HTTP (`/bye`) and Bonjour ("...
+left the network"). A name Bonjour hears without an address (iOS keeps
+the name of a BookManager that has closed) is resolved again every 10 s
+until it answers.
+
+**A book sent while it streams (zip 442).** BookManager's Reader tab
+can send books to the iPad (or a TV) while it streams - its own link is
+off then: BookManager offers them (zip 441), and the reader takes them at
+its next look (within 20 s) - each downloaded whole into its own Books
+folder (1 GB of the device always left - zip 443; one here already with
+the same size is not fetched again; another of that name: "(2)"),
+BookManager told "taken" or why not. The library then reads the book from
+this copy (the device's own first - its place kept; zip 452: before it,
+the library kept reading the streamed one, so with BookManager closed it
+was unavailable). The log: "stream: BookManager on ... offers <book> (N
+MB) - taking it", "... taken in N s", then "library: <book> read from
+this device's copy from now on".
+
+**Copies kept of the books played (zip 443).** A TV (and the iPad) keeps
+a whole copy of each streamed book it plays, in the system's cache folder
+(Android's app cache, iOS's Library/Caches) - the system empties it by
+itself when another app needs the room ("use it if nobody else does",
+owner 14:52). The copy is fetched in the background the first time the
+book's audio is played, when it fits in half of the free space beyond 1
+GB (the least used copies are dropped first to make room); from then on
+the book and its audio are read from it - also when BookManager is off.
+A copy whose book changed at BookManager (another size) is dropped. The
+log: "cache: keeping a copy of <book> (N MB) here", "... kept here (N s)
+- read from this copy from now on", "clip N: playing ... from this
+device's copy of the book". Books offered (above) keep 1 GB free too now
+(they kept 500 MB).
+
+**Remove the copy on this device (zip 444).** A row of the menu, for
+the open book: its copy here - a copy kept of a streamed book, or one
+BookManager sent into this reader's Books folder - is deleted after
+Remove / Keep, the book closes (its place kept) and the library reads it
+from BookManager again. Since zip 453 the only copy too, BookManager away
+or not (owner: "if I'm on a desert island there's no way to remove a book
+I've read 100 times already") - the question says what follows:
+BookManager still has it (read from there again, from where you were);
+BookManager has it but is away (read again when it is back - the entry
+and its place wait for it - the entry remembers which BookManager book
+it was, "stream" in EpubReader.json); no BookManager has it (gone from
+the device and the library); not known (BookManager not heard since the
+start, and the entry from before zip 453: it goes, and comes back from
+the start if BookManager has it). An iPhone / iPad: any book in its Documents counts as
+its own. Not there: "not kept here", "read where it is" (a folder the
+user chose, and a desktop's books: never touched). The value says the
+copy's size.
+
+**The lock screen and Control Centre (zip 439).** While a book is read
+aloud, the lock screen, Control Centre (and a watch, a car) show its title,
+its author and the place in its audio (the bar: the audio file's length),
+and their buttons work the reader: play, pause, **next / previous track =
+the next sentence / the one before** (as the bar's buttons), and a place
+chosen on the bar goes to the clip there. Headphones' play / pause too.
+The 15-second skips are off (they would take the track buttons' places).
+The log says "lock screen: play, pause, next / previous sentence and the
+bar sent to the reader" at the start and "lock screen: pause" (...) at
+each button. Apple's MPRemoteCommandCenter / MPNowPlayingInfoCenter are
+called by raw ids (`src/uNowPlaying.pas`): the buttons reach a little
+Objective-C class made at run time. The book's cover is shown there too
+(zip 440: the library's own cover PNG, through MPMediaItemArtwork's
+request handler - a block made by hand, as Delphi makes none).
 
 The Apple TV is not this program: Delphi has no tvOS target - a separate
 Swift app, in a repository of its own (owner, 2026-11-27).
@@ -626,7 +759,7 @@ when it would leave less than **1 GB** free on that volume: the index is
 then not kept (the book opens the slow way), no cover is made (the title
 shows), the settings stay as they were. When other apps leave the
 volume with less than 1 GB free, books make way until it has. Books
-received from BookManager (Send to phone) keep the same 1 GB free. The
+received from BookManager (its Reader tab) keep the same 1 GB free. The
 settings are written to a temporary file and renamed (a full volume or
 a kill half-way can no longer leave half a library), and the debug log
 goes to `.old` at 8 MB (at most 16 MB in all).
@@ -645,10 +778,10 @@ made again when needed; the settings must stay small. Remote storage
 
 A TV listens for BookManager all the time (not only while the link panel
 is open). Once it is paired with one (Get books from BookManager, then
-pairing from BookManager's Send to phone tab, as a phone), all of that
+pairing from BookManager's Reader tab, as a phone), all of that
 BookManager's books - its Books tab's fetch folder - are in the TV's
 library while BookManager runs, read from the computer: nothing is
-copied to the TV (BookManager's Send to phone still stores books, by
+copied to the TV (BookManager's Reader tab still stores books, by
 hand). The BookManager is one more entry of Books folders ("BookManager
 on MONSTER"); taken off, its books leave the library and it is not put
 back until the two are paired again.
@@ -714,3 +847,53 @@ macOS sound comes later.
 
 The tool bar's icons are drawn as Sprite3D's results view draws them: a
 `TPath` in a `TButton`, coloured by the style.
+
+## Where the code is
+
+`src/uMain.pas` is the form: everything with a field of the window in it.
+It is being split, a stage a zip, nothing changed in what it does (owner
+2026-11-28). Stage 1 (zip 416) took its plain routines out:
+
+- `src/uReaderFiles.pas` - the program's, the books' and the settings'
+  folders, a book's index file, files written whole (a temporary file,
+  then renamed), a book opened from its index, the audio inside a book,
+  EpubBuilder's output folder.
+- `src/uChapters.pas` - a book's chapter list (TChapterList: made from
+  the book, kept beside its index, read back) and the background
+  preparation's job (PrepareBook).
+- `src/uReaderCovers.pas` - the library's cached covers (the book's
+  picture, or a made one).
+- `src/uOpenWith.pas` - "Open with" for .epub files (Windows, Linux).
+- `src/uReaderUtil.pas` - small routines: TouchBuild, MenuLayout, the
+  library's title and sort keys, the find box's key, a few log lines.
+
+Stage 2 (zip 420):
+
+- `src/uReaderSettings.pas` - a book of the library (TRecentBook), the
+  library's orders (LibraryOrderOf), and EpubReader.json read and
+  written (TReaderSettings; the form's LoadSettings / SaveSettings copy
+  its fields in and out).
+
+Stage 3a (zip 427):
+
+- `src/uReaderStreams.pas` - BookManager's books streamed (a TV, an
+  iPhone / iPad): TReaderStreams, the finder that hears the BookManagers
+  all the time, the address typed and Bonjour's finds watched (zip 434),
+  and the look through them every 20 s; the form adds a paired one's books folder to the library
+  and shows the library again through its events.
+
+Stage 3b (zip 430):
+
+- `src/uReaderLink.pas` - Get books from BookManager: TReaderLink, the
+  link's server and finder and what its panel says (status, the pairing
+  code, the book coming, the books received); the panel itself stays the
+  form's. One object for the form's life: Stop frees the server, a late
+  event finds nothing to do.
+
+Not a stage of the split (zip 439):
+
+- `src/uNowPlaying.pas` - the lock screen and Control Centre (iOS):
+  NowPlayingStart (the buttons to the form's NowPlayingCommand),
+  NowPlayingShow / NowPlayingClear; nothing elsewhere.
+
+Next: the library's grid (stage 4).

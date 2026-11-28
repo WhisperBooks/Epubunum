@@ -73,6 +73,8 @@ const
   LINK_GONE_SECONDS = 10;
   { A pairing code works this long (minutes). }
   LINK_PAIR_MINUTES = 5;
+  { OnClient tells of each paired program at most this often (ms). }
+  LINK_CLIENT_EVERY_MS = 5000;
   { The app name EpubBuilder announces (TLinkPeer.App). }
   LINK_APP_BUILDER = 'EpubBuilder';
   { The app name EpubReader announces on a phone, to be sent books
@@ -142,6 +144,15 @@ type
   TLinkTicketCheck = reference to function(const ATicket: string; out AClient, AWhy: string): Boolean;
   { A call came: what and from where (for the debug log). }
   TLinkRequestEvent = procedure(const AText: string) of object;
+  { A paired program called (OnClient, zip 424): AId is its token's line's
+    value (BookManager keeps the program's id there), AName the name it
+    gave (X-Link-Client; '' when none - a player's /slice), AAddress where
+    the call came from. }
+  TLinkClientEvent = procedure(const AId, AName, AAddress: string) of object;
+  { An offered book was taken - or refused (OnTaken, zip 441): AId is the
+    taker's token's line's value (BookManager: the reader's id), APath the
+    book, AError why it was not taken ('' = taken, whole). }
+  TLinkTakenEvent = procedure(const AId, APath, AError: string) of object;
   { An upload's progress: the file's name, its place in the sender's batch
     ('2/3'; '' = not said), bytes done of ATotal. }
   TLinkUploadProgressEvent = procedure(const AName, ABatch: string; ADone, ATotal: Int64) of object;
@@ -222,6 +233,16 @@ type
     FDirect: TArray<string>;
     { Backing field of Broadcasting. }
     FBroadcasting: Boolean;
+    { Backing field of OnClient. }
+    FOnClient: TLinkClientEvent;
+    { When OnClient was last queued for each token (ms; under FLock). }
+    FClientTicks: TDictionary<string, UInt64>;
+    { The books offered (zip 441): id=path a line, the id a paired
+      program's (its token's line's value) - /books tells it of them, it
+      may read them with /book wherever they are (under FLock). }
+    FOffers: TStringList;
+    { Backing field of OnTaken. }
+    FOnTaken: TLinkTakenEvent;
     { TakesTickets' getter. }
     function GetTakesTickets: Boolean;
     { TakesTickets' setter. }
@@ -239,12 +260,18 @@ type
       may not), its folder and size. }
     function UploadTarget(AHeaders: TIdHeaderList; out AFolder: string; out ASize: Int64;
       out AWhy: string): string;
-    { The JSON of /books. }
-    function BooksJson: string;
-    { The file APath may be sent: an EPUB in an output folder. }
-    function MayGet(const APath: string): Boolean;
+    { The JSON of /books: the books made, and those offered to the caller
+      (AToken's; "offers", zip 441). }
+    function BooksJson(const AToken: string): string;
+    { The file APath may be sent to the holder of AToken: an EPUB in an
+      output folder, or one offered to it (zip 441). }
+    function MayGet(const APath, AToken: string): Boolean;
     { The announcement (a line of JSON). }
     function Announcement: string;
+    { The value of AToken's line (BookManager: the program's id) when it
+      is a paired program's and OnClient was not told of it in the last
+      LINK_CLIENT_EVERY_MS; else ''. Any thread. }
+    function ClientToTell(const AToken: string): string;
   public
     { Not started yet (Start).
       @param(AApp  LINK_APP_BUILDER or LINK_APP_READER)
@@ -278,6 +305,13 @@ type
     { The code offered is refused (the builder's Refuse connection): the
       program asking is told so; it may ask again. }
     procedure RefusePair;
+    { The books offered: id=path a line (the id as the tokens' lines have
+      it - BookManager: a reader's). A paired program sees its own in
+      /books ("offers": path, name, size), reads them with /book and says
+      POST /taken?path=P[&error=E]: the line goes, OnTaken comes (zip 441:
+      BookManager's Send to a reader that only streams - an iPad, a TV -
+      whose own link is off). Any thread. }
+    procedure SetOffers(const AText: string);
     { The HTTP port in use (0 = not listening). }
     property Port: Integer read FPort;
     { Space an upload never takes, bytes (LINK_RESERVE at first; a phone:
@@ -303,6 +337,13 @@ type
     { Every call that comes: 'GET /info from 192.168.1.10' (on the main
       thread; set before Start). }
     property OnRequest: TLinkRequestEvent read FOnRequest write FOnRequest;
+    { A paired program called - at most once every LINK_CLIENT_EVERY_MS
+      for each (on the main thread; set before Start). BookManager: a
+      reader streaming its books is here (zip 424). }
+    property OnClient: TLinkClientEvent read FOnClient write FOnClient;
+    { An offered book was taken or refused (POST /taken; on the main
+      thread; set before Start). }
+    property OnTaken: TLinkTakenEvent read FOnTaken write FOnTaken;
     { Says where it is every two seconds (True at first). A phone sets it
       False while the app is not in front: Android takes the network away
       then (the announcement fails with Socket Error # 1), and the phone
@@ -363,11 +404,16 @@ type
     FWatcher: TThread;
     { What the watcher found last (under FLock; WatchNote). }
     FWatchNote: string;
+    { Backing field of IgnoreAnnouncements. }
+    FIgnoreAnnouncements: Boolean;
     { An announcement came. }
     procedure UdpRead(AThread: TIdUDPListenerThread; const AData: TIdBytes; ABinding: TIdSocketHandle);
     { A program is here (an announcement, or a watched address answering):
-      into the list, its events queued (any thread). }
-    procedure Heard(const APeer: TLinkPeer);
+      into the list, its events queued (any thread).
+      @param(APeer  the program)
+      @param(AHow  how it was heard, for OnFirstHeard (zip 429): 'an
+        announcement from 192.168.1.63', 'answered at the address asked') }
+    procedure Heard(const APeer: TLinkPeer; const AHow: string);
     { The watcher's finding (any thread): kept, OnChange when it is new. }
     procedure SetWatchNote(const ANote: string);
   public
@@ -396,10 +442,19 @@ type
     { Whether it listens, for the log ('listening on UDP 47820', or why
       not). }
     property State: string read FState;
-    { The first announcement of a program not in the list: 'BookManager
-      "BookManager on PC" from 192.168.1.91, first heard' (on the main
-      thread; for the log - zip 364, the ~60 s before BookManager and a
-      phone hear each other). }
+    { Announcements heard on UDP are dropped - programs are heard only
+      through Watch (zip 438: an iPad got BookManager's announcements and
+      its "bye" 13 - 40 s late, a BookManager closed long before taken as
+      there, a running one's link ended by an old goodbye). Set it before
+      the first announcement can matter; any thread may read it. }
+    property IgnoreAnnouncements: Boolean read FIgnoreAnnouncements write FIgnoreAnnouncements;
+    { The first time a program not in the list is heard: 'BookManager
+      "BookManager on PC" (192.168.1.91:47821), first heard - an
+      announcement from 192.168.1.91' (on the main thread; for the log -
+      zip 364, the ~60 s before BookManager and a phone hear each other;
+      zip 429 says how: a reader showed BookManager's books with none
+      running). A program gone from the list (LINK_GONE_SECONDS) is told
+      again when it is back. }
     property OnFirstHeard: TLinkRequestEvent read FOnFirstHeard write FOnFirstHeard;
     { A program said goodbye (an announcement with "bye": LinkSayBye): its
       app and name, 'BookManager "BookManager on PC"' (on the main thread);
@@ -500,6 +555,10 @@ type
     { Downloads the book APath (as /books gives it) to AFileName - going on
       from a .part file of an earlier try. }
     procedure Download(const APath, AFileName: string; const AProgress: TLinkProgress);
+    { An offered book (/books' "offers") taken - AError '' - or refused
+      (POST /taken, zip 441).
+      @returns(@true when the server knew the offer) }
+    function Taken(const APath, AError: string): Boolean;
     { Sends AFileName as AKind ('book' / 'audio' / 'cover') into the folder
       ADir of its kind ('' = the folder itself; '/' between names).
       Checked first (/upload/check): refused there, nothing is sent; the
@@ -1305,6 +1364,8 @@ begin
   FLock := TCriticalSection.Create;
   FLog := TStringList.Create;
   FTokens := TStringList.Create;
+  FClientTicks := TDictionary<string, UInt64>.Create;
+  FOffers := TStringList.Create;
   FStatus := '{"busy":false}';
 end;
 
@@ -1312,6 +1373,8 @@ destructor TLinkServer.Destroy;
 begin
   Stop;
   FTokens.Free;
+  FClientTicks.Free;
+  FOffers.Free;
   FLog.Free;
   FLock.Free;
   inherited;
@@ -1500,12 +1563,45 @@ begin
   end;
 end;
 
+procedure TLinkServer.SetOffers(const AText: string);
+begin
+  FLock.Enter;
+  try
+    FOffers.Text := AText;
+  finally
+    FLock.Leave;
+  end;
+end;
+
 procedure TLinkServer.RefusePair;
 begin
   FLock.Enter;
   try
     FPairCode := '';
     FPairRefused := True;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TLinkServer.ClientToTell(const AToken: string): string;
+var
+  I: Integer;
+  Now_, Last: UInt64;
+begin
+  Result := '';
+  if Length(AToken) < 16 then
+    Exit;
+  Now_ := TThread.GetTickCount64;
+  FLock.Enter;
+  try
+    I := FTokens.IndexOfName(AToken);
+    if I < 0 then
+      Exit;
+    if FClientTicks.TryGetValue(AToken, Last) and (Now_ - Last < LINK_CLIENT_EVERY_MS) then
+      Exit;
+    FClientTicks.AddOrSetValue(AToken, Now_);
+    Result := FTokens.ValueFromIndex[I];
   finally
     FLock.Leave;
   end;
@@ -1642,9 +1738,10 @@ begin
   end;
 end;
 
-function TLinkServer.MayGet(const APath: string): Boolean;
+function TLinkServer.MayGet(const APath, AToken: string): Boolean;
 var
-  F, Full: string;
+  F, Full, Id: string;
+  I: Integer;
 begin
   Result := False;
   if not SameText(ExtractFileExt(APath), '.epub') or not FileExists(APath) then
@@ -1655,23 +1752,36 @@ begin
     for F in FOutputs do
       if (F <> '') and StartsText(IncludeTrailingPathDelimiter(ExpandFileName(F)), Full) then
         Exit(True);
+    // offered to this caller (zip 441), from wherever it is
+    Id := FTokens.Values[AToken];
+    if Id <> '' then
+      for I := 0 to FOffers.Count - 1 do
+        if SameText(FOffers.Names[I], Id) and SameFileName(ExpandFileName(FOffers.ValueFromIndex[I]), Full) then
+          Exit(True);
   finally
     FLock.Leave;
   end;
 end;
 
-function TLinkServer.BooksJson: string;
+function TLinkServer.BooksJson(const AToken: string): string;
 var
   Root: TJSONObject;
   A: TJSONArray;
   O: TJSONObject;
-  F, Folder: string;
-  Folders: TArray<string>;
+  F, Folder, Id: string;
+  Folders, Offered: TArray<string>;
   Seen: TStringList;
+  I: Integer;
 begin
+  Offered := nil;
   FLock.Enter;
   try
     Folders := Copy(FOutputs);
+    Id := FTokens.Values[AToken];
+    if Id <> '' then
+      for I := 0 to FOffers.Count - 1 do
+        if SameText(FOffers.Names[I], Id) then
+          Offered := Offered + [FOffers.ValueFromIndex[I]];
   finally
     FLock.Leave;
   end;
@@ -1696,6 +1806,18 @@ begin
           O.AddPair('modified', DateToISO8601(TFile.GetLastWriteTime(F), False));
           A.AddElement(O);
         end;
+    // the books offered to this caller (zip 441)
+    A := TJSONArray.Create;
+    Root.AddPair('offers', A);
+    for F in Offered do
+      if FileExists(F) then
+      begin
+        O := TJSONObject.Create;
+        O.AddPair('path', F);
+        O.AddPair('name', ExtractFileName(F));
+        O.AddPair('size', TJSONNumber.Create(TFile.GetSize(F)));
+        A.AddElement(O);
+      end;
     Result := Root.ToJSON;
   finally
     Seen.Free;
@@ -1724,6 +1846,8 @@ var
   Stats: string;
   ByeEvent: TLinkRequestEvent;
   ByeName: string;
+  TakenEvent: TLinkTakenEvent;
+  TakenId, TakenPath, TakenWhy: string;
   FlushWatch: TStopwatch;
   CodeEvent: TLinkPairCodeEvent;
   EndedEvent: TLinkPairEndedEvent;
@@ -1733,6 +1857,8 @@ var
   RangeLen, RangeFirst, RangeLast: Int64;
   Block: TMemoryStream;
   Window: TLinkWindowStream;
+  ClientEvent: TLinkClientEvent;
+  ClientId, ClientName, ClientFrom: string;
 begin
   Doc := LowerCase(ARequestInfo.Document);
   Token := ARequestInfo.RawHeaders.Values['X-Link-Token'];
@@ -1754,6 +1880,24 @@ begin
       begin
         RequestEvent(Said);
       end);
+  end;
+  // a paired program called: its program is told who (zip 424 - a reader
+  // streaming BookManager's books), at most every few seconds; the
+  // closure's own variables
+  if Assigned(FOnClient) and (Token <> '') then
+  begin
+    ClientId := ClientToTell(Token);
+    if ClientId <> '' then
+    begin
+      ClientName := TNetEncoding.URL.Decode(ARequestInfo.RawHeaders.Values['X-Link-Client']);
+      ClientFrom := ARequestInfo.RemoteIP;
+      ClientEvent := FOnClient;
+      TThread.Queue(nil,
+        procedure
+        begin
+          ClientEvent(ClientId, ClientName, ClientFrom);
+        end);
+    end;
   end;
   try
     // who it is: no token needed
@@ -1985,7 +2129,7 @@ begin
     if Doc = '/books' then
     begin
       AResponseInfo.ContentType := 'application/json; charset=utf-8';
-      AResponseInfo.ContentText := BooksJson;
+      AResponseInfo.ContentText := BooksJson(Token);
       Exit;
     end;
     if Doc = '/book' then
@@ -1993,7 +2137,7 @@ begin
       Path := QueryValue(ARequestInfo, 'path');
       Offset := StrToInt64Def(QueryValue(ARequestInfo, 'offset'), 0);
       RangeLen := StrToInt64Def(QueryValue(ARequestInfo, 'length'), -1);
-      if not MayGet(Path) then
+      if not MayGet(Path, Token) then
       begin
         SendError(AResponseInfo, 404, 'no such book');
         Exit;
@@ -2047,7 +2191,7 @@ begin
       Path := QueryValue(ARequestInfo, 'path');
       Offset := StrToInt64Def(QueryValue(ARequestInfo, 'offset'), -1);
       RangeLen := StrToInt64Def(QueryValue(ARequestInfo, 'length'), -1);
-      if not MayGet(Path) then
+      if not MayGet(Path, Token) then
       begin
         SendError(AResponseInfo, 404, 'no such book');
         Exit;
@@ -2161,6 +2305,43 @@ begin
       O := TJSONObject.Create;
       O.AddPair('ok', TJSONBool.Create(True));
       O.AddPair('file', Final);
+      SendJson(AResponseInfo, O);
+      Exit;
+    end;
+    // an offered book taken, or refused (zip 441)
+    if Doc = '/taken' then
+    begin
+      Path := QueryValue(ARequestInfo, 'path');
+      Why := QueryValue(ARequestInfo, 'error');
+      TakenEvent := nil;
+      FLock.Enter;
+      try
+        Named := FTokens.Values[Token];
+        Good := False;
+        for I := FOffers.Count - 1 downto 0 do
+          if (Named <> '') and SameText(FOffers.Names[I], Named) and
+            SameFileName(FOffers.ValueFromIndex[I], Path) then
+          begin
+            FOffers.Delete(I);
+            Good := True;
+          end;
+        if Good then
+          TakenEvent := FOnTaken;
+      finally
+        FLock.Leave;
+      end;
+      // its own copies (CLAUDE.md, queued closures)
+      TakenId := Named;
+      TakenPath := Path;
+      TakenWhy := Why;
+      if Assigned(TakenEvent) then
+        TThread.Queue(nil,
+          procedure
+          begin
+            TakenEvent(TakenId, TakenPath, TakenWhy);
+          end);
+      O := TJSONObject.Create;
+      O.AddPair('ok', TJSONBool.Create(Good));
       SendJson(AResponseInfo, O);
       Exit;
     end;
@@ -2280,6 +2461,9 @@ var
   I: Integer;
   Bye: Boolean;
 begin
+  // only what Watch hears (zip 438)
+  if FIgnoreAnnouncements then
+    Exit;
   V := TJSONObject.ParseJSONValue(BytesToString(AData, IndyTextEncoding_UTF8));
   try
     if not (V is TJSONObject) then
@@ -2331,10 +2515,10 @@ begin
         end);
     Exit;
   end;
-  Heard(P);
+  Heard(P, 'an announcement from ' + P.Host);
 end;
 
-procedure TLinkFinder.Heard(const APeer: TLinkPeer);
+procedure TLinkFinder.Heard(const APeer: TLinkPeer; const AHow: string);
 var
   ChangeEvent: TNotifyEvent;
   HeardEvent: TLinkRequestEvent;
@@ -2363,7 +2547,7 @@ begin
       HeardEvent := FOnFirstHeard;
       if Assigned(HeardEvent) then
       begin
-        Said := Format('%s "%s" from %s, first heard', [P.App, P.Name, P.Host]);
+        Said := Format('%s "%s" (%s:%d), first heard - %s', [P.App, P.Name, P.Host, P.Port, AHow]);
         TThread.Queue(nil,
           procedure
           begin
@@ -2658,7 +2842,7 @@ begin
     Peer.Port := P;
     Peer.Seen := Now;
     FPorts[AIndex] := P;
-    FFinder.Heard(Peer);
+    FFinder.Heard(Peer, 'answered at the address asked');
     Exit(Format('BookManager "%s" answers at %s:%d', [Peer.Name, Host, P]));
   end;
   if Fixed > 0 then
@@ -2699,6 +2883,10 @@ begin
   Result.ConnectTimeout := FConnectTimeout;
   Result.ReadTimeout := FReadTimeout;
   Result.Request.CustomHeaders.Values['X-Link-Token'] := FToken;
+  // who calls (zip 436): a streaming reader is named on BookManager's
+  // Reader tab by its list calls too, not only by its book blocks
+  if FClient <> '' then
+    Result.Request.CustomHeaders.Values['X-Link-Client'] := TNetEncoding.URL.Encode(FClient);
   Result.OnWork := Work;
   Result.OnWorkBegin := WorkBegin;
 end;
@@ -2904,6 +3092,18 @@ end;
 function TLinkClient.Books: TJSONObject;
 begin
   Result := GetJson('/books');
+end;
+
+function TLinkClient.Taken(const APath, AError: string): Boolean;
+var
+  O: TJSONObject;
+begin
+  O := PostJson('/taken?path=' + TNetEncoding.URL.Encode(APath) + '&error=' + TNetEncoding.URL.Encode(AError));
+  try
+    Result := O.GetValue<Boolean>('ok', False);
+  finally
+    O.Free;
+  end;
 end;
 
 function TLinkClient.Status: TJSONObject;

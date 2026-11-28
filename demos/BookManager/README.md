@@ -24,7 +24,8 @@ tracked.
 ## Connecting
 
 EpubBuilder says where it is every two seconds (UDP broadcast, port
-47820); BookManager lists every EpubBuilder it hears at the top, as
+47820); BookManager lists every EpubBuilder it hears at the top of the
+Creator tab, as
 "computer (address)". With one heard, it is chosen; the one chosen last
 time is chosen again when it is heard. Nothing is typed.
 
@@ -67,15 +68,24 @@ EIdConnClosedGracefully and ELinkError.
 
 ## Dark mode
 
-**Dark mode**, the check box at the top right, is on at first (as in
+**Dark mode**, the check box at the bottom right (beside the status
+line; zip 422 - it was on the builder row), is on at first (as in
 EpubBuilder) and kept in the settings (`BookManager.ini`, `[View]
 Dark`). Dark: the window, the tabs' pages, the lists and the log are
 dark with light text, and the tabs' names are drawn as a row of boxes
-under the builder row (the one that shows is filled). Buttons, the list
+at the top (the one that shows is filled). Buttons, the list
 of builders, the code box and the progress bars keep the system's
 colours. Unticked, the window is as the system's style draws it.
 
-## Send to EpubBuilder
+## The tabs
+
+Creator, Books Made, Reader, Progress, Log (zip 422; they were Send to
+EpubBuilder, Books made, Send to phone, Progress, Log). The EpubBuilder
+row - the builders heard, the link's state, Pair..., Account... - and
+the code and account rows that open under it are at the top of the
+Creator tab: they mean nothing to the reader or the books.
+
+## Creator (sending to EpubBuilder)
 
 Drop on the dashed box (or on the list below it):
 
@@ -109,7 +119,7 @@ need more, BookManager asks before sending.
 **Cancel all** every one, **Clear finished** takes the finished ones off
 the list.
 
-## Books made
+## Books Made
 
 The EPUBs in EpubBuilder's output folders, newest first, each "new" or
 "here" (a file of that name and size is in the folder here). The list is
@@ -129,11 +139,11 @@ is fetched that would leave less than 1 GB free here.
 
 ## Streaming to a TV (zip 391 - BookManager's half)
 
-While it runs, BookManager serves the books here (the folder Books made
+While it runs, BookManager serves the books here (the folder Books Made
 fetches to, its sub-folders too) to the readers paired with it - a TV
 streams them instead of storing them. Read only: nothing can be sent to
 BookManager this way, and only the programs paired with it (the tokens
-they gave it, Send to phone's pairing) are answered. Its UDP
+they gave it, the Reader tab's pairing) are answered. Its UDP
 announcement now says the port of that server (EpubBuilder on the same
 computer has 47821: BookManager takes the next free one, 47822); when no
 port is free it says where it is as before, without serving.
@@ -149,11 +159,11 @@ The reader's half is zip 392: a TV paired with BookManager has all these
 books in its library while BookManager runs (EpubReader's README, "BookManager's
 books, streamed to a TV").
 
-## Send to phone
+## Reader (sending to EpubReader)
 
 On the phone, **Get books from BookManager** (EpubReader's Menu > Books
 folders) starts its link: while its panel is open the phone says where
-it is on the same network (the same Wi-Fi), and the **Send to phone** tab
+it is on the same network (the same Wi-Fi), and the **Reader** tab
 lists it (the one chosen last time, else the only one, is chosen).
 BookManager says where it is too (a UDP announcement every two seconds),
 so the phone answers it directly - the computer learns the phone's
@@ -173,10 +183,23 @@ Closing BookManager tells the phone (directly when it is paired and
 linking, and with a goodbye on the network): its link panel closes by
 itself.
 
+**Paired with** (the line under the Device row; zip 423) names the
+phones, tablets and TVs paired with this BookManager, each "here now"
+(heard on the network) or "not heard now". The names are kept with the
+pairings (`BookManager.ini`, `[PairedNames]`, id=name beside `[Paired]`'s
+tokens); a device paired before zip 423 is named there once it is next
+heard. A device streaming BookManager's books (a TV, the iPad) says
+nothing on the network, but its calls carry its pairing: it is
+"streaming now" while it called in the last 30 s, and EpubReader from
+zip 424 sends its name with them (X-Link-Client - its book blocks, and
+from zip 436 its list call every 20 s too, so a reader that opens books
+from its own index is named as well), so it is named then too. With nothing heard the device list says "Looking for unpaired
+devices - a phone, tablet or TV with EpubReader open...".
+
 - **Drop** books or folders on the dashed box (or on the list): their
   EPUBs go to the phone; other files are left out (the reader reads
   EPUBs). **Add books...** chooses them in a dialog.
-- The list is the books here - the folder Books made fetches to - newest
+- The list is the books here - the folder Books Made fetches to - newest
   first, each "on phone" (a book of that name and size is on the phone)
   or "new" - and while it is being sent, its transfer: "waiting",
   "held" (the phone's link went off), "sending 22 % 11.0 MB/s", "sent
@@ -204,7 +227,39 @@ the address again (another Wi-Fi, a cable). Windows' firewall must let
 BookManager take connections on the private network (it asks the first
 time BookManager runs).
 
-The transfers are in Send to EpubBuilder's list too ("To phone"), one at
+**A device that streams** (an iPad, a TV; zip 441) has its own link off -
+it calls BookManager, BookManager cannot call it. Chosen in the Device
+row it shows as "iPad - streaming" (not "Connection inactive"), and
+the line beside it says books sent are offered. Dropping books on the
+Reader tab (or Send / Send all new / Add...) then OFFERS them: BookManager's
+server lists them for that device only (/books' "offers"; /book reads
+them wherever they are), the device takes them at its next look - within
+20 s - into its own Books folder, and says so (POST /taken): the list
+shows "offered to iPad", then "on iPad" (or "refused by iPad" with the
+reason in the status line). The log: "offer: <file> to iPad (<id>)".
+Offers are not kept when BookManager closes.
+Such a device is never heard on the network, so it is listed by its calls
+(zip 446): every paired reader that called in the last 30 s is a line of
+the Device row ("iPad - streaming"), and when no device is chosen the
+first one to call is chosen ("phone: iPad streams from here - chosen" in
+the log). Before zip 446 only a device heard announcing itself could be
+chosen, so an iPad that only streamed got "No phone heard yet".
+**Send all new** to such a device offers every book here (it cannot be
+asked which it has); it takes only those it lacks.
+
+**Bonjour** (zip 433): BookManager is also a Bonjour service,
+`_epubunum._tcp` on its server's port, named as on the network ("BookManager
+on PC"; TXT app, id, v) - through Windows' own DNS-SD
+(DnsServiceRegister, Windows 10 1809 and later; nothing to install, and
+Windows' own service answers on the network, so no firewall question). The
+log says "bonjour: advertised as ..." and "... is on the network"; closing
+takes it off ("taken off the network"). The iPhone / iPad reader finds it by
+that (zip 434), the typed address still asked as well. To see it from a Mac
+on the same network: `dns-sd -B _epubunum._tcp local.` (the list), then
+`dns-sd -L "BookManager on PC" _epubunum._tcp local.` (its host and
+port; Ctrl+C ends each).
+
+The transfers are in the Creator tab's list too ("To phone"), one at
 a time with the others; the bar under the buttons shows the one running.
 Each row shows its speed - while it runs ("45 % 14.8 MB/s", after two
 seconds) and when it is done ("Sent 14.6 MB/s"); the debug log has the

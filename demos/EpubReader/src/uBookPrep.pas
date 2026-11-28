@@ -335,7 +335,9 @@ begin
     if Name = '' then
       Continue;
     Msg := '';
-    // set by every way out below - said so for the compiler (W1036)
+    // what an exception leaves; the job's answer sets the others (one
+    // value both compilers accept: W1036 without it, H2077 when the
+    // except branch set it again - zip 417)
     Outcome := bpoFailed;
     Start := TThread.GetTickCount64;
     try
@@ -363,10 +365,8 @@ begin
         Outcome := bpoStopped;
     except
       on E: Exception do
-      begin
-        Outcome := bpoFailed;
+        // Outcome stays bpoFailed
         Msg := E.Message;
-      end;
     end;
     Took := TThread.GetTickCount64 - Start;
     FLock.Enter;

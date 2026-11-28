@@ -1,6 +1,8 @@
-{ @abstract(BookManager's window: the EpubBuilder chosen at the top; tabs
-  to send it books, audio and pictures (a drop target), to fetch the books
-  it made, and to follow its progress and its log.)
+{ @abstract(BookManager's window: tabs Creator (the EpubBuilder chosen,
+  and books, audio and pictures sent to it - a drop target), Books Made
+  (the books it made, fetched), Reader (EpubReader on a phone, tablet or
+  TV), Progress and Log (EpubBuilder's). Zip 422: the builder's row is the
+  Creator tab's, Dark mode at the foot.)
 
   Owner, 2026-11-20: a desktop drop target for EpubBuilder ("drag a book
   to it and builder sticks it in books, drag audio -> audio, drag folder -
@@ -23,7 +25,7 @@ uses
   // FMX.Objects has a TPath (a shape) that hides System.IOUtils.TPath:
   // that one is written in full here
   FMX.Controls.Presentation, FMX.TabControl, FMX.Objects, FMX.Styles.Objects,
-  uDebugLog, uMachine, uEpubUnum, uLink, uLinkSite, uRoute, uTransfers;
+  uDebugLog, uVersion, uMachine, uEpubUnum, uLink, uLinkSite, uRoute, uTransfers, uBonjour;
 
 type
   { Where a transfer is. }
@@ -106,8 +108,12 @@ type
     { Frees what the threads shared. }
     procedure FormDestroy(Sender: TObject);
   private
-    { The builder row: the list, the link's state, Pair. }
+    { The builder row: the list, the link's state, Pair - at the top of
+      the Creator tab (zip 422; it was over all the tabs). }
     layTop: TLayout;
+    { The window's foot: the status line, Dark mode at its right (zip
+      422). }
+    layFoot: TLayout;
     { The builders heard. }
     cbBuilder: TComboBox;
     { Asks the builder to pair (it shows a code). }
@@ -221,6 +227,16 @@ type
     FGeneration: Integer;
     { Tokens: builder id=token. }
     FTokens: TStringList;
+    { The readers paired, by name: id=name (the settings' [PairedNames];
+      zip 423 - [Paired] had the tokens only). A pairing from before is
+      named once its reader is heard. }
+    FPairedNames: TStringList;
+    { The Reader tab: the devices paired, and whether each is heard now. }
+    lblPaired: TLabel;
+    { When each paired reader last called the server (its id, the tick in
+      ms): one streaming books is here though it says nothing on the
+      network (zip 424 - the iPad). }
+    FClientSeen: TDictionary<string, UInt64>;
     { The last round of the poll worked. }
     FConnected: Boolean;
     { The builder chosen is heard on the network (it says where it is
@@ -348,6 +364,16 @@ type
       Done on the phone - while it is still in the finder's list for up to
       10 s): not asked again for a while (0 = not refused). }
     FPhoneRefusedAt: TDateTime;
+    { BookManager as a Bonjour service, _epubunum._tcp on FServer's port
+      (zip 433): an iPhone / iPad finds it with no address typed. nil when
+      the server did not start. }
+    FBonjour: TBonjourAdvert;
+    { Books offered to readers that only stream (zip 441): id=path a line -
+      the server tells the reader of them, it takes them itself. }
+    FOffers: TStringList;
+    { What became of each book offered: path=state ('offered to iPad',
+      'on iPad', 'refused by iPad'). }
+    FOfferNotes: TStringList;
     { The settings file: BookManager.ini in the EpubUnum settings folder. }
     function SettingsFile: string;
     { Reads the settings. }
@@ -622,6 +648,32 @@ type
       order. }
     procedure ResumePhoneTransfers;
   public
+    { lblPaired from the readers paired (FPairedNames with a token) and
+      those heard now (FPhones). }
+    procedure UpdatePaired;
+    { The names of the paired readers heard now kept (FPairedNames; saved
+      when one is new or changed). }
+    procedure LearnPairedNames;
+    { The server's OnClient: a paired reader called (streaming) - here now,
+      and its name kept (zip 424). }
+    procedure ServerClient(const AId, AName, AAddress: string);
+    { AId (a paired reader) called the server in the last STREAMING_MS:
+      it streams now (zip 441). }
+    function StreamingNow(const AId: string): Boolean;
+    { The books AFiles offered to the device chosen, which only streams
+      (its own link is off): it takes them at its next look, within 20 s
+      (zip 441). }
+    procedure OfferToPhone(const AFiles: TArray<string>);
+    { The server's OnTaken: a reader took an offered book - or said why
+      not. }
+    procedure ServerTaken(const AId, APath, AError: string);
+    { The name of paired reader AId as its pairing knows it (FPairedNames;
+      'A device paired before' when none is known yet). }
+    function StreamerName(const AId: string): string;
+    { The paired readers streaming now that are not the one chosen and not
+      heard on the network (an iPad, a TV) - each a line of cbPhone; sorted
+      (zip 446). }
+    function StreamingIds: TArray<string>;
   end;
 
 var
@@ -648,11 +700,13 @@ const
   { Dark mode: the frame of the other tabs' boxes. }
   DARK_FRAME = $FF4A4F5C;
   { The tabs' names in layTabs: the tab items' texts. }
-  TAB_NAMES: array[0..4] of string = ('Send to EpubBuilder', 'Books made', 'Send to phone', 'Progress',
-    'Log');
+  TAB_NAMES: array[0..4] of string = ('Creator', 'Books Made', 'Reader', 'Progress', 'Log');
   { Room left free on this computer's drive when books are fetched
     (1 GiB). }
   FETCH_RESERVE = Int64(1024) * 1024 * 1024;
+  { A reader that called the server in the last this many ms is streaming
+    now (zip 424). }
+  STREAMING_MS = 30000;
 
 { Bytes as '1.2 GB', '340.5 MB', '12 KB'. }
 function SizeText(ABytes: Int64): string;
@@ -720,6 +774,7 @@ begin
     Ini := TMemIniFile.Create(SettingsFile, TEncoding.UTF8);
     try
       Ini.ReadSectionValues('Paired', FTokens);
+      Ini.ReadSectionValues('PairedNames', FPairedNames);
       FLastId := Ini.ReadString('Builder', 'Id', '');
       FLastPhoneId := Ini.ReadString('Phone', 'Id', '');
       FManagerId := Ini.ReadString('Manager', 'Id', '');
@@ -738,6 +793,8 @@ begin
   end;
   for I := 0 to FTokens.Count - 1 do
     FTargets.SetToken(FTokens.Names[I], FTokens.ValueFromIndex[I]);
+  // the devices paired, none heard yet
+  UpdatePaired;
 end;
 
 procedure TfrmManager.SaveSettings;
@@ -752,6 +809,11 @@ begin
       for I := 0 to FTokens.Count - 1 do
         if FTokens.Names[I] <> '' then
           Ini.WriteString('Paired', FTokens.Names[I], FTokens.ValueFromIndex[I]);
+      // the readers' names, while they are paired (zip 423)
+      Ini.EraseSection('PairedNames');
+      for I := 0 to FPairedNames.Count - 1 do
+        if (FPairedNames.Names[I] <> '') and (TokenOf(FPairedNames.Names[I]) <> '') then
+          Ini.WriteString('PairedNames', FPairedNames.Names[I], FPairedNames.ValueFromIndex[I]);
       if FBuilderId <> '' then
         Ini.WriteString('Builder', 'Id', FBuilderId);
       if FPhoneId <> '' then
@@ -850,12 +912,16 @@ var
   end;
 
 begin
-  // the status line, at the bottom
+  // the status line, at the bottom; Dark mode at its right (zip 422: it
+  // was on the builder row, now the Creator tab's)
+  layFoot := TLayout.Create(Self);
+  layFoot.Parent := Self;
+  layFoot.Align := TAlignLayout.Bottom;
+  layFoot.Height := 26;
+  layFoot.Margins.Rect := RectF(GAP, 0, GAP, GAP div 2);
   lblStatus := TLabel.Create(Self);
-  lblStatus.Parent := Self;
-  lblStatus.Align := TAlignLayout.Bottom;
-  lblStatus.Height := 26;
-  lblStatus.Margins.Rect := RectF(GAP, 0, GAP, GAP div 2);
+  lblStatus.Parent := layFoot;
+  lblStatus.Align := TAlignLayout.Client;
   lblStatus.WordWrap := False;
   lblStatus.Trimming := TTextTrimming.Character;
 
@@ -870,9 +936,9 @@ begin
   L.Align := TAlignLayout.Left;
   L.Width := 90;
   L.Text := 'EpubBuilder';
-  // at the far right
+  // the window's, not the builder's: at the foot's far right
   chkDark := TCheckBox.Create(Self);
-  chkDark.Parent := layTop;
+  chkDark.Parent := layFoot;
   chkDark.Align := TAlignLayout.Right;
   chkDark.Position.X := 100000;
   chkDark.Width := 110;
@@ -1003,6 +1069,14 @@ begin
   tabSend.Parent := tcMain;
   tabSend.Text := TAB_NAMES[0];
   AddBack(0, tabSend);
+  // the builder row and the two rows that open under it (the code while
+  // pairing, the link site's) are this tab's: they mean nothing to the
+  // reader or the books (owner 2026-11-28 12:15, zip 422). First of the
+  // tab's rows (a Top-aligned row goes by its Y).
+  layTop.Parent := tabSend;
+  layTop.Position.Y := -1000;
+  layPair.Parent := tabSend;
+  laySite.Parent := tabSend;
   rcDrop := TRectangle.Create(Self);
   rcDrop.Parent := tabSend;
   rcDrop.Align := TAlignLayout.Top;
@@ -1110,7 +1184,7 @@ begin
   L.Parent := Row;
   L.Align := TAlignLayout.Left;
   L.Width := 60;
-  L.Text := 'Phone';
+  L.Text := 'Device';
   btnPhonePair := TButton.Create(Self);
   btnPhonePair.Parent := Row;
   btnPhonePair.Align := TAlignLayout.Right;
@@ -1147,6 +1221,16 @@ begin
   B.Margins.Left := GAP;
   AddButton(layPhonePair, 'Cancel', btnPhonePairCancelClick, 90);
   layPhonePair.Visible := False;
+  // the devices paired, here now or not (owner 12:15: "There should be a
+  // list of devices BookManager is paired with at the moment - it won't
+  // be very long"; zip 423)
+  Row := AddRow(tabPhone);
+  lblPaired := TLabel.Create(Self);
+  lblPaired.Parent := Row;
+  lblPaired.Align := TAlignLayout.Client;
+  lblPaired.WordWrap := False;
+  lblPaired.Trimming := TTextTrimming.Character;
+  lblPaired.Text := 'Paired with: none known yet';
   // the address an iPhone / iPad types (zip 409)
   Row := AddRow(tabPhone);
   lblServeAddress := TLabel.Create(Self);
@@ -1556,6 +1640,10 @@ begin
   if MachineName = '' then
     FClientName := 'BookManager';
   FTokens := TStringList.Create;
+  FPairedNames := TStringList.Create;
+  FClientSeen := TDictionary<string, UInt64>.Create;
+  FOffers := TStringList.Create;
+  FOfferNotes := TStringList.Create;
   FTargets := TLinkTargets.Create(FClientName);
   BuildWindow;
   LoadSettings;
@@ -1588,7 +1676,15 @@ begin
   // not start
   StartServer;
   if FServer = nil then
-    FBeacon := TLinkBeacon.Create(LINK_APP_MANAGER, FClientName, FManagerId);
+    FBeacon := TLinkBeacon.Create(LINK_APP_MANAGER, FClientName, FManagerId)
+  else
+  begin
+    // and as a Bonjour service: an iPhone / iPad finds it by that (no
+    // broadcast reaches it; zip 433)
+    FBonjour := TBonjourAdvert.Create(FClientName, FServer.Port, ['app', 'id', 'v'],
+      [LINK_APP_MANAGER, FManagerId, VersionText]);
+    DebugLog('bonjour: ' + FBonjour.State);
+  end;
   // for the log: why BookManager and a phone take a minute to hear each
   // other after BookManager starts (zip 364)
   FFinder.OnFirstHeard := FinderFirstHeard;
@@ -1622,6 +1718,8 @@ procedure TfrmManager.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
   // the last thing said: goodbye (a phone's link panel closes)
   SayGoodbye;
+  // off Bonjour too (its goodbye on the network; up to 2 s)
+  FreeAndNil(FBonjour);
   FClosing := True;
   GManagerGone := True;
   tmPeers.Enabled := False;
@@ -1650,11 +1748,16 @@ begin
   FreeAndNil(FWorker);
   FreeAndNil(FFinder);
   FreeAndNil(FBeacon);
+  FreeAndNil(FBonjour);
   FreeAndNil(FServer);
   FreeAndNil(FPairClient);
   DropPhonePairClient;
   FreeAndNil(FTargets);
   FreeAndNil(FTokens);
+  FreeAndNil(FPairedNames);
+  FreeAndNil(FClientSeen);
+  FreeAndNil(FOffers);
+  FreeAndNil(FOfferNotes);
 end;
 
 procedure TfrmManager.SetStatus(const AText: string);
@@ -1674,8 +1777,10 @@ procedure TfrmManager.SetTokenFor(const AId, AToken: string);
 begin
   if AId = '' then
     Exit;
-  // '' removes the line
+  // '' removes the line (and the reader's name with it)
   FTokens.Values[AId] := AToken;
+  if AToken = '' then
+    FPairedNames.Values[AId] := '';
   FTargets.SetToken(AId, AToken);
   SaveSettings;
   ServeSettings;
@@ -1687,6 +1792,8 @@ var
 begin
   FServer := TLinkServer.Create(LINK_APP_MANAGER, FClientName, FManagerId);
   FServer.OnRequest := ServerRequest;
+  FServer.OnClient := ServerClient;
+  FServer.OnTaken := ServerTaken;
   ServeSettings;
   Said := FServer.Start;
   DebugLog('serve: ' + Said);
@@ -1783,6 +1890,7 @@ begin
     else
       FPeers := FPeers + [P];
   end;
+  LearnPairedNames;
   PhonesHeard;
   Heard := False;
   for P in FPeers do
@@ -1832,6 +1940,11 @@ end;
 procedure TfrmManager.tmPeersTimer(Sender: TObject);
 begin
   FinderChange(nil);
+  // a reader that stopped streaming: not here any more (zip 424); the
+  // device row says streaming or inactive (zip 441; FillPhones runs
+  // UpdatePaired first)
+  FillPhones;
+  UpdatePhoneLink;
 end;
 
 procedure TfrmManager.FillBuilders;
@@ -2940,9 +3053,9 @@ begin
     Checked.Free;
   end;
   if FBuilderId = '' then
-    tabBooks.Text := 'Books made'
+    tabBooks.Text := TAB_NAMES[1]
   else
-    tabBooks.Text := Format('Books made (%d, %d new)', [Length(FBooks), New]);
+    tabBooks.Text := Format('%s (%d, %d new)', [TAB_NAMES[1], Length(FBooks), New]);
   // dark: the new rows light at once, the tab's name in layTabs
   if FDark then
     ApplyDark;
@@ -3343,8 +3456,12 @@ begin
       FPhoneConnected := False;
       // the next time it links, not paired, it is asked again
       FPhoneAutoAsked := '';
-      SetStatus(Format('The phone %s is not linking now (Done or Cancel on the phone, EpubReader closed, or ' +
-        'the phone asleep).', [FPhone.Name]));
+      if (TokenOf(FPhoneId) <> '') and StreamingNow(FPhoneId) then
+        SetStatus(Format('%s streams its books from here: books sent to it are offered, and it takes them ' +
+          'within 20 s.', [FPhone.Name]))
+      else
+        SetStatus(Format('The phone %s is not linking now (Done or Cancel on the phone, EpubReader closed, ' +
+          'or the phone asleep).', [FPhone.Name]));
     end;
   end;
   // the phone chosen links and is not paired: asked at once - the code
@@ -3383,9 +3500,11 @@ var
   Ids: TArray<string>;
   P: TLinkPeer;
   Heard: Boolean;
-  S: string;
+  S, Id: string;
   I, Pick: Integer;
 begin
+  // the paired ones' line first (the list below may be unchanged)
+  UpdatePaired;
   Texts := TStringList.Create;
   try
     Ids := nil;
@@ -3400,15 +3519,31 @@ begin
       if P.Id = FPhoneId then
         Heard := True;
     end;
-    // the one chosen stays in the list while it is not heard (asleep)
+    // the one chosen stays in the list while it is not heard (asleep) -
+    // or streaming (an iPad, a TV: its own link off; zip 441)
     if (FPhoneId <> '') and not Heard then
     begin
-      Texts.Add(Format('%s (%s) - Connection inactive', [FPhone.Name, FPhone.Host]));
+      if (TokenOf(FPhoneId) <> '') and StreamingNow(FPhoneId) then
+        Texts.Add(Format('%s - streaming', [FPhone.Name]))
+      else if FPhone.Host <> '' then
+        Texts.Add(Format('%s (%s) - Connection inactive', [FPhone.Name, FPhone.Host]))
+      else
+        Texts.Add(Format('%s - Connection inactive', [FPhone.Name]));
       Ids := Ids + [FPhoneId];
+    end;
+    // the other paired readers streaming now, never heard on the network
+    // (zip 446: an iPad streaming was not in the list, so no book could be
+    // sent to it)
+    for Id in StreamingIds do
+    begin
+      Texts.Add(Format('%s - streaming', [StreamerName(Id)]));
+      Ids := Ids + [Id];
     end;
     if Texts.Count = 0 then
     begin
-      Texts.Add('Looking for a phone with EpubReader open...');
+      // (owner 12:15: "something like Looking for unpaired devices (can
+      // be phone, tablet or TV)"; zip 423)
+      Texts.Add('Looking for unpaired devices - a phone, tablet or TV with EpubReader open...');
       Ids := Ids + [''];
     end;
     Pick := 0;
@@ -3446,13 +3581,28 @@ end;
 procedure TfrmManager.ChoosePhone(const AId: string);
 var
   P: TLinkPeer;
+  Heard: Boolean;
 begin
   FPhoneId := AId;
+  Heard := False;
   for P in FPhones do
     if P.Id = AId then
+    begin
       FPhone := P;
+      Heard := True;
+    end;
+  // a paired reader that only streams (an iPad, a TV: never heard on the
+  // network - its own link is off): known by its calls, named by its
+  // pairing (zip 446; zip 441 offered books only to one heard before)
+  if not Heard then
+  begin
+    FPhone := Default(TLinkPeer);
+    FPhone.Id := AId;
+    FPhone.App := LINK_APP_READER;
+    FPhone.Name := StreamerName(AId);
+  end;
   Inc(FPhoneGen);
-  FPhoneHeard := True;
+  FPhoneHeard := Heard;
   FPhoneConnected := False;
   FPhoneError := '';
   FPhoneBooks := nil;
@@ -3466,12 +3616,22 @@ begin
   UpdatePhoneLink;
   FillPhoneBooks;
   if TokenOf(AId) = '' then
-    SetStatus(Format('The phone %s found - Send to phone > Pair... to connect (once).', [FPhone.Name]))
+    SetStatus(Format('The phone %s found - Reader > Pair... to connect (once).', [FPhone.Name]))
+  else if not Heard then
+    SetStatus(Format('%s streams its books from here: books sent to it are offered, and it takes them ' +
+      'within 20 s.', [FPhone.Name]))
   else
   begin
     SetStatus(Format('The phone %s (%s:%d).', [FPhone.Name, FPhone.Host, FPhone.Port]));
     RefreshPhone;
   end;
+end;
+
+function TfrmManager.StreamerName(const AId: string): string;
+begin
+  Result := FPairedNames.Values[AId];
+  if Result = '' then
+    Result := 'A device paired before';
 end;
 
 procedure TfrmManager.UpdatePhoneLink;
@@ -3488,6 +3648,8 @@ begin
     lblPhoneLink.Text := 'None heard yet - open EpubReader on the phone'
   else if not Paired then
     lblPhoneLink.Text := 'Not paired yet'
+  else if not FPhoneHeard and StreamingNow(FPhoneId) then
+    lblPhoneLink.Text := 'Streaming - books sent to it are offered; it takes them within 20 s'
   else if not FPhoneHeard then
     lblPhoneLink.Text := 'Connection inactive (not linking on the phone)'
   else if FPhoneConnected then
@@ -3654,6 +3816,9 @@ begin
   end;
   FreeAndNil(FPhonePairClient);
   layPhonePair.Visible := False;
+  // its name kept with the pairing (zip 423), saved by SetTokenFor
+  if FPhone.Name <> '' then
+    FPairedNames.Values[FPhoneId] := FPhone.Name;
   SetTokenFor(FPhoneId, AToken);
   FPhoneConnected := False;
   FPhoneError := '';
@@ -3899,9 +4064,9 @@ begin
     Checked.Free;
   end;
   if FPhoneKnown then
-    tabPhone.Text := Format('Send to phone (%d new)', [New])
+    tabPhone.Text := Format('%s (%d new)', [TAB_NAMES[2], New])
   else
-    tabPhone.Text := 'Send to phone';
+    tabPhone.Text := TAB_NAMES[2];
   // dark: the new rows light at once, the tab's name in layTabs
   if FDark then
     ApplyDark;
@@ -3948,6 +4113,9 @@ begin
       end;
       Break;
     end;
+  // offered to a streaming reader (zip 441)
+  if (State = '') and (FOfferNotes <> nil) then
+    State := FOfferNotes.Values[AFileName];
   if State = '' then
     if not FPhoneKnown then
       State := ''
@@ -4014,6 +4182,18 @@ var
   Files: TArray<string>;
   F: string;
 begin
+  // a device that only streams cannot be asked what it has: every book
+  // here is offered - it takes only those it does not have (one there with
+  // the same size counts as taken; zip 446)
+  if not FPhoneKnown and (FPhoneId <> '') and (TokenOf(FPhoneId) <> '') and not FPhoneHeard and
+    StreamingNow(FPhoneId) then
+  begin
+    if Length(FHereBooks) = 0 then
+      SetStatus('No books here to send.')
+    else
+      SendToPhone(FHereBooks);
+    Exit;
+  end;
   if not FPhoneKnown then
   begin
     SetStatus('The phone has not said yet which books it has - Refresh, then try again.');
@@ -4080,7 +4260,7 @@ begin
     Why := Format('The phone %s is not linking now. On the phone: Get books from BookManager (Menu > Books ' +
       'folders), then send again.', [FPhone.Name])
   else if TokenOf(FPhoneId) = '' then
-    Why := Format('Pair with the phone %s first (Pair..., at the top of Send to phone).', [FPhone.Name]);
+    Why := Format('Pair with the phone %s first (Pair..., at the top of the Reader tab).', [FPhone.Name]);
   Result := Why = '';
   if not Result then
   begin
@@ -4096,8 +4276,13 @@ var
   Other, N: Integer;
   Need, Size: Int64;
   Job: TTransferJob;
+  Offer: Boolean;
 begin
-  if not PhoneReady then
+  // a paired reader that only streams (its own link off): the books are
+  // offered, it takes them itself (zip 441)
+  Offer := (FPhoneId <> '') and (TokenOf(FPhoneId) <> '') and not FPhoneHeard and StreamingNow(FPhoneId) and
+    (FServer <> nil);
+  if not Offer and not PhoneReady then
     Exit;
   Files := nil;
   Other := 0;
@@ -4122,6 +4307,11 @@ begin
   if Length(Files) = 0 then
   begin
     SetStatus('Nothing to send: the phone takes EPUB books only.');
+    Exit;
+  end;
+  if Offer then
+  begin
+    OfferToPhone(Files);
     Exit;
   end;
   // never fills the phone: it refuses what would leave less than its
@@ -4168,6 +4358,194 @@ begin
       [Length(Files), FPhone.Name, SizeText(Need), Other]))
   else
     SetStatus(Format('%d book(s) to send to the phone %s (%s).', [Length(Files), FPhone.Name, SizeText(Need)]));
+end;
+
+
+procedure TfrmManager.UpdatePaired;
+var
+  I: Integer;
+  Id, Text: string;
+  P: TLinkPeer;
+  Here: Boolean;
+
+  { AId called the server lately. }
+  function Streaming(const AId: string): Boolean;
+  begin
+    Result := StreamingNow(AId);
+  end;
+
+begin
+  if (lblPaired = nil) or (FPairedNames = nil) then
+    Exit;
+  Text := '';
+  for I := 0 to FPairedNames.Count - 1 do
+  begin
+    Id := FPairedNames.Names[I];
+    if (Id = '') or (TokenOf(Id) = '') then
+      Continue;
+    Here := False;
+    for P in FPhones do
+      if P.Id = Id then
+        Here := True;
+    if Text <> '' then
+      Text := Text + ', ';
+    if Here then
+      Text := Text + FPairedNames.ValueFromIndex[I] + ' (here now)'
+    else if Streaming(Id) then
+      Text := Text + FPairedNames.ValueFromIndex[I] + ' (streaming now)'
+    else
+      Text := Text + FPairedNames.ValueFromIndex[I] + ' (not heard now)';
+  end;
+  // streaming, paired, but no name yet (paired before zip 423, its reader
+  // older than zip 424)
+  for Id in FClientSeen.Keys do
+    if Streaming(Id) and (TokenOf(Id) <> '') and (FPairedNames.Values[Id] = '') then
+    begin
+      if Text <> '' then
+        Text := Text + ', ';
+      Text := Text + 'a device paired before (streaming now)';
+    end;
+  if Text = '' then
+    // a pairing from before zip 423 has no name until its reader is heard
+    Text := 'Paired with: none known yet (a device paired before shows here when it is next heard)'
+  else
+    Text := 'Paired with: ' + Text;
+  if lblPaired.Text <> Text then
+    lblPaired.Text := Text;
+end;
+
+procedure TfrmManager.LearnPairedNames;
+var
+  P: TLinkPeer;
+  Changed: Boolean;
+begin
+  Changed := False;
+  for P in FPhones do
+    if (P.Id <> '') and (P.Name <> '') and (TokenOf(P.Id) <> '') and (FPairedNames.Values[P.Id] <> P.Name) then
+    begin
+      FPairedNames.Values[P.Id] := P.Name;
+      Changed := True;
+      DebugLog(Format('paired: %s is %s', [P.Id, P.Name]));
+    end;
+  if Changed then
+    SaveSettings;
+end;
+
+procedure TfrmManager.ServerClient(const AId, AName, AAddress: string);
+var
+  Was: Boolean;
+begin
+  if FClosing or (AId = '') or (TokenOf(AId) = '') then
+    Exit;
+  Was := StreamingNow(AId);
+  if not FClientSeen.ContainsKey(AId) then
+    DebugLog(Format('paired: %s (%s) calls from %s', [AId, AName, AAddress]));
+  FClientSeen.AddOrSetValue(AId, TThread.GetTickCount64);
+  // its name, given with its calls (EpubReader from zip 424)
+  if (AName <> '') and (FPairedNames.Values[AId] <> AName) then
+  begin
+    FPairedNames.Values[AId] := AName;
+    DebugLog(Format('paired: %s is %s', [AId, AName]));
+    SaveSettings;
+  end;
+  UpdatePaired;
+  if Was then
+    Exit;
+  // streaming from now: in the device list, and the one chosen when none
+  // is - books can be sent to it (zip 446)
+  if FPhoneId = '' then
+  begin
+    DebugLog(Format('phone: %s streams from here - chosen (books sent to it are offered)', [StreamerName(AId)]));
+    ChoosePhone(AId);
+  end
+  else
+  begin
+    FillPhones;
+    UpdatePhoneLink;
+  end;
+end;
+
+function TfrmManager.StreamingIds: TArray<string>;
+var
+  Id: string;
+  P: TLinkPeer;
+  Heard: Boolean;
+begin
+  Result := nil;
+  if FClientSeen = nil then
+    Exit;
+  for Id in FClientSeen.Keys do
+  begin
+    if (Id = FPhoneId) or (TokenOf(Id) = '') or not StreamingNow(Id) then
+      Continue;
+    Heard := False;
+    for P in FPhones do
+      if P.Id = Id then
+        Heard := True;
+    if not Heard then
+      Result := Result + [Id];
+  end;
+  // the same order every time (the list is left alone when unchanged)
+  TArray.Sort<string>(Result);
+end;
+
+function TfrmManager.StreamingNow(const AId: string): Boolean;
+var
+  Tick: UInt64;
+begin
+  Result := (AId <> '') and (FClientSeen <> nil) and FClientSeen.TryGetValue(AId, Tick) and
+    (TThread.GetTickCount64 - Tick < STREAMING_MS);
+end;
+
+procedure TfrmManager.OfferToPhone(const AFiles: TArray<string>);
+var
+  F: string;
+  I, N: Integer;
+  Known: Boolean;
+begin
+  N := 0;
+  for F in AFiles do
+  begin
+    Known := False;
+    for I := 0 to FOffers.Count - 1 do
+      if SameText(FOffers.Names[I], FPhoneId) and SameFileName(FOffers.ValueFromIndex[I], F) then
+        Known := True;
+    if not Known then
+      FOffers.Add(FPhoneId + '=' + F);
+    FOfferNotes.Values[F] := 'offered to ' + FPhone.Name;
+    DebugLog(Format('offer: %s to %s (%s)', [F, FPhone.Name, FPhoneId]));
+    Inc(N);
+  end;
+  FServer.SetOffers(FOffers.Text);
+  SetStatus(Format('%d book(s) offered to %s - it takes them at its next look (within 20 s).', [N,
+    FPhone.Name]));
+  FillPhoneBooks;
+end;
+
+procedure TfrmManager.ServerTaken(const AId, APath, AError: string);
+var
+  I: Integer;
+  Name: string;
+begin
+  if FClosing then
+    Exit;
+  for I := FOffers.Count - 1 downto 0 do
+    if SameText(FOffers.Names[I], AId) and SameFileName(FOffers.ValueFromIndex[I], APath) then
+      FOffers.Delete(I);
+  Name := FPairedNames.Values[AId];
+  if Name = '' then
+    Name := 'the reader';
+  if AError = '' then
+  begin
+    FOfferNotes.Values[APath] := 'on ' + Name;
+    SetStatus(Format('%s took %s.', [Name, ExtractFileName(APath)]));
+  end
+  else
+  begin
+    FOfferNotes.Values[APath] := 'refused by ' + Name;
+    SetStatus(Format('%s did not take %s: %s', [Name, ExtractFileName(APath), AError]));
+  end;
+  FillPhoneBooks;
 end;
 
 end.

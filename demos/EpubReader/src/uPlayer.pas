@@ -75,6 +75,10 @@ type
       well) - a sound output that could not be opened.
       @returns(the note) }
     function Note: string; virtual; abstract;
+    { The open file's length (zip 439: the lock screen's bar); 0 when not
+      known - this base, and a player that does not tell.
+      @returns(seconds) }
+    function Duration: Double; virtual;
     { The speed, 1 = as recorded; the pitch is kept.
       @raises(Exception when the speed cannot be changed here) }
     property Speed: Double read GetSpeed write SetSpeed;
@@ -107,6 +111,11 @@ end;
 function TReaderPlayer.OpenUrl(const AUrl: string): Boolean;
 begin
   Result := False;
+end;
+
+function TReaderPlayer.Duration: Double;
+begin
+  Result := 0;
 end;
 
 {$IF Defined(ANDROID)}

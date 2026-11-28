@@ -136,6 +136,8 @@ type
     function Description: string; override;
     { Why the sound may not be heard - the audio session not set. }
     function Note: string; override;
+    { The file's length once the item is ready (0 before). }
+    function Duration: Double; override;
   end;
 
 {$ENDIF}
@@ -955,6 +957,11 @@ end;
 function TIOSReaderPlayer.Note: string;
 begin
   Result := FSessionNote;
+end;
+
+function TIOSReaderPlayer.Duration: Double;
+begin
+  Result := FDuration;
 end;
 
 initialization

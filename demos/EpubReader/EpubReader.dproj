@@ -361,9 +361,19 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="src\uBookStore.pas"/>
         <DCCReference Include="src\uPlayerIOS.pas"/>
         <DCCReference Include="..\common\uLink.pas"/>
+        <DCCReference Include="..\common\uBonjour.pas"/>
         <DCCReference Include="src\uLicences.pas"/>
         <DCCReference Include="src\uReaderInput.pas"/>
         <DCCReference Include="..\common\uSteam.pas"/>
+        <DCCReference Include="src\uReaderUtil.pas"/>
+        <DCCReference Include="src\uReaderFiles.pas"/>
+        <DCCReference Include="src\uChapters.pas"/>
+        <DCCReference Include="src\uReaderCovers.pas"/>
+        <DCCReference Include="src\uOpenWith.pas"/>
+        <DCCReference Include="src\uReaderSettings.pas"/>
+        <DCCReference Include="src\uReaderStreams.pas"/>
+        <DCCReference Include="src\uReaderLink.pas"/>
+        <DCCReference Include="src\uNowPlaying.pas"/>
         <DCCReference Include="src\uMain.pas">
             <Form>frmMain</Form>
             <FormType>fmx</FormType>

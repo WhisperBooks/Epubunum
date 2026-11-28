@@ -1,0 +1,397 @@
+# CLAUDE.002 - zip sections 412 - 430 (session 19), moved from CLAUDE.md
+
+Moved in zip 448 when CLAUDE.md passed ~80 KB (its rule). The rules, the
+map, where things stand and what is next stay in CLAUDE.md; zips 431 on
+are there. Search, do not read whole.
+
+## Session 19 (2026-11-28 09:58 -)
+- 09:58 "pull + continue"; 10:01 the multicast entitlement looked up;
+  10:07 "yes + bonjour".
+- Zip 409: BookManager on the iPad by a typed address (uLink Watch,
+  TLinkWatcher, Broadcasting, LinkPrimaryAddress; uMain AskManagerHost;
+  BookManager shows its address). Works (logs 10:51, 10:59).
+- Zip 410: iOS's own questions no longer end the link (WillBecomeInactive
+  saves only; idleTimerDisabled by raw objc_msgSend; the watcher's
+  message on one line with a Local Network hint; no empty "link: " lines).
+- Zip 411: "Adding books" over the library while new books are read in
+  (owner 11:04: "only required on Library screen as if updated while
+  reading the user won't even be aware") - FScanProgress / ScanFrame in
+  uMain; keys and taps wait for it, as for "Opening book".
+- Zip 412: this file. The old CLAUDE.md is archive/CLAUDE.001, unchanged
+  (owner 11:09 asked why the conversation keeps being compacted: the 850
+  KB CLAUDE.md was loaded in full every session).
+
+- 11:16 "After some minutes the iPad screen blanks and you have to wake
+  it up again. The audio keeps playing but you can't see the text and
+  highlighting": zip 413 (below).
+
+## Zip 413 (on top of zip 412): the screen kept on while a book is read aloud
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (413), CLAUDE.md.
+- uInhibit's ikDisplay (held while FPlaying, desktops) does nothing on
+  Android / iOS; only the link panel called uBookImport.KeepScreenOn.
+- UpdateScreenOn (uMain): a touch build keeps the screen on while
+  FPlaying OR the link panel is open (FLink), else the system's timeout;
+  called from UpdateControls (every play / pause goes through it) and
+  StartLinkServer / StopLink (which called KeepScreenOn themselves - and
+  StopLink's False would have let the screen go off mid-book). FScreenKept
+  so KeepScreenOn is called only on a change. Log: "screen: kept on
+  (reading aloud)" / "(the link panel)" / "the system's own timeout
+  again".
+- Android phones and TVs get it too (FLAG_KEEP_SCREEN_ON; on a TV the
+  screensaver waited for no one either). Paused: auto-lock as usual.
+
+- 11:23 "is it possible to make uMain smaller ... Basically a refactor"
+  - the four stages above; 11:25 "y" (in a new session, after zips 409 -
+  414 are pushed; stage 3 before Bonjour). Zip 414: this note only.
+
+- 11:29 "pull + continue": the push (d6ece6d) is zips to 414.
+- 11:31 the owner's iOS build of zip 410: "uBookImport.pas(888): E2010
+  Incompatible types: 'Pointer' and 'UInt64'" (and 891 - 893).
+
+## Zip 415 (on top of the push d6ece6d = zip 414): KeepScreenOn's dlopen handle
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uBookImport.pas, demos/common/uVersion.pas (415),
+CLAUDE.md.
+- Zip 410's iOS KeepScreenOn kept dlopen's answer in a Pointer: Delphi's
+  Posix.Dlfcn gives a NativeUInt handle (dlsym takes one). Lib is a
+  NativeUInt, tested against 0 - as uPlayerIOS has it. iOS only.
+- RULE: dlopen / dlsym in Delphi - the handle is a NativeUInt, the
+  symbol a Pointer.
+
+- 11:29 "pull + continue" (with zip 415 out first): stage 1 of the
+  split, zip 416.
+
+## Zip 416 (on top of zip 415): uMain's split, stage 1 - its plain routines
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP
+(demos/EpubReader/EpubReader.dproj, from the push d6ece6d: five
+DCCReference lines added, nothing else). Files: demos/EpubReader/
+EpubReader.dpr, EpubReader.dproj, README.md, src/uMain.pas, NEW
+src/uReaderUtil.pas, src/uReaderFiles.pas, src/uChapters.pas,
+src/uReaderCovers.pas, src/uOpenWith.pas; demos/common/uVersion.pas
+(416); CLAUDE.md.
+- Every routine of uMain's that is not a method moved, byte for byte
+  (each one's PasDoc to the interface; a script cut them, and every line
+  that left uMain was checked to be in the new units): uMain has no plain
+  routine left. Consts that went with them: COVER_HEIGHT,
+  TEXT_COVER_WIDTH, COVER_ROOM, MAX_AUDIO_EXTENSION (implementation),
+  COVER_ASPECT (uReaderCovers' interface - the library uses it).
+  TChapterList / TChapterProgress are uChapters' (in uMain's INTERFACE
+  uses: the form has a TChapterList field).
+- The one change of shape: LoadChapters' file reading is
+  uChapters.LoadChaptersFile (returns a TChapterList); the method calls
+  it and ApplyChapters - the same fields set, the same log line.
+- The new units are LAST in uMain's implementation uses, so they win over
+  any name in a unit above, as uMain's own declarations did (no clash
+  found in the repository). uMain no longer uses Winapi.ShlObj,
+  System.Win.Registry, System.Hash, System.IniFiles, System.Skia (only
+  the moved code did).
+- Two comments fixed in passing: AudioInBook's PasDoc sat above
+  OpenBookFile, SettingsFile's above ProgramFolder.
+- TO SEE: Win64, Android64 and iOS builds (and a Steam one) behave as
+  zip 415 - the library, covers, opening a prepared book (its chapters
+  read back: "chapters:" lines), background preparation, Open with
+  (Windows). What can only fail at compile: a unit a moved routine needs
+  that its new unit does not use (each was checked by hand).
+
+- 11:43 zip 416 built (iOS): "Looks OK - same as before"; its hints and
+  warnings (below), and "Menu option "Exit" isn't valid on iOS" (zip
+  418). The ld "directory not found" lines are his BOSS library path.
+
+## Zip 417 (on top of zip 416): zip 416's iOS hints and warnings
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uReaderFiles.pas, uChapters.pas, uReaderCovers.pas,
+uBookPrep.pas, uBookStore.pas; demos/common/uVersion.pas (417);
+CLAUDE.md.
+- W1029 (TEpubBook.CreateHeader, C++) in the three units that now use
+  TEpubBook: {$WARN DUPLICATE_CTOR_DTOR OFF} as uMain has. RULE: a new
+  unit that uses TEpubBook carries it.
+- uBookPrep H2077: Outcome := bpoFailed stays first (W1036 elsewhere
+  without it); the except branch no longer sets it again.
+- uBookStore: StoreFree's first Result := -1 out (the except sets it,
+  H2077); Posix.Unistd for DeleteFile's inline (H2443).
+
+## Zip 418 (on top of zip 417): no Exit in the iOS menu
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (418), CLAUDE.md.
+- Owner 11:43: "Menu option "Exit" isn't valid on iOS" (an iOS app does
+  not quit itself - App Store review). The main menu's rows are their
+  MENU_ ids: on iOS MENU_ABOUT = 16 (still the last row) and MENU_EXIT =
+  17, past it - never shown; TEXTS without 'Exit'. Every other platform
+  as it was. The iOS menu is one row shorter.
+- (A TV's "No books yet" Exit is FTV only - never on iOS.)
+
+- 11:48 "There is no point showing the player controls on the main menu,
+  the only thing needed is the menu button and that could live in the
+  title bar" (the library screen): zip 419.
+
+## Zip 419 (on top of zip 418): the library without the bar at the foot
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (419), CLAUDE.md.
+- Phones and tablets (layTouch <> nil; not a TV, not desktops): in the
+  library layTouch is hidden (UpdateControls - ShowLibrary and
+  HideLibrary both end in it) and btnLibMenu, the bar's Menu
+  (btnTouchMenuClick, the same icon), shows at the right of lblLibTitle;
+  on the page the bar is back. The page grows by the bar's height in the
+  library only.
+- lblLibTitle now shows with an empty library too where it has the Menu
+  button ("Library - 0 books available" above the "No books yet" box):
+  else nothing would lead to the menu.
+- TO SEE: the button takes taps although lblLibTitle has HitTest False
+  (FMX: a parent's HitTest does not stop its children - not tried here);
+  its colour in dark mode; the page's layout when the bar comes back.
+
+- 11:54 "OK, that'll do for now - on with the refactor": stage 2, zip
+  420.
+
+## Zip 420 (on top of zip 419): uMain's split, stage 2 - the library list and EpubReader.json
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP
+(demos/EpubReader/EpubReader.dproj: one DCCReference added, nothing
+else; no push since d6ece6d). Files: demos/EpubReader/EpubReader.dpr,
+EpubReader.dproj, README.md, src/uMain.pas, NEW src/uReaderSettings.pas;
+demos/common/uVersion.pas (420); CLAUDE.md.
+- Moved as they were: TLibrarySort, THighlightUnit, TRecentBook,
+  LIBRARY_MAX, LIBRARY_SORT_KEYS, HIGHLIGHT_KEYS (the menus' NAMES stay
+  in uMain); SetBookMeta (was a method using no field) a plain procedure.
+  uReaderSettings is in uMain's INTERFACE uses (the form's fields).
+- LibraryOrder's sort is LibraryOrderOf(FRecent, FLibrarySort) - the
+  comparer's closure takes its own copies of both; RecentIndex calls
+  RecentIndexOf(FRecent, ...).
+- LoadSettings / SaveSettings: the JSON is ReadReaderSettings /
+  WriteReaderSettings over a TReaderSettings, made from the form's
+  fields by CurrentSettings (so a key the file lacks keeps the field's
+  value, as TryGetValue did). Kept exactly: no file / not a JSON object
+  = LoadSettings ends there (no ApplyTheme, as before); a fault half way
+  = what was read stays and the rest goes on; text size only when 10 -
+  60 (TextSizeRead), speed through EnsureRange(SPEED_MIN, SPEED_MAX)
+  (SpeedRead); speed written from FPendingSpeed; booksFolder read, never
+  written; the lists (booksFolders, streamSeen, seen, recent) and
+  storeMB start empty once the file is read.
+- TO SEE: settings kept across a restart on each platform - dark mode,
+  text size, speed, library order, highlight, the library with reading
+  places, BookManager's pairing (linkId / linkTokens), the iPad's
+  managerHost, Book storage.
+
+- 12:15 zip 420 "Looks OK"; observations: (1) a menu value's "<" only
+  ever increases (zip 421); (2) BookManager keeps no list of what it is
+  paired with, "Looking for a phone with EpubReader open" should say
+  unpaired devices (phone, tablet or TV), and a list of the paired ones;
+  (3) BookManager's top line about EpubBuilder only where Builder is
+  used ("going to re-title it Creator"); tabs "Creator, Books Make,
+  Reader, Progress and Log", the Creator tab the place for the
+  EpubBuilder (Creator) line.
+
+## Zip 421 (on top of zip 420): a menu value's arrow back steps down
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uPadMenu.pas, src/uMain.pas, demos/EpubReader/
+README.md; demos/common/uVersion.pas (421); CLAUDE.md.
+STEAM REBUILD: EpubReader and EpubBuilder (uPadMenu).
+- uPadMenu: a row's press is RowMouseDown (where it came down, then
+  AnyMouseDown as before); RowClick sets TapBack for the OnChoose it
+  queues when the tap fell on the left half of the row's value and the
+  value starts with U+2039. Keys and pads: TapBack False.
+- uMain: Library order, Highlight and Book storage step back on it
+  (PadMenuStep(-1) / StepHighlight / StepStore); Text size and Speed
+  (TouchMenuStep(AIndex, ADelta)) step down and from the bottom go round
+  to the top, as up goes from the top to the bottom. Highlight type has
+  two values: either arrow toggles.
+
+## Zip 422 (on top of zip 421): BookManager's tabs renamed, the builder row in the Creator tab
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/BookManager/src/uManager.pas, demos/BookManager/README.md,
+demos/EpubReader/src/uMain.pas (three texts naming BookManager's tab),
+demos/EpubReader/README.md; demos/common/uVersion.pas (422); CLAUDE.md.
+STEAM REBUILD: EpubReader (uMain's texts only).
+- TAB_NAMES: Creator, Books Made, Reader, Progress, Log (owner 12:15
+  wrote "Books Make" - taken as Books Made); the counts keep their form
+  ("Books Made (12, 3 new)", "Reader (2 new)").
+- layTop (the EpubBuilder row: builders, link state, Pair..., Account...)
+  and layPair / laySite (the rows that open under it) are the Creator
+  tab's, first in it (Position.Y -1000). Dark mode (the window's) is at
+  the right of the status line (layFoot).
+- The reader's texts and both READMEs say "the Reader tab". The label
+  "EpubBuilder" stays until the owner renames it Creator.
+
+## Zip 423 (on top of zip 422): BookManager names what it is paired with
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/BookManager/src/uManager.pas, demos/BookManager/README.md;
+demos/common/uVersion.pas (423); CLAUDE.md.
+- [Paired] kept tokens only (builders and readers alike, by id): no
+  names. FPairedNames ([PairedNames] id=name) - set when a reader pairs
+  (FPhone.Name), learnt whenever a paired reader is heard
+  (LearnPairedNames, from the finder's change; saved when new or
+  changed), dropped with its token (SetTokenFor ''), written only while
+  paired.
+- lblPaired, the Reader tab's line under the Device row: "Paired with:
+  iPad (here now), Pixel 10a (not heard now)" - UpdatePaired from
+  FillPhones and LoadSettings. Pairings from before are named when next
+  heard (a builder's id cannot be told from a reader's until then).
+- The empty device list: "Looking for unpaired devices - a phone, tablet
+  or TV with EpubReader open..."; the row's label "Device".
+- Not done (not asked): unpairing from the list.
+
+- 12:27 "Manager is streaming to the iPad yet Reader tab shows no
+  connected devices": a streaming reader never announces itself (its
+  link panel is shut; the iPad cannot broadcast), and its pairing was
+  from before zip 423 (no name) - zip 424.
+
+## Zip 424 (on top of zip 423): a streaming reader is shown as paired and here
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/common/uLink.pas, demos/BookManager/src/uManager.pas,
+demos/BookManager/README.md, demos/EpubReader/src/uStreamBook.pas,
+src/uMain.pas; demos/common/uVersion.pas (424); CLAUDE.md.
+STEAM REBUILD: EpubReader and EpubBuilder (uLink).
+- uLink: TLinkServer.OnClient(AId, AName, AAddress), queued when a call
+  carries a paired token (ClientToTell: the token's line's value - the
+  id in BookManager - at most every LINK_CLIENT_EVERY_MS = 5 s each);
+  AName from the X-Link-Client header (URL-encoded).
+- EpubReader: uStreamBook.StreamClientName (set in FormCreate: PhoneName,
+  else 'Android phone' on a touch build) sent with every /book block.
+- BookManager: ServerClient keeps FClientSeen (id -> tick) and the name;
+  UpdatePaired says "(streaming now)" for a call in the last 30 s, "a
+  device paired before (streaming now)" while no name is known;
+  tmPeers (2 s) runs UpdatePaired so it goes back to "not heard now".
+- TO SEE: with zip 424's reader on the iPad streaming, the Reader tab
+  says "iPad (streaming now)" and the log "paired: <id> (iPad) calls
+  from ...".
+
+## Zip 425 (on top of zip 424): notes only - the lending library
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
+demos/common/uVersion.pas (425). The owner's 12:41 note, under Next >
+"LATER, BUT DESIGN FOR IT NOW". Also 12:30 / 12:31: the banners are
+written EXACTLY as the rule has them, arrows and capitals, in the
+delivery (=====> PACKAGE REBUILD NEEDED <===== / =====> STEAM REBUILD
+NEEDED <=====), never "STEAM REBUILD NEEDED: ..." in a line of text.
+
+- 12:53 "On with refactor and finally Apple Networking": stage 3 split
+  in two - 3a the streaming (zip 427), 3b the link server.
+
+## Zip 426 (on top of zip 425): the link panel's last "Send to phone"
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/common/uVersion.pas (426),
+CLAUDE.md. The link panel's waiting text said "open its Send to phone
+tab" (split over two lines, zip 422 missed it): "open its Reader tab".
+
+## Zip 427 (on top of zip 426): uMain's split, stage 3a - the streaming
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP
+(demos/EpubReader/EpubReader.dproj: one DCCReference added, nothing
+else; no push since d6ece6d). Files: demos/EpubReader/EpubReader.dpr,
+EpubReader.dproj, README.md, src/uMain.pas, NEW src/uReaderStreams.pas;
+demos/common/uVersion.pas (427); CLAUDE.md.
+- TReaderStreams holds what was FStreamFinder, tmStream (its own TTimer
+  now), FStreamUp, FWatchSaid; its methods are StartStreaming's second
+  half (Start), StreamTokenFor (TokenFor), StreamLook (Look),
+  StreamFinderChange / Bye, tmStreamTimer, StreamWatchNoted - the same
+  code, the same log lines.
+- The form keeps what touches it, as events: OnTokens (FLinkTokens),
+  OnAdopt (StreamAdopt: the books folder into FBooksTrees / FStreamSeen,
+  False when taken off by hand - Look then skips that one as before),
+  OnBack (FPrep.Forgive), OnListChanged (StreamListChanged),
+  OnUpChanged (PrepList + StreamListChanged), OnLooked (a pending list
+  shown), OnWatchNote (the link panel again), OnFinderChange
+  (LinkFinderChange), OnBye (LinkBye). FStreams is in uMain's INTERFACE
+  uses; nil where nothing streams, freed at closing.
+- TO SEE (a TV, the iPad): BookManager's books in the library, faint when
+  it is away and back when it returns; the iPad's typed address ("stream:
+  asking BookManager at ..." and the watch notes); pairing from the link
+  panel streams at once.
+
+- 13:05 the iPad's log of zip 427: streaming works as before (14 books
+  listed, Foundation opened from its index, 59 chapters from last time).
+  Seen in it, not new: right after the start the iPad could not connect
+  to MONSTER for ~10 s (13:00:59.19 answered, 01:00.50 "Connect timed
+  out", 01:02.57 "no longer on the network" - ONE missed answer marks it
+  gone and the library is shown again with all 14 unavailable; 01:10
+  back). Offered: gone only after three missed answers in a row.
+
+## Zip 428 (on top of zip 427): notes only - the platforms
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
+demos/common/uVersion.pas (428). tvOS last and in Swift with the same
+functionality; the Delphi reader's devices; zip 427 built on the iPad.
+
+- 13:09 - 13:12 BookManager's logs beside the iPad's: BookManager
+  closed 13:00:21 (its log), the iPad's reader started 13:00:58 and said
+  at 13:00:59 "BookManager on MONSTER is on the network (...:47821)" -
+  the owner: "the books in iOS reader were briefly shown as available
+  when there was no Manager running". Not the watcher (its first round
+  ended 13:01:00 "does not answer"): an ANNOUNCEMENT heard over UDP
+  naming BookManager on MONSTER, port 47821, with nothing listening.
+  BookManager's FormClose frees its beacon and server before "closed",
+  the clocks agree (the iPad ~2 s ahead) - not explained; asked whether
+  a second (debug) BookManager was running. Zip 429: the log says how.
+- Also seen: the reader at 192.168.1.60 (5f458d09..., the Shield?) is
+  paired but unnamed - the name goes with /book blocks only, not /books
+  (offered: send it with /books too).
+
+## Zip 429 (on top of zip 428): how a BookManager was first heard, in the log
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/common/uLink.pas, demos/EpubReader/src/uReaderStreams.pas,
+demos/common/uVersion.pas (429); CLAUDE.md.
+STEAM REBUILD: EpubReader and EpubBuilder (uLink).
+- TLinkFinder.Heard(APeer, AHow): UdpRead says 'an announcement from
+  <sender>', the watcher 'answered at the address asked'; OnFirstHeard's
+  text 'BookManager "BookManager on MONSTER" (192.168.1.63:47821), first
+  heard - an announcement from 192.168.1.63' (again after a peer was gone
+  10 s). The reader's streaming finder logs it ("stream: heard ...");
+  BookManager's log line gains the same detail.
+- TO SEE: when the iPad shows BookManager's books with none running, the
+  "stream: heard" line says who claimed to be BookManager and from where.
+
+- 13:14 the Steam banner only while working on Win / Mac / Linux (the
+  rule above).
+- 13:23 zip 429's logs: at the start BookManager was running - "first
+  heard - answered at the address asked"; BookManager restarted while a
+  book played (closed 13:21:04.5, back 13:21:10): one "does not answer",
+  but the peer stays LINK_GONE_SECONDS (10 s) - no "gone", no flicker,
+  the audio on from the player's buffer. The 13:00:59 case not repeated
+  (to catch it: the reader started with BookManager closed, BookManager
+  ~20 s after). That session asked for no /book block (Foundation opened
+  from its index): the name was not sent - another reason to send it
+  with /books.
+
+## Zip 430 (on top of zip 429): uMain's split, stage 3b - the link server
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP
+(demos/EpubReader/EpubReader.dproj: one DCCReference added, nothing
+else; no push since d6ece6d). Files: demos/EpubReader/EpubReader.dpr,
+EpubReader.dproj, README.md, src/uMain.pas, NEW src/uReaderLink.pas;
+demos/common/uVersion.pas (430); CLAUDE.md.
+- TReaderLink (a TComponent the form owns) holds what was FLink,
+  FLinkFinder, FLinkStatus / Code / CodeFor / Progress / Received / Last
+  / Heard / Active and IOS_BROADCAST; StartLinkServer's server and
+  finder part (Start), DropPartFiles, LinkFinderChange (FinderChange),
+  LinkUploadProgress / PairCode / Paired / PairEnded / Request /
+  Received (its Server* handlers), the panel's Refuse - the same code,
+  the same log lines.
+- ONE OBJECT FOR THE FORM'S LIFE, made at the first link: Stop frees the
+  server and the finder (StopLink), the object stays - a late queued
+  event of a link ended finds FServer nil and does nothing, as the
+  form's handlers did with FLink nil (freeing it at Done would have run
+  such an event on a freed object). The state stays until the next
+  Start, as the form's fields did.
+- The form keeps: StartLinkServer (the id, the name, where Cancel goes
+  back to, FReaderLink.Start), StopLink, LinkRunning (every "FLink <>
+  nil"), ShowLinkPanel (reads FReaderLink's state), LinkCancel, LinkBye,
+  the panel's rows, and as FReaderLink's events: OnShow (ShowLinkPanel),
+  OnRefresh (the panel again if showing), OnTokens (FLinkTokens, saved),
+  OnPaired (LinkPairedHere: a TV streams it - FStreamSeen, Status,
+  FStreams.Look), OnReceived (the library shown), OnBye (LinkBye).
+  LinkFinderChange forwards FStreams' change to FReaderLink.
+- TO SEE (Android phone, iPad): Get books from BookManager - pairing with
+  the code, Refuse, a batch of books with its progress, Done / Cancel,
+  BookManager's goodbye closing the panel, leaving the app ending the
+  link; a TV / the iPad: pairing streams at once.
+
+- 13:27 "iOS display available library while manager off" - caught
+  with zip 429's line: BookManager closed 13:25:38.4 (its log), the
+  iPad's reader at 13:25:51.9 (~13:25:50.2 the PC's): "first heard - an
+  announcement from 192.168.1.63" claiming BookManager on MONSTER, port
+  47821; its lists timed out; heard until shortly before 13:26:09; the
+  real BookManager started 13:26:16. NOT BookManager's beacon (it says
+  port 0) nor its server's announcer (both stopped and waited for before
+  "closed"; no other run in the log rotation) - the sender is still not
+  known. The reader's fault either way: StreamReachable said yes on an
+  announcement alone. Zip 431.
+

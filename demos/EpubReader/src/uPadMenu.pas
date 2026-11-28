@@ -150,6 +150,21 @@ type
     FHintBar: TLayout;
     { What FHintBar shows (SetHints draws it again only when it changes). }
     FHintKey: string;
+    { Where the last press on a row came down: the row (-1 = none) and its
+      X in the row (RowMouseDown). }
+    FDownRow: Integer;
+    { ... }
+    FDownX: Single;
+    { Backing field of @link(TapBack). }
+    FTapBack: Boolean;
+    { Where the rows were scrolled to when the press came down (RowMouseDown;
+      zip 448). }
+    FDownScrollY: Single;
+    { Where the press came down and where it was let go, in the form
+      (RowMouseDown, RowMouseUp). }
+    FDownAt, FUpAt: TPointF;
+    { RowMouseUp came for the press (FUpAt is its). }
+    FUpSet: Boolean;
     { The rows drawn as selected or not. }
     procedure Paint;
     { Takes the foot's hints away (its text shows again). }
@@ -173,6 +188,11 @@ type
     procedure KeepVisible;
     { A row clicked. }
     procedure RowClick(Sender: TObject);
+    { A press on a row: where it came down (TapBack), then AnyMouseDown. }
+    procedure RowMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+    { A press on a row let go: where (RowClick: a finger that moved, or
+      scrolled the rows, chose nothing; zip 448). }
+    procedure RowMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
     { The shade clicked: closed. }
     procedure ShadeClick(Sender: TObject);
     { A mouse button pressed on the shade, the box or a row: the right
@@ -356,6 +376,11 @@ type
       right button, the wheel), before what it does: the program's hints
       can name keys and the mouse then, not a pad's buttons. }
     property OnPointer: TNotifyEvent read FOnPointer write FOnPointer;
+    { While OnChoose runs for a tap or click: @true when it fell on the
+      left half of the row's value and the value starts with its arrow
+      back (U+2039) - the program steps the value down, not up (zip 421).
+      @false for a key, a pad's button, a tap anywhere else. }
+    property TapBack: Boolean read FTapBack;
   end;
 
 implementation
@@ -380,6 +405,10 @@ const
   TABLE_KEY_ROOM = '0000000.';
   { The fade-in, seconds. }
   FADE_S = 0.15;
+  { A finger that moved, or scrolled the rows, more than this between
+    coming down and being let go did not tap (zip 448; the library's
+    TAP_SLOP is 12). }
+  TAP_MOVE = 10;
 
 class function TPadMenu.Item(const AText: string; const AValue: string): TPadMenuItem;
 begin
@@ -396,6 +425,7 @@ begin
   inherited Create(AOwner);
   FBitmaps := TObjectDictionary<string, TBitmap>.Create([doOwnsValues]);
   FSelected := -1;
+  FDownRow := -1;
   FFontSize := 22;
   FBack := TAlphaColors.White;
   FFore := TAlphaColors.Black;
@@ -715,7 +745,8 @@ begin
     FInfo := FInfo + [AItems[I].Info];
     R.HitTest := True;
     R.OnClick := RowClick;
-    R.OnMouseDown := AnyMouseDown;
+    R.OnMouseDown := RowMouseDown;
+    R.OnMouseUp := RowMouseUp;
     R.OnMouseWheel := AnyMouseWheel;
     R.Padding.Rect := TRectF.Create(PAD / 2, 0, PAD / 2, 0);
     // (a table's line with no key and no values has the whole width)
@@ -1220,11 +1251,28 @@ end;
 procedure TPadMenu.RowClick(Sender: TObject);
 var
   I: Integer;
+  Back: Boolean;
 begin
   I := (Sender as TRectangle).Tag;
   // a line of information is not a choice
   if (I >= 0) and (I <= High(FInfo)) and FInfo[I] then
     Exit;
+  // the finger scrolled the rows, or slid, before it was let go: nothing
+  // chosen (owner 2026-11-28 15:23: "In menu if scrolling when you release
+  // don't action the button under finger"; zip 448)
+  if (FDownRow >= 0) and ((FDownRow <> I) or (Abs(FScroll.ViewportPosition.Y - FDownScrollY) > TAP_MOVE) or
+    (FUpSet and ((Abs(FUpAt.X - FDownAt.X) > TAP_MOVE) or (Abs(FUpAt.Y - FDownAt.Y) > TAP_MOVE)))) then
+  begin
+    FDownRow := -1;
+    Exit;
+  end;
+  // the tap on the left half of the row's value - its arrow back, the
+  // value's first character - is a step down (zip 421; owner 12:15:
+  // "pressing on the "<" icon should decrease the value")
+  Back := (FDownRow = I) and (I <= High(FValues)) and FValues[I].Visible and
+    (Copy(FValues[I].Text, 1, 1) = #$2039) and (FDownX >= FValues[I].Position.X) and
+    (FDownX < FValues[I].Position.X + FValues[I].Width / 2);
+  FDownRow := -1;
   FSelected := I;
   Paint;
   if Assigned(FOnPointer) then
@@ -1234,8 +1282,36 @@ begin
     procedure
     begin
       if Showing and Assigned(FOnChoose) then
-        FOnChoose(Self, I);
+      begin
+        FTapBack := Back;
+        try
+          FOnChoose(Self, I);
+        finally
+          FTapBack := False;
+        end;
+      end;
     end);
+end;
+
+procedure TPadMenu.RowMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+begin
+  if Button = TMouseButton.mbLeft then
+  begin
+    FDownRow := (Sender as TRectangle).Tag;
+    FDownX := X;
+    FDownScrollY := FScroll.ViewportPosition.Y;
+    FDownAt := (Sender as TControl).LocalToAbsolute(PointF(X, Y));
+    FUpSet := False;
+  end;
+  AnyMouseDown(Sender, Button, Shift, X, Y);
+end;
+
+procedure TPadMenu.RowMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+begin
+  if Button <> TMouseButton.mbLeft then
+    Exit;
+  FUpAt := (Sender as TControl).LocalToAbsolute(PointF(X, Y));
+  FUpSet := True;
 end;
 
 procedure TPadMenu.AnyMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);

@@ -1,0 +1,475 @@
+(* @abstract(The reader's library list and its settings file: a book of
+  the library (TRecentBook) with its reading place and details, the
+  library's orders, and EpubReader.json read and written
+  (TReaderSettings).)
+
+  Moved out of uMain (zip 420, the second stage of its split - owner
+  2026-11-28 11:25 / 11:54), the same JSON read and written the same way:
+  LoadSettings / SaveSettings are now the form's fields copied into a
+  TReaderSettings and back (uMain's CurrentSettings). No form: any thread,
+  though the reader calls them from the window's. *)
+
+unit uReaderSettings;
+
+interface
+
+// TEpubBook.Create and CreateHeader both take a file name only: Delphi
+// warns (W1029) that C++ could not tell them apart, here where the class
+// is used - no C++ uses it (zip 341; zip 417's rule)
+{$WARN DUPLICATE_CTOR_DTOR OFF}
+
+uses
+  System.SysUtils, Epub.Book;
+
+type
+  { The library's order (zip 340): as last opened, or by a book's details.
+    The book read last stays first (the large cover) in every order. }
+  TLibrarySort = (lsRecent, lsTitle, lsAuthor, lsYear, lsGenre);
+
+  { What is highlighted while the book is read aloud (zip 352; owner
+    15:53 - 15:55, "all options are valid"): the word alone, or the phrase
+    or the sentence it is in - all of it or only up to the word
+    (trailing), with or without the word over it in its own colour (zip
+    353: three menu rows, owner 16:22). }
+  THighlightUnit = (huWord, huPhrase, huSentence);
+
+  { A book in the Recently Opened list, with where its reader left off. }
+  TRecentBook = record
+    { The EPUB file. }
+    FileName: string;
+    { Its title (the menu shows it). }
+    Title: string;
+    { Its authors, as the book names them ('Isaac Asimov'). }
+    Author: string;
+    { The first author as sorted ('Asimov, Isaac'): the book's file-as,
+      else made from the name. }
+    AuthorSort: string;
+    { The year of its date (dc:date - often the edition's, not the first
+      printing's), 0 = none. }
+    Year: Integer;
+    { Its first subject (dc:subject - often a genre), '' = none. }
+    Genre: string;
+    { Author, AuthorSort, Year and Genre have been read (books of the
+      library from before zip 340 have not: read when an order needs
+      them). }
+    Meta: Boolean;
+    { The word the reader was at (index into the book's Words), -1 = the
+      start. }
+    Word: Integer;
+    { The same place without the book's word numbers: the document
+      (index into Documents) and the word in it, -1 = not known. A page
+      can be shown from these before the whole book is read (zip 332). }
+    Doc, DocWord: Integer;
+    { Times opened (0: prepared or listed, never read) - what makes way in
+      the store first (zip 397). Kept per book for now: per user later
+      (owner 21:25, family access "for later on"). }
+    Opens: Integer;
+    { When last opened (0: not known - opened before zip 397). }
+    LastOpen: TDateTime;
+    { The streamed book (bookmanager://ID/path) this entry was read as
+      before it was read from the device's own copy ('' = none known; zip
+      453): removing that copy goes back to it even while BookManager is
+      away, whose list is not known then. Settings key "stream". }
+    Stream: string;
+  end;
+
+  { What EpubReader.json keeps (LoadSettings / SaveSettings): the form's
+    fields of the same names. }
+  TReaderSettings = record
+    { Dark mode. }
+    Dark: Boolean;
+    { The debug notes menu (written every time, to be set by hand). }
+    Debug: Boolean;
+    { Text size. }
+    TextSize: Double;
+    { Read: TextSize came from the file (10 - 60). }
+    TextSizeRead: Boolean;
+    { Speed (written: the one asked for; read: as kept, the form keeps it
+      to the slider's range). }
+    Speed: Double;
+    { Read: Speed came from the file. }
+    SpeedRead: Boolean;
+    { The library's order. }
+    LibrarySort: TLibrarySort;
+    { What is highlighted while reading aloud. }
+    HighUnit: THighlightUnit;
+    { Only up to the word. }
+    HighTrailing: Boolean;
+    { The word over the phrase / sentence in its own colour. }
+    HighWord: Boolean;
+    { The link: who this reader is. }
+    LinkId: string;
+    { The link: the BookManagers paired. }
+    LinkTokens: string;
+    { An iPhone / iPad: BookManager's address as typed (zip 409). }
+    ManagerHost: string;
+    { The store's size, MB (0: the device's default). }
+    StoreMB: Integer;
+    { Android: the books folders chosen. }
+    BooksTrees: TArray<string>;
+    { A TV: the BookManagers whose books were put in the library. }
+    StreamSeen: TArray<string>;
+    { Another books folder, put in the file by hand (read, never written). }
+    BooksFolder: string;
+    { EpubBuilder's books the library has seen (lower case). }
+    Seen: TArray<string>;
+    { The library, the latest read first. }
+    Recent: TArray<TRecentBook>;
+  end;
+
+const
+  { Books kept in the library (FRecent). It was RECENT_MAX until zip 325:
+    the library grew out of the recent list, and ten was all a phone's
+    library could hold (owner: "seems very low"). }
+  LIBRARY_MAX = 1000;
+  { The library's orders as the settings file keeps them (the menus'
+    names are uMain's LIBRARY_SORT_NAMES). }
+  LIBRARY_SORT_KEYS: array[TLibrarySort] of string = ('recent', 'title', 'author', 'year', 'genre');
+  { What is highlighted, as the settings file keeps it (the menus'
+    names are uMain's HIGHLIGHT_NAMES). }
+  HIGHLIGHT_KEYS: array[THighlightUnit] of string = ('word', 'phrase', 'sentence');
+
+{ Fills R's Author, AuthorSort, Year and Genre from ABook (open, or its
+  package only).
+  @param(R  the library's entry)
+  @param(ABook  the book) }
+procedure SetBookMeta(var R: TRecentBook; ABook: TEpubBook);
+
+{ The library's books in the order shown (indexes into ARecent): the one
+  read last first, the others by ASort - then by author, then by title,
+  then as last opened.
+  @param(ARecent  the library)
+  @param(ASort  the order)
+  @returns(the indexes) }
+function LibraryOrderOf(const ARecent: TArray<TRecentBook>; ASort: TLibrarySort): TArray<Integer>;
+
+{ Index in ARecent of the book with file name AFileName (the name without
+  folder decides, for now: owner), -1 when none.
+  @param(ARecent  the library)
+  @param(AFileName  the book)
+  @returns(the index) }
+function RecentIndexOf(const ARecent: TArray<TRecentBook>; const AFileName: string): Integer;
+
+{ Reads AFile (EpubReader.json) over S: what it has replaces S's values,
+  what it lacks leaves them (the library and the lists start empty once
+  the file is read). TextSizeRead / SpeedRead say whether those came.
+  @param(AFile  the settings file)
+  @param(S  the settings as they are; on return as read)
+  @returns(@false when there is no file or it is not a JSON object -
+    nothing was read; @true otherwise, also when reading it failed half
+    way: what was read before stays) }
+function ReadReaderSettings(const AFile: string; var S: TReaderSettings): Boolean;
+
+{ Writes S to AFile (EpubReader.json) whole: a temporary file, then
+  renamed; not written when it would take the device's last space (logged).
+  Errors leave the file there as it was.
+  @param(AFile  the settings file)
+  @param(S  the settings) }
+procedure WriteReaderSettings(const AFile: string; const S: TReaderSettings);
+
+implementation
+
+uses
+  System.Classes, System.IOUtils, System.JSON, System.Generics.Collections, System.Generics.Defaults,
+  uDebugLog, uBookImport, uBookStore, uReaderFiles, uReaderUtil;
+
+procedure SetBookMeta(var R: TRecentBook; ABook: TEpubBook);
+var
+  I: Integer;
+begin
+  R.Author := '';
+  for I := 0 to ABook.Creators.Count - 1 do
+    if R.Author = '' then
+      R.Author := ABook.Creators[I]
+    else
+      R.Author := R.Author + ', ' + ABook.Creators[I];
+  if ABook.CreatorFileAs <> '' then
+    R.AuthorSort := ABook.CreatorFileAs
+  else if ABook.Creators.Count > 0 then
+    R.AuthorSort := AuthorSortOf(ABook.Creators[0])
+  else
+    R.AuthorSort := '';
+  R.Year := YearOf(ABook.Date);
+  if ABook.Subjects.Count > 0 then
+    R.Genre := ABook.Subjects[0]
+  else
+    R.Genre := '';
+  R.Meta := True;
+end;
+
+function LibraryOrderOf(const ARecent: TArray<TRecentBook>; ASort: TLibrarySort): TArray<Integer>;
+var
+  I: Integer;
+  Rest: TArray<Integer>;
+  Books: TArray<TRecentBook>;
+  Sort: TLibrarySort;
+begin
+  // the comparer's own copies (a closure captures no parameter)
+  Books := ARecent;
+  Sort := ASort;
+  SetLength(Result, Length(Books));
+  for I := 0 to High(Result) do
+    Result[I] := I;
+  if (Sort = lsRecent) or (Length(Result) < 3) then
+    Exit;
+  // the book read last stays first (its large cover): the rest in order
+  Rest := Copy(Result, 1, MaxInt);
+  TArray.Sort<Integer>(Rest, TComparer<Integer>.Construct(
+    function(const A, B: Integer): Integer
+    var
+      RA, RB: TRecentBook;
+      TA, TB: string;
+    begin
+      RA := Books[A];
+      RB := Books[B];
+      TA := RA.Title;
+      if TA = '' then
+        TA := BookFileName(RA.FileName);
+      TB := RB.Title;
+      if TB = '' then
+        TB := BookFileName(RB.FileName);
+      Result := 0;
+      case Sort of
+        lsAuthor:
+          Result := CompareSortKeys(RA.AuthorSort, RB.AuthorSort);
+        lsYear:
+          if (RA.Year = 0) <> (RB.Year = 0) then
+            Result := Ord(RA.Year = 0) - Ord(RB.Year = 0)
+          else
+            Result := RA.Year - RB.Year;
+        lsGenre:
+          Result := CompareSortKeys(RA.Genre, RB.Genre);
+      end;
+      // then by author (a year's or a genre's books), then by title
+      if (Result = 0) and (Sort in [lsYear, lsGenre]) then
+        Result := CompareSortKeys(RA.AuthorSort, RB.AuthorSort);
+      if Result = 0 then
+        Result := CompareText(TitleSortOf(TA), TitleSortOf(TB));
+      // the same: as last opened
+      if Result = 0 then
+        Result := A - B;
+    end));
+  for I := 0 to High(Rest) do
+    Result[I + 1] := Rest[I];
+end;
+
+function RecentIndexOf(const ARecent: TArray<TRecentBook>; const AFileName: string): Integer;
+var
+  I: Integer;
+begin
+  for I := 0 to High(ARecent) do
+    if SameFileName(BookFileName(ARecent[I].FileName), BookFileName(AFileName)) then
+      Exit(I);
+  Result := -1;
+end;
+
+function ReadReaderSettings(const AFile: string; var S: TReaderSettings): Boolean;
+var
+  V: TJSONValue;
+  O, E: TJSONObject;
+  A: TJSONArray;
+  I: Integer;
+  Size, Speed, When: Double;
+  R: TRecentBook;
+  Folder: string;
+  Sort: TLibrarySort;
+  High_: THighlightUnit;
+begin
+  Result := False;
+  S.TextSizeRead := False;
+  S.SpeedRead := False;
+  if not FileExists(AFile) then
+    Exit;
+  try
+    V := TJSONObject.ParseJSONValue(TFile.ReadAllText(AFile, TEncoding.UTF8));
+    try
+      if not (V is TJSONObject) then
+        Exit;
+      Result := True;
+      O := TJSONObject(V);
+      O.TryGetValue<Boolean>('dark', S.Dark);
+      O.TryGetValue<Boolean>('debug', S.Debug);
+      S.BooksTrees := nil;
+      O.TryGetValue<string>('linkId', S.LinkId);
+      O.TryGetValue<string>('linkTokens', S.LinkTokens);
+      O.TryGetValue<string>('managerHost', S.ManagerHost);
+      S.StoreMB := 0;
+      O.TryGetValue<Integer>('storeMB', S.StoreMB);
+      S.StreamSeen := nil;
+      if O.TryGetValue<TJSONArray>('streamSeen', A) then
+        for I := 0 to A.Count - 1 do
+          if (A.Items[I] is TJSONString) and (TJSONString(A.Items[I]).Value <> '') then
+            S.StreamSeen := S.StreamSeen + [TJSONString(A.Items[I]).Value];
+      if O.TryGetValue<TJSONArray>('booksFolders', A) then
+        for I := 0 to A.Count - 1 do
+          if (A.Items[I] is TJSONString) and (TJSONString(A.Items[I]).Value <> '') then
+            S.BooksTrees := S.BooksTrees + [TJSONString(A.Items[I]).Value];
+      if O.TryGetValue<string>('librarySort', Folder) then
+        for Sort := Low(TLibrarySort) to High(TLibrarySort) do
+          if SameText(Folder, LIBRARY_SORT_KEYS[Sort]) then
+            S.LibrarySort := Sort;
+      // zip 352 kept one word for all three ("sentenceSoFar+word"):
+      // read the same way
+      if O.TryGetValue<string>('highlight', Folder) then
+      begin
+        for High_ := Low(THighlightUnit) to High(THighlightUnit) do
+          if SameText(Copy(Folder, 1, Length(HIGHLIGHT_KEYS[High_])), HIGHLIGHT_KEYS[High_]) then
+            S.HighUnit := High_;
+        if Pos('SoFar', Folder) > 0 then
+          S.HighTrailing := True;
+        if (Folder <> 'word') and (Pos('+word', Folder) = 0) then
+          S.HighWord := False;
+      end;
+      O.TryGetValue<Boolean>('highlightTrailing', S.HighTrailing);
+      O.TryGetValue<Boolean>('highlightWord', S.HighWord);
+      // another books folder, put in the settings by hand (not written)
+      if O.TryGetValue<string>('booksFolder', Folder) and (Folder <> '') then
+        S.BooksFolder := Folder;
+      if O.TryGetValue<Double>('textSize', Size) and (Size >= 10) and (Size <= 60) then
+      begin
+        S.TextSize := Size;
+        S.TextSizeRead := True;
+      end;
+      // (kept to the slider's range by the form)
+      if O.TryGetValue<Double>('speed', Speed) then
+      begin
+        S.Speed := Speed;
+        S.SpeedRead := True;
+      end;
+      S.Seen := nil;
+      if O.TryGetValue<TJSONArray>('seen', A) then
+        for I := 0 to A.Count - 1 do
+          if A.Items[I] is TJSONString then
+            S.Seen := S.Seen + [LowerCase(TJSONString(A.Items[I]).Value)];
+      S.Recent := nil;
+      if O.TryGetValue<TJSONArray>('recent', A) then
+        for I := 0 to A.Count - 1 do
+          if (A.Items[I] is TJSONObject) and (Length(S.Recent) < LIBRARY_MAX) then
+          begin
+            E := TJSONObject(A.Items[I]);
+            R := Default(TRecentBook);
+            R.FileName := '';
+            R.Title := '';
+            R.Word := -1;
+            R.Doc := -1;
+            R.DocWord := -1;
+            E.TryGetValue<string>('file', R.FileName);
+            E.TryGetValue<string>('title', R.Title);
+            E.TryGetValue<Integer>('word', R.Word);
+            E.TryGetValue<Integer>('doc', R.Doc);
+            E.TryGetValue<Integer>('docWord', R.DocWord);
+            E.TryGetValue<Boolean>('meta', R.Meta);
+            E.TryGetValue<string>('author', R.Author);
+            E.TryGetValue<string>('authorSort', R.AuthorSort);
+            E.TryGetValue<Integer>('year', R.Year);
+            E.TryGetValue<string>('genre', R.Genre);
+            // what makes way in the store (zip 397): a book with a place
+            // from before was opened
+            if not E.TryGetValue<Integer>('opens', R.Opens) and ((R.Word > 0) or (R.DocWord > 0)) then
+              R.Opens := 1;
+            if E.TryGetValue<Double>('lastOpen', When) then
+              R.LastOpen := When;
+            E.TryGetValue<string>('stream', R.Stream);
+            if R.FileName <> '' then
+              S.Recent := S.Recent + [R];
+          end;
+    finally
+      V.Free;
+    end;
+  except
+    // unreadable settings: the defaults - what was read before the fault
+    // stays (as the form's fields kept it before zip 420)
+    Result := True;
+  end;
+end;
+
+procedure WriteReaderSettings(const AFile: string; const S: TReaderSettings);
+var
+  O, E: TJSONObject;
+  A: TJSONArray;
+  I: Integer;
+  Text, Tmp, Why: string;
+begin
+  O := TJSONObject.Create;
+  try
+    O.AddPair('dark', TJSONBool.Create(S.Dark));
+    // written every time, so it can be found and set by hand
+    O.AddPair('debug', TJSONBool.Create(S.Debug));
+    O.AddPair('textSize', TJSONNumber.Create(S.TextSize));
+    O.AddPair('librarySort', LIBRARY_SORT_KEYS[S.LibrarySort]);
+    O.AddPair('highlight', HIGHLIGHT_KEYS[S.HighUnit]);
+    O.AddPair('highlightTrailing', TJSONBool.Create(S.HighTrailing));
+    O.AddPair('highlightWord', TJSONBool.Create(S.HighWord));
+    // the link (a phone): who this reader is, the BookManagers paired
+    if S.LinkId <> '' then
+      O.AddPair('linkId', S.LinkId);
+    if S.LinkTokens <> '' then
+      O.AddPair('linkTokens', S.LinkTokens);
+    // an iPhone / iPad: BookManager's address as typed (zip 409)
+    if S.ManagerHost <> '' then
+      O.AddPair('managerHost', S.ManagerHost);
+    A := TJSONArray.Create;
+    O.AddPair('booksFolders', A);
+    for I := 0 to High(S.BooksTrees) do
+      A.Add(S.BooksTrees[I]);
+    // a TV: the BookManagers whose books were put in the library (zip 392)
+    if Length(S.StreamSeen) > 0 then
+    begin
+      A := TJSONArray.Create;
+      O.AddPair('streamSeen', A);
+      for I := 0 to High(S.StreamSeen) do
+        A.Add(S.StreamSeen[I]);
+    end;
+    O.AddPair('speed', TJSONNumber.Create(S.Speed));
+    if S.StoreMB > 0 then
+      O.AddPair('storeMB', TJSONNumber.Create(S.StoreMB));
+    A := TJSONArray.Create;
+    O.AddPair('recent', A);
+    for I := 0 to High(S.Recent) do
+    begin
+      E := TJSONObject.Create;
+      E.AddPair('file', S.Recent[I].FileName);
+      E.AddPair('title', S.Recent[I].Title);
+      E.AddPair('word', TJSONNumber.Create(S.Recent[I].Word));
+      E.AddPair('doc', TJSONNumber.Create(S.Recent[I].Doc));
+      E.AddPair('docWord', TJSONNumber.Create(S.Recent[I].DocWord));
+      E.AddPair('meta', TJSONBool.Create(S.Recent[I].Meta));
+      E.AddPair('author', S.Recent[I].Author);
+      E.AddPair('authorSort', S.Recent[I].AuthorSort);
+      E.AddPair('year', TJSONNumber.Create(S.Recent[I].Year));
+      E.AddPair('genre', S.Recent[I].Genre);
+      if S.Recent[I].Opens > 0 then
+        E.AddPair('opens', TJSONNumber.Create(S.Recent[I].Opens));
+      if S.Recent[I].LastOpen > 0 then
+        E.AddPair('lastOpen', TJSONNumber.Create(Double(S.Recent[I].LastOpen)));
+      if S.Recent[I].Stream <> '' then
+        E.AddPair('stream', S.Recent[I].Stream);
+      A.AddElement(E);
+    end;
+    A := TJSONArray.Create;
+    O.AddPair('seen', A);
+    for I := 0 to High(S.Seen) do
+      A.Add(S.Seen[I]);
+    try
+      ForceDirectories(ExtractFilePath(AFile));
+      Text := O.Format(2);
+      // never the last space (zip 397): not written then - the file there
+      // stays whole (written to a temporary file and renamed: a full
+      // volume or a kill half-way left half a library before)
+      if not StoreMayWrite(ExtractFilePath(AFile), Length(Text) * 2, Why) then
+        DebugLog('settings: NOT saved - ' + Why)
+      else
+      begin
+        Tmp := TempNameFor(AFile);
+        TFile.WriteAllText(Tmp, Text, TEncoding.UTF8);
+        ReplaceWith(Tmp, AFile);
+      end;
+    except
+      // not saved: the next start has the defaults
+    end;
+  finally
+    O.Free;
+  end;
+end;
+
+end.

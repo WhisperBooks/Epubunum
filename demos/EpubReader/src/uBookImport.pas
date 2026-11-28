@@ -877,7 +877,10 @@ type
 
 procedure KeepScreenOn(AOn: Boolean);
 var
-  Lib, Send, App: Pointer;
+  { libobjc's handle (dlopen gives a NativeUInt, not a Pointer - as in
+    uPlayerIOS). }
+  Lib: NativeUInt;
+  Send, App: Pointer;
   GetClass, GetSel: TObjcLookup;
 begin
   // [[UIApplication sharedApplication] setIdleTimerDisabled:] - by raw
@@ -886,7 +889,7 @@ begin
   // which ends the link mid-batch (zip 410). The window's thread only.
   try
     Lib := dlopen(MarshaledAString(UTF8String('/usr/lib/libobjc.A.dylib')), RTLD_LAZY);
-    if Lib = nil then
+    if Lib = 0 then
       Exit;
     @GetClass := dlsym(Lib, MarshaledAString(UTF8String('objc_getClass')));
     @GetSel := dlsym(Lib, MarshaledAString(UTF8String('sel_registerName')));

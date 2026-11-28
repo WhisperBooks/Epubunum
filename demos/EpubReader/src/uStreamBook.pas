@@ -38,6 +38,29 @@ const
   STREAM_BLOCK = 512 * 1024;
   { Blocks a streamed book keeps (the newest; 16 MB). }
   STREAM_BLOCKS_KEPT = 32;
+  { Never taken from the device's free space by a book offered or a copy
+    kept (CLAUDE.md: 1 GiB always left; zip 443 - the offers kept 500 MB). }
+  STREAM_KEEP_FREE = Int64(1024) * 1024 * 1024;
+
+var
+  { The name this reader gives BookManager with each block it asks for
+    (X-Link-Client; '' = none): BookManager's Reader tab lists it as paired
+    and here while it streams (zip 424). Set once at the start, before any
+    book is streamed. }
+  StreamClientName: string;
+  { Where books BookManager offers this reader go (zip 442: Send on
+    BookManager's Reader tab while the reader only streams - its own link
+    off): the reader's own books folder; '' = offers are not taken. Set
+    once, before the first list is asked for. }
+  StreamOfferFolder: string;
+  { Told (the window's thread) of each offered book taken: its file in
+    StreamOfferFolder - the library shows it. Set with StreamOfferFolder. }
+  StreamOfferReceived: TProc<string>;
+  { Where whole copies of the streamed books played are kept (zip 443):
+    the system's cache folder - Android and iOS empty it themselves when
+    another app needs the room; '' = no copies kept. Set once, before the
+    first book is streamed. }
+  StreamCacheFolder: string;
 
 { AName is a streamed book's address (or a BookManager's "folder").
   @param(AName  a book's name)
@@ -88,7 +111,8 @@ procedure StreamServerHeard(const AId, AName, AHost: string; APort: Integer; con
 procedure StreamServerLost(const AId: string);
 
 { The BookManager of a streamed book (or of a "folder") is on the network
-  now, paired: the book can be read.
+  now, paired, and has answered there (a list came - zip 431: not an
+  announcement alone): the book can be read.
   @param(AName  the book, or bookmanager://ID/)
   @returns(the answer) }
 function StreamReachable(const AName: string): Boolean;
@@ -114,6 +138,21 @@ procedure StreamRefresh(const ATree: string; const AOnDone: TProc);
     answer) }
 function OpenStreamBook(const AName: string): TStream;
 
+{ The device's own whole copy of a streamed book, kept in
+  StreamCacheFolder (zip 443; '' when there is none - or it is not the
+  same size as BookManager's book now, and it is dropped). A copy found is
+  marked as just used (the last used go first when room is needed).
+  @param(AName  the book's address)
+  @returns(the copy's file) }
+function StreamCachedCopy(const AName: string): string;
+
+{ Keeps a whole copy of the streamed book AName in StreamCacheFolder, in a
+  thread, when there is room (zip 443): at most half of what is free
+  beyond STREAM_KEEP_FREE, counting the copies there already - the least
+  used dropped first to make room. Nothing when there is a copy, one is
+  being made, or its BookManager is not on the network. }
+procedure StreamCacheBook(const AName: string);
+
 { The address a player streams ASize bytes at AOffset of a streamed book
   from (its BookManager's /slice; the token in it).
   @param(AName  the book)
@@ -125,13 +164,24 @@ function StreamAudioUrl(const AName: string; AOffset, ASize: Int64): string;
 implementation
 
 uses
-  System.NetEncoding, System.JSON, System.Math, IdHTTP, IdIOHandlerStack, uLink, uDebugLog;
+  System.NetEncoding, System.JSON, System.Math, System.IOUtils, System.Diagnostics, System.Hash, System.Types,
+  System.Generics.Defaults, IdHTTP, IdIOHandlerStack, uLink, uDebugLog;
 
 type
   { A book a BookManager listed. }
   TStreamListed = record
     { Its path there. }
     Path: string;
+    { Its size. }
+    Size: Int64;
+  end;
+
+  { A book a BookManager offers this reader (zip 442). }
+  TStreamOffer = record
+    { Its path there. }
+    Path: string;
+    { Its file name, as BookManager gives it. }
+    Name: string;
     { Its size. }
     Size: Int64;
   end;
@@ -156,6 +206,10 @@ type
     Refreshing: Boolean;
     { Why the last ask failed ('' = it did not). }
     Note: string;
+    { It has answered (a list came) since it was heard at this address and
+      port: only then are its books reachable (zip 431 - an announcement
+      alone, with nothing answering, showed them all available). }
+    Answered: Boolean;
   end;
 
   { A block of a streamed book kept. }
@@ -222,6 +276,12 @@ var
   ServersLock: TCriticalSection;
   { The BookManagers heard, by id. }
   Servers: TDictionary<string, TStreamServer>;
+  { The offered books being taken now (their paths at BookManager; under
+    ServersLock): a list asked for meanwhile does not take them again. }
+  Taking: TStringList;
+  { The streamed book whose copy is being made ('' = none; under
+    ServersLock): one at a time. }
+  Caching: string;
 
 function IsStreamName(const AName: string): Boolean;
 begin
@@ -315,6 +375,9 @@ begin
       S := Default(TStreamServer);
       S.Id := AId;
     end;
+    // somewhere else now: to answer again before its books are reachable
+    if not SameText(S.Host, AHost) or (S.Port <> APort) then
+      S.Answered := False;
     S.Name := AName;
     S.Host := AHost;
     S.Port := APort;
@@ -334,11 +397,19 @@ begin
     if (Servers <> nil) and Servers.TryGetValue(AId, S) then
     begin
       S.Port := 0;
+      S.Answered := False;
       Servers[AId] := S;
     end;
   finally
     ServersLock.Leave;
   end;
+end;
+
+{ The file the copy of the streamed book AName is kept in (its address's
+  hash - never a name from the book or BookManager). }
+function CopyFileOf(const AName: string): string;
+begin
+  Result := TPath.Combine(StreamCacheFolder, THashMD5.GetHashString(LowerCase(AName)) + '.epub');
 end;
 
 function StreamReachable(const AName: string): Boolean;
@@ -351,10 +422,16 @@ begin
     Exit;
   ServersLock.Enter;
   try
-    Result := (Servers <> nil) and Servers.TryGetValue(Id, S) and (S.Token <> '') and (S.Port > 0);
+    // heard, paired, and it has answered (not an announcement alone)
+    Result := (Servers <> nil) and Servers.TryGetValue(Id, S) and (S.Token <> '') and (S.Port > 0) and
+      S.Answered;
   finally
     ServersLock.Leave;
   end;
+  // a book (not the "folder") with a copy here: readable without it (zip
+  // 443)
+  if not Result and (Path <> '') and (StreamCacheFolder <> '') then
+    Result := FileExists(CopyFileOf(AName));
 end;
 
 function StreamBooks(const ATree: string; out ANote: string): TArray<string>;
@@ -388,6 +465,147 @@ begin
   end;
 end;
 
+{ AName as a file name of the books folder: no folders, nothing a file
+  system refuses ('' when nothing is left). BookManager's name of the
+  file - never a path inside a book. }
+function OfferFileName(const AName: string): string;
+var
+  C: Char;
+begin
+  Result := '';
+  for C in AName do
+    if CharInSet(C, ['/', '\', ':', '*', '?', '"', '<', '>', '|']) or (C < ' ') then
+      Result := Result + '_'
+    else
+      Result := Result + C;
+  Result := Trim(Result);
+  if (Result = '.') or (Result = '..') then
+    Result := '';
+end;
+
+{ Tells AOffer's taker in the window's thread (StreamOfferReceived). }
+procedure OfferArrived(const AFileName: string);
+var
+  Told: TProc<string>;
+  F: string;
+begin
+  Told := StreamOfferReceived;
+  F := AFileName;
+  if Assigned(Told) then
+    TThread.Queue(nil,
+      procedure
+      begin
+        Told(F);
+      end);
+end;
+
+{ The books AOffers of the BookManager AServer taken into
+  StreamOfferFolder (zip 442), one at a time (a thread's - StreamRefresh's):
+  each downloaded whole (TLinkClient.Download: a .part, put in place when
+  whole), then BookManager told (POST /taken; why not, when it was not:
+  no room - STREAM_KEEP_FREE always left - or the download failed). A book there
+  already with the same size is not fetched again. }
+procedure TakeOffers(const AServer: TStreamServer; const AClientName: string; const AOffers: TArray<TStreamOffer>);
+var
+  Client: TLinkClient;
+  Off: TStreamOffer;
+  Why: string;
+  N: Integer;
+  Mine: Boolean;
+
+  { Takes AOffer.
+    @returns('' when taken (or here already), else why not) }
+  function TakeOne(const AOffer: TStreamOffer): string;
+  var
+    FileName, Target: string;
+    Room: Int64;
+    K: Integer;
+    Watch: TStopwatch;
+  begin
+    Result := '';
+    FileName := OfferFileName(AOffer.Name);
+    if (FileName = '') or not SameText(ExtractFileExt(FileName), '.epub') then
+      Exit('not an EPUB book');
+    ForceDirectories(StreamOfferFolder);
+    Target := TPath.Combine(StreamOfferFolder, FileName);
+    // here already (the same size): nothing fetched
+    if FileExists(Target) and (TFile.GetSize(Target) = AOffer.Size) then
+    begin
+      DebugLog(Format('stream: %s offers %s - here already', [AServer.Name, FileName]));
+      OfferArrived(Target);
+      Exit;
+    end;
+    // another book of that name here: this one beside it
+    K := 2;
+    while FileExists(Target) do
+    begin
+      Target := TPath.Combine(StreamOfferFolder, Format('%s (%d)%s', [ChangeFileExt(FileName, ''), K,
+        ExtractFileExt(FileName)]));
+      Inc(K);
+    end;
+    // never the device's last space (CLAUDE.md)
+    Room := LinkFreeSpace(StreamOfferFolder);
+    if (Room >= 0) and (AOffer.Size >= 0) and (Room - AOffer.Size < STREAM_KEEP_FREE) then
+      Exit(Format('no room: %d MB free, %d MB needed, %d MB always left', [Room div (1024 * 1024),
+        AOffer.Size div (1024 * 1024), STREAM_KEEP_FREE div (1024 * 1024)]));
+    DebugLog(Format('stream: %s offers %s (%d MB) - taking it', [AServer.Name, FileName,
+      AOffer.Size div (1024 * 1024)]));
+    Watch := TStopwatch.StartNew;
+    Client.Download(AOffer.Path, Target, nil);
+    DebugLog(Format('stream: %s taken in %.1f s - %s', [FileName, Watch.Elapsed.TotalSeconds, Target]));
+    OfferArrived(Target);
+  end;
+
+begin
+  if StreamOfferFolder = '' then
+    Exit;
+  Client := TLinkClient.Create(AServer.Host, AServer.Port, AClientName, AServer.Token);
+  try
+    for Off in AOffers do
+    begin
+      // being taken by an earlier list's thread: left to it
+      ServersLock.Enter;
+      try
+        Mine := Taking.IndexOf(Off.Path) < 0;
+        if Mine then
+          Taking.Add(Off.Path);
+      finally
+        ServersLock.Leave;
+      end;
+      if not Mine then
+        Continue;
+      try
+        try
+          Why := TakeOne(Off);
+        except
+          on E: Exception do
+            Why := E.Message;
+        end;
+        if Why <> '' then
+          DebugLog(Format('stream: %s offers %s - not taken: %s', [AServer.Name, Off.Name, Why]));
+        // BookManager told: taken, or why not
+        try
+          Client.Taken(Off.Path, Why);
+        except
+          on E: Exception do
+            DebugLog('stream: BookManager not told - ' + E.Message);
+        end;
+      finally
+        ServersLock.Enter;
+        try
+          N := Taking.IndexOf(Off.Path);
+          if N >= 0 then
+            Taking.Delete(N);
+        finally
+          ServersLock.Leave;
+        end;
+      end;
+    end;
+  finally
+    Client.Free;
+  end;
+end;
+
 procedure StreamRefresh(const ATree: string; const AOnDone: TProc);
 var
   Id, Path: string;
@@ -410,20 +628,28 @@ begin
     procedure
     var
       Client: TLinkClient;
+      Name: string;
       O, E: TJSONObject;
       A: TJSONArray;
       V: TJSONValue;
       Books: TArray<TStreamListed>;
       L: TStreamListed;
+      Offers: TArray<TStreamOffer>;
+      Off: TStreamOffer;
       Why: string;
       Changed: Boolean;
       Cur: TStreamServer;
       I: Integer;
     begin
       Books := nil;
+      Offers := nil;
       Why := '';
       try
-        Client := TLinkClient.Create(S.Host, S.Port, 'EpubReader', S.Token);
+        // its name with the list (zip 436: BookManager's Reader tab names it)
+        Name := StreamClientName;
+        if Name = '' then
+          Name := 'EpubReader';
+        Client := TLinkClient.Create(S.Host, S.Port, Name, S.Token);
         try
           O := Client.Books;
           try
@@ -436,6 +662,18 @@ begin
                   L.Size := E.GetValue<Int64>('size', -1);
                   if L.Path <> '' then
                     Books := Books + [L];
+                end;
+            // books offered to this reader (zip 442)
+            if O.TryGetValue<TJSONArray>('offers', A) then
+              for V in A do
+                if V is TJSONObject then
+                begin
+                  E := TJSONObject(V);
+                  Off.Path := E.GetValue<string>('path', '');
+                  Off.Name := E.GetValue<string>('name', '');
+                  Off.Size := E.GetValue<Int64>('size', -1);
+                  if Off.Path <> '' then
+                    Offers := Offers + [Off];
                 end;
           finally
             O.Free;
@@ -466,6 +704,11 @@ begin
                 end;
             Cur.Books := Books;
             Cur.Listed := True;
+            // its first answer: its books reachable now - the library shown
+            // again even when the list is the same as before
+            if not Cur.Answered then
+              Changed := True;
+            Cur.Answered := True;
           end;
           Servers[S.Id] := Cur;
         end;
@@ -482,6 +725,10 @@ begin
           begin
             Done();
           end);
+      // the books offered: taken now, one at a time, in this thread (no
+      // other list is asked for meanwhile)
+      if (Why = '') and (Length(Offers) > 0) then
+        TakeOffers(S, Name, Offers);
     end).Start;
 end;
 
@@ -516,12 +763,167 @@ begin
   end;
 end;
 
+function StreamCachedCopy(const AName: string): string;
+var
+  S: TStreamServer;
+  Path, F: string;
+  Size: Int64;
+begin
+  Result := '';
+  if (StreamCacheFolder = '') or not IsStreamName(AName) then
+    Exit;
+  F := CopyFileOf(AName);
+  if not FileExists(F) then
+    Exit;
+  try
+    // BookManager's book changed since (another build of it): the copy goes
+    if FindServer(AName, S, Path, Size) and (Size >= 0) and (Size <> TFile.GetSize(F)) then
+    begin
+      DebugLog(Format('cache: %s changed at BookManager - its copy dropped', [StreamBookFileName(AName)]));
+      TFile.Delete(F);
+      Exit;
+    end;
+    // used now: the last to go
+    TFile.SetLastWriteTime(F, Now);
+    Result := F;
+  except
+    on E: Exception do
+      DebugLog('cache: ' + StreamBookFileName(AName) + ' - ' + E.Message);
+  end;
+end;
+
+{ The copies kept, the least used first.
+  @param(ATotal  their bytes together)
+  @returns(the files) }
+function CopiesKept(out ATotal: Int64): TArray<string>;
+var
+  F: string;
+begin
+  Result := nil;
+  ATotal := 0;
+  if not TDirectory.Exists(StreamCacheFolder) then
+    Exit;
+  for F in TDirectory.GetFiles(StreamCacheFolder, '*.epub') do
+  begin
+    Result := Result + [F];
+    Inc(ATotal, TFile.GetSize(F));
+  end;
+  TArray.Sort<string>(Result, TComparer<string>.Construct(
+    function(const X, Y: string): Integer
+    begin
+      Result := CompareValue(TFile.GetLastWriteTime(X), TFile.GetLastWriteTime(Y));
+    end));
+end;
+
+procedure StreamCacheBook(const AName: string);
+var
+  S: TStreamServer;
+  Path, Target, Name, Kept: string;
+  Size, Total, Room, Allowed: Int64;
+  Files: TArray<string>;
+  F: string;
+begin
+  if (StreamCacheFolder = '') or not IsStreamName(AName) or (StreamCachedCopy(AName) <> '') then
+    Exit;
+  if not FindServer(AName, S, Path, Size) or (Size <= 0) then
+    Exit;
+  ServersLock.Enter;
+  try
+    if Caching <> '' then
+      Exit;
+    Caching := AName;
+  finally
+    ServersLock.Leave;
+  end;
+  Name := StreamBookFileName(AName);
+  Target := CopyFileOf(AName);
+  try
+    ForceDirectories(StreamCacheFolder);
+    // room: half of what is free beyond STREAM_KEEP_FREE, the copies
+    // counted in - the least used dropped until this one fits
+    Files := CopiesKept(Total);
+    Room := LinkFreeSpace(StreamCacheFolder);
+    if Room < 0 then
+      Room := 0;
+    Allowed := (Room + Total - STREAM_KEEP_FREE) div 2;
+    for F in Files do
+    begin
+      if Total + Size <= Allowed then
+        Break;
+      Kept := F;
+      Dec(Total, TFile.GetSize(Kept));
+      TFile.Delete(Kept);
+      DebugLog('cache: a copy dropped to make room - ' + ExtractFileName(Kept));
+    end;
+    if Total + Size > Allowed then
+    begin
+      DebugLog(Format('cache: no copy of %s kept - %d MB, room for %d MB (half the free space beyond %d MB)',
+        [Name, Size div (1024 * 1024), Max(Allowed - Total, Int64(0)) div (1024 * 1024),
+        STREAM_KEEP_FREE div (1024 * 1024)]));
+      ServersLock.Enter;
+      try
+        Caching := '';
+      finally
+        ServersLock.Leave;
+      end;
+      Exit;
+    end;
+  except
+    on E: Exception do
+    begin
+      DebugLog('cache: ' + Name + ' - ' + E.Message);
+      ServersLock.Enter;
+      try
+        Caching := '';
+      finally
+        ServersLock.Leave;
+      end;
+      Exit;
+    end;
+  end;
+  DebugLog(Format('cache: keeping a copy of %s (%d MB) here', [Name, Size div (1024 * 1024)]));
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Client: TLinkClient;
+      Watch: TStopwatch;
+    begin
+      try
+        try
+          Watch := TStopwatch.StartNew;
+          Client := TLinkClient.Create(S.Host, S.Port, StreamClientName, S.Token);
+          try
+            Client.Download(Path, Target, nil);
+          finally
+            Client.Free;
+          end;
+          DebugLog(Format('cache: %s kept here (%.1f s) - read from this copy from now on', [Name,
+            Watch.Elapsed.TotalSeconds]));
+        except
+          on E: Exception do
+            DebugLog('cache: no copy of ' + Name + ' - ' + E.Message);
+        end;
+      finally
+        ServersLock.Enter;
+        try
+          Caching := '';
+        finally
+          ServersLock.Leave;
+        end;
+      end;
+    end).Start;
+end;
+
 function OpenStreamBook(const AName: string): TStream;
 var
   S: TStreamServer;
-  Path: string;
+  Path, Copy_: string;
   Size: Int64;
 begin
+  // the device's own copy first (zip 443)
+  Copy_ := StreamCachedCopy(AName);
+  if Copy_ <> '' then
+    Exit(TFileStream.Create(Copy_, fmOpenRead or fmShareDenyWrite));
   if not FindServer(AName, S, Path, Size) then
     raise EStreamError.Create(StreamBookFileName(AName) + ': its BookManager is not on the network now');
   Result := TStreamBookStream.Create(S.Host, S.Port, S.Token, Path, Size);
@@ -558,6 +960,9 @@ begin
   FHttp.ConnectTimeout := LINK_CONNECT_MS;
   FHttp.ReadTimeout := 30000;
   FHttp.Request.CustomHeaders.Values['X-Link-Token'] := FToken;
+  // who is reading: BookManager lists it as paired and here (zip 424)
+  if StreamClientName <> '' then
+    FHttp.Request.CustomHeaders.Values['X-Link-Client'] := TNetEncoding.URL.Encode(StreamClientName);
   FSize := ASize;
   // not listed: the answer to a first byte says it
   if FSize < 0 then
@@ -675,9 +1080,12 @@ end;
 
 initialization
   ServersLock := TCriticalSection.Create;
+  Taking := TStringList.Create;
+  Taking.CaseSensitive := False;
 
 finalization
   Servers.Free;
+  Taking.Free;
   ServersLock.Free;
 
 end.

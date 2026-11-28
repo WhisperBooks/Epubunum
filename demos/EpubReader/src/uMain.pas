@@ -69,79 +69,20 @@ uses
   // the folders shared with EpubBuilder (SettingsFile, the books)
   uEpubUnum,
   // the cover chooser: EpubBuilder's units (thumbnails, the audio's art)
-  uCovers, uCoverPick;
+  uCovers, uCoverPick,
+  // a book's chapter list, kept and read back; the background preparation's
+  // job (zip 416: out of uMain)
+  uChapters,
+  // the library's books and EpubReader.json (zip 420: out of uMain)
+  uReaderSettings,
+  // BookManager's books streamed: the finder and the look (zip 427)
+  uReaderStreams,
+  // Get books from BookManager: the link's server, finder and state (zip 430)
+  uReaderLink,
+  // the lock screen and Control Centre (iOS; zip 439)
+  uNowPlaying;
 
 type
-  { The library's order (zip 340): as last opened, or by a book's details.
-    The book read last stays first (the large cover) in every order. }
-  TLibrarySort = (lsRecent, lsTitle, lsAuthor, lsYear, lsGenre);
-
-  { What is highlighted while the book is read aloud (zip 352; owner
-    15:53 - 15:55, "all options are valid"): the word alone, or the phrase
-    or the sentence it is in - all of it or only up to the word
-    (trailing), with or without the word over it in its own colour (zip
-    353: three menu rows, owner 16:22). }
-  THighlightUnit = (huWord, huPhrase, huSentence);
-
-  { A book in the Recently Opened list, with where its reader left off. }
-  TRecentBook = record
-    { The EPUB file. }
-    FileName: string;
-    { Its title (the menu shows it). }
-    Title: string;
-    { Its authors, as the book names them ('Isaac Asimov'). }
-    Author: string;
-    { The first author as sorted ('Asimov, Isaac'): the book's file-as,
-      else made from the name. }
-    AuthorSort: string;
-    { The year of its date (dc:date - often the edition's, not the first
-      printing's), 0 = none. }
-    Year: Integer;
-    { Its first subject (dc:subject - often a genre), '' = none. }
-    Genre: string;
-    { Author, AuthorSort, Year and Genre have been read (books of the
-      library from before zip 340 have not: read when an order needs
-      them). }
-    Meta: Boolean;
-    { The word the reader was at (index into the book's Words), -1 = the
-      start. }
-    Word: Integer;
-    { The same place without the book's word numbers: the document
-      (index into Documents) and the word in it, -1 = not known. A page
-      can be shown from these before the whole book is read (zip 332). }
-    Doc, DocWord: Integer;
-    { Times opened (0: prepared or listed, never read) - what makes way in
-      the store first (zip 397). Kept per book for now: per user later
-      (owner 21:25, family access "for later on"). }
-    Opens: Integer;
-    { When last opened (0: not known - opened before zip 397). }
-    LastOpen: TDateTime;
-  end;
-
-  { A book's chapter list (MakeChapters; zip 389): what BuildChapters
-    used to leave in the form's fields. }
-  TChapterList = record
-    { Each chapter's first word, in reading order. }
-    Words: TArray<Integer>;
-    { Its contents entry (-1 = none: an audiobook mark, a document). }
-    Tocs: TArray<Integer>;
-    { Its document. }
-    Docs: TArray<Integer>;
-    { Its title. }
-    Titles: TArray<string>;
-    { The list is the chapters, not the book's contents (audiobook marks). }
-    TocIsChapters: Boolean;
-    { Where the chapters came from (for the log). }
-    Source: string;
-    { The chapter breaks the view draws (the marks). }
-    Breaks: TArray<Integer>;
-    { Made (False: an empty record - none made). }
-    Made: Boolean;
-  end;
-
-  { MakeChapters' progress: ADone of ATotal audiobook marks placed. }
-  TChapterProgress = reference to procedure(ADone, ATotal: Integer);
-
   { The reader's main form. }
   TfrmMain = class(TForm)
     { The book. }
@@ -227,11 +168,15 @@ type
     procedure miGpuClick(Sender: TObject);
     { View > Cover of this book: ShowCoverChoice. }
     procedure miCoverClick(Sender: TObject);
-    { The covers there are for the open book - its own, its audiobook's
+    { The covers there are for book ABookFile - its own, its audiobook's
       (the m4b inside it), the Covers folder's pictures - as thumbnails;
       the one chosen becomes the library's picture of the book (the book
-      file is not changed: owner, 2026-11-20, "Reader only"). }
-    procedure ShowCoverChoice;
+      file is not changed: owner, 2026-11-20, "Reader only"). The open
+      book, or one selected in the library (opened for it alone, its
+      package only; owner 2026-11-28 15:21: "Cover of book is for the
+      selected one"; zip 447).
+      @param(ABookFile  the library's entry's name; '' = none) }
+    procedure ShowCoverChoice(const ABookFile: string);
     { Play / pause. }
     procedure btnPlayClick(Sender: TObject);
     { Smaller text. }
@@ -387,21 +332,20 @@ type
       phone's, a memory card's - owner: "they could also use sd card"),
       their addresses; saved as "booksFolders" (uBookImport). }
     FBooksTrees: TArray<string>;
-    { A phone: the link BookManager sends books through - only while the
-      user links (Get books from BookManager; zip 357, owner 17:19: "get
-      phone to request link services as this will allow turning it off
-      after link stuff done"), nil otherwise. A paired BookManager uploads
-      EPUBs into FBooksFolder. }
-    FLink: TLinkServer;
-    { Hears the BookManagers while linking (each is answered directly:
-      FLink.SetDirect). A TV's link uses FStreamFinder instead (nil). }
-    FLinkFinder: TLinkFinder;
-    { A TV (zip 392): hears the BookManagers all the time - a paired one's
-      books are streamed (uStreamBook); its link panel uses it too. }
-    FStreamFinder: TLinkFinder;
-    { A TV: looks for the BookManagers, and asks for their lists, now and
-      then (StreamLook). }
-    tmStream: TTimer;
+    { A phone: the link BookManager sends books through - its server runs
+      only while the user links (Get books from BookManager; zip 357,
+      owner 17:19: "get phone to request link services as this will allow
+      turning it off after link stuff done"). A paired BookManager uploads
+      EPUBs into FBooksFolder. uReaderLink since zip 430 (it was FLink,
+      FLinkFinder and the panel's fields); made at the first link, kept
+      for the form's life (owned), nil before. }
+    FReaderLink: TReaderLink;
+    { A TV, an iPhone / iPad (zip 392): hears the BookManagers all the time
+      and looks through them now and then - a paired one's books are
+      streamed (uStreamBook); its link panel uses its finder too.
+      uReaderStreams since zip 427 (it was FStreamFinder and tmStream);
+      nil elsewhere. }
+    FStreams: TReaderStreams;
     { The store's size chosen in the menu (MB; 0 = this device's default:
       StoreBudgetMB). Zip 397. }
     FStoreMB: Integer;
@@ -420,27 +364,9 @@ type
       saved as "streamSeen"): one taken off the books folders by hand is
       not put back (pairing again does). }
     FStreamSeen: TArray<string>;
-    { The BookManagers reachable at the last look (ids). }
-    FStreamUp: TArray<string>;
     { A changed list of BookManager's books waits for the library to show
       it (a menu was over it). }
     FStreamPending: Boolean;
-    { The link panel: what it says now. }
-    FLinkStatus: string;
-    { The pairing code shown ('' = none) and who asked. }
-    FLinkCode, FLinkCodeFor: string;
-    { The book being received, in words ('' = none). }
-    FLinkProgress: string;
-    { Books received since the link started. }
-    FLinkReceived: Integer;
-    { The last book received (its name). }
-    FLinkLast: string;
-    { BookManagers heard while linking (their addresses, for the log). }
-    FLinkHeard: string;
-    { Something happened on the link (paired, a call of a paired
-      BookManager, a book): Done may be chosen (owner 17:33: "DONE ...
-      should be disabled until something happens"). }
-    FLinkActive: Boolean;
     { The menu the link was started from (MODE_START, MODE_FOLDERS or
       MODE_MAIN):
       Cancel goes back to it ("a CANCEL that returns you to main choose
@@ -456,8 +382,6 @@ type
       multicast entitlement, so the streaming finder asks this address
       (TLinkFinder.Watch). '' = none typed yet. }
     FManagerHost: string;
-    { The streaming finder's watch note as last logged (StreamWatchNoted). }
-    FWatchSaid: string;
     { The books the books folders held at their last listing (addresses,
       in their order), and the same for asking (ListBooksFolders). }
     FFolderBooks: TArray<string>;
@@ -546,6 +470,10 @@ type
     { A TV: at the title's right, how to get the menu ("Hold OK for the
       menu"). }
     lblLibHint: TLabel;
+    { A phone or tablet: the Menu button at the title's right - in the
+      library the bar at the foot is hidden (its player means nothing
+      there; owner 2026-11-28 11:48, zip 419). nil on a desktop. }
+    btnLibMenu: TButton;
     { The library's unavailable books at its last showing (logged when it
       changes). }
     FAwayWas: string;
@@ -732,6 +660,43 @@ type
     FClipFirst: TArray<Integer>;
     { Last word of each clip. }
     FClipLast: TArray<Integer>;
+    { A TV, an iPhone / iPad: closes the link panel a moment after a
+      pairing (LinkAutoClose, zip 432); made at the first pairing, nil
+      before. }
+    tmLinkClose: TTimer;
+    { What each row of the link panel is, as ShowLinkPanel made them
+      (LINK_ROW_*; zip 437). }
+    FLinkRows: TArray<Integer>;
+    { The copy Remove the copy on this device asks about (zip 444). }
+    FRemoveFile: string;
+    { When the finger came down on the touch library (ms; zip 445: a tap
+      selects, a press opens). }
+    FTapTick: UInt64;
+    { The book Remove the copy on this device asks about - the library's
+      entry's name (zip 445). }
+    FRemoveBook: string;
+    { The main menu's rows as ShowPadMenu made them: the MENU_ id of each
+      (zip 447 - the library's menu leaves rows out). }
+    FMainRows: TArray<Integer>;
+    { A phone / tablet: a key has come to the menu (a keyboard, a pad as
+      keys) - its foot names keys from the next menu on; before, it shows
+      none (owner 2026-11-28 16:05: "There's text at the bottom of menu
+      relating to keys whether I have a keyboard or not"; zip 454). }
+    FKeyUsed: Boolean;
+    {$IFDEF IOS}
+    { The lock screen shows the book (iOS; zip 439). }
+    FNowShown: Boolean;
+    { It was told playing (a rate) - else paused. }
+    FNowPlaying: Boolean;
+    { The place it was told (seconds) ... }
+    FNowElapsed: Double;
+    { ... at this tick (ms), at this rate. }
+    FNowAt: UInt64;
+    { The rate it was told. }
+    FNowRate: Double;
+    { The audio file it was told of. }
+    FNowFile: string;
+    {$ENDIF}
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -811,7 +776,9 @@ type
     procedure ShowNote(const ATitle, AText: string);
     { A phone: starts the link (BookManager finds this reader and sends it
       books) and shows its panel. An iPhone / iPad asks for BookManager's
-      address first (AskManagerHost). }
+      address first (AskManagerHost) - only when no BookManager is heard
+      (Bonjour finds it, zip 435); an address typed that it does not
+      answer at is forgotten then. }
     procedure StartLink;
     { StartLink's work: the link's server, the finder, the panel (Android,
       iOS). }
@@ -823,9 +790,8 @@ type
     { BookManager's typed address kept, and asked by the streaming finder
       from now on (SetManagerHost('') stops that). }
     procedure SetManagerHost(const AHost: string);
-    { The streaming finder's watch note: logged when it changes, and the
-      link panel shown again with it. }
-    procedure StreamWatchNoted;
+    { FStreams' watch note changed: the link panel shown again with it. }
+    procedure StreamWatchShown;
     { BookManager can send books here / be streamed from (Android, iOS).
       @returns(the answer) }
     function LinkSupported: Boolean;
@@ -840,30 +806,31 @@ type
       while the audio played on) or while the link panel is open; the
       system's own timeout otherwise. Called when either changes. }
     procedure UpdateScreenOn;
-    { Deletes the .part files a cut-off transfer left in the Books folder
-      (Done or Cancel while a book came: the connection closed before the
-      link could). }
-    procedure DropPartFiles;
     { The panel's Cancel (and Back): the link ends, the menu it was started
       from shows again. }
     procedure LinkCancel;
     { The link panel: where the link is, the code, the book being
       received, Done (and Refuse with a code). }
     procedure ShowLinkPanel;
-    { BookManagers heard: answered directly. }
+    { The streaming finder's change: the link's BookManagers answered
+      directly (FReaderLink's, while it runs). }
     procedure LinkFinderChange(Sender: TObject);
-    { A book's progress. }
-    procedure LinkUploadProgress(const AName, ABatch: string; ADone, ATotal: Int64);
-    { A BookManager asks to pair: the code in the panel, with Refuse. }
-    procedure LinkPairCode(const AClient, ACode: string);
-    { A BookManager was paired: its token kept. }
-    procedure LinkPaired(const AClient, AToken: string);
-    { The code shown no longer works (five wrong codes). }
-    procedure LinkPairEnded(const AClient, AWhy: string);
-    { A book arrived: in the library. }
-    procedure LinkReceived(const AKind, AFileName: string);
-    { A call came to the link (the debug log). }
-    procedure LinkRequest(const AText: string);
+    { The link's server runs (FReaderLink started, not stopped).
+      @returns(the answer) }
+    function LinkRunning: Boolean;
+    { FReaderLink's OnRefresh: the panel shown again if it is showing. }
+    procedure LinkRefresh;
+    { FReaderLink's OnTokens: a pairing - the tokens kept (FLinkTokens,
+      saved). }
+    procedure LinkTokensChanged(const AText: string);
+    { FReaderLink's OnPaired: a TV streams the BookManager AText from now
+      on - all its books in the library (one taken off by hand comes back
+      on pairing), and the panel says so; it closes by itself a moment
+      later (tmLinkClose, zip 432). }
+    procedure LinkPairedHere(const AText: string);
+    { FReaderLink's OnReceived: a book arrived - the library shows it now
+      (behind the panel; with a book open, the next time it shows). }
+    procedure LinkBookReceived(const AText: string);
     { BookManager closed (its goodbye, by a call or on the network): the
       link ends, the panel closes (zip 371). }
     procedure LinkBye(const AText: string);
@@ -919,20 +886,22 @@ type
       @param(AName  a book)
       @returns(the folder's name) }
     function BookFolderOf(const AName: string): string;
-    { A TV: the BookManagers heard, paired, and their lists (AAsk: asked
-      for again). }
-    procedure StreamLook(AAsk: Boolean);
-    { The token this reader gave the BookManager AName when they paired
-      ('' = not paired).
-      @param(AName  "BookManager on MONSTER")
-      @returns(the token) }
-    function StreamTokenFor(const AName: string): string;
-    { A BookManager came, went or moved. }
-    procedure StreamFinderChange(Sender: TObject);
-    { A BookManager said goodbye. }
-    procedure StreamFinderBye(const AText: string);
-    { Now and then: StreamLook, asking again. }
-    procedure tmStreamTimer(Sender: TObject);
+    { FStreams' OnTokens: the BookManagers paired, token=name a line.
+      @returns(FLinkTokens) }
+    function StreamTokens: string;
+    { FStreams' OnAdopt: the paired BookManager AId is on the network - its
+      books folder ATree into the library when it is not there.
+      @returns(@false when it was taken off the books folders by hand) }
+    function StreamAdopt(const AId, AName, AHost: string; APort: Integer; const ATree: string): Boolean;
+    { FStreams' OnBack: ATree's BookManager came back - its books that
+      failed while it was away are tried again. }
+    procedure StreamBack(const ATree: string);
+    { FStreams' OnUpChanged: a paired BookManager came or went - the books
+      of one back prepared again, the library shows who is there. }
+    procedure StreamUpChanged;
+    { FStreams' OnLooked: a timed look is over - a list waiting for the
+      library shown now if it can be. }
+    procedure StreamLooked;
     { A BookManager's books changed, or it came or went: the library shows
       it (later when a menu is over it). }
     procedure StreamListChanged;
@@ -1034,9 +1003,11 @@ type
     { Makes the touch bar (a phone, a tablet). }
     procedure BuildTouchBar;
     { A tap on Text size or Speed in the menu, where there is no left /
-      right: one step up, and from the top round to the bottom. AIndex is
-      MENU_SIZE or MENU_SPEED. }
-    procedure TouchMenuStep(AIndex: Integer);
+      right: one step up (ADelta 1), and from the top round to the bottom;
+      on the value's arrow back (ADelta -1, zip 421) one step down, and
+      from the bottom round to the top. AIndex is MENU_SIZE or
+      MENU_SPEED. }
+    procedure TouchMenuStep(AIndex, ADelta: Integer);
     { An icon button (Sprite3D's way: a TPath in a TButton). }
     function AddIconButton(const AIcon, AHint: string; AOnClick: TNotifyEvent): TButton;
     { A text button. }
@@ -1170,9 +1141,6 @@ type
     { Takes a book that is in the library more than once out of it but for
       its first entry (zip 325 put books in two and three times). }
     procedure DropDoubleBooks;
-    { Fills R's Author, AuthorSort, Year and Genre from ABook (open, or its
-      package only). }
-    procedure SetBookMeta(var R: TRecentBook; ABook: TEpubBook);
     { Reads the details of the library's books that do not have them yet
       (their packages only; books from before zip 340), when the order
       needs them. }
@@ -1258,6 +1226,9 @@ type
     procedure LoadSettings;
     { Writes them. }
     procedure SaveSettings;
+    { The form's settings as uReaderSettings keeps them (zip 420): what
+      SaveSettings writes, and what LoadSettings reads over. }
+    function CurrentSettings: TReaderSettings;
     { The start of the sentence / paragraph that word AWord is in. }
     function UnitStart(AWord: Integer): Integer;
     { The start of the unit AUnit (UNIT_*) that word AWord is in. }
@@ -1270,6 +1241,100 @@ type
     procedure ApplyTheme;
     { lbToc's style is (re)applied: its background for FDark. }
     procedure TocApplyStyle(Sender: TObject);
+    { The link panel's Done: the link ends, the panel closes, the library
+      (a TV, an iPhone / iPad: with BookManager's books) or the offer of
+      books when there are none. Zip 432 (it was the Done row's code).
+      @param(AWhy  what the log says ended it) }
+    procedure LinkDone(const AWhy: string);
+    { tmLinkClose: a TV, an iPhone / iPad paired - its books are streamed,
+      the link has nothing more to do, so the panel closes by itself (owner
+      2026-11-28 13:39: Done was a tap for nothing). Not when the link
+      ended meanwhile (Done, Cancel, BookManager's goodbye). }
+    procedure LinkAutoClose(Sender: TObject);
+    {$IFDEF IOS}
+    { A button of the lock screen / Control Centre / headphones (iOS; zip
+      439): play, pause, play / pause, the next sentence, the one before,
+      a place on the bar - as the reader's own buttons do. }
+    procedure NowPlayingCommand(ACommand: TNowPlayingCommand; ASeconds: Double);
+    {$ENDIF}
+    { The lock screen told what is read aloud (iOS): the book's title and
+      author, the audio's length, the place and the rate - only when it
+      changed (play / pause, another file, the place more than 2 s from
+      where iOS has moved it on to). Called from UpdateControls and the
+      play timer. }
+    procedure UpdateNowPlaying;
+    { A book BookManager offered was taken into the books folder (AFile;
+      zip 442): the library shows it now (it is read from here from now on -
+      the device's own copy first, zip 399); with a book open, the next
+      time it shows. }
+    procedure StreamOfferArrived(const AFile: string);
+    { The streamed book of the same file name as the book ABook, from the
+      BookManagers' lists ('' = none listed). }
+    function StreamTwinOf(const ABook: string): string;
+    { The copy of the book ABook on this device that may be removed (zip
+      444): a streamed book's copy kept in the cache, or a book in this
+      reader's own Books folder (an iPhone / iPad: anywhere in its
+      Documents) - the only copy too, BookManager away or not (owner
+      2026-11-28 16:02: "if I'm on a desert island there's no way to remove
+      a book I've read 100 times already"; zip 453). '' and AWhy when there
+      is none: 'not kept here', 'read where it is'. A book of a folder the
+      user chose is never removed. }
+    function DeviceCopyFile(const ABook: string; out AWhy: string): string;
+    { Asks: remove the open book's copy on this device? Remove / Keep. }
+    procedure AskRemoveCopy;
+    { Removes it: the book closed (its place kept), the file deleted, the
+      library shown - the book read from BookManager again. }
+    procedure RemoveDeviceCopy;
+    { The touch library: the cover at AIndex (FCoverImages) selected - the
+      frame round it, prepared first in the background, the book the
+      menu's book rows act on (zip 445). A menu box showing or just
+      closed: nothing. }
+    procedure SelectCover(AIndex: Integer);
+    { The book the menu's book rows act on (zip 445): in the library the
+      selected cover's, else the open book's ('' = none). The library's
+      entry's name. }
+    function MenuBook: string;
+    { The MENU_ ids of the main menu's rows here: on the page every row
+      (those that mean nothing faded); in the library only what can be
+      done there - with a book selected, Open book, Remove the copy on
+      this device (when there is one) and its cover first (owner
+      2026-11-28 15:21; zip 447).
+      @returns(the ids, in order) }
+    function MainMenuIds: TArray<Integer>;
+    { The MENU_ id of the main menu's row ARow (FMainRows).
+      @param(ARow  the row)
+      @returns(the id; -1 = none, or not the main menu) }
+    function MainRowId(ARow: Integer): Integer;
+    { The main menu's row of AId selected, when it is shown.
+      @param(AId  MENU_...) }
+    procedure SelectMain(AId: Integer);
+    { The main menu's row of AId shows its value again, when it is shown.
+      @param(AId  MENU_...) }
+    procedure SetMainValue(AId: Integer);
+    { MenuBook's title, for the menu's title (the file's name when it has
+      none; shortened).
+      @returns(the title; '' = no book) }
+    function MenuBookTitle: string;
+    { Cover AIndex (of FRecent) opened - CoverChosen's work without its
+      check for a tap meant for the menu (the menu's Open book).
+      @param(AIndex  of FRecent) }
+    procedure OpenCover(AIndex: Integer);
+    { Book AName can be read now - as the library shows it: not faint (the
+      file there; a streamed one's BookManager answering, or a copy kept
+      here). Zip 450.
+      @param(AName  the library's entry's name)
+      @returns(the answer) }
+    function BookAvailable(const AName: string): Boolean;
+    { The streamed book that is the same as the device's book ABook: in a
+      BookManager's list now (StreamTwinOf), else the one its entry was
+      read as before (TRecentBook.Stream; zip 453).
+      @param(ABook  the library's entry's name)
+      @returns(its address; '' = none known) }
+    function TwinFor(const ABook: string): string;
+    { A paired BookManager's list is not known now (not heard since the
+      start): a book not found in the lists may still be one of its.
+      @returns(the answer) }
+    function StreamListsUnknown: Boolean;
   end;
 
 var
@@ -1282,7 +1347,7 @@ implementation
 
 uses
   {$IFDEF MSWINDOWS}
-  Winapi.Windows, Winapi.ShlObj, System.Win.Registry,
+  Winapi.Windows,
   {$ENDIF}
   {$IFDEF POSIX}
   // System.SysUtils.DeleteFile's inline body expands only with it (H2443)
@@ -1296,17 +1361,16 @@ uses
   {$ENDIF}
   // a TV: the remote's OK and Menu given FMX keys (TvKeyMappings)
   FMX.KeyMapping,
-  System.Hash, System.UIConsts, System.Skia, System.Generics.Defaults, System.IniFiles,
-  FmxWineCanvas, FmxSkiaCanvas, uSteam, uInhibit, uQuitSignal, uReaderInput, uCards;
+  System.UIConsts, System.Generics.Defaults,
+  FmxWineCanvas, FmxSkiaCanvas, uSteam, uInhibit, uQuitSignal, uReaderInput, uCards,
+  // zip 416, uMain's first split: its plain routines, unchanged - the
+  // reader's files and folders, the covers, "Open with", small helpers
+  // (last: they win over a name in a unit above, as uMain's own did)
+  uReaderFiles, uReaderCovers, uOpenWith, uReaderUtil;
 
 const
   { Text size step, px. }
   SIZE_STEP = 2;
-  { An iPhone / iPad broadcasts its announcement on the network only once
-    Apple has given the app its multicast entitlement (zip 409: not yet -
-    iOS refuses every broadcast without it). Until then BookManager hears
-    it by the unicast copies sent to the address typed. }
-  IOS_BROADCAST = False;
   { The background preparation waits this long (ms) after the library has
     read its books, after the program starts and after an open, before it
     starts a book (zip 390: what is opened right after never meets it). }
@@ -1383,22 +1447,37 @@ const
   { Book storage: the store's size (zip 397; left / right, or a tap, a
     step). }
   MENU_STORE = 15;
-  { Exit. }
-  MENU_EXIT = 16;
-  { About: the version and the copyright (the last row; owner, zip 343). }
+  { The open book's copy on this device removed - a copy kept of a
+    streamed book, or one BookManager sent - when BookManager has the book
+    (owner 2026-11-28 15:02: "a remove option to delete an on-device
+    copy"; zip 444). Faded when there is none. }
+  MENU_REMOVE = 16;
+  {$IFDEF IOS}
+  { iOS: About is the last row and Exit is not shown - an iOS app does not
+    quit itself (owner 2026-11-28 11:43: "Menu option "Exit" isn't valid
+    on iOS"; zip 418). }
   MENU_ABOUT = 17;
+  { iOS: past the last row - never shown, never chosen. }
+  MENU_EXIT = 18;
+  {$ELSE}
+  { Exit. }
+  MENU_EXIT = 17;
+  { About: the version and the copyright (the last row; owner, zip 343). }
+  MENU_ABOUT = 18;
+  {$ENDIF}
+  { The library: the book selected opened (the first row with a book
+    selected; owner 2026-11-28 15:21; zip 447). Never on the page. }
+  MENU_OPEN_BOOK = 19;
+  { The last MENU_ id. }
+  MENU_LAST = 19;
   { Who holds the copyright, for About - A PLACEHOLDER until the owner
     says (the repository names no holder; WhisperBooks is its GitHub
     organisation). }
   ABOUT_COPYRIGHT = 'Copyright (c) 2026 WhisperBooks. All rights reserved.';
   { The library's orders, as the menus name them. }
   LIBRARY_SORT_NAMES: array[TLibrarySort] of string = ('Recent', 'Title', 'Author', 'Year', 'Genre');
-  { ... and as the settings file keeps them. }
-  LIBRARY_SORT_KEYS: array[TLibrarySort] of string = ('recent', 'title', 'author', 'year', 'genre');
   { What is highlighted, as the menus name it. }
   HIGHLIGHT_NAMES: array[THighlightUnit] of string = ('Word', 'Phrase', 'Sentence');
-  { ... and as the settings file keeps it. }
-  HIGHLIGHT_KEYS: array[THighlightUnit] of string = ('word', 'phrase', 'sentence');
   { Highlight type, as the menus name it (False = all of it). }
   HIGHLIGHT_TYPE_NAMES: array[Boolean] of string = ('All', 'Trailing');
   { FMenuMode: the main menu. }
@@ -1425,9 +1504,17 @@ const
   MODE_FOLDER = 10;
   { Linking with BookManager: the panel (zip 357). }
   MODE_LINK = 11;
-  { A TV looks for the BookManagers and asks for their books this often
-    (zip 392), ms. }
-  STREAM_LOOK_MS = 20000;
+  { Remove the copy on this device: Remove / Keep (zip 444). }
+  MODE_REMOVE = 12;
+  { The link panel's rows (FLinkRows, zip 437): Address... (an iPhone /
+    iPad types BookManager's address). }
+  LINK_ROW_ADDRESS = 0;
+  { Refuse (a code shown). }
+  LINK_ROW_REFUSE = 1;
+  { Cancel. }
+  LINK_ROW_CANCEL = 2;
+  { Done. }
+  LINK_ROW_DONE = 3;
   { A TV: a held key (OK, Play / Pause, Menu) coming down again within
     this many ms of its last coming down is a repeat, not a press (zip
     394; a key up lost: after this, a press). }
@@ -1485,6 +1572,11 @@ const
   TOUCH_COVER_WIDTH = 130;
   { A finger that moved less than this between down and up tapped. }
   TAP_SLOP = 12;
+  { A finger held at least this long, ms, on a cover of the library opens
+    the book; a shorter tap only selects it (owner 2026-11-28 15:09: "tap
+    should highlight while press should open it"; zip 445; 15:22: "I
+    think Press/Hold needs 0.25", zip 447 - it was 450). }
+  LONG_PRESS_MS = 250;
   { A cover that takes longer than this, ms, is told of in the log. }
   SLOW_COVER_MS = 100;
   { The line at the library's foot, its height. }
@@ -1531,15 +1623,6 @@ const
   { Previous goes to the sentence before when the one being read started
     less than this long ago, s. }
   BACK_GRACE = 1.5;
-  { Library: height of a cached cover, px (smaller pictures are kept as
-    they are). }
-  COVER_HEIGHT = 600;
-  { Library: width of a made (text) cover, px. }
-  TEXT_COVER_WIDTH = 400;
-  { Room a cover may take, for the never-the-last-space test (zip 397). }
-  COVER_ROOM = 2 * 1024 * 1024;
-  { Library: a tile's height / width (a book's shape). }
-  COVER_ASPECT = 1.5;
   { Library: space between tiles and round the grid, px. }
   COVER_GAP = 16;
   { Dark mode: page. }
@@ -1571,116 +1654,10 @@ const
   LEARN_HIGHLIGHT_DARK = $FF2F6E3C;
   { Books shown in File > Recently Opened: the first of the library's. }
   RECENT_MAX = 10;
-  { Books kept in the library (FRecent). It was RECENT_MAX until zip 325:
-    the library grew out of the recent list, and ten was all a phone's
-    library could hold (owner: "seems very low"). }
-  LIBRARY_MAX = 1000;
   { Added to the window title in Learn to read. }
   LEARN_TITLE = ' - LEARN TO READ';
   { Button width, px. }
   BUTTON_WIDTH = 36;
-  { Longest extension kept for an extracted audio file, the dot included. }
-  MAX_AUDIO_EXTENSION = 8;
-
-{ @true in a build for a phone, a tablet or a TV box (Android, iOS): no
-  menu bar, no mouse, a screen that may be narrow and tall. }
-function TouchBuild: Boolean;
-begin
-  {$IF Defined(ANDROID) or Defined(IOS)}
-  Result := True;
-  {$ELSE}
-  Result := False;
-  {$ENDIF}
-end;
-
-{ @true where the window is the page alone and the pad's menu has the
-  rest (Library, Contents, Text size ...): Steam's Big Picture, and a
-  phone or tablet - no tool bar across the top, no contents panel beside
-  the page. Zip 321: on a phone held upright the contents panel left the
-  page one word wide. }
-function MenuLayout: Boolean;
-begin
-  Result := SteamBigPicture or TouchBuild;
-end;
-
-{ Where entry AName of AZip lies in the book's file, when it is there as
-  it is (stored: EpubBuilder's and most books' audio) - a player that can
-  play a part of a file needs no copy of it.
-  @param(AOffset  the first byte of the entry's data in the file)
-  @param(ASize  its length, bytes)
-  @returns(@false when the entry is compressed, encrypted or not there,
-    the archive is not a file, or its header cannot be read) }
-{ The book file AName to read bytes of: through Epub.Zip's
-  EpubStreamOpener when it gives one (a books folder's book on Android:
-  its address is no path - zip 350, the owner's debugger: "Cannot create
-  file "/content:/com.android..."), else the file. The caller frees it. }
-function OpenBookFile(const AName: string): TStream;
-begin
-  Result := nil;
-  if Assigned(EpubStreamOpener) then
-    Result := EpubStreamOpener(AName);
-  if Result = nil then
-    Result := TFileStream.Create(AName, fmOpenRead or fmShareDenyNone);
-end;
-
-function AudioInBook(AZip: TEpubZipReader; const AName: string; out AOffset, ASize: Int64): Boolean;
-const
-  LOCAL_HEADER = 30;
-  LOCAL_SIGNATURE = $04034B50;
-var
-  I: Integer;
-  E: TEpubZipEntry;
-  F: TStream;
-  H: array[0..LOCAL_HEADER - 1] of Byte;
-begin
-  Result := False;
-  AOffset := 0;
-  ASize := 0;
-  if (AZip = nil) or (AZip.FileName = '') then
-    Exit;
-  I := AZip.IndexOf(AName);
-  if I < 0 then
-    Exit;
-  E := AZip.Entries[I];
-  if (E.Method <> 0) or ((E.Flags and 1) <> 0) or (E.CompressedSize <> E.Size) or (E.Size <= 0) then
-    Exit;
-  try
-    F := OpenBookFile(AZip.FileName);
-    try
-      F.Position := E.LocalOffset;
-      if F.Read(H, LOCAL_HEADER) <> LOCAL_HEADER then
-        Exit;
-      if (H[0] or (H[1] shl 8) or (H[2] shl 16) or (Cardinal(H[3]) shl 24)) <> LOCAL_SIGNATURE then
-        Exit;
-      // after the header: the name and the extra field, then the data
-      AOffset := E.LocalOffset + LOCAL_HEADER + (H[26] or (H[27] shl 8)) + (H[28] or (H[29] shl 8));
-      ASize := E.Size;
-      Result := AOffset + ASize <= F.Size;
-    finally
-      F.Free;
-    end;
-  except
-    // not readable: the caller extracts, and says why if that fails too
-    Result := False;
-  end;
-end;
-
-{ The extension of APath (a path inside a book) for the extracted copy:
-  '.mp3', '.m4a', ... when it is a dot and a few ASCII letters or digits,
-  else '' - nothing of the book's path that could name another folder. }
-function SafeAudioExtension(const APath: string): string;
-var
-  I, P: Integer;
-begin
-  Result := '';
-  P := LastDelimiter('.', APath);
-  if (P = 0) or (Length(APath) - P + 1 > MAX_AUDIO_EXTENSION) or (P = Length(APath)) then
-    Exit;
-  for I := P + 1 to Length(APath) do
-    if not CharInSet(APath[I], ['a'..'z', 'A'..'Z', '0'..'9']) then
-      Exit;
-  Result := Copy(APath, P, MaxInt);
-end;
 
 function TfrmMain.AddIconButton(const AIcon, AHint: string; AOnClick: TNotifyEvent): TButton;
 var
@@ -1882,23 +1859,37 @@ begin
     View1.Page(True);
 end;
 
-procedure TfrmMain.TouchMenuStep(AIndex: Integer);
+procedure TfrmMain.TouchMenuStep(AIndex, ADelta: Integer);
 begin
   case AIndex of
     MENU_SIZE:
-      if View1.FontSize >= TOUCH_SIZE_MAX then
+      if ADelta < 0 then
+      begin
+        if View1.FontSize <= TOUCH_SIZE_MIN then
+          View1.FontSize := TOUCH_SIZE_MAX
+        else
+          View1.FontSize := View1.FontSize - SIZE_STEP;
+      end
+      else if View1.FontSize >= TOUCH_SIZE_MAX then
         View1.FontSize := TOUCH_SIZE_MIN
       else
         View1.FontSize := View1.FontSize + SIZE_STEP;
     MENU_SPEED:
-      if tbSpeed.Value >= SPEED_MAX - SPEED_STEP / 2 then
+      if ADelta < 0 then
+      begin
+        if tbSpeed.Value <= SPEED_MIN + SPEED_STEP / 2 then
+          tbSpeed.Value := SPEED_MAX
+        else
+          tbSpeed.Value := tbSpeed.Value - SPEED_STEP;
+      end
+      else if tbSpeed.Value >= SPEED_MAX - SPEED_STEP / 2 then
         tbSpeed.Value := SPEED_MIN
       else
         tbSpeed.Value := tbSpeed.Value + SPEED_STEP;
   else
     Exit;
   end;
-  FPadMenu.SetValue(AIndex, PadMenuValue(AIndex));
+  SetMainValue(AIndex);
 end;
 
 procedure TfrmMain.FormSafeAreaChanged(Sender: TObject; const AInsets: TRectF);
@@ -1928,1003 +1919,11 @@ begin
       FSoundNote := 'No sound: ' + E.Message;
     end;
   end;
-end;
-
-{ The settings file (JSON: they will grow), in the EpubUnum settings
-  folder shared with EpubBuilder (uEpubUnum): Windows
-  %APPDATA%\EpubUnum\EpubReader.json, macOS ~/Library/Application
-  Support/EpubUnum/EpubReader.json, Linux $XDG_CONFIG_HOME (else
-  ~/.config)/EpubUnum/EpubReader.json. }
-{ The folder the program is in - on the Mac the one that holds
-  EpubReader.app (ParamStr(0) is inside the signed bundle, which must not
-  be written to): Steam's install folder, Manage > Browse local files. }
-function ProgramFolder: string;
-var
-  D: string;
-begin
-  D := ExtractFileDir(ParamStr(0));
-  {$IFDEF MACOS}
-  // .../EpubReader.app/Contents/MacOS -> ...
-  if SameText(ExtractFileName(D), 'MacOS') and SameText(ExtractFileName(ExtractFileDir(D)), 'Contents') and
-    SameText(ExtractFileExt(ExtractFileDir(ExtractFileDir(D))), '.app') then
-    D := ExtractFileDir(ExtractFileDir(ExtractFileDir(D)));
-  {$ENDIF}
-  Result := D;
-end;
-
-{ The books folder at first. A Steam build: Books beside the program (on
-  the Mac beside EpubReader.app) - a Steam Deck has no file dialog to
-  reach anything else, and the folder is easy to find from Steam (Manage
-  > Browse local files). Other builds: Documents/EpubReader/Books. Owner,
-  2026-11-18; the Mac's Steam build beside the .app, owner 2026-11-19. }
-function BooksFolderDefault: string;
-begin
-  {$IF Defined(STEAMBUILD)}
-  Result := System.IOUtils.TPath.Combine(ProgramFolder, 'Books');
-  {$ELSE}
-  // shared with EpubBuilder (owner, 2026-11-20)
-  Result := EpubUnumFolder(EU_BOOKS);
-  {$ENDIF}
-end;
-
-function SettingsFile: string;
-begin
-  // the folder shared with EpubBuilder (uEpubUnum; owner, 2026-11-20)
-  Result := System.IOUtils.TPath.Combine(EpubUnumConfigFolder, 'EpubReader.json');
-end;
-
-{ The cached cover of book ABookFile: covers\<MD5 of the file name>.png
-  beside the settings file. By the file NAME, as the recent list matches
-  books (a moved book keeps its cover); the user may replace the picture. }
-function CoverFile(const ABookFile: string): string;
-begin
-  Result := System.IOUtils.TPath.Combine(System.IOUtils.TPath.Combine(ExtractFilePath(SettingsFile), 'covers'),
-    THashMD5.GetHashString(LowerCase(BookFileName(ABookFile))) + '.png');
-end;
-
-{ The index of book ABookFile (TEpubBook.SaveIndex: its words and clips
-  ready to read, so that it is not parsed again at every opening):
-  index\<MD5 of the file name>.euix beside the settings file. By the file
-  NAME, as the covers; the index itself knows whether it is still this
-  book's. }
-function BookIndexFile(const ABookFile: string): string;
-begin
-  Result := System.IOUtils.TPath.Combine(System.IOUtils.TPath.Combine(ExtractFilePath(SettingsFile), 'index'),
-    THashMD5.GetHashString(LowerCase(BookFileName(ABookFile))) + '.euix');
-end;
-
-{ A book's chapter list, from the book alone (zip 389: BuildChapters'
-  work, no form in it - the open's thread makes it). The contents' entries
-  that are read; or, when the audiobook's marks give more, the marks (each
-  moved to the start of its paragraph - its document laid out, the slow
-  part: 6.2 s of Night Watch's first open on the Shield), with the
-  entries not read and the documents nothing starts in.
-  @param(B  the book, with its words)
-  @param(AClipFirst  each clip's first word (-1: none))
-  @param(AProgress  told after each mark (nil: nothing told))
-  @returns(the list, Made) }
-function MakeChapters(B: TEpubBook; const AClipFirst: TArray<Integer>; const AProgress: TChapterProgress):
-  TChapterList;
-const
-  { Words of a document's start used as its title. }
-  DOC_TITLE_WORDS = 6;
-var
-  I, K, W, N, C, Limit, ReadCount: Integer;
-  Doc: TEpubDocument;
-  Marks: TEpubWordIndexArray;
-  Title: string;
-  TocWord, TocIdx: TArray<Integer>;
-  Starts: TArray<Boolean>;
-  Breaks: TArray<Integer>;
-  Layout: TEpubDocLayout;
-  LayoutDoc, Done, Total: Integer;
-  ChWord, ChToc, ChDoc: TArray<Integer>;
-  ChTitle: TArray<string>;
-  TocIsCh: Boolean;
-  Source: string;
-
-  { The first clip at or after word AWord (-1: none). }
-  function ClipFromWord(AWord: Integer): Integer;
-  var
-    I: Integer;
-  begin
-    for I := 0 to High(AClipFirst) do
-      if AClipFirst[I] >= AWord then
-        Exit(I);
-    Result := -1;
-  end;
-
-  { Word AWord's block in its document's layout (made once a document). }
-  function WordBlock(AWord: Integer): Integer;
-  var
-    D: Integer;
-  begin
-    D := B.Words[AWord].Document;
-    if (Layout = nil) or (LayoutDoc <> D) then
-    begin
-      FreeAndNil(Layout);
-      Layout := B.DocumentLayout(D);
-      LayoutDoc := D;
-    end;
-    Result := B.BlockOfWord(Layout, D, AWord);
-  end;
-
-  { Adds a chapter (sorted in by AWord later). }
-  procedure Add(AWord, AToc, ADoc: Integer; const ATitle: string);
-  begin
-    ChWord[N] := AWord;
-    ChToc[N] := AToc;
-    ChDoc[N] := ADoc;
-    ChTitle[N] := ATitle;
-    Inc(N);
-  end;
-
-  { True when the chapter from word AWord to ALimit (excluded) has audio. }
-  function HasAudio(AWord, ALimit: Integer): Boolean;
-  var
-    Clip: Integer;
-  begin
-    Clip := ClipFromWord(AWord);
-    Result := (Clip >= 0) and (AClipFirst[Clip] < ALimit);
-  end;
-
-  { True when the reading starts AT the chapter from word AWord: its first
-    clip within READ_START_WORDS of it (a read heading). A contents entry
-    for front matter (copyright page, dedication) can reach all the way
-    to the next entry across the whole narrated book: it has audio, but
-    is not a chapter that is read (Night Watch: its contents list is front
-    and back matter only - the audiobook's 75 marks were not used). }
-  function ReadAtStart(AWord, ALimit: Integer): Boolean;
-  const
-    READ_START_WORDS = 50;
-  var
-    Clip: Integer;
-  begin
-    Clip := ClipFromWord(AWord);
-    // on the entry's own page, too: a map page of a few words is followed
-    // by the narration on the next page (Night Watch's "Map")
-    Result := (Clip >= 0) and (AClipFirst[Clip] < ALimit) and (AClipFirst[Clip] - AWord <= READ_START_WORDS) and
-      (B.Words[AClipFirst[Clip]].Document = B.Words[AWord].Document);
-  end;
-
-begin
-  Result := Default(TChapterList);
-  ChWord := nil;
-  ChToc := nil;
-  ChDoc := nil;
-  ChTitle := nil;
-  TocIsCh := False;
-  Source := '';
-  Breaks := nil;
-  Layout := nil;
-  LayoutDoc := -1;
-  if B = nil then
-    Exit;
-  try
-    Marks := B.AudioChapterWords;
-    SetLength(ChWord, Length(B.Toc) + Length(B.Documents) + Length(Marks));
-    SetLength(ChToc, Length(ChWord));
-    SetLength(ChDoc, Length(ChWord));
-    SetLength(ChTitle, Length(ChWord));
-    // the contents' entries in reading order; an entry at the place of the
-    // one before (a part and its first chapter) is that chapter
-    TocWord := nil;
-    TocIdx := nil;
-    for I := 0 to High(B.Toc) do
-    begin
-      if B.Toc[I].Document < 0 then
-        Continue;
-      Doc := B.Documents[B.Toc[I].Document];
-      W := Doc.FirstWord;
-      if B.Toc[I].Fragment <> '' then
-        for K := 0 to High(Doc.Ids) do
-          if (Doc.Ids[K].Id = B.Toc[I].Fragment) and (Doc.Ids[K].FirstWord >= 0) then
-          begin
-            W := Doc.Ids[K].FirstWord;
-            Break;
-          end;
-      if (Length(TocWord) > 0) and (W <= TocWord[High(TocWord)]) then
-        Continue;
-      TocWord := TocWord + [W];
-      TocIdx := TocIdx + [I];
-    end;
-    // how many of them are read aloud
-    ReadCount := 0;
-    for I := 0 to High(TocWord) do
-    begin
-      if I < High(TocWord) then
-        Limit := TocWord[I + 1]
-      else
-        Limit := MaxInt;
-      if ReadAtStart(TocWord[I], Limit) then
-        Inc(ReadCount);
-    end;
-    K := 0;
-    for I := 0 to High(Marks) do
-      if Marks[I] >= 0 then
-        Inc(K);
-    N := 0;
-    Source := Format('contents (%d read), %d audiobook mark(s)', [ReadCount, K]);
-    // the audiobook's marks when they give more chapters than the contents
-    // list has chapters that are read (Night Watch: 75 marks, its contents
-    // only front / back matter and "Begin Reading"); a book whose contents
-    // list is its read chapters keeps it (Moby-Dick)
-    if (K >= 2) and (K > ReadCount) then
-    begin
-      // the contents list has no chapters that are read (Night Watch: none
-      // in the book, 75 in the audiobook): the audiobook's chapter marks,
-      // with the contents' entries that are not read (title page, about
-      // the author) and the documents no chapter starts in, so the front
-      // and back matter can still be reached
-      TocIsCh := True;
-      Source := Format('audiobook marks (%d), contents read %d', [K, ReadCount]);
-      for I := 0 to High(TocWord) do
-      begin
-        if I < High(TocWord) then
-          Limit := TocWord[I + 1]
-        else
-          Limit := MaxInt;
-        // the entries not read at their start: title page, copyright, about
-        // the author - kept, so front and back matter can be reached
-        if not ReadAtStart(TocWord[I], Limit) then
-          Add(TocWord[I], TocIdx[I], B.Toc[TocIdx[I]].Document, Trim(B.Toc[TocIdx[I]].Title));
-      end;
-      Done := 0;
-      Total := K;
-      for I := 0 to High(Marks) do
-        if Marks[I] >= 0 then
-        begin
-          // each mark lays out its document (the first time): the slow part
-          Inc(Done);
-          if Assigned(AProgress) then
-            AProgress(Done, Total);
-          Title := Trim(B.AudioChapters[I].Title);
-          if Title = '' then
-            Title := 'Part ' + IntToStr(I + 1);
-          // the recording's split is often inside a paragraph (a pause the
-          // publisher cut at): the chapter starts with that paragraph - its
-          // audio a few seconds earlier, the same recording
-          W := Marks[I];
-          C := WordBlock(W);
-          if (C >= 0) and (Length(Layout.Blocks[C].Words) > 0) then
-            W := Layout.Blocks[C].Words[0].Word + B.Documents[B.Words[Marks[I]].Document].FirstWord;
-          // -2: a mark (made -1 below); of two marks on one word the later
-          // one is kept (Opening Credits has no text of its own: its mark
-          // falls on Chapter 1's first word)
-          Add(W, -2, B.Words[W].Document, Title);
-        end;
-      // documents in which no chapter starts and nothing is read
-      SetLength(Starts, Length(B.Documents));
-      for I := 0 to N - 1 do
-        Starts[ChDoc[I]] := True;
-      for I := 0 to High(B.Documents) do
-        if B.Documents[I].Linear and (B.Documents[I].WordCount > 0) and not Starts[I] and
-          not HasAudio(B.Documents[I].FirstWord, B.Documents[I].FirstWord + B.Documents[I].WordCount) then
-        begin
-          Title := '';
-          for K := B.Documents[I].FirstWord to Min(B.Documents[I].FirstWord + DOC_TITLE_WORDS,
-            B.Documents[I].FirstWord + B.Documents[I].WordCount) - 1 do
-            Title := Title + ' ' + B.Words[K].Text;
-          if B.Documents[I].WordCount > DOC_TITLE_WORDS then
-            Title := Title + ' ...';
-          Add(B.Documents[I].FirstWord, -1, I, Trim(Title));
-        end;
-      // in reading order (stable: of two at one word the first added stays)
-      for I := 1 to N - 1 do
-      begin
-        K := I;
-        while (K > 0) and (ChWord[K - 1] > ChWord[K]) do
-        begin
-          W := ChWord[K]; ChWord[K] := ChWord[K - 1]; ChWord[K - 1] := W;
-          C := ChToc[K]; ChToc[K] := ChToc[K - 1]; ChToc[K - 1] := C;
-          C := ChDoc[K]; ChDoc[K] := ChDoc[K - 1]; ChDoc[K - 1] := C;
-          Title := ChTitle[K]; ChTitle[K] := ChTitle[K - 1]; ChTitle[K - 1] := Title;
-          Dec(K);
-        end;
-      end;
-      K := 0;
-      for I := 0 to N - 1 do
-      begin
-        if (K > 0) and (ChWord[I] = ChWord[K - 1]) then
-        begin
-          // one word, two entries: the first kept, except a mark after a
-          // mark (the later one is the chapter the words belong to)
-          if (ChToc[I] = -2) and (ChToc[K - 1] = -2) then
-            ChTitle[K - 1] := ChTitle[I];
-          Continue;
-        end;
-        ChWord[K] := ChWord[I];
-        ChToc[K] := ChToc[I];
-        ChDoc[K] := ChDoc[I];
-        ChTitle[K] := ChTitle[I];
-        Inc(K);
-      end;
-      N := K;
-      // the chapter breaks the view draws: the marks, not the book's own
-      // entries or documents
-      for I := 0 to N - 1 do
-        if ChToc[I] = -2 then
-        begin
-          Breaks := Breaks + [ChWord[I]];
-          ChToc[I] := -1;
-        end;
-    end
-    else
-    begin
-      for I := 0 to High(TocWord) do
-        Add(TocWord[I], TocIdx[I], B.Toc[TocIdx[I]].Document, Trim(B.Toc[TocIdx[I]].Title));
-      if N = 0 then
-        // no contents: the linear documents with words
-        for I := 0 to High(B.Documents) do
-          if B.Documents[I].Linear and (B.Documents[I].WordCount > 0) then
-            Add(B.Documents[I].FirstWord, -1, I, '');
-    end;
-    SetLength(ChWord, N);
-    SetLength(ChToc, N);
-    SetLength(ChDoc, N);
-    SetLength(ChTitle, N);
-  finally
-    Layout.Free;
-  end;
-  Result.Words := ChWord;
-  Result.Tocs := ChToc;
-  Result.Docs := ChDoc;
-  Result.Titles := ChTitle;
-  Result.TocIsChapters := TocIsCh;
-  Result.Source := Source;
-  Result.Breaks := Breaks;
-  Result.Made := True;
-end;
-
-{ A temporary name beside AFile, this thread's own (two threads writing
-  the same file never share one).
-  @param(AFile  the file to be written)
-  @returns(the temporary name) }
-function TempNameFor(const AFile: string): string;
-begin
-  Result := AFile + '.' + UIntToStr(UInt64(TThread.Current.ThreadID)) + '.tmp';
-end;
-
-{ ATemp becomes AFile (an old AFile replaced): the rename makes the new
-  file appear whole (zip 390).
-  @param(ATemp  the written file)
-  @param(AFile  its name)
-  @raises(EInOutError when it cannot be renamed) }
-procedure ReplaceWith(const ATemp, AFile: string);
-begin
-  if RenameFile(ATemp, AFile) then
-    Exit;
-  // Windows renames over no file: the old one goes first
-  System.SysUtils.DeleteFile(AFile);
-  if not RenameFile(ATemp, AFile) then
-  begin
-    System.SysUtils.DeleteFile(ATemp);
-    raise EInOutError.Create('could not write ' + AFile);
-  end;
-end;
-
-{ AFile's size (0 when it is not there).
-  @param(AFile  the file)
-  @returns(its bytes) }
-function FileBytes(const AFile: string): Int64;
-begin
-  try
-    if FileExists(AFile) then
-      Result := TFile.GetSize(AFile)
-    else
-      Result := 0;
-  except
-    Result := 0;
-  end;
-end;
-
-{ AStream written to AFile whole: to a temporary file, then renamed.
-  @param(AStream  what to write (all of it))
-  @param(AFile  the file) }
-procedure SaveWhole(AStream: TMemoryStream; const AFile: string);
-var
-  Tmp, Why: string;
-begin
-  // never the last space (zip 397): not written - the book opens the slow
-  // way next time
-  if not StoreMayWrite(ExtractFilePath(AFile), AStream.Size, Why) then
-    raise EInOutError.Create(ExtractFileName(AFile) + ' not written - ' + Why);
-  Tmp := TempNameFor(AFile);
-  AStream.SaveToFile(Tmp);
-  ReplaceWith(Tmp, AFile);
-end;
-
-{ Opens ABookFile in full, with its text - from its index when it has one
-  that fits, else from the book, writing the index for next time. Touches
-  nothing of the window: for a thread. APath: where to read it (the same
-  but for a book of the chosen folder: BookOpenPath's, made in the
-  window's thread).
-  @param(ANote  what was done, for the debug log)
-  @returns(the book; the caller frees it)
-  @raises(Exception as TEpubBook.Create) }
-function OpenBookIndexed(const ABookFile, APath: string; out ANote: string): TEpubBook;
-var
-  IndexFile: string;
-  M: TMemoryStream;
-begin
-  Result := nil;
-  ANote := '';
-  IndexFile := BookIndexFile(ABookFile);
-  M := TMemoryStream.Create;
-  try
-    try
-      if FileExists(IndexFile) then
-      begin
-        M.LoadFromFile(IndexFile);
-        M.Position := 0;
-        Result := TEpubBook.CreateIndexed(APath, M);
-        if Result.FromIndex then
-          ANote := Format('open: from its index (%d bytes) - the book''s XML was not read', [M.Size])
-        else
-          ANote := 'open: its index does not fit (the book changed, or another version) - read in full';
-      end
-      else
-        Result := TEpubBook.Create(APath);
-      Result.LoadText;
-      if not Result.FromIndex then
-        try
-          M.Clear;
-          Result.SaveIndex(M);
-          ForceDirectories(ExtractFilePath(IndexFile));
-          // written whole or not at all: a temporary file, then its name
-          // (zip 390 - the background preparation writes indexes too, and
-          // an app killed half-way left half an index)
-          SaveWhole(M, IndexFile);
-          if ANote = '' then
-            ANote := 'open: read in full';
-          ANote := ANote + Format('; index written for next time (%d bytes)', [M.Size]);
-        except
-          on E: Exception do
-          begin
-            // no index: the book opens as slowly next time
-            System.SysUtils.DeleteFile(IndexFile);
-            System.SysUtils.DeleteFile(TempNameFor(IndexFile));
-            ANote := ANote + '; index NOT written - ' + E.Message;
-          end;
-        end;
-    except
-      FreeAndNil(Result);
-      raise;
-    end;
-  finally
-    M.Free;
-  end;
-end;
-
-{ The file the chapters of ABookFile are kept in: beside its index. }
-function BookChaptersFile(const ABookFile: string): string;
-begin
-  Result := ChangeFileExt(BookIndexFile(ABookFile), '.chapters.json');
-end;
-
-{ Keeps chapter list AList of book B in AFile (what LoadChapters reads:
-  version 1, with the book's word, clip and contents counts), written
-  whole (a temporary file, then renamed). For any thread.
-  @param(AFile  BookChaptersFile's)
-  @param(B  the book)
-  @param(AList  its chapters)
-  @raises(Exception when it cannot be written) }
-procedure SaveChaptersFile(const AFile: string; B: TEpubBook; const AList: TChapterList);
-var
-  O, E: TJSONObject;
-  A: TJSONArray;
-  I: Integer;
-  Tmp, Text, Why: string;
-begin
-  O := TJSONObject.Create;
-  try
-    O.AddPair('version', TJSONNumber.Create(1));
-    O.AddPair('words', TJSONNumber.Create(B.WordCount));
-    O.AddPair('clips', TJSONNumber.Create(Length(B.Clips)));
-    O.AddPair('contents', TJSONNumber.Create(Length(B.Toc)));
-    O.AddPair('tocIsChapters', TJSONBool.Create(AList.TocIsChapters));
-    O.AddPair('source', AList.Source);
-    A := TJSONArray.Create;
-    O.AddPair('chapters', A);
-    for I := 0 to High(AList.Words) do
-    begin
-      E := TJSONObject.Create;
-      E.AddPair('word', TJSONNumber.Create(AList.Words[I]));
-      E.AddPair('toc', TJSONNumber.Create(AList.Tocs[I]));
-      E.AddPair('doc', TJSONNumber.Create(AList.Docs[I]));
-      E.AddPair('title', AList.Titles[I]);
-      A.AddElement(E);
-    end;
-    A := TJSONArray.Create;
-    O.AddPair('breaks', A);
-    for I := 0 to High(AList.Breaks) do
-      A.Add(AList.Breaks[I]);
-    Text := O.ToJSON;
-    // never the last space (zip 397)
-    if not StoreMayWrite(ExtractFilePath(AFile), Length(Text) * 2, Why) then
-      raise EInOutError.Create(ExtractFileName(AFile) + ' not written - ' + Why);
-    Tmp := TempNameFor(AFile);
-    TFile.WriteAllText(Tmp, Text, TEncoding.UTF8);
-    ReplaceWith(Tmp, AFile);
-  finally
-    O.Free;
-  end;
-end;
-
-{ A and B are the same book: two addresses the same text, two paths the
-  same file ('' is no book).
-  @param(A  a book's name)
-  @param(B  another)
-  @returns(the answer) }
-function SameBook(const A, B: string): Boolean;
-begin
-  if (A = '') or (B = '') then
-    Exit(False);
-  if IsBookAddress(A) or IsBookAddress(B) then
-    Result := SameText(A, B)
-  else
-    Result := SameFileName(ExpandFileName(A), ExpandFileName(B));
-end;
-
-{ Book AName has been prepared: its index and its chapters are kept, the
-  chapters not older than the index (what LoadChapters asks; whether they
-  still fit the book is checked when it is opened).
-  @param(AName  the book (its library name))
-  @returns(the answer) }
-function BookPrepared(const AName: string): Boolean;
-var
-  Ix, Ch: string;
-begin
-  Ix := BookIndexFile(AName);
-  Ch := BookChaptersFile(AName);
-  try
-    Result := FileExists(Ix) and FileExists(Ch) and (TFile.GetLastWriteTime(Ch) >= TFile.GetLastWriteTime(Ix));
-  except
-    Result := False;
-  end;
-end;
-
-{ The background preparation's job (TBookPrep, zip 390; any thread): book
-  AName read - from its index when it has one, else in full, the index
-  written - its clips' words found, its chapters made and kept: then its
-  open is the fast one. Stops between those stages when AStop says so (a
-  book is being opened); the index already written stays.
-  @param(AName  the book (its library name))
-  @param(AStop  True: stop now)
-  @param(AProgress  how far, 0 - 100)
-  @returns(True: prepared; False: stopped)
-  @raises(Exception when the book cannot be read or its files written) }
-function PrepareBook(const AName: string; const AStop: TFunc<Boolean>; const AProgress: TProc<Integer>): Boolean;
-var
-  Path, Note: string;
-  Book: TEpubBook;
-  CF: TArray<Integer>;
-  C, F, L: Integer;
-  List: TChapterList;
-  Tick: UInt64;
-  Report: TProc<Integer>;
-begin
-  Result := True;
-  // a local copy for the chapters' callback to hold
-  Report := AProgress;
-  if BookPrepared(AName) then
-    Exit;
-  Tick := TThread.GetTickCount64;
-  DebugLog('prep: preparing ' + BookFileName(AName));
-  // a book of a books folder: Android opens it (from this thread - JNI;
-  // the window's thread is never waited for)
-  Path := BookOpenPath(AName);
-  try
-    AProgress(2);
-    Book := OpenBookIndexed(AName, Path, Note);
-    try
-      DebugLog(Format('prep: %s read in %d ms - %s', [BookFileName(AName), TThread.GetTickCount64 - Tick,
-        Note]));
-      AProgress(55);
-      if AStop() then
-        Exit(False);
-      SetLength(CF, Length(Book.Clips));
-      for C := 0 to High(CF) do
-        if Book.ClipWords(C, F, L) then
-          CF[C] := F
-        else
-          CF[C] := -1;
-      AProgress(58);
-      if AStop() then
-        Exit(False);
-      List := MakeChapters(Book, CF,
-        procedure(ADone, ATotal: Integer)
-        begin
-          Report(58 + (37 * ADone) div Max(1, ATotal));
-        end);
-      // the last stage: kept even if a stop came meanwhile (done is done)
-      SaveChaptersFile(BookChaptersFile(AName), Book, List);
-      AProgress(100);
-    finally
-      Book.Free;
-    end;
-  finally
-    BookRelease(AName);
-  end;
-end;
-
-{ Writes a made cover to AFile: ATitle and AAuthor on a colour of the
-  title's own (the same title always gets the same colour). }
-procedure SaveTextCover(const AFile, ATitle, AAuthor: string);
-var
-  Bmp: FMX.Graphics.TBitmap;
-  Hue: Cardinal;
-  I, H: Integer;
-  Why: string;
-begin
-  H := Round(TEXT_COVER_WIDTH * COVER_ASPECT);
-  Hue := 0;
-  for I := 1 to Length(ATitle) do
-    Hue := (Hue * 31 + Ord(ATitle[I])) mod 360;
-  DebugLog(Format('cover: made one, %d x %d', [TEXT_COVER_WIDTH, H]));
-  Bmp := FMX.Graphics.TBitmap.Create(TEXT_COVER_WIDTH, H);
-  try
-    DebugLog('cover: drawing');
-    if Bmp.Canvas.BeginScene then
-    try
-      Bmp.Canvas.Clear(HSLtoRGB(Hue / 360, 0.45, 0.30));
-      // a frame
-      Bmp.Canvas.Stroke.Kind := TBrushKind.Solid;
-      Bmp.Canvas.Stroke.Color := TAlphaColors.White;
-      Bmp.Canvas.Stroke.Thickness := 4;
-      Bmp.Canvas.DrawRect(RectF(18, 18, TEXT_COVER_WIDTH - 18, H - 18), 0, 0, AllCorners, 0.5);
-      // the title, smaller when long; the author under it
-      Bmp.Canvas.Fill.Kind := TBrushKind.Solid;
-      Bmp.Canvas.Fill.Color := TAlphaColors.White;
-      Bmp.Canvas.Font.Style := [TFontStyle.fsBold];
-      if Length(ATitle) <= 24 then
-        Bmp.Canvas.Font.Size := 40
-      else if Length(ATitle) <= 60 then
-        Bmp.Canvas.Font.Size := 32
-      else
-        Bmp.Canvas.Font.Size := 24;
-      Bmp.Canvas.FillText(RectF(44, 60, TEXT_COVER_WIDTH - 44, H * 0.64), ATitle, True, 1, [], TTextAlign.Center,
-        TTextAlign.Center);
-      Bmp.Canvas.Font.Style := [];
-      Bmp.Canvas.Font.Size := 24;
-      Bmp.Canvas.FillText(RectF(44, H * 0.68, TEXT_COVER_WIDTH - 44, H - 50), AAuthor, True, 1, [],
-        TTextAlign.Center, TTextAlign.Leading);
-    finally
-      Bmp.Canvas.EndScene;
-    end;
-    DebugLog('cover: drawn, saving ' + AFile);
-    // never the last space (zip 397): no cover - the title shows
-    if not StoreMayWrite(ExtractFilePath(AFile), COVER_ROOM, Why) then
-      raise EInOutError.Create('cover not saved - ' + Why);
-    Bmp.SaveToFile(AFile);
-    DebugLog('cover: saved');
-  finally
-    Bmp.Free;
-  end;
-end;
-
-{ Writes the picture ABytes (the book's cover image) to AFile as PNG, at
-  most COVER_HEIGHT high. @raises(an exception when it is not a picture
-  FMX reads - an SVG cover, say.) }
-procedure SaveImageCover(const ABytes: TBytes; const AFile: string);
-var
-  S: TBytesStream;
-  Src, Dst: FMX.Graphics.TBitmap;
-  Scale: Single;
-  W, H: Integer;
-  Why: string;
-begin
-  DebugLog(Format('cover: the book''s picture, %d bytes - decoding', [Length(ABytes)]));
-  S := TBytesStream.Create(ABytes);
-  Src := FMX.Graphics.TBitmap.Create;
-  try
-    Src.LoadFromStream(S);
-    DebugLog(Format('cover: decoded, %d x %d', [Src.Width, Src.Height]));
-    if (Src.Width = 0) or (Src.Height = 0) then
-      raise EEpubError.Create('The cover image is empty');
-    Scale := Min(1, COVER_HEIGHT / Src.Height);
-    W := Max(1, Round(Src.Width * Scale));
-    H := Max(1, Round(Src.Height * Scale));
-    Dst := FMX.Graphics.TBitmap.Create(W, H);
-    try
-      DebugLog(Format('cover: scaling to %d x %d', [W, H]));
-      if Dst.Canvas.BeginScene then
-      try
-        Dst.Canvas.DrawBitmap(Src, RectF(0, 0, Src.Width, Src.Height), RectF(0, 0, W, H), 1, False);
-      finally
-        Dst.Canvas.EndScene;
-      end;
-      DebugLog('cover: scaled, saving ' + AFile);
-      // never the last space (zip 397): no cover - the title shows
-      if not StoreMayWrite(ExtractFilePath(AFile), COVER_ROOM, Why) then
-        raise EInOutError.Create('cover not saved - ' + Why);
-      Dst.SaveToFile(AFile);
-      DebugLog('cover: saved');
-    finally
-      Dst.Free;
-    end;
-  finally
-    Src.Free;
-    S.Free;
-  end;
-end;
-
-{ The faces Skia finds for a few family names, and where fontconfig would
-  look, into the debug log: inside Steam's Linux runtime the reader crashed
-  (access violation reading address 0, in a library) on the first page
-  laid out with Skia (owner, Steam Deck, 2026-11-17) - is there a face at
-  all? }
-{$IFDEF LINUX}
-procedure LogFontProbe;
-const
-  NAMES: array[0..5] of string = ('sans-serif', 'serif', 'monospace', 'DejaVu Sans', 'Noto Sans',
-    'Liberation Sans');
-  {$IFDEF POSIX}
-  FOLDERS: array[0..4] of string = ('/etc/fonts', '/usr/share/fonts', '/run/host/fonts',
-    '/run/host/user-fonts', '/run/host/local-fonts');
-  {$ENDIF}
-var
-  I: Integer;
-  T: ISkTypeface;
-  Name, Line: string;
-begin
-  Line := '';
-  for I := -1 to High(NAMES) do
-  begin
-    if I < 0 then
-      Name := GetEnvironmentVariable('EPUBREADER_FONT')
-    else
-      Name := NAMES[I];
-    if Name = '' then
-      Continue;
-    try
-      T := TSkTypeface.MakeFromName(Name, TSkFontStyle.Create(TSkFontWeight.Normal, TSkFontWidth.Normal,
-        TSkFontSlant.Upright));
-      if T = nil then
-        Line := Line + Format('%s -> NONE; ', [Name])
-      else
-        Line := Line + Format('%s -> %s; ', [Name, T.FamilyName]);
-    except
-      on E: Exception do
-        Line := Line + Format('%s -> %s: %s; ', [Name, E.ClassName, E.Message]);
-    end;
-  end;
-  DebugLog('fonts: ' + Line);
-  {$IFDEF POSIX}
-  Line := '';
-  for I := 0 to High(FOLDERS) do
-    if DirectoryExists(FOLDERS[I]) then
-      Line := Line + FOLDERS[I] + ' yes; '
-    else
-      Line := Line + FOLDERS[I] + ' NO; ';
-  DebugLog('fonts: folders ' + Line + 'FONTCONFIG_FILE=' + GetEnvironmentVariable('FONTCONFIG_FILE') +
-    ' FONTCONFIG_PATH=' + GetEnvironmentVariable('FONTCONFIG_PATH'));
-  {$ENDIF}
-end;
-{$ENDIF}
-
-{ Makes the cached cover of ABookFile when there is none: the book's own
-  picture, else a made one with its title and author. ABook: the book when
-  it is open (nil: opened here, without its text, when the file is there).
-  ATitle: the title to use when the book cannot be read. Errors leave no
-  cover (the library shows the title instead). }
-procedure EnsureCover(const ABookFile: string; ABook: TEpubBook; const ATitle: string);
-var
-  F, Title, Author: string;
-  Own: TEpubBook;
-  I: Integer;
-  Held: Boolean;
-begin
-  Held := False;
-  // EPUBREADER_NO_COVERS=1: no covers made (the library shows titles) -
-  // for finding why making one hangs (owner, Linux, 2026-11-16)
-  if GetEnvironmentVariable('EPUBREADER_NO_COVERS') = '1' then
-  begin
-    DebugLog('cover: not made (EPUBREADER_NO_COVERS=1)');
-    Exit;
-  end;
-  F := CoverFile(ABookFile);
-  if FileExists(F) then
-    Exit;
-  // logged when one is made (each showing of the library logged every
-  // book's line before, zip 396)
-  DebugLog('cover: ' + ABookFile);
-  Own := nil;
-  try
-    try
-      ForceDirectories(ExtractFilePath(F));
-      // (a books folder's book: tried - a failure is a made cover, below;
-      // BookThere is the form's, this runs without it)
-      if (ABook = nil) and (IsBookAddress(ABookFile) or FileExists(ABookFile)) then
-        try
-          // the package only: a cover needs no timings (zip 324); a book
-          // of the chosen folder through the file Android opens (released
-          // below only when it was opened here)
-          BookOpenPath(ABookFile);
-          Held := True;
-          Own := TEpubBook.CreateHeader(ABookFile);
-          ABook := Own;
-        except
-          // not readable now: a made cover from what the list knows
-          ABook := nil;
-        end;
-      Title := ATitle;
-      Author := '';
-      if ABook <> nil then
-      begin
-        if ABook.Title <> '' then
-          Title := ABook.Title;
-        for I := 0 to ABook.Creators.Count - 1 do
-          if I = 0 then
-            Author := ABook.Creators[I]
-          else
-            Author := Author + ', ' + ABook.Creators[I];
-        if ABook.CoverPath <> '' then
-          try
-            SaveImageCover(ABook.ReadResource(ABook.CoverPath), F);
-            Exit;
-          except
-            // a picture FMX cannot read: a made cover
-            on E: Exception do
-              DebugLog('cover: the book''s picture failed - ' + E.Message);
-          end;
-      end;
-      if Title = '' then
-        Title := ChangeFileExt(BookFileName(ABookFile), '');
-      SaveTextCover(F, Title, Author);
-    except
-      // no cover: the library shows the title
-    end;
-  finally
-    Own.Free;
-    if Held then
-      BookRelease(ABookFile);
-  end;
-end;
-
-{ The library's title (zip 396): "Library - 12 books available (18
-  unavailable)" - the unavailable part only when there are any.
-  @param(AHere  books that can be read now)
-  @param(AAway  books faint: gone, or their BookManager away)
-  @returns(the title) }
-function LibraryTitle(AHere, AAway: Integer): string;
-const
-  BOOKS: array[Boolean] of string = ('books', 'book');
-begin
-  Result := Format('Library - %d %s available', [AHere, BOOKS[AHere = 1]]);
-  if AAway > 0 then
-    Result := Result + Format(' (%d unavailable)', [AAway]);
-end;
-
-{ Makes the cached cover of ABookFile from what a thread read (zip 394):
-  the book's picture ABytes, else - none, or not a picture FMX reads - a
-  made one with ATitle (the file's name when '') and AAuthor. Nothing when
-  the cover is there already. The window's thread (FMX's bitmaps). }
-procedure SaveCoverFrom(const ABookFile: string; const ABytes: TBytes; const ATitle, AAuthor: string);
-var
-  F, Title: string;
-begin
-  if GetEnvironmentVariable('EPUBREADER_NO_COVERS') = '1' then
-    Exit;
-  F := CoverFile(ABookFile);
-  if FileExists(F) then
-    Exit;
-  try
-    ForceDirectories(ExtractFilePath(F));
-    if Length(ABytes) > 0 then
-      try
-        SaveImageCover(ABytes, F);
-        Exit;
-      except
-        // a picture FMX cannot read: a made cover
-        on E: Exception do
-          DebugLog('cover: the book''s picture failed - ' + E.Message);
-      end;
-    Title := ATitle;
-    if Title = '' then
-      Title := ChangeFileExt(BookFileName(ABookFile), '');
-    SaveTextCover(F, Title, AAuthor);
-  except
-    // no cover: the library shows the title
-  end;
-end;
-
-{ Puts the reader in the system's "Open with" list for .epub files, for
-  this user only (no administrator rights; the default program is left as
-  it is - Windows lets only the user choose that, in "Open with > Always").
-  Windows: HKCU\Software\Classes - a ProgID EpubUnum.EpubReader with the
-  open command, .epub\OpenWithProgids naming it, Applications\
-  EpubReader.exe\SupportedTypes; then the shell is told. Linux: a
-  .desktop file for application/epub+zip in ~/.local/share/applications
-  (through EpubReader.sh when it is next to the program - SteamOS needs
-  its ICU set-up). Written only when missing or pointing elsewhere (the
-  program moved), so a normal start changes nothing. Returns what was
-  done ('' when nothing). }
-function RegisterOpenWith: string;
-const
-  PROG_ID = 'EpubUnum.EpubReader';
-var
-  Exe: string;
-  {$IF Defined(MSWINDOWS) or Defined(LINUX)}
-  Command: string;
-  {$ENDIF}
-  {$IFDEF MSWINDOWS}
-  Reg: TRegistry;
-  {$ENDIF}
-  {$IFDEF LINUX}
-  Folder, FileName, Launcher, Text: string;
-  {$ENDIF}
-begin
-  Result := '';
-  Exe := ParamStr(0);
-  {$IFDEF MSWINDOWS}
-  Command := '"' + Exe + '" "%1"';
-  Reg := TRegistry.Create(KEY_READ or KEY_WRITE);
-  try
-    Reg.RootKey := HKEY_CURRENT_USER;
-    if Reg.OpenKeyReadOnly('Software\Classes\' + PROG_ID + '\shell\open\command') and
-      (Reg.ReadString('') = Command) then
-      Exit;
-    Reg.CloseKey;
-    // OpenKeyReadOnly leaves the object's Access at KEY_READ: every write
-    // after it failed ("Failed to set data", seen in the debugger at
-    // start-up) - writing needs it back
-    Reg.Access := KEY_READ or KEY_WRITE;
-    if Reg.OpenKey('Software\Classes\' + PROG_ID, True) then
-    begin
-      Reg.WriteString('', 'EPUB book');
-      Reg.CloseKey;
-    end;
-    if Reg.OpenKey('Software\Classes\' + PROG_ID + '\DefaultIcon', True) then
-    begin
-      Reg.WriteString('', '"' + Exe + '",0');
-      Reg.CloseKey;
-    end;
-    if Reg.OpenKey('Software\Classes\' + PROG_ID + '\shell\open\command', True) then
-    begin
-      Reg.WriteString('', Command);
-      Reg.CloseKey;
-    end;
-    if Reg.OpenKey('Software\Classes\.epub\OpenWithProgids', True) then
-    begin
-      Reg.WriteString(PROG_ID, '');
-      Reg.CloseKey;
-    end;
-    if Reg.OpenKey('Software\Classes\Applications\' + ExtractFileName(Exe) + '\SupportedTypes', True) then
-    begin
-      Reg.WriteString('.epub', '');
-      Reg.CloseKey;
-    end;
-    if Reg.OpenKey('Software\Classes\Applications\' + ExtractFileName(Exe) + '\shell\open\command', True) then
-    begin
-      Reg.WriteString('', Command);
-      Reg.CloseKey;
-    end;
-    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nil, nil);
-    Result := 'Added to "Open with" for .epub files';
-  finally
-    Reg.Free;
-  end;
-  {$ENDIF}
-  {$IFDEF LINUX}
-  Launcher := System.IOUtils.TPath.Combine(ExtractFilePath(Exe), 'EpubReader.sh');
-  if FileExists(Launcher) then
-    Command := '"' + Launcher + '" %f'
-  else
-    Command := '"' + Exe + '" %f';
-  Folder := GetEnvironmentVariable('XDG_DATA_HOME');
-  if Folder = '' then
-    Folder := System.IOUtils.TPath.Combine(System.IOUtils.TPath.GetHomePath, '.local/share');
-  Folder := System.IOUtils.TPath.Combine(Folder, 'applications');
-  FileName := System.IOUtils.TPath.Combine(Folder, 'epubreader.desktop');
-  Text := '[Desktop Entry]'#10'Type=Application'#10'Name=EpubReader'#10 +
-    'Comment=Read EPUB books, read aloud with the words highlighted'#10'Exec=' + Command + #10 +
-    'MimeType=application/epub+zip;'#10'Terminal=false'#10'Categories=Office;Viewer;'#10;
-  if FileExists(FileName) and (TFile.ReadAllText(FileName) = Text) then
-    Exit;
-  ForceDirectories(Folder);
-  TFile.WriteAllText(FileName, Text);
-  Result := 'Added to "Open with" for EPUB books (' + FileName + ')';
+  {$IFDEF IOS}
+  // the lock screen and Control Centre: the book read aloud shown, their
+  // buttons sent here (uNowPlaying, zip 439)
+  if FPlayer <> nil then
+    DebugLog('lock screen: ' + NowPlayingStart(NowPlayingCommand));
   {$ENDIF}
 end;
 
@@ -3034,10 +2033,10 @@ end;
 
 procedure TfrmMain.miCoverClick(Sender: TObject);
 begin
-  ShowCoverChoice;
+  ShowCoverChoice(FBookFile);
 end;
 
-procedure TfrmMain.ShowCoverChoice;
+procedure TfrmMain.ShowCoverChoice(const ABookFile: string);
 var
   B: TEpubBook;
   Options, More: TCoverOptionArray;
@@ -3049,156 +2048,216 @@ var
   E: TEpubZipEntry;
   NoAudio: TStringList;
   Audio: TStringList;
-  Title, Author, Plain: string;
+  Title, Author, Plain, BookFile: string;
   Mine: TCoverOption;
+  Own: TEpubBook;
 begin
-  B := EpubUnum1.Book;
-  if (B = nil) or (FBookFile = '') then
+  BookFile := ABookFile;
+  Own := nil;
+  if BookFile = '' then
   begin
     ShowMessage('Open a book first: its covers are shown then.');
     Exit;
   end;
-  Options := nil;
-  Title := B.Title;
-  // its own
-  if B.CoverPath <> '' then
+  if (EpubUnum1.Book <> nil) and SameBook(BookFile, FBookFile) then
+    B := EpubUnum1.Book
+  else
+  begin
+    // one selected in the library: its package only, for its covers (zip
+    // 447)
     try
-      O.Data := B.ReadResource(B.CoverPath);
-      if PictureType(O.Data) <> '' then
-      begin
-        O.Choice := 'book';
-        O.Caption := 'The book''s own';
-        Options := Options + [O];
+      BookOpenPath(BookFile);
+      try
+        Own := TEpubBook.CreateHeader(BookFile);
+      except
+        BookRelease(BookFile);
+        raise;
       end;
     except
       on Ex: Exception do
-        DebugLog('cover: the book''s picture - ' + Ex.Message);
+      begin
+        DebugLog('cover: ' + BookFile + ' not read - ' + Ex.Message);
+        ShowMessage('The book could not be read: ' + Ex.Message);
+        Exit;
+      end;
     end;
-  // the audiobook's: an audio file stored in the book, read where it lies
-  Audio := B.AudioFiles;
+    B := Own;
+  end;
   try
-    for I := 0 to Audio.Count - 1 do
-    begin
-      P := B.Zip.IndexOf(Audio[I]);
-      if P < 0 then
-        Continue;
-      E := B.Zip.Entries[P];
-      // stored only (a book's audio is never compressed by EpubBuilder)
-      if E.Method <> 0 then
-        Continue;
+    Options := nil;
+    Title := B.Title;
+    // its own
+    if B.CoverPath <> '' then
       try
-        F := OpenBookFile(B.FileName);
-        try
-          SetLength(H, 30);
-          F.Position := E.LocalOffset;
-          F.ReadBuffer(H[0], 30);
-          NameLen := H[26] or (H[27] shl 8);
-          ExtraLen := H[28] or (H[29] shl 8);
-          W := TStreamWindow.Create(F, E.LocalOffset + 30 + NameLen + ExtraLen, E.Size);
-          try
-            if AudioCoverStream(W, ExtractFileExt(Audio[I]), O.Data) then
-            begin
-              O.Choice := 'audio';
-              O.Caption := 'The audiobook''s';
-              Options := Options + [O];
-            end;
-          finally
-            W.Free;
-          end;
-        finally
-          F.Free;
+        O.Data := B.ReadResource(B.CoverPath);
+        if PictureType(O.Data) <> '' then
+        begin
+          O.Choice := 'book';
+          O.Caption := 'The book''s own';
+          Options := Options + [O];
         end;
       except
         on Ex: Exception do
-          DebugLog('cover: the audio''s picture - ' + Ex.Message);
+          DebugLog('cover: the book''s picture - ' + Ex.Message);
       end;
-      if (Length(Options) > 0) and (Options[High(Options)].Choice = 'audio') then
-        Break;
-    end;
-  finally
-    Audio.Free;
-  end;
-  // a picture put in the Covers folder for THIS book (named as it) - not
-  // every other book's there, and no folder shown (owner 2026-11-27 21:40:
-  // "The Book Cover option should not show path to cover or all other
-  // books. Only in-book, audio, a generic or specially uploaded one";
-  // zip 398)
-  NoAudio := TStringList.Create;
-  try
-    More := CoverOptions(EpubUnumFolder(EU_COVERS), [ChangeFileExt(BookFileName(FBookFile), ''), Title], nil,
-      NoAudio);
-  finally
-    NoAudio.Free;
-  end;
-  for O in More do
-    if SameText(ChangeFileExt(ExtractFileName(O.Choice), ''), ChangeFileExt(BookFileName(FBookFile), '')) or
-      ((Title <> '') and SameText(ChangeFileExt(ExtractFileName(O.Choice), ''), Title)) then
-    begin
-      Mine := O;
-      Mine.Caption := 'Your picture for this book';
-      Options := Options + [Mine];
-    end;
-  // a plain one: its title and author (always there)
-  try
-    Author := '';
-    for I := 0 to B.Creators.Count - 1 do
-      if I = 0 then
-        Author := B.Creators[I]
-      else
-        Author := Author + ', ' + B.Creators[I];
-    Plain := System.IOUtils.TPath.Combine(System.IOUtils.TPath.GetTempPath, 'epubreader-plain-cover.png');
-    if Title <> '' then
-      SaveTextCover(Plain, Title, Author)
-    else
-      SaveTextCover(Plain, ChangeFileExt(BookFileName(FBookFile), ''), Author);
-    Mine.Data := TFile.ReadAllBytes(Plain);
-    System.SysUtils.DeleteFile(Plain);
-    Mine.Choice := 'plain';
-    Mine.Caption := 'A plain one';
-    Options := Options + [Mine];
-  except
-    on Ex: Exception do
-      DebugLog('cover: the plain one not made - ' + Ex.Message);
-  end;
-  if Length(Options) = 0 then
-  begin
-    ShowMessage('This book has no pictures to choose from.');
-    Exit;
-  end;
-  if FCoverPick = nil then
-    if SteamBigPicture then
-      FCoverPick := TCoverPicker.Create(Self, 1.5)
-    else
-      FCoverPick := TCoverPicker.Create(Self, 1);
-  FCoverPick.Show(Format('Cover of %s', [Title]), '', Options, '',
-    procedure(const AChoice: string)
-    var
-      X: TCoverOption;
-      Cache: string;
-    begin
-      Cache := CoverFile(FBookFile);
-      try
-        if AChoice = 'book' then
-        begin
-          // its own again: the cache made afresh from the book
-          if FileExists(Cache) then
-            System.SysUtils.DeleteFile(Cache);
-          EnsureCover(FBookFile, EpubUnum1.Book, Title);
-        end
-        else
-          for X in Options do
-            if X.Choice = AChoice then
-            begin
-              ForceDirectories(ExtractFilePath(Cache));
-              SaveImageCover(X.Data, Cache);
-              Break;
+    // the audiobook's: an audio file stored in the book, read where it lies
+    Audio := B.AudioFiles;
+    try
+      for I := 0 to Audio.Count - 1 do
+      begin
+        P := B.Zip.IndexOf(Audio[I]);
+        if P < 0 then
+          Continue;
+        E := B.Zip.Entries[P];
+        // stored only (a book's audio is never compressed by EpubBuilder)
+        if E.Method <> 0 then
+          Continue;
+        try
+          F := OpenBookFile(B.FileName);
+          try
+            SetLength(H, 30);
+            F.Position := E.LocalOffset;
+            F.ReadBuffer(H[0], 30);
+            NameLen := H[26] or (H[27] shl 8);
+            ExtraLen := H[28] or (H[29] shl 8);
+            W := TStreamWindow.Create(F, E.LocalOffset + 30 + NameLen + ExtraLen, E.Size);
+            try
+              if AudioCoverStream(W, ExtractFileExt(Audio[I]), O.Data) then
+              begin
+                O.Choice := 'audio';
+                O.Caption := 'The audiobook''s';
+                Options := Options + [O];
+              end;
+            finally
+              W.Free;
             end;
-        DebugLog('cover: ' + CoverChoiceText(AChoice) + ' for ' + FBookFile);
-      except
-        on Ex: Exception do
-          ShowMessage('The cover was not changed: ' + Ex.Message);
+          finally
+            F.Free;
+          end;
+        except
+          on Ex: Exception do
+            DebugLog('cover: the audio''s picture - ' + Ex.Message);
+        end;
+        if (Length(Options) > 0) and (Options[High(Options)].Choice = 'audio') then
+          Break;
       end;
-    end);
+    finally
+      Audio.Free;
+    end;
+    // a picture put in the Covers folder for THIS book (named as it) - not
+    // every other book's there, and no folder shown (owner 2026-11-27 21:40:
+    // "The Book Cover option should not show path to cover or all other
+    // books. Only in-book, audio, a generic or specially uploaded one";
+    // zip 398)
+    NoAudio := TStringList.Create;
+    try
+      More := CoverOptions(EpubUnumFolder(EU_COVERS), [ChangeFileExt(BookFileName(BookFile), ''), Title], nil,
+        NoAudio);
+    finally
+      NoAudio.Free;
+    end;
+    for O in More do
+      if SameText(ChangeFileExt(ExtractFileName(O.Choice), ''), ChangeFileExt(BookFileName(BookFile), '')) or
+        ((Title <> '') and SameText(ChangeFileExt(ExtractFileName(O.Choice), ''), Title)) then
+      begin
+        Mine := O;
+        Mine.Caption := 'Your picture for this book';
+        Options := Options + [Mine];
+      end;
+    // a plain one: its title and author (always there)
+    try
+      Author := '';
+      for I := 0 to B.Creators.Count - 1 do
+        if I = 0 then
+          Author := B.Creators[I]
+        else
+          Author := Author + ', ' + B.Creators[I];
+      Plain := System.IOUtils.TPath.Combine(System.IOUtils.TPath.GetTempPath, 'epubreader-plain-cover.png');
+      if Title <> '' then
+        SaveTextCover(Plain, Title, Author)
+      else
+        SaveTextCover(Plain, ChangeFileExt(BookFileName(BookFile), ''), Author);
+      Mine.Data := TFile.ReadAllBytes(Plain);
+      System.SysUtils.DeleteFile(Plain);
+      Mine.Choice := 'plain';
+      Mine.Caption := 'A plain one';
+      Options := Options + [Mine];
+    except
+      on Ex: Exception do
+        DebugLog('cover: the plain one not made - ' + Ex.Message);
+    end;
+    if Length(Options) = 0 then
+    begin
+      ShowMessage('This book has no pictures to choose from.');
+      Exit;
+    end;
+    if FCoverPick = nil then
+      if SteamBigPicture then
+        FCoverPick := TCoverPicker.Create(Self, 1.5)
+      else
+        FCoverPick := TCoverPicker.Create(Self, 1);
+    FCoverPick.Show(Format('Cover of %s', [Title]), '', Options, '',
+      procedure(const AChoice: string)
+      var
+        X: TCoverOption;
+        Cache: string;
+        Again: TEpubBook;
+      begin
+        Cache := CoverFile(BookFile);
+        try
+          if AChoice = 'book' then
+          begin
+            // its own again: the cache made afresh from the book (the open
+            // one, or its package read again)
+            if FileExists(Cache) then
+              System.SysUtils.DeleteFile(Cache);
+            if (EpubUnum1.Book <> nil) and SameBook(BookFile, FBookFile) then
+              EnsureCover(BookFile, EpubUnum1.Book, Title)
+            else
+            begin
+              BookOpenPath(BookFile);
+              try
+                Again := TEpubBook.CreateHeader(BookFile);
+                try
+                  EnsureCover(BookFile, Again, Title);
+                finally
+                  Again.Free;
+                end;
+              finally
+                BookRelease(BookFile);
+              end;
+            end;
+          end
+          else
+            for X in Options do
+              if X.Choice = AChoice then
+              begin
+                ForceDirectories(ExtractFilePath(Cache));
+                SaveImageCover(X.Data, Cache);
+                Break;
+              end;
+          DebugLog('cover: ' + CoverChoiceText(AChoice) + ' for ' + BookFile);
+          // chosen from the library: the library with the new picture
+          if LibraryShowing and not FOpening then
+            TThread.ForceQueue(nil,
+              procedure
+              begin
+                if LibraryShowing and not FOpening then
+                  ShowLibrary;
+              end);
+        except
+          on Ex: Exception do
+            ShowMessage('The cover was not changed: ' + Ex.Message);
+        end;
+      end);
+  finally
+    // the package read for this alone
+    if Own <> nil then
+    begin
+      Own.Free;
+      BookRelease(BookFile);
+    end;
+  end;
 end;
 
 procedure TfrmMain.miGpuClick(Sender: TObject);
@@ -3462,6 +2521,15 @@ begin
     lblLibHint.TextSettings.WordWrap := False;
     lblLibHint.HitTest := False;
     lblLibHint.Visible := False;
+    // the bar's Menu button, here while the bar is hidden (UpdateControls;
+    // a child gets its taps though the title takes none)
+    btnLibMenu := AddIconButton(ICON_MENU, '', btnTouchMenuClick);
+    btnLibMenu.Parent := lblLibTitle;
+    btnLibMenu.Align := TAlignLayout.Right;
+    btnLibMenu.Width := TOUCH_BAR_HEIGHT;
+    btnLibMenu.Margins.Rect := TRectF.Create(TOUCH_BUTTON_GAP, TOUCH_BUTTON_GAP, 0, TOUCH_BUTTON_GAP);
+    btnLibMenu.ShowHint := False;
+    btnLibMenu.Visible := False;
     // the covers fill the width and a finger scrolls them
     FLibScroll := TVertScrollBox.Create(Self);
     FLibScroll.Parent := recLibrary;
@@ -3508,7 +2576,7 @@ begin
     // not in front: Android takes the network away (the announcement
     // failed with Socket Error # 1 while the phone slept, 16:53) - the
     // link ends; Get books from BookManager starts it again
-    if FLink <> nil then
+    if LinkRunning then
       StopLink('the app was left');
   end;
 end;
@@ -3640,7 +2708,9 @@ begin
       lblLibHint.Text := 'Hold OK for the menu';
       lblLibHint.Visible := True;
     end;
-    lblLibTitle.Visible := Length(FRecent) > 0;
+    // shown while empty too where it has the Menu button (the only way to
+    // the menu with the bar hidden)
+    lblLibTitle.Visible := (Length(FRecent) > 0) or (layTouch <> nil);
   end;
   lblLibrary.Visible := (Length(FRecent) = 0) and (Length(FScanQueue) = 0) and not FScanReading;
   recLibrary.Fill.Color := View1.BackgroundColor;
@@ -3836,12 +2906,8 @@ begin
 end;
 
 procedure TfrmMain.CoverChosen(AIndex: Integer);
-var
-  I: Integer;
-  Name: string;
 begin
-  I := AIndex;
-  if (I < 0) or (I > High(FRecent)) or tmLibrary.Enabled or FOpening then
+  if (AIndex < 0) or (AIndex > High(FRecent)) or tmLibrary.Enabled or FOpening then
     Exit;
   // a tap meant for the menu box (a second tap on Done, as it closed)
   // opens nothing: the box shows, or closed a moment ago (owner 18:40:
@@ -3851,6 +2917,17 @@ begin
     DebugLog('library: a tap just after the menu closed - no book opened');
     Exit;
   end;
+  OpenCover(AIndex);
+end;
+
+procedure TfrmMain.OpenCover(AIndex: Integer);
+var
+  I: Integer;
+  Name: string;
+begin
+  I := AIndex;
+  if (I < 0) or (I > High(FRecent)) or tmLibrary.Enabled or FOpening then
+    Exit;
   // the open book: back to it, where it was
   if (EpubUnum1.Book <> nil) and (FBookFile <> '') and
     ((IsBookAddress(FRecent[I].FileName) and SameText(FRecent[I].FileName, FBookFile)) or
@@ -3907,6 +2984,7 @@ end;
 procedure TfrmMain.LibScrollMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
 begin
   FTapAt := PointF(X, Y);
+  FTapTick := TThread.GetTickCount64;
 end;
 
 procedure TfrmMain.LibScrollMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
@@ -3921,98 +2999,13 @@ begin
   for I := 0 to High(FCoverImages) do
     if FCoverImages[I].BoundsRect.Contains(P) then
     begin
-      CoverChosen(FCoverImages[I].Tag);
+      // held: opened; a tap: selected - the menu's book (zip 445)
+      if TThread.GetTickCount64 - FTapTick >= LONG_PRESS_MS then
+        CoverChosen(FCoverImages[I].Tag)
+      else
+        SelectCover(I);
       Exit;
     end;
-end;
-
-{ AName as sorted: 'Isaac Asimov' -> 'Asimov, Isaac' (a name with a
-  comma is taken as it is; Jr., Sr., II, III stay with the surname). }
-function AuthorSortOf(const AName: string): string;
-var
-  Words: TArray<string>;
-  Last, Rest, Tail: string;
-  N, I: Integer;
-begin
-  Result := Trim(AName);
-  if (Result = '') or (Pos(',', Result) > 0) then
-    Exit;
-  Words := Result.Split([' '], TStringSplitOptions.ExcludeEmpty);
-  N := Length(Words);
-  if N < 2 then
-    Exit;
-  Last := Words[N - 1];
-  Tail := UpperCase(Last.TrimRight(['.', ',']));
-  if (N > 2) and ((Tail = 'JR') or (Tail = 'SR') or (Tail = 'II') or (Tail = 'III') or (Tail = 'IV')) then
-  begin
-    Dec(N);
-    Last := Words[N - 1] + ' ' + Last;
-  end;
-  Rest := '';
-  for I := 0 to N - 2 do
-    if Rest = '' then
-      Rest := Words[I]
-    else
-      Rest := Rest + ' ' + Words[I];
-  Result := Last + ', ' + Rest;
-end;
-
-{ The year in a dc:date ('1951', '2012-03-01', 'March 1951'): its first
-  four digits in a row, 0 when none. }
-function YearOf(const ADate: string): Integer;
-var
-  I: Integer;
-begin
-  for I := 1 to Length(ADate) - 3 do
-    if CharInSet(ADate[I], ['0'..'9']) and CharInSet(ADate[I + 1], ['0'..'9']) and
-      CharInSet(ADate[I + 2], ['0'..'9']) and CharInSet(ADate[I + 3], ['0'..'9']) then
-      Exit(StrToIntDef(Copy(ADate, I, 4), 0));
-  Result := 0;
-end;
-
-{ Two sort keys, an empty one after anything (a book without that detail
-  goes last), else without case. }
-function CompareSortKeys(const X, Y: string): Integer;
-begin
-  if (X = '') <> (Y = '') then
-    Exit(Ord(X = '') - Ord(Y = ''));
-  Result := CompareText(X, Y);
-end;
-
-{ A title as sorted: without case, and without a leading The / A / An. }
-function TitleSortOf(const ATitle: string): string;
-begin
-  Result := LowerCase(Trim(ATitle));
-  if Result.StartsWith('the ') then
-    Result := Copy(Result, 5, MaxInt)
-  else if Result.StartsWith('an ') then
-    Result := Copy(Result, 4, MaxInt)
-  else if Result.StartsWith('a ') then
-    Result := Copy(Result, 3, MaxInt);
-end;
-
-procedure TfrmMain.SetBookMeta(var R: TRecentBook; ABook: TEpubBook);
-var
-  I: Integer;
-begin
-  R.Author := '';
-  for I := 0 to ABook.Creators.Count - 1 do
-    if R.Author = '' then
-      R.Author := ABook.Creators[I]
-    else
-      R.Author := R.Author + ', ' + ABook.Creators[I];
-  if ABook.CreatorFileAs <> '' then
-    R.AuthorSort := ABook.CreatorFileAs
-  else if ABook.Creators.Count > 0 then
-    R.AuthorSort := AuthorSortOf(ABook.Creators[0])
-  else
-    R.AuthorSort := '';
-  R.Year := YearOf(ABook.Date);
-  if ABook.Subjects.Count > 0 then
-    R.Genre := ABook.Subjects[0]
-  else
-    R.Genre := '';
-  R.Meta := True;
 end;
 
 procedure TfrmMain.EnsureLibraryMeta;
@@ -4058,54 +3051,9 @@ begin
 end;
 
 function TfrmMain.LibraryOrder: TArray<Integer>;
-var
-  I: Integer;
-  Rest: TArray<Integer>;
 begin
-  SetLength(Result, Length(FRecent));
-  for I := 0 to High(Result) do
-    Result[I] := I;
-  if (FLibrarySort = lsRecent) or (Length(Result) < 3) then
-    Exit;
-  // the book read last stays first (its large cover): the rest in order
-  Rest := Copy(Result, 1, MaxInt);
-  TArray.Sort<Integer>(Rest, TComparer<Integer>.Construct(
-    function(const A, B: Integer): Integer
-    var
-      RA, RB: TRecentBook;
-      TA, TB: string;
-    begin
-      RA := FRecent[A];
-      RB := FRecent[B];
-      TA := RA.Title;
-      if TA = '' then
-        TA := BookFileName(RA.FileName);
-      TB := RB.Title;
-      if TB = '' then
-        TB := BookFileName(RB.FileName);
-      Result := 0;
-      case FLibrarySort of
-        lsAuthor:
-          Result := CompareSortKeys(RA.AuthorSort, RB.AuthorSort);
-        lsYear:
-          if (RA.Year = 0) <> (RB.Year = 0) then
-            Result := Ord(RA.Year = 0) - Ord(RB.Year = 0)
-          else
-            Result := RA.Year - RB.Year;
-        lsGenre:
-          Result := CompareSortKeys(RA.Genre, RB.Genre);
-      end;
-      // then by author (a year's or a genre's books), then by title
-      if (Result = 0) and (FLibrarySort in [lsYear, lsGenre]) then
-        Result := CompareSortKeys(RA.AuthorSort, RB.AuthorSort);
-      if Result = 0 then
-        Result := CompareText(TitleSortOf(TA), TitleSortOf(TB));
-      // the same: as last opened
-      if Result = 0 then
-        Result := A - B;
-    end));
-  for I := 0 to High(Rest) do
-    Result[I + 1] := Rest[I];
+  // the order itself: uReaderSettings (zip 420)
+  Result := LibraryOrderOf(FRecent, FLibrarySort);
 end;
 
 procedure TfrmMain.SetLibrarySort(ASort: TLibrarySort);
@@ -4185,10 +3133,10 @@ begin
   if (Was = huWord) <> (FHighUnit = huWord) then
   begin
     ShowPadMenu;
-    FPadMenu.Select(MENU_HIGHLIGHT);
+    SelectMain(MENU_HIGHLIGHT);
   end
   else
-    FPadMenu.SetValue(MENU_HIGHLIGHT, PadMenuValue(MENU_HIGHLIGHT));
+    SetMainValue(MENU_HIGHLIGHT);
 end;
 
 procedure TfrmMain.miHighTrailingClick(Sender: TObject);
@@ -4568,17 +3516,6 @@ begin
   end;
 end;
 
-{ AText lower case, without the punctuation around it (EpubWordCore). }
-function FindKey(const AText: string): string;
-var
-  F, L: Integer;
-begin
-  F := 1;
-  L := Length(AText);
-  EpubWordCore(AText, F, L);
-  Result := LowerCase(Copy(AText, F, L - F + 1));
-end;
-
 procedure TfrmMain.FindAll(const AQuery: string);
 var
   B: TEpubBook;
@@ -4699,13 +3636,9 @@ begin
 end;
 
 function TfrmMain.RecentIndex(const AFileName: string): Integer;
-var
-  I: Integer;
 begin
-  for I := 0 to High(FRecent) do
-    if SameFileName(BookFileName(FRecent[I].FileName), BookFileName(AFileName)) then
-      Exit(I);
-  Result := -1;
+  // uReaderSettings (zip 420)
+  Result := RecentIndexOf(FRecent, AFileName);
 end;
 
 procedure TfrmMain.RememberBook;
@@ -4776,111 +3709,58 @@ begin
   end;
 end;
 
+function TfrmMain.CurrentSettings: TReaderSettings;
+begin
+  Result := Default(TReaderSettings);
+  Result.Dark := FDark;
+  Result.Debug := FDebug;
+  Result.TextSize := View1.FontSize;
+  Result.Speed := FPendingSpeed;
+  Result.LibrarySort := FLibrarySort;
+  Result.HighUnit := FHighUnit;
+  Result.HighTrailing := FHighTrailing;
+  Result.HighWord := FHighWord;
+  Result.LinkId := FLinkId;
+  Result.LinkTokens := FLinkTokens;
+  Result.ManagerHost := FManagerHost;
+  Result.StoreMB := FStoreMB;
+  Result.BooksTrees := FBooksTrees;
+  Result.StreamSeen := FStreamSeen;
+  Result.BooksFolder := FBooksFolder;
+  Result.Seen := FSeen;
+  Result.Recent := FRecent;
+end;
+
 procedure TfrmMain.LoadSettings;
 var
-  V: TJSONValue;
-  O, E: TJSONObject;
-  A: TJSONArray;
-  I: Integer;
-  Size, Speed, When: Double;
-  R: TRecentBook;
-  Folder: string;
+  S: TReaderSettings;
   Sort: TLibrarySort;
-  High_: THighlightUnit;
 begin
   FBooksFolder := BooksFolderDefault;
-  if not FileExists(SettingsFile) then
+  // what is read goes over what the form has (uReaderSettings, zip 420);
+  // no file, or not a JSON object: nothing more (as before)
+  S := CurrentSettings;
+  if not ReadReaderSettings(SettingsFile, S) then
     Exit;
-  try
-    V := TJSONObject.ParseJSONValue(TFile.ReadAllText(SettingsFile, TEncoding.UTF8));
-    try
-      if not (V is TJSONObject) then
-        Exit;
-      O := TJSONObject(V);
-      O.TryGetValue<Boolean>('dark', FDark);
-      O.TryGetValue<Boolean>('debug', FDebug);
-      FBooksTrees := nil;
-      O.TryGetValue<string>('linkId', FLinkId);
-      O.TryGetValue<string>('linkTokens', FLinkTokens);
-      O.TryGetValue<string>('managerHost', FManagerHost);
-      FStoreMB := 0;
-      O.TryGetValue<Integer>('storeMB', FStoreMB);
-      FStreamSeen := nil;
-      if O.TryGetValue<TJSONArray>('streamSeen', A) then
-        for I := 0 to A.Count - 1 do
-          if (A.Items[I] is TJSONString) and (TJSONString(A.Items[I]).Value <> '') then
-            FStreamSeen := FStreamSeen + [TJSONString(A.Items[I]).Value];
-      if O.TryGetValue<TJSONArray>('booksFolders', A) then
-        for I := 0 to A.Count - 1 do
-          if (A.Items[I] is TJSONString) and (TJSONString(A.Items[I]).Value <> '') then
-            FBooksTrees := FBooksTrees + [TJSONString(A.Items[I]).Value];
-      if O.TryGetValue<string>('librarySort', Folder) then
-        for Sort := Low(TLibrarySort) to High(TLibrarySort) do
-          if SameText(Folder, LIBRARY_SORT_KEYS[Sort]) then
-            FLibrarySort := Sort;
-      // zip 352 kept one word for all three ("sentenceSoFar+word"):
-      // read the same way
-      if O.TryGetValue<string>('highlight', Folder) then
-      begin
-        for High_ := Low(THighlightUnit) to High(THighlightUnit) do
-          if SameText(Copy(Folder, 1, Length(HIGHLIGHT_KEYS[High_])), HIGHLIGHT_KEYS[High_]) then
-            FHighUnit := High_;
-        if Pos('SoFar', Folder) > 0 then
-          FHighTrailing := True;
-        if (Folder <> 'word') and (Pos('+word', Folder) = 0) then
-          FHighWord := False;
-      end;
-      O.TryGetValue<Boolean>('highlightTrailing', FHighTrailing);
-      O.TryGetValue<Boolean>('highlightWord', FHighWord);
-      // another books folder, put in the settings by hand (not written)
-      if O.TryGetValue<string>('booksFolder', Folder) and (Folder <> '') then
-        FBooksFolder := Folder;
-      if O.TryGetValue<Double>('textSize', Size) and (Size >= 10) and (Size <= 60) then
-        View1.FontSize := Size;
-      if O.TryGetValue<Double>('speed', Speed) then
-        tbSpeed.Value := EnsureRange(Speed, SPEED_MIN, SPEED_MAX);
-      FSeen := nil;
-      if O.TryGetValue<TJSONArray>('seen', A) then
-        for I := 0 to A.Count - 1 do
-          if A.Items[I] is TJSONString then
-            FSeen := FSeen + [LowerCase(TJSONString(A.Items[I]).Value)];
-      FRecent := nil;
-      if O.TryGetValue<TJSONArray>('recent', A) then
-        for I := 0 to A.Count - 1 do
-          if (A.Items[I] is TJSONObject) and (Length(FRecent) < LIBRARY_MAX) then
-          begin
-            E := TJSONObject(A.Items[I]);
-            R := Default(TRecentBook);
-            R.FileName := '';
-            R.Title := '';
-            R.Word := -1;
-            R.Doc := -1;
-            R.DocWord := -1;
-            E.TryGetValue<string>('file', R.FileName);
-            E.TryGetValue<string>('title', R.Title);
-            E.TryGetValue<Integer>('word', R.Word);
-            E.TryGetValue<Integer>('doc', R.Doc);
-            E.TryGetValue<Integer>('docWord', R.DocWord);
-            E.TryGetValue<Boolean>('meta', R.Meta);
-            E.TryGetValue<string>('author', R.Author);
-            E.TryGetValue<string>('authorSort', R.AuthorSort);
-            E.TryGetValue<Integer>('year', R.Year);
-            E.TryGetValue<string>('genre', R.Genre);
-            // what makes way in the store (zip 397): a book with a place
-            // from before was opened
-            if not E.TryGetValue<Integer>('opens', R.Opens) and ((R.Word > 0) or (R.DocWord > 0)) then
-              R.Opens := 1;
-            if E.TryGetValue<Double>('lastOpen', When) then
-              R.LastOpen := When;
-            if R.FileName <> '' then
-              FRecent := FRecent + [R];
-          end;
-    finally
-      V.Free;
-    end;
-  except
-    // unreadable settings: the defaults
-  end;
+  FDark := S.Dark;
+  FDebug := S.Debug;
+  FBooksTrees := S.BooksTrees;
+  FLinkId := S.LinkId;
+  FLinkTokens := S.LinkTokens;
+  FManagerHost := S.ManagerHost;
+  FStoreMB := S.StoreMB;
+  FStreamSeen := S.StreamSeen;
+  FLibrarySort := S.LibrarySort;
+  FHighUnit := S.HighUnit;
+  FHighTrailing := S.HighTrailing;
+  FHighWord := S.HighWord;
+  FBooksFolder := S.BooksFolder;
+  if S.TextSizeRead then
+    View1.FontSize := S.TextSize;
+  if S.SpeedRead then
+    tbSpeed.Value := EnsureRange(S.Speed, SPEED_MIN, SPEED_MAX);
+  FSeen := S.Seen;
+  FRecent := S.Recent;
   ApplyTheme;
   miDark.IsChecked := FDark;
   for Sort := Low(TLibrarySort) to High(TLibrarySort) do
@@ -4892,90 +3772,9 @@ begin
 end;
 
 procedure TfrmMain.SaveSettings;
-var
-  O, E: TJSONObject;
-  A: TJSONArray;
-  I: Integer;
-  Text, Tmp, Why: string;
 begin
-  O := TJSONObject.Create;
-  try
-    O.AddPair('dark', TJSONBool.Create(FDark));
-    // written every time, so it can be found and set by hand
-    O.AddPair('debug', TJSONBool.Create(FDebug));
-    O.AddPair('textSize', TJSONNumber.Create(View1.FontSize));
-    O.AddPair('librarySort', LIBRARY_SORT_KEYS[FLibrarySort]);
-    O.AddPair('highlight', HIGHLIGHT_KEYS[FHighUnit]);
-    O.AddPair('highlightTrailing', TJSONBool.Create(FHighTrailing));
-    O.AddPair('highlightWord', TJSONBool.Create(FHighWord));
-    // the link (a phone): who this reader is, the BookManagers paired
-    if FLinkId <> '' then
-      O.AddPair('linkId', FLinkId);
-    if FLinkTokens <> '' then
-      O.AddPair('linkTokens', FLinkTokens);
-    // an iPhone / iPad: BookManager's address as typed (zip 409)
-    if FManagerHost <> '' then
-      O.AddPair('managerHost', FManagerHost);
-    A := TJSONArray.Create;
-    O.AddPair('booksFolders', A);
-    for I := 0 to High(FBooksTrees) do
-      A.Add(FBooksTrees[I]);
-    // a TV: the BookManagers whose books were put in the library (zip 392)
-    if Length(FStreamSeen) > 0 then
-    begin
-      A := TJSONArray.Create;
-      O.AddPair('streamSeen', A);
-      for I := 0 to High(FStreamSeen) do
-        A.Add(FStreamSeen[I]);
-    end;
-    O.AddPair('speed', TJSONNumber.Create(FPendingSpeed));
-    if FStoreMB > 0 then
-      O.AddPair('storeMB', TJSONNumber.Create(FStoreMB));
-    A := TJSONArray.Create;
-    O.AddPair('recent', A);
-    for I := 0 to High(FRecent) do
-    begin
-      E := TJSONObject.Create;
-      E.AddPair('file', FRecent[I].FileName);
-      E.AddPair('title', FRecent[I].Title);
-      E.AddPair('word', TJSONNumber.Create(FRecent[I].Word));
-      E.AddPair('doc', TJSONNumber.Create(FRecent[I].Doc));
-      E.AddPair('docWord', TJSONNumber.Create(FRecent[I].DocWord));
-      E.AddPair('meta', TJSONBool.Create(FRecent[I].Meta));
-      E.AddPair('author', FRecent[I].Author);
-      E.AddPair('authorSort', FRecent[I].AuthorSort);
-      E.AddPair('year', TJSONNumber.Create(FRecent[I].Year));
-      E.AddPair('genre', FRecent[I].Genre);
-      if FRecent[I].Opens > 0 then
-        E.AddPair('opens', TJSONNumber.Create(FRecent[I].Opens));
-      if FRecent[I].LastOpen > 0 then
-        E.AddPair('lastOpen', TJSONNumber.Create(Double(FRecent[I].LastOpen)));
-      A.AddElement(E);
-    end;
-    A := TJSONArray.Create;
-    O.AddPair('seen', A);
-    for I := 0 to High(FSeen) do
-      A.Add(FSeen[I]);
-    try
-      ForceDirectories(ExtractFilePath(SettingsFile));
-      Text := O.Format(2);
-      // never the last space (zip 397): not written then - the file there
-      // stays whole (written to a temporary file and renamed: a full
-      // volume or a kill half-way left half a library before)
-      if not StoreMayWrite(ExtractFilePath(SettingsFile), Length(Text) * 2, Why) then
-        DebugLog('settings: NOT saved - ' + Why)
-      else
-      begin
-        Tmp := TempNameFor(SettingsFile);
-        TFile.WriteAllText(Tmp, Text, TEncoding.UTF8);
-        ReplaceWith(Tmp, SettingsFile);
-      end;
-    except
-      // not saved: the next start has the defaults
-    end;
-  finally
-    O.Free;
-  end;
+  // uReaderSettings (zip 420)
+  WriteReaderSettings(SettingsFile, CurrentSettings);
 end;
 
 procedure TfrmMain.AppException(Sender: TObject; E: Exception);
@@ -5027,6 +3826,11 @@ begin
   // (uBookImport; zip 347 - set here since 349); a book streamed from
   // BookManager by blocks over the link, anywhere (zip 392)
   EpubStreamOpener := OpenBookStream;
+  // the name BookManager lists this reader under while it streams (as the
+  // link's: zip 424)
+  StreamClientName := PhoneName;
+  if (StreamClientName = '') and TouchBuild then
+    StreamClientName := 'Android phone';
   // a crash in a library (Steam Deck, 2026-11-17): logged with where it was
   Application.OnException := AppException;
   OnShow := FormShow;
@@ -5415,17 +4219,17 @@ begin
         if FMenuMode = MODE_CONTENTS then
         begin
           ShowPadMenu;
-          FPadMenu.Select(MENU_CONTENTS);
+          SelectMain(MENU_CONTENTS);
         end
         else if FMenuMode = MODE_CONTROLS then
         begin
           ShowPadMenu;
-          FPadMenu.Select(MENU_CONTROLS);
+          SelectMain(MENU_CONTROLS);
         end
         else if FMenuMode = MODE_BOOKS then
         begin
           ShowPadMenu;
-          FPadMenu.Select(MENU_OPEN);
+          SelectMain(MENU_OPEN);
         end
         // a books folder: the folders
         else if FMenuMode = MODE_FOLDER then
@@ -5641,6 +4445,7 @@ end;
 function TfrmMain.MenuRowOff(AIndex: Integer): Boolean;
 var
   NoBook: Boolean;
+  Why: string;
 begin
   NoBook := EpubUnum1.Book = nil;
   case AIndex of
@@ -5650,7 +4455,16 @@ begin
     MENU_LIBRARY: Result := LibraryShowing;
     // the open book's, from its page
     MENU_CONTENTS: Result := NoBook or LibraryShowing;
-    MENU_LEARN, MENU_COVER: Result := NoBook;
+    MENU_LEARN: Result := NoBook;
+    // the open book's, or the one selected in the library (zip 447) - one
+    // that cannot be read now has no covers to show (zip 450)
+    MENU_COVER: Result := (MenuBook = '') or (LibraryShowing and not BookAvailable(MenuBook));
+    // the library's, with a book selected that can be read now (owner
+    // 15:41: "Selecting an unavailable book then opening the menu gives me
+    // the option to Open it"; zip 450)
+    MENU_OPEN_BOOK: Result := not LibraryShowing or (MenuBook = '') or not BookAvailable(MenuBook);
+    // a copy here that may go (zip 444)
+    MENU_REMOVE: Result := (MenuBook = '') or (DeviceCopyFile(MenuBook, Why) = '');
   else
     Result := False;
   end;
@@ -5750,6 +4564,8 @@ end;
 function TfrmMain.PadMenuValue(AIndex: Integer): string;
 const
   ON_OFF: array[Boolean] of string = ('Off', 'On');
+var
+  Kept, Why: string;
 begin
   case AIndex of
     MENU_SIZE: Result := Format('%s  %d  %s', [#$2039, Round(View1.FontSize), #$203A]);
@@ -5765,6 +4581,18 @@ begin
       else
         Result := Format('%s  %s  %s', [#$2039, HIGHLIGHT_TYPE_NAMES[FHighTrailing], #$203A]);
     MENU_HIGH_WORD: Result := ON_OFF[FHighWord];
+    // the copy's size, or why there is none to remove (zip 444)
+    MENU_REMOVE:
+      if MenuBook = '' then
+        Result := ''
+      else
+      begin
+        Kept := DeviceCopyFile(MenuBook, Why);
+        if Kept <> '' then
+          Result := StoreText(TFile.GetSize(Kept))
+        else
+          Result := Why;
+      end;
     // the size chosen, and what is kept now (zip 397)
     MENU_STORE:
       if FStoreUsed >= 0 then
@@ -5810,6 +4638,10 @@ function TfrmMain.PadFootHints(AKeys: Boolean): TArray<TPadHint>;
   end;
 
 begin
+  // a phone / tablet used by touch: no keys to name (a TV names its
+  // remote's, a desktop its keys or pad; zip 454)
+  if TouchBuild and not FTV and (FPad = nil) and not FKeyUsed then
+    Exit(nil);
   Result := [One(PAD_PLAY, 'choose'), One(PAD_BACK, 'back')];
   if FFootChange then
     Result := Result + [One(PAD_LEFT, ''), One(PAD_RIGHT, 'change')];
@@ -5823,6 +4655,13 @@ end;
 
 procedure TfrmMain.SetPadKeys(AKeys: Boolean);
 begin
+  // a key on a phone / tablet: its menus name keys from the next one on
+  // (zip 454)
+  if AKeys and not FKeyUsed then
+  begin
+    FKeyUsed := True;
+    DebugLog('menu: a key came - the menus'' foot names keys from now on');
+  end;
   if AKeys = FPadKeys then
     Exit;
   FPadKeys := AKeys;
@@ -5842,46 +4681,69 @@ end;
 
 procedure TfrmMain.ShowPadMenu;
 const
-  TEXTS: array[MENU_RESUME..MENU_ABOUT] of string = ('Back to the book', 'Open a book',
+  {$IFDEF IOS}
+  // no Exit (zip 418): its text is there, its row never shown
+  TEXTS: array[MENU_RESUME..MENU_LAST] of string = ('Back to the book', 'Open a book',
     'Get books from BookManager', 'Library',
     'Library order', 'Contents', 'Text size',
     'Speed', 'Dark mode', 'Highlight', 'Highlight type', 'Highlight word', 'Learn to read',
-    'Controls', 'Cover of this book', 'Book storage', 'Exit', 'About');
+    'Controls', 'Cover of this book', 'Book storage', 'Remove the copy on this device', 'About', 'Exit',
+    'Open book');
+  {$ELSE}
+  TEXTS: array[MENU_RESUME..MENU_LAST] of string = ('Back to the book', 'Open a book',
+    'Get books from BookManager', 'Library',
+    'Library order', 'Contents', 'Text size',
+    'Speed', 'Dark mode', 'Highlight', 'Highlight type', 'Highlight word', 'Learn to read',
+    'Controls', 'Cover of this book', 'Book storage', 'Remove the copy on this device', 'Exit', 'About',
+    'Open book');
+  {$ENDIF}
 var
   Items: TArray<TPadMenuItem>;
-  I, First: Integer;
+  I, Id, First: Integer;
+  Title: string;
 begin
   FMenuMode := MODE_MAIN;
-  SetLength(Items, MENU_ABOUT + 1);
-  for I := 0 to MENU_ABOUT do
-    Items[I] := TPadMenu.Item(TEXTS[I], PadMenuValue(I));
-  // with the word alone, the highlight's type and word say nothing
-  Items[MENU_HIGH_TYPE].Dim := FHighUnit = huWord;
-  Items[MENU_HIGH_WORD].Dim := FHighUnit = huWord;
-  // BookManager sends books to a phone (an iPhone / iPad too: zip 409)
-  Items[MENU_LINK].Dim := not LinkSupported;
-  // the rows that mean nothing here: faded (zip 396)
-  for I := 0 to MENU_ABOUT do
-    if MenuRowOff(I) then
-      Items[I].Dim := True;
-  // a phone: its own storage through the system's picker (the books folder
-  // is the library already; owner: "the current Open File is useless on
-  // Android")
-  if BookFolderSupported then
+  FMainRows := MainMenuIds;
+  SetLength(Items, Length(FMainRows));
+  for I := 0 to High(FMainRows) do
   begin
-    if Length(FBooksTrees) = 1 then
-      Items[MENU_OPEN] := TPadMenu.Item('Books folders', BookFolderName(FBooksTrees[0]))
-    else if Length(FBooksTrees) > 1 then
-      Items[MENU_OPEN] := TPadMenu.Item('Books folders', IntToStr(Length(FBooksTrees)))
+    Id := FMainRows[I];
+    // a phone: its own storage through the system's picker (the books
+    // folder is the library already; owner: "the current Open File is
+    // useless on Android")
+    if (Id = MENU_OPEN) and BookFolderSupported then
+    begin
+      if Length(FBooksTrees) = 1 then
+        Items[I] := TPadMenu.Item('Books folders', BookFolderName(FBooksTrees[0]))
+      else if Length(FBooksTrees) > 1 then
+        Items[I] := TPadMenu.Item('Books folders', IntToStr(Length(FBooksTrees)))
+      else
+        Items[I] := TPadMenu.Item('Books folders', 'none yet');
+    end
     else
-      Items[MENU_OPEN] := TPadMenu.Item('Books folders', 'none yet');
+      Items[I] := TPadMenu.Item(TEXTS[Id], PadMenuValue(Id));
+    // with the word alone, the highlight's type and word say nothing
+    if (Id = MENU_HIGH_TYPE) or (Id = MENU_HIGH_WORD) then
+      Items[I].Dim := FHighUnit = huWord;
+    // BookManager sends books to a phone (an iPhone / iPad too: zip 409)
+    if Id = MENU_LINK then
+      Items[I].Dim := not LinkSupported;
+    // the rows that mean nothing here: faded (zip 396; the library leaves
+    // them out - MainMenuIds)
+    if MenuRowOff(Id) then
+      Items[I].Dim := True;
   end;
   PadMenuColors;
   // the selection on the first row that means something here
-  First := MENU_RESUME;
-  while (First < MENU_ABOUT) and MenuRowOff(First) do
+  First := 0;
+  while (First < High(FMainRows)) and MenuRowOff(FMainRows[First]) do
     Inc(First);
-  FPadMenu.Show('EpubReader', Items, First, PadMenuFoot(True));
+  // the library, a book selected: its title (owner 15:21: "If book
+  // selected title should also display selected title")
+  Title := 'EpubReader';
+  if LibraryShowing and (MenuBook <> '') then
+    Title := MenuBookTitle;
+  FPadMenu.Show(Title, Items, First, PadMenuFoot(True));
   RefreshPadFoot;
 end;
 
@@ -5975,47 +4837,6 @@ begin
   RefreshPadFoot;
 end;
 
-{ EpubBuilder's output folder: the one in its settings ([Folders] Output),
-  else its default, Documents/EpubBuilder/Output - the books it makes are
-  listed with the reader's own (owner, 2026-11-20). '' when it cannot be
-  told. }
-function BuilderOutputFolder: string;
-var
-  Base, Ini: string;
-  F: TMemIniFile;
-begin
-  Result := '';
-  try
-    // EpubBuilder's settings file (its uBuilder.SettingsFile)
-    {$IF Defined(MSWINDOWS)}
-    Base := System.IOUtils.TPath.GetHomePath;
-    {$ELSEIF Defined(MACOS)}
-    Base := System.IOUtils.TPath.Combine(System.IOUtils.TPath.GetHomePath, 'Library/Application Support');
-    {$ELSE}
-    Base := GetEnvironmentVariable('XDG_CONFIG_HOME');
-    if Base = '' then
-      Base := System.IOUtils.TPath.Combine(System.IOUtils.TPath.GetHomePath, '.config');
-    {$ENDIF}
-    // its settings: the shared folder (uEpubUnum); before zip 178 its own
-    Ini := System.IOUtils.TPath.Combine(EpubUnumConfigFolder, 'EpubBuilder.ini');
-    if not FileExists(Ini) then
-      Ini := System.IOUtils.TPath.Combine(System.IOUtils.TPath.Combine(Base, 'EpubBuilder'), 'EpubBuilder.ini');
-    if FileExists(Ini) then
-    begin
-      F := TMemIniFile.Create(Ini, TEncoding.UTF8);
-      try
-        Result := F.ReadString('Folders', 'Output', '');
-      finally
-        F.Free;
-      end;
-    end;
-    if Result = '' then
-      Result := EpubUnumFolder(EU_TRANSCRIBED);
-  except
-    Result := '';
-  end;
-end;
-
 function TfrmMain.ScanTranscribed: Integer;
 const
   { Names kept in "seen" at most (the oldest go). }
@@ -6023,7 +4844,7 @@ const
 var
   Folders, Files, Found: TArray<string>;
   Times: TArray<TDateTime>;
-  I, J: Integer;
+  I, J, Rehomed: Integer;
   Name, T: string;
   D: TDateTime;
 
@@ -6052,8 +4873,28 @@ var
     if not Have then
       FSeen := FSeen + [N];
     // already in the library (opened from elsewhere)
-    if RecentIndex(AFile) >= 0 then
+    K := RecentIndex(AFile);
+    if K >= 0 then
+    begin
+      // as a book streamed from BookManager, and now a file here too (sent
+      // while streaming, zip 442): read from the device's own from now on -
+      // its place, index and cover go with it (owner 15:50: "I sent A
+      // Scandal in Bohemia to iPad then quit book manager. Everything was
+      // unavailable"; zip 452 - RehomeBooks sees only the books folders
+      // chosen and BookManager's lists, not a file in the Books folder).
+      // Not the open book: it is read from where it is
+      if IsStreamName(FRecent[K].FileName) and not IsBookAddress(AFile) and
+        not ((EpubUnum1.Book <> nil) and (FBookFile <> '') and SameFileName(BookFileName(FRecent[K].FileName),
+        BookFileName(FBookFile))) then
+      begin
+        DebugLog('library: ' + BookFileName(AFile) + ' read from this device''s copy from now on - ' + AFile);
+        // where it came from, for when the copy is removed (zip 453)
+        FRecent[K].Stream := FRecent[K].FileName;
+        FRecent[K].FileName := AFile;
+        Inc(Rehomed);
+      end;
       Exit;
+    end;
     // or waiting to be read into it. MY FAULT IN 325 (zip 328): with
     // "seen" no longer stopping it on a phone, every showing of the
     // library - one after each book read - queued the waiting books
@@ -6099,6 +4940,7 @@ begin
   {$ENDIF}
   Found := nil;
   Times := nil;
+  Rehomed := 0;
   for I := 0 to High(Folders) do
   try
     if not TDirectory.Exists(Folders[I]) then
@@ -6118,6 +4960,11 @@ begin
   // (ListBooksFolders; a phone's order is by name, below: no time needed)
   for J := 0 to High(FFolderBooks) do
     Consider(FFolderBooks[J], 0);
+  if Rehomed > 0 then
+  begin
+    BuildRecentMenu;
+    SaveSettings;
+  end;
   if Length(FSeen) > SEEN_MAX then
     Delete(FSeen, 0, Length(FSeen) - SEEN_MAX);
   if Length(Found) = 0 then
@@ -6296,6 +5143,10 @@ begin
       // to the copy there now; from BookManager's to the device's own
       if not Here(F) or (IsStreamName(F) and not IsStreamName(Now_)) then
       begin
+        // from BookManager's to the device's: where it came from kept (zip
+        // 453)
+        if IsStreamName(F) and not IsStreamName(Now_) then
+          FRecent[I].Stream := F;
         FRecent[I].FileName := Now_;
         Inc(Moved);
         if IsStreamName(Now_) then
@@ -6498,46 +5349,62 @@ begin
   FPadMenu.ShowText(ATitle, AText, [TPadMenu.Item('OK')], 0, '');
 end;
 
-{ Logs what WifiAwake said - nothing where it does nothing (iOS: the
-  empty "link: " lines of 2026-11-28).
-  @param(AText  its answer) }
-procedure LogWifi(const AText: string);
-begin
-  if AText <> '' then
-    DebugLog('link: ' + AText);
-end;
-
 procedure TfrmMain.StartLink;
+{$IFDEF IOS}
+var
+  P: TLinkPeer;
+  Heard, Typed: string;
+  TypedHeard: Boolean;
+{$ENDIF}
 begin
   {$IF Defined(IOS)}
   // the link is already up (the panel left open behind a note): its panel
-  if FLink <> nil then
-    ShowLinkPanel
-  else
-    AskManagerHost;
+  if LinkRunning then
+  begin
+    ShowLinkPanel;
+    Exit;
+  end;
+  // a BookManager heard already (Bonjour, or the address typed): no
+  // address asked (zip 435)
+  Heard := '';
+  TypedHeard := False;
+  Typed := FManagerHost;
+  if Pos(':', Typed) > 0 then
+    Typed := Copy(Typed, 1, Pos(':', Typed) - 1);
+  if FStreams <> nil then
+    for P in FStreams.Finder.Peers do
+      if (P.App = LINK_APP_MANAGER) and (P.Port > 0) then
+      begin
+        if Heard = '' then
+          Heard := P.Host;
+        if (Typed <> '') and SameText(P.Host, Typed) then
+          TypedHeard := True;
+      end;
+  if Heard = '' then
+  begin
+    // none heard yet (BookManager started after the reader: zip 437):
+    // the panel opens and waits for Bonjour, which looks again at once;
+    // its Address... row asks for one
+    DebugLog('link: no BookManager heard yet - Bonjour looks again; the panel waits (Address... types one)');
+    if FStreams <> nil then
+      FStreams.LookAgain;
+    StartLinkServer;
+    Exit;
+  end;
+  // an address typed that BookManager does not answer at (an old one):
+  // forgotten - each round of the watcher waited for it
+  if (FManagerHost <> '') and not TypedHeard then
+  begin
+    DebugLog(Format('link: BookManager answers at %s, not at the address typed ("%s") - that one forgotten',
+      [Heard, FManagerHost]));
+    SetManagerHost('');
+  end;
+  DebugLog('link: BookManager heard at ' + Heard + ' - no address asked');
+  StartLinkServer;
   {$ELSEIF Defined(ANDROID)}
   StartLinkServer;
   {$ENDIF}
 end;
-
-{$IFDEF IOS}
-{ An address as typed, made plain: no scheme, path or spaces
-  ('http://192.168.1.91/' -> '192.168.1.91'; 'MONSTER.local:47822' kept). }
-function CleanManagerHost(const AText: string): string;
-var
-  P: Integer;
-begin
-  Result := Trim(AText);
-  if SameText(Copy(Result, 1, 7), 'http://') then
-    Delete(Result, 1, 7)
-  else if SameText(Copy(Result, 1, 8), 'https://') then
-    Delete(Result, 1, 8);
-  P := Pos('/', Result);
-  if P > 0 then
-    Result := Copy(Result, 1, P - 1);
-  Result := StringReplace(Result, ' ', '', [rfReplaceAll]);
-end;
-{$ENDIF}
 
 procedure TfrmMain.AskManagerHost;
 begin
@@ -6549,7 +5416,7 @@ begin
   // async: the only kind iOS has. The answer comes on the window's thread;
   // the closure uses only its own Host and the form's fields
   TDialogServiceAsync.InputQuery('BookManager''s address',
-    ['The address BookManager shows on its Send to phone tab (such as 192.168.1.91):'], [FManagerHost],
+    ['The address BookManager shows on its Reader tab (such as 192.168.1.91):'], [FManagerHost],
     procedure(const AResult: TModalResult; const AValues: array of string)
     var
       Host: string;
@@ -6560,12 +5427,15 @@ begin
         Exit;
       end;
       Host := CleanManagerHost(AValues[0]);
-      if Host = '' then
+      // empty: the address typed before is dropped (Bonjour finds
+      // BookManager; zip 437)
+      if (Host = '') and (FManagerHost = '') then
       begin
         DebugLog('link: an empty address - left');
         Exit;
       end;
       SetManagerHost(Host);
+      // the link's panel again (already up when asked from its Address...)
       StartLinkServer;
     end);
   {$ENDIF}
@@ -6580,29 +5450,13 @@ begin
     SaveSettings;
   end;
   // asked again from now on (a new watcher: the old one's port forgotten)
-  if FStreamFinder <> nil then
-  begin
-    if FManagerHost = '' then
-      FStreamFinder.Watch(nil)
-    else
-      FStreamFinder.Watch([FManagerHost]);
-    FWatchSaid := '';
-  end;
+  if FStreams <> nil then
+    FStreams.SetHost(FManagerHost);
 end;
 
-procedure TfrmMain.StreamWatchNoted;
-var
-  Note: string;
+procedure TfrmMain.StreamWatchShown;
 begin
-  if FStreamFinder = nil then
-    Exit;
-  Note := FStreamFinder.WatchNote;
-  if Note = FWatchSaid then
-    Exit;
-  FWatchSaid := Note;
-  if Note <> '' then
-    DebugLog('stream: ' + Note);
-  if (FLink <> nil) and (FMenuMode = MODE_LINK) then
+  if LinkRunning and (FMenuMode = MODE_LINK) then
     ShowLinkPanel;
 end;
 
@@ -6632,11 +5486,12 @@ end;
 procedure TfrmMain.StartLinkServer;
 {$IF Defined(ANDROID) or Defined(IOS)}
 var
-  Name, Said: string;
+  Name: string;
+  Finder: TLinkFinder;
 {$ENDIF}
 begin
   {$IF Defined(ANDROID) or Defined(IOS)}
-  if FLink = nil then
+  if not LinkRunning then
   begin
     if FLinkId = '' then
     begin
@@ -6647,124 +5502,58 @@ begin
     Name := PhoneName;
     if Name = '' then
       Name := 'Android phone';
-    FLinkStatus := '';
-    FLinkCode := '';
-    FLinkProgress := '';
-    FLinkReceived := 0;
-    FLinkLast := '';
-    FLinkHeard := '';
-    FLinkActive := False;
     // where Cancel goes back to
     if FMenuMode in [MODE_FOLDERS, MODE_MAIN] then
       FLinkFrom := FMenuMode
     else
       FLinkFrom := MODE_START;
-    try
-      FLink := TLinkServer.Create(LINK_APP_READER, Name, FLinkId);
-      // books only, into the reader's own Books folder; /books lists it
-      FLink.SetFolders(FBooksFolder, '', '', [FBooksFolder]);
-      // (the store's reserve - never the last space, zip 397 - when more)
-      FLink.Reserve := Max(LINK_RESERVE_PHONE, STORE_RESERVE);
-      FLink.SetTokens(FLinkTokens);
-      FLink.OnPairCode := LinkPairCode;
-      FLink.OnPaired := LinkPaired;
-      FLink.OnPairEnded := LinkPairEnded;
-      FLink.OnReceived := LinkReceived;
-      FLink.OnRequest := LinkRequest;
-      FLink.OnUploadProgress := LinkUploadProgress;
-      FLink.OnBye := LinkBye;
-      {$IFDEF IOS}
-      // no broadcast without Apple's multicast entitlement: only the copies
-      // sent to the address typed (FLink.SetDirect) can arrive (zip 409)
-      FLink.Broadcasting := IOS_BROADCAST;
-      {$ENDIF}
-      Said := FLink.Start;
-      DebugLog(Format('link: started - EpubReader as "%s" - %s', [Name, Said]));
-      if FLink.Port = 0 then
-        FLinkStatus := Said
-      else
-        FLinkStatus := 'Waiting for BookManager on your computer (on the same Wi-Fi): open its Send to ' +
-          'phone tab and choose this ' + DeviceWord + ' there.';
-      // a book cut off last time (Done mid-transfer: its .part stays)
-      DropPartFiles;
-      // BookManager says it is here: answered directly (a TV hears them
-      // all the time already: its finder - zip 392)
-      if FStreamFinder = nil then
-      begin
-        FLinkFinder := TLinkFinder.Create;
-        FLinkFinder.OnChange := LinkFinderChange;
-        FLinkFinder.OnBye := LinkBye;
-        DebugLog('link: the finder is ' + FLinkFinder.State + '; this phone''s addresses: ' + LinkLocalAddresses +
-          '; announcing to 255.255.255.255 and ' + string.Join(' ', LinkBroadcastTargets));
-      end
-      else
-      begin
-        if FLink.Broadcasting then
-          DebugLog('link: the streaming finder hears BookManager; this ' + DeviceWord + '''s addresses: ' +
-            LinkLocalAddresses + '; announcing to 255.255.255.255 and ' + string.Join(' ', LinkBroadcastTargets))
-        else
-          DebugLog('link: the streaming finder asks BookManager at "' + FManagerHost + '"; this ' + DeviceWord +
-            '''s addresses: ' + LinkLocalAddresses + '; announcing to BookManager only (no broadcast here)');
-        LinkFinderChange(nil);
-      end;
-    except
-      on E: Exception do
-      begin
-        DebugLog('link: not started - ' + E.ClassName + ': ' + E.Message);
-        FreeAndNil(FLinkFinder);
-        FreeAndNil(FLink);
-        FLinkStatus := 'The link could not start: ' + E.Message;
-      end;
+    // the server, the finder and the panel's state: uReaderLink (zip 430);
+    // one for the form's life (a late event of a link ended finds it)
+    if FReaderLink = nil then
+    begin
+      FReaderLink := TReaderLink.Create(Self);
+      FReaderLink.OnShow := ShowLinkPanel;
+      FReaderLink.OnRefresh := LinkRefresh;
+      FReaderLink.OnTokens := LinkTokensChanged;
+      FReaderLink.OnPaired := LinkPairedHere;
+      FReaderLink.OnReceived := LinkBookReceived;
+      FReaderLink.OnBye := LinkBye;
     end;
+    // a TV / an iPhone / iPad: the link hears through the streaming finder
+    Finder := nil;
+    if FStreams <> nil then
+      Finder := FStreams.Finder;
+    FReaderLink.Start(Name, FLinkId, FBooksFolder, FLinkTokens, DeviceWord, Finder, FManagerHost);
     // a batch of books takes a while: the screen stays on meanwhile, and
     // the Wi-Fi saves no power (its first connections were dropped)
     UpdateScreenOn;
-    if FLink <> nil then
+    if LinkRunning then
       LogWifi(WifiAwake(True));
   end;
   ShowLinkPanel;
   {$ENDIF}
 end;
 
-procedure TfrmMain.DropPartFiles;
-var
-  F: string;
-  N: Integer;
-begin
-  N := 0;
-  try
-    if TDirectory.Exists(FBooksFolder) then
-      for F in TDirectory.GetFiles(FBooksFolder, '*.part', TSearchOption.soAllDirectories) do
-      try
-        TFile.Delete(F);
-        Inc(N);
-      except
-        // in use: next time
-      end;
-  except
-    on E: Exception do
-      DebugLog('link: .part files not looked through - ' + E.Message);
-  end;
-  if N > 0 then
-    DebugLog(Format('link: %d unfinished book(s) of a cut-off transfer deleted', [N]));
-end;
-
 procedure TfrmMain.StopLink(const AWhy: string);
 begin
-  if (FLink = nil) and (FLinkFinder = nil) then
+  if not LinkRunning then
     Exit;
-  FreeAndNil(FLinkFinder);
-  FreeAndNil(FLink);
+  FReaderLink.Stop;
   UpdateScreenOn;
   LogWifi(WifiAwake(False));
-  DebugLog(Format('link: stopped - %s (%d book(s) received)', [AWhy, FLinkReceived]));
+  DebugLog(Format('link: stopped - %s (%d book(s) received)', [AWhy, FReaderLink.Received]));
+end;
+
+function TfrmMain.LinkRunning: Boolean;
+begin
+  Result := (FReaderLink <> nil) and FReaderLink.Running;
 end;
 
 procedure TfrmMain.UpdateScreenOn;
 var
   Want: Boolean;
 begin
-  Want := TouchBuild and (FPlaying or (FLink <> nil));
+  Want := TouchBuild and (FPlaying or LinkRunning);
   if Want = FScreenKept then
     Exit;
   FScreenKept := Want;
@@ -6785,7 +5574,7 @@ begin
   else if FLinkFrom = MODE_MAIN then
   begin
     ShowPadMenu;
-    FPadMenu.Select(MENU_LINK);
+    SelectMain(MENU_LINK);
   end
   else if TouchBuild and LibraryShowing and (Length(FRecent) = 0) and (Length(FScanQueue) = 0) and
     not FScanReading then
@@ -6802,147 +5591,564 @@ var
   Text: string;
   Items: TArray<TPadMenuItem>;
 begin
-  if FPadMenu = nil then
+  if (FPadMenu = nil) or (FReaderLink = nil) then
     Exit;
-  Text := FLinkStatus;
-  if FLinkCode <> '' then
+  Text := FReaderLink.Status;
+  if FReaderLink.Code <> '' then
     // the code in two halves, easier to read across a room
     Text := Format('%s asks to send books to this %s.' + sLineBreak + sLineBreak +
       'Type this code there:  %s %s' + sLineBreak + sLineBreak + 'It works for 5 minutes. Not you? Refuse.',
-      [FLinkCodeFor, DeviceWord, Copy(FLinkCode, 1, 3), Copy(FLinkCode, 4, MaxInt)]);
+      [FReaderLink.CodeFor, DeviceWord, Copy(FReaderLink.Code, 1, 3), Copy(FReaderLink.Code, 4, MaxInt)]);
   {$IFDEF IOS}
-  // what the address typed gives (zip 409): BookManager answering, or not
-  if (FStreamFinder <> nil) and (FLinkCode = '') then
-    Text := Text + sLineBreak + sLineBreak + 'BookManager''s address: ' + FManagerHost + sLineBreak +
-      UpperCase(Copy(FStreamFinder.WatchNote, 1, 1)) + Copy(FStreamFinder.WatchNote, 2, MaxInt) + '.';
+  // what the address typed gives (zip 409): BookManager answering, or not;
+  // none typed: Bonjour looks (zip 437)
+  if (FStreams <> nil) and (FReaderLink.Code = '') then
+  begin
+    if FManagerHost = '' then
+      Text := Text + sLineBreak + sLineBreak + 'Looking for BookManager on this network (Bonjour). Not ' +
+        'found? Address... types the one its Reader tab shows.'
+    else
+      Text := Text + sLineBreak + sLineBreak + 'BookManager''s address: ' + FManagerHost;
+    if FStreams.Finder.WatchNote <> '' then
+      Text := Text + sLineBreak + UpperCase(Copy(FStreams.Finder.WatchNote, 1, 1)) +
+        Copy(FStreams.Finder.WatchNote, 2, MaxInt) + '.';
+  end;
   {$ENDIF}
-  if FLinkProgress <> '' then
-    Text := Text + sLineBreak + sLineBreak + FLinkProgress;
-  if FLinkReceived > 0 then
+  if FReaderLink.Progress <> '' then
+    Text := Text + sLineBreak + sLineBreak + FReaderLink.Progress;
+  if FReaderLink.Received > 0 then
     Text := Text + sLineBreak + sLineBreak + Format('Received: %d book(s), the last "%s" - in the library.',
-      [FLinkReceived, FLinkLast]);
+      [FReaderLink.Received, FReaderLink.Last]);
   // Cancel back to where books come from; Done only once something
-  // happened (faded until then); Refuse with a code
-  if FLinkCode <> '' then
-    Items := [TPadMenu.Item('Refuse'), TPadMenu.Item('Cancel'), TPadMenu.Item('Done')]
+  // happened (faded until then); Refuse with a code; an iPhone / iPad:
+  // Address... (zip 437 - the panel no longer asks first). FLinkRows: what
+  // each row is
+  if FReaderLink.Code <> '' then
+  begin
+    Items := [TPadMenu.Item('Refuse'), TPadMenu.Item('Cancel'), TPadMenu.Item('Done')];
+    FLinkRows := [LINK_ROW_REFUSE, LINK_ROW_CANCEL, LINK_ROW_DONE];
+  end
   else
+  begin
     Items := [TPadMenu.Item('Cancel'), TPadMenu.Item('Done')];
-  Items[High(Items)].Dim := not FLinkActive;
+    FLinkRows := [LINK_ROW_CANCEL, LINK_ROW_DONE];
+    {$IFDEF IOS}
+    if FStreams <> nil then
+    begin
+      Items := [TPadMenu.Item('Address...')] + Items;
+      FLinkRows := [LINK_ROW_ADDRESS] + FLinkRows;
+    end;
+    {$ENDIF}
+  end;
+  Items[High(Items)].Dim := not FReaderLink.Active;
   FMenuMode := MODE_LINK;
   PadMenuColors;
-  if FLinkActive then
+  if FReaderLink.Active then
     FPadMenu.ShowText('Get books from BookManager', Text, Items, High(Items), '')
   else
     FPadMenu.ShowText('Get books from BookManager', Text, Items, High(Items) - 1, '');
 end;
 
 procedure TfrmMain.LinkFinderChange(Sender: TObject);
-var
-  P: TLinkPeer;
-  Hosts: TArray<string>;
-  Heard: string;
-  Finder: TLinkFinder;
 begin
-  // a TV's link hears through the TV's finder (zip 392)
-  Finder := FLinkFinder;
-  if Finder = nil then
-    Finder := FStreamFinder;
-  if (FLink = nil) or (Finder = nil) then
-    Exit;
-  Hosts := nil;
-  Heard := '';
-  for P in Finder.Peers do
-    if P.App = LINK_APP_MANAGER then
-    begin
-      Hosts := Hosts + [P.Host];
-      Heard := Heard + P.Name + ' (' + P.Host + ') ';
-    end;
-  FLink.SetDirect(Hosts);
-  if Heard <> FLinkHeard then
-  begin
-    FLinkHeard := Heard;
-    if Heard <> '' then
-      DebugLog('link: heard ' + Trim(Heard) + ' - answered directly');
-  end;
+  if FReaderLink <> nil then
+    FReaderLink.FinderChange(Sender);
 end;
 
-procedure TfrmMain.LinkUploadProgress(const AName, ABatch: string; ADone, ATotal: Int64);
-var
-  Of_: string;
+procedure TfrmMain.LinkRefresh;
 begin
-  if FLink = nil then
-    Exit;
-  Of_ := '';
-  if Pos('/', ABatch) > 1 then
-    Of_ := Format(', book %s of %s', [Copy(ABatch, 1, Pos('/', ABatch) - 1),
-      Copy(ABatch, Pos('/', ABatch) + 1, MaxInt)]);
-  if ATotal > 0 then
-    FLinkProgress := Format('Receiving "%s"%s - %d %% (%.0f of %.0f MB)', [ChangeFileExt(AName, ''), Of_,
-      Round(ADone * 100 / ATotal), ADone / 1E6, ATotal / 1E6])
-  else
-    FLinkProgress := Format('Receiving "%s"%s', [ChangeFileExt(AName, ''), Of_]);
   if FMenuMode = MODE_LINK then
     ShowLinkPanel;
 end;
 
-procedure TfrmMain.LinkPairCode(const AClient, ACode: string);
+procedure TfrmMain.LinkTokensChanged(const AText: string);
 begin
-  // the link ended meanwhile (Done / Cancel): nothing to show
-  if FLink = nil then
-    Exit;
-  DebugLog('link: ' + AClient + ' asks to pair - the code shown');
-  FLinkCode := ACode;
-  FLinkCodeFor := AClient;
-  ShowLinkPanel;
+  FLinkTokens := AText;
+  SaveSettings;
 end;
 
-procedure TfrmMain.LinkPaired(const AClient, AToken: string);
+procedure TfrmMain.LinkPairedHere(const AText: string);
 var
   P: TLinkPeer;
   I: Integer;
 begin
-  if FLink = nil then
-    Exit;
-  FLinkTokens := FLink.TokensText;
-  SaveSettings;
-  DebugLog('link: paired with ' + AClient);
-  FLinkCode := '';
-  FLinkActive := True;
-  FLinkStatus := 'Paired with ' + AClient + ': drop books on its Send to phone tab, or Send all new. They ' +
-    'come into the library as they arrive.';
   // a TV: the BookManager's books streamed from now on - all of them in
   // the library (zip 392; one taken off by hand comes back on pairing)
-  if FStreamFinder <> nil then
+  if FStreams <> nil then
   begin
-    for P in FStreamFinder.Peers do
-      if SameText(P.Name, AClient) then
+    for P in FStreams.Finder.Peers do
+      if SameText(P.Name, AText) then
         for I := High(FStreamSeen) downto 0 do
           if SameText(FStreamSeen[I], P.Id) then
             Delete(FStreamSeen, I, 1);
-    FLinkStatus := 'Paired with ' + AClient + ': its books are in the library while it runs, read from the ' +
-      'computer - nothing is copied to this ' + DeviceWord + '. Done goes back to them.';
-    StreamLook(True);
+    FReaderLink.Status := 'Paired with ' + AText + ': its books are in the library while it runs, read from ' +
+      'the computer - nothing is copied to this ' + DeviceWord + '.';
+    FStreams.Look(True);
+    // the panel closes by itself a moment later (zip 432): the pairing's
+    // answer goes out first (the server must not be freed under it), and
+    // the line above is seen
+    if tmLinkClose = nil then
+    begin
+      tmLinkClose := TTimer.Create(Self);
+      tmLinkClose.Enabled := False;
+      tmLinkClose.Interval := 1500;
+      tmLinkClose.OnTimer := LinkAutoClose;
+    end;
+    tmLinkClose.Enabled := False;
+    tmLinkClose.Enabled := True;
   end;
-  ShowLinkPanel;
 end;
 
-procedure TfrmMain.LinkPairEnded(const AClient, AWhy: string);
+procedure TfrmMain.LinkDone(const AWhy: string);
 begin
-  if FLink = nil then
+  StopLink(AWhy);
+  FPadMenu.Hide;
+  // a TV: BookManager's books may have come (zip 392)
+  if (FStreams <> nil) and LibraryShowing then
+    ShowLibrary
+  else
+    OfferBooksIfEmpty;
+end;
+
+{$IFDEF IOS}
+procedure TfrmMain.NowPlayingCommand(ACommand: TNowPlayingCommand; ASeconds: Double);
+const
+  NAMES: array [TNowPlayingCommand] of string = ('play', 'pause', 'play / pause', 'next sentence',
+    'sentence before', 'a place on the bar');
+var
+  B: TEpubBook;
+  C: Integer;
+begin
+  if ACommand = npcSeek then
+    DebugLog(Format('lock screen: %s (%.1f s)', [NAMES[ACommand], ASeconds]))
+  else
+    DebugLog('lock screen: ' + NAMES[ACommand]);
+  case ACommand of
+    npcPlay:
+      if not FPlaying then
+        btnPlayClick(nil);
+    npcPause:
+      if FPlaying then
+        StopPlaying;
+    npcToggle:
+      btnPlayClick(nil);
+    npcNext:
+      btnNextClipClick(nil);
+    npcPrevious:
+      btnPrevClipClick(nil);
+    npcSeek:
+      begin
+        B := EpubUnum1.Book;
+        if (B = nil) or (FAudioPath = '') then
+          Exit;
+        C := B.ClipAt(FAudioPath, ASeconds);
+        if C >= 0 then
+          GoClip(C);
+      end;
+  end;
+  // told again at once (the place moved, or the rate)
+  FNowShown := False;
+  UpdateNowPlaying;
+end;
+{$ENDIF}
+
+procedure TfrmMain.UpdateNowPlaying;
+{$IFDEF IOS}
+var
+  B: TEpubBook;
+  Elapsed, Expected, Rate: Double;
+  Author: string;
+{$ENDIF}
+begin
+  {$IFDEF IOS}
+  B := EpubUnum1.Book;
+  if (B = nil) or (FPlayer = nil) or (FPlayer.FileName = '') or LibraryShowing then
+  begin
+    if FNowShown then
+      NowPlayingClear;
+    FNowShown := False;
     Exit;
-  DebugLog('link: pairing with ' + AClient + ' ended - ' + AWhy);
-  FLinkCode := '';
-  FLinkStatus := Format('The code for %s no longer works (%s). Press Pair... in BookManager to try again.',
-    [AClient, AWhy]);
-  if FMenuMode = MODE_LINK then
-    ShowLinkPanel;
+  end;
+  Elapsed := FPlayer.Position;
+  Rate := 0;
+  if FPlaying then
+    Rate := FPlayer.Speed;
+  // where iOS has moved the place on to since it was told
+  Expected := FNowElapsed + (TThread.GetTickCount64 - FNowAt) / 1000 * FNowRate;
+  if FNowShown and (FNowPlaying = FPlaying) and SameText(FNowFile, FPlayer.FileName) and
+    (Abs(Expected - Elapsed) < 2) then
+    Exit;
+  Author := '';
+  if B.Creators.Count > 0 then
+    Author := B.Creators[0];
+  NowPlayingShow(B.Title, Author, FPlayer.Duration, Elapsed, Rate, CoverFile(FBookFile));
+  FNowShown := True;
+  FNowPlaying := FPlaying;
+  FNowElapsed := Elapsed;
+  FNowAt := TThread.GetTickCount64;
+  FNowRate := Rate;
+  FNowFile := FPlayer.FileName;
+  {$ENDIF}
+end;
+
+procedure TfrmMain.LinkAutoClose(Sender: TObject);
+begin
+  tmLinkClose.Enabled := False;
+  if not LinkRunning then
+    Exit;
+  if (FPadMenu <> nil) and (FMenuMode = MODE_LINK) then
+    LinkDone('paired - its books are streamed, the panel closed by itself')
+  else
+    StopLink('paired - its books are streamed');
+end;
+
+function TfrmMain.StreamTwinOf(const ABook: string): string;
+var
+  T, N, Note: string;
+begin
+  Result := '';
+  for T in FBooksTrees do
+    if IsStreamName(T) then
+      for N in StreamBooks(T, Note) do
+        if SameText(BookFileName(N), BookFileName(ABook)) then
+          Exit(N);
+end;
+
+function TfrmMain.DeviceCopyFile(const ABook: string; out AWhy: string): string;
+var
+  Own: string;
+  Mine: Boolean;
+begin
+  Result := '';
+  AWhy := '';
+  if ABook = '' then
+    Exit;
+  if IsStreamName(ABook) then
+  begin
+    // a copy kept of the streamed book (zip 443)
+    Result := StreamCachedCopy(ABook);
+    if Result = '' then
+      AWhy := 'not kept here';
+    Exit;
+  end;
+  // only this reader's own Books folder: a folder the user chose is theirs
+  Own := IncludeTrailingPathDelimiter(ExpandFileName(FBooksFolder));
+  Mine := (FBooksFolder <> '') and SameText(Copy(ExpandFileName(ABook), 1, Length(Own)), Own);
+  {$IFDEF IOS}
+  // an iPhone / iPad: its Documents are the app's own (Finder and Files
+  // put books there)
+  Own := IncludeTrailingPathDelimiter(ExpandFileName(System.IOUtils.TPath.GetDocumentsPath));
+  Mine := Mine or SameText(Copy(ExpandFileName(ABook), 1, Length(Own)), Own);
+  {$ENDIF}
+  // a desktop's books are the user's files (Open a book): not removed here
+  if not Mine or not TouchBuild or not FileExists(ABook) then
+  begin
+    AWhy := 'read where it is';
+    Exit;
+  end;
+  // the only copy, or BookManager away: removed all the same - the
+  // question says what follows (zip 453; zip 444 refused)
+  Result := ABook;
+end;
+
+procedure TfrmMain.AskRemoveCopy;
+var
+  Why, Title, Twin, After: string;
+  I: Integer;
+begin
+  FRemoveBook := MenuBook;
+  FRemoveFile := DeviceCopyFile(FRemoveBook, Why);
+  if FRemoveFile = '' then
+    Exit;
+  Title := ChangeFileExt(BookFileName(FRemoveBook), '');
+  I := RecentIndexOf(FRecent, FRemoveBook);
+  if (I >= 0) and (FRecent[I].Title <> '') then
+    Title := FRecent[I].Title;
+  // what follows, said before (zip 453)
+  if IsStreamName(FRemoveBook) then
+    After := 'It is read from BookManager again while BookManager is on the network, from where you were.'
+  else
+  begin
+    Twin := TwinFor(FRemoveBook);
+    if (Twin = '') and StreamListsUnknown then
+      After := Format('BookManager has not been on the network since EpubReader started, so whether it has ' +
+        'this book is not known: it goes from this %s and from the library, and comes back (from the start) ' +
+        'if BookManager has it.', [DeviceWord])
+    else if Twin = '' then
+      After := Format('No BookManager has this book: it goes from this %s for good, and from the library.',
+        [DeviceWord])
+    else if StreamReachable(Twin) then
+      After := 'BookManager still has it: it is read from there again, from where you were.'
+    else
+      After := 'BookManager has it, but is not on the network now: the book can be read again, from where you ' +
+        'were, when BookManager is back.';
+  end;
+  FMenuMode := MODE_REMOVE;
+  PadMenuColors;
+  FPadMenu.ShowText('Remove the copy on this device', Format('Remove "%s" (%s) from this %s?' + sLineBreak +
+    sLineBreak + '%s', [Title, StoreText(TFile.GetSize(FRemoveFile)), DeviceWord, After]),
+    [TPadMenu.Item('Remove'), TPadMenu.Item('Keep')], 1, '');
+end;
+
+procedure TfrmMain.RemoveDeviceCopy;
+var
+  F, Book, Twin: string;
+  I: Integer;
+begin
+  F := FRemoveFile;
+  Book := FRemoveBook;
+  FRemoveFile := '';
+  FPadMenu.Hide;
+  if (F = '') or not FileExists(F) then
+    Exit;
+  // a book of the device's own that a BookManager lists: its entry (its
+  // place) goes to BookManager's copy - away or not, else the library
+  // would take it for gone (zip 453)
+  Twin := '';
+  if not IsStreamName(Book) then
+    Twin := TwinFor(Book);
+  // the open book, when it is this one, closed first (it may be read from
+  // that very file); its place kept for when it is opened from BookManager
+  if (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameText(BookFileName(FBookFile),
+    BookFileName(FRemoveBook)) then
+  begin
+    StopPlaying;
+    RememberBook;
+    EpubUnum1.Active := False;
+    View1.Clear;
+    FBookFile := '';
+    FAudioPath := '';
+    FClip := -1;
+    FSeekClip := -1;
+  end;
+  FRemoveBook := '';
+  if System.SysUtils.DeleteFile(F) then
+  begin
+    DebugLog('library: the copy on this device removed - ' + F);
+    I := RecentIndexOf(FRecent, Book);
+    if (Twin <> '') and (I >= 0) and not IsStreamName(FRecent[I].FileName) then
+    begin
+      FRecent[I].FileName := Twin;
+      DebugLog('library: ' + BookFileName(Book) + ' read from BookManager from now on');
+      BuildRecentMenu;
+      SaveSettings;
+    end
+    else if (Twin = '') and not IsStreamName(Book) then
+      DebugLog('library: ' + BookFileName(Book) + ' - no BookManager has it: taken off the library');
+  end
+  else
+    DebugLog(Format('library: the copy on this device not removed - %s (error %d)', [F, GetLastError]));
+  // the library: the book from BookManager now (RehomeBooks), or gone
+  // (DropMissingBooks)
+  ShowLibrary;
+end;
+
+procedure TfrmMain.SelectCover(AIndex: Integer);
+var
+  I: Integer;
+begin
+  if (AIndex < 0) or (AIndex > High(FCoverImages)) or tmLibrary.Enabled or FOpening then
+    Exit;
+  // a tap meant for the menu box (as CoverChosen)
+  if (FPadMenu <> nil) and (FPadMenu.Showing or (TThread.GetTickCount64 - FPadMenu.HiddenAt < 700)) then
+    Exit;
+  FCoverSel := AIndex;
+  I := FCoverImages[AIndex].Tag;
+  if (I >= 0) and (I <= High(FRecent)) then
+    DebugLog('library: selected ' + BookFileName(FRecent[I].FileName) + ' (held down, it opens)');
+  ShowCoverSelection;
+  // the selected book may be opened next: the background takes it first
+  PrepList;
+end;
+
+function TfrmMain.MenuBook: string;
+var
+  I: Integer;
+begin
+  Result := '';
+  // the library: the cover selected only - none selected, no book rows
+  // (owner 2026-11-28 15:21; zip 447 - it was the open book then)
+  if LibraryShowing then
+  begin
+    if (FCoverSel >= 0) and (FCoverSel <= High(FCoverImages)) then
+    begin
+      I := FCoverImages[FCoverSel].Tag;
+      if (I >= 0) and (I <= High(FRecent)) then
+        Result := FRecent[I].FileName;
+    end;
+    Exit;
+  end;
+  if EpubUnum1.Book <> nil then
+    Result := FBookFile;
+end;
+
+function TfrmMain.MainMenuIds: TArray<Integer>;
+var
+  L: TArray<Integer>;
+  Id: Integer;
+  Book: Boolean;
+
+  { AId a row. }
+  procedure Add(AId: Integer);
+  begin
+    L := L + [AId];
+  end;
+
+begin
+  L := nil;
+  if not LibraryShowing then
+  begin
+    // the page: every row as before (an iPhone / iPad: About the last,
+    // no Exit - zip 418)
+    for Id := MENU_RESUME to MENU_ABOUT do
+      Add(Id);
+    Exit(L);
+  end;
+  // the library: no faded rows (owner 15:21: "Do not display any options
+  // currently disabled on Library Screen when menu opened")
+  Book := MenuBook <> '';
+  if Book then
+  begin
+    // (not for a book that cannot be read now: zip 450)
+    if not MenuRowOff(MENU_OPEN_BOOK) then
+      Add(MENU_OPEN_BOOK);
+    if not MenuRowOff(MENU_REMOVE) then
+      Add(MENU_REMOVE);
+  end;
+  if LinkSupported then
+    Add(MENU_LINK);
+  if Book and not MenuRowOff(MENU_COVER) then
+    Add(MENU_COVER);
+  // the books folders (Android), Open a book (a desktop) - an iPhone /
+  // iPad's library is its books folder already
+  if BookFolderSupported or not TouchBuild then
+    Add(MENU_OPEN);
+  Add(MENU_SORT);
+  Add(MENU_SIZE);
+  Add(MENU_SPEED);
+  Add(MENU_DARK);
+  Add(MENU_CONTROLS);
+  Add(MENU_STORE);
+  {$IFNDEF IOS}
+  // the menu's Exit is the only way out on a TV (zip 395)
+  Add(MENU_EXIT);
+  {$ENDIF}
+  Add(MENU_ABOUT);
+  Result := L;
+end;
+
+function TfrmMain.MainRowId(ARow: Integer): Integer;
+begin
+  if (FMenuMode = MODE_MAIN) and (ARow >= 0) and (ARow <= High(FMainRows)) then
+    Result := FMainRows[ARow]
+  else
+    Result := -1;
+end;
+
+procedure TfrmMain.SelectMain(AId: Integer);
+var
+  I: Integer;
+begin
+  if FMenuMode <> MODE_MAIN then
+    Exit;
+  for I := 0 to High(FMainRows) do
+    if FMainRows[I] = AId then
+    begin
+      FPadMenu.Select(I);
+      Exit;
+    end;
+end;
+
+procedure TfrmMain.SetMainValue(AId: Integer);
+var
+  I: Integer;
+begin
+  if (FPadMenu = nil) or (FMenuMode <> MODE_MAIN) then
+    Exit;
+  for I := 0 to High(FMainRows) do
+    if FMainRows[I] = AId then
+    begin
+      FPadMenu.SetValue(I, PadMenuValue(AId));
+      Exit;
+    end;
+end;
+
+function TfrmMain.MenuBookTitle: string;
+const
+  // the box grows with its title: a long one cut
+  TITLE_MAX = 40;
+var
+  B: string;
+  I: Integer;
+begin
+  B := MenuBook;
+  if B = '' then
+    Exit('');
+  Result := '';
+  I := RecentIndexOf(FRecent, B);
+  if I >= 0 then
+    Result := FRecent[I].Title;
+  if Result = '' then
+    Result := ChangeFileExt(BookFileName(B), '');
+  if Length(Result) > TITLE_MAX then
+    Result := Trim(Copy(Result, 1, TITLE_MAX - 3)) + '...';
+  // why its rows are missing (zip 450)
+  if not BookAvailable(B) then
+    Result := Result + ' - unavailable';
+end;
+
+function TfrmMain.TwinFor(const ABook: string): string;
+var
+  I: Integer;
+begin
+  Result := StreamTwinOf(ABook);
+  if Result <> '' then
+    Exit;
+  I := RecentIndexOf(FRecent, ABook);
+  if I >= 0 then
+    Result := FRecent[I].Stream;
+end;
+
+function TfrmMain.StreamListsUnknown: Boolean;
+var
+  T, Note: string;
+begin
+  Result := False;
+  for T in FBooksTrees do
+    if IsStreamName(T) then
+    begin
+      StreamBooks(T, Note);
+      if Note <> '' then
+        Exit(True);
+    end;
+end;
+
+function TfrmMain.BookAvailable(const AName: string): Boolean;
+begin
+  // the library's faint covers' test (ShowLibrary)
+  Result := BookThere(AName) and not (IsStreamName(AName) and not StreamReachable(AName));
+end;
+
+procedure TfrmMain.StreamOfferArrived(const AFile: string);
+begin
+  DebugLog('library: ' + ExtractFileName(AFile) + ' is here now (BookManager sent it while streaming)');
+  if LibraryShowing and not FOpening then
+    ShowLibrary;
+end;
+
+procedure TfrmMain.LinkBookReceived(const AText: string);
+begin
+  // the library shows it now, behind the panel; with a book open, the
+  // next time it shows
+  if LibraryShowing and not FOpening then
+    ShowLibrary;
 end;
 
 procedure TfrmMain.LinkBye(const AText: string);
 begin
   // the call and the announcement may both come: once; and only a
   // BookManager ends the link
-  if (FLink = nil) or ((AText <> '') and (Pos('"', AText) > 0) and (Pos(LINK_APP_MANAGER, AText) <> 1)) then
+  if not LinkRunning or ((AText <> '') and (Pos('"', AText) > 0) and (Pos(LINK_APP_MANAGER, AText) <> 1)) then
     Exit;
   StopLink('BookManager closed (' + AText + ')');
   if (FPadMenu <> nil) and (FMenuMode = MODE_LINK) then
@@ -6952,45 +6158,14 @@ begin
   end;
 end;
 
-procedure TfrmMain.LinkRequest(const AText: string);
-begin
-  DebugLog('link: ' + AText);
-  // the first call of a paired BookManager: in touch (not after the link
-  // ended - a call that came just before Done)
-  if (FLink <> nil) and (FLinkCode = '') and (Pos('/pair', AText) = 0) and (Pos('Paired with', FLinkStatus) <> 1) and
-    (Pos('In touch', FLinkStatus) <> 1) then
-  begin
-    FLinkStatus := 'In touch with BookManager (' + Copy(AText, Pos(' from ', AText) + 6, MaxInt) + '): drop ' +
-      'books on its Send to phone tab, or Send all new.';
-    FLinkActive := True;
-    if FMenuMode = MODE_LINK then
-      ShowLinkPanel;
-  end;
-end;
-
-procedure TfrmMain.LinkReceived(const AKind, AFileName: string);
-begin
-  DebugLog(Format('link: received %s %s (%d bytes)', [AKind, AFileName, TFile.GetSize(AFileName)]));
-  Inc(FLinkReceived);
-  FLinkActive := True;
-  FLinkLast := ChangeFileExt(ExtractFileName(AFileName), '');
-  FLinkProgress := '';
-  // the library shows it now, behind the panel; with a book open, the
-  // next time it shows
-  if LibraryShowing and not FOpening then
-    ShowLibrary;
-  if FLink <> nil then
-    ShowLinkPanel;
-end;
-
 { --- a TV: BookManager's books streamed (zip 392) }
 
 procedure TfrmMain.StartStreaming;
 begin
-  if FStreamFinder <> nil then
+  if FStreams <> nil then
     Exit;
   try
-    FStreamFinder := TLinkFinder.Create;
+    FStreams := TReaderStreams.Create;
   except
     on E: Exception do
     begin
@@ -6998,146 +6173,78 @@ begin
       Exit;
     end;
   end;
-  FStreamFinder.OnChange := StreamFinderChange;
-  FStreamFinder.OnBye := StreamFinderBye;
-  tmStream := TTimer.Create(Self);
-  tmStream.Interval := STREAM_LOOK_MS;
-  tmStream.OnTimer := tmStreamTimer;
-  tmStream.Enabled := True;
-  DebugLog('stream: listening for BookManager - ' + FStreamFinder.State + '; a paired one''s books are read ' +
-    'from it');
-  {$IFDEF IOS}
-  // no broadcast reaches an iPhone / iPad (no multicast entitlement yet):
-  // BookManager is asked at the address typed (zip 409)
-  if FManagerHost = '' then
-    DebugLog('stream: no BookManager address typed yet (Get books from BookManager asks for it)')
-  else
-  begin
-    DebugLog('stream: asking BookManager at "' + FManagerHost + '" every 2 s');
-    FStreamFinder.Watch([FManagerHost]);
-  end;
-  {$ENDIF}
-end;
-
-function TfrmMain.StreamTokenFor(const AName: string): string;
-var
-  Lines: TStringList;
-  I: Integer;
-begin
-  Result := '';
-  if (AName = '') or (FLinkTokens = '') then
-    Exit;
-  // token=name a line; the last pairing's is the one BookManager keeps
-  Lines := TStringList.Create;
-  try
-    Lines.Text := FLinkTokens;
-    for I := Lines.Count - 1 downto 0 do
-      if (Lines.Names[I] <> '') and SameText(Lines.ValueFromIndex[I], AName) then
-        Exit(Lines.Names[I]);
-  finally
-    Lines.Free;
-  end;
-end;
-
-procedure TfrmMain.StreamLook(AAsk: Boolean);
-var
-  P: TLinkPeer;
-  Up: TArray<string>;
-  Token, Tree, Id: string;
-  I: Integer;
-  Known, Seen, Came, Changed: Boolean;
-begin
-  if FStreamFinder = nil then
-    Exit;
-  Up := nil;
-  for P in FStreamFinder.Peers do
-  begin
-    // a BookManager that serves (zip 391 on: a port)
-    if (P.App <> LINK_APP_MANAGER) or (P.Port <= 0) then
-      Continue;
-    Token := StreamTokenFor(P.Name);
-    StreamServerHeard(P.Id, P.Name, P.Host, P.Port, Token);
-    // not paired with this TV: not called
-    if Token = '' then
-      Continue;
-    Up := Up + [P.Id];
-    Tree := StreamTree(P.Id);
-    Known := False;
-    for I := 0 to High(FBooksTrees) do
-      if SameText(FBooksTrees[I], Tree) then
-        Known := True;
-    if not Known then
-    begin
-      Seen := False;
-      for I := 0 to High(FStreamSeen) do
-        if SameText(FStreamSeen[I], P.Id) then
-          Seen := True;
-      // taken off the books folders by hand: not put back
-      if Seen then
-        Continue;
-      FBooksTrees := FBooksTrees + [Tree];
-      FStreamSeen := FStreamSeen + [P.Id];
-      SaveSettings;
-      DebugLog(Format('stream: %s (%s:%d) is paired - its books in the library, streamed', [P.Name, P.Host,
-        P.Port]));
-    end;
-    Came := True;
-    for I := 0 to High(FStreamUp) do
-      if SameText(FStreamUp[I], P.Id) then
-        Came := False;
-    if Came then
-    begin
-      DebugLog(Format('stream: %s is on the network (%s:%d)', [P.Name, P.Host, P.Port]));
-      // its books that failed while it was away: tried again
-      if FPrep <> nil then
-        FPrep.Forgive(Tree);
-    end;
-    if AAsk or Came then
-      StreamRefresh(Tree, StreamListChanged);
-  end;
-  // the ones gone: their books faint until they are back
-  Changed := Length(Up) <> Length(FStreamUp);
-  for Id in FStreamUp do
-  begin
-    Known := False;
-    for I := 0 to High(Up) do
-      if SameText(Up[I], Id) then
-        Known := True;
-    if not Known then
-    begin
-      StreamServerLost(Id);
-      Changed := True;
-      DebugLog('stream: ' + StreamFolderName(StreamTree(Id)) + ' is no longer on the network');
-    end;
-  end;
-  FStreamUp := Up;
-  if Changed then
-  begin
-    // the books of one back are prepared again; the library shows who is
-    // there
-    PrepList;
-    StreamListChanged;
-  end;
-end;
-
-procedure TfrmMain.StreamFinderChange(Sender: TObject);
-begin
-  // an iPhone / iPad: what the typed address gave, if it changed
-  StreamWatchNoted;
-  StreamLook(False);
+  // the finder, the look and the address watched: uReaderStreams (zip 427);
+  // the library's part here
+  FStreams.OnTokens := StreamTokens;
+  FStreams.OnAdopt := StreamAdopt;
+  FStreams.OnBack := StreamBack;
+  FStreams.OnListChanged := StreamListChanged;
+  FStreams.OnUpChanged := StreamUpChanged;
+  FStreams.OnLooked := StreamLooked;
+  FStreams.OnWatchNote := StreamWatchShown;
   // the link panel's (a TV's link hears through this finder)
-  LinkFinderChange(Sender);
+  FStreams.OnFinderChange := LinkFinderChange;
+  FStreams.OnBye := LinkBye;
+  // books BookManager offers this reader while it streams (Send on its
+  // Reader tab; zip 442): into the books folder, the library shown
+  StreamOfferFolder := FBooksFolder;
+  // whole copies of the books played, in the system's cache (Android and
+  // iOS empty it when another app needs the room; zip 443)
+  StreamCacheFolder := System.IOUtils.TPath.Combine(System.IOUtils.TPath.GetCachePath, 'EpubUnum' + PathDelim +
+    'Books');
+  DebugLog('cache: copies of the books played kept in ' + StreamCacheFolder);
+  StreamOfferReceived :=
+    procedure(AFile: string)
+    begin
+      StreamOfferArrived(AFile);
+    end;
+  FStreams.Start(FManagerHost);
 end;
 
-procedure TfrmMain.StreamFinderBye(const AText: string);
+function TfrmMain.StreamTokens: string;
 begin
-  // the link panel's (StreamLook comes with the change after it)
-  LinkBye(AText);
+  Result := FLinkTokens;
 end;
 
-procedure TfrmMain.tmStreamTimer(Sender: TObject);
+function TfrmMain.StreamAdopt(const AId, AName, AHost: string; APort: Integer; const ATree: string): Boolean;
+var
+  I: Integer;
+  Known, Seen: Boolean;
 begin
-  StreamLook(True);
+  Result := True;
+  Known := False;
+  for I := 0 to High(FBooksTrees) do
+    if SameText(FBooksTrees[I], ATree) then
+      Known := True;
+  if Known then
+    Exit;
+  Seen := False;
+  for I := 0 to High(FStreamSeen) do
+    if SameText(FStreamSeen[I], AId) then
+      Seen := True;
+  // taken off the books folders by hand: not put back
+  if Seen then
+    Exit(False);
+  FBooksTrees := FBooksTrees + [ATree];
+  FStreamSeen := FStreamSeen + [AId];
+  SaveSettings;
+  DebugLog(Format('stream: %s (%s:%d) is paired - its books in the library, streamed', [AName, AHost, APort]));
+end;
+
+procedure TfrmMain.StreamBack(const ATree: string);
+begin
+  if FPrep <> nil then
+    FPrep.Forgive(ATree);
+end;
+
+procedure TfrmMain.StreamUpChanged;
+begin
+  PrepList;
+  StreamListChanged;
+end;
+
+procedure TfrmMain.StreamLooked;
+begin
   if FStreamPending then
     StreamListChanged;
 end;
@@ -7325,6 +6432,8 @@ begin
 end;
 
 procedure TfrmMain.PadMenuChoose(Sender: TObject; AIndex: Integer);
+var
+  Id, Sel: Integer;
 begin
   if AIndex < 0 then
     Exit;
@@ -7332,40 +6441,44 @@ begin
   begin
     // nothing to choose: back to the menu
     ShowPadMenu;
-    FPadMenu.Select(MENU_CONTROLS);
+    SelectMain(MENU_CONTROLS);
+    Exit;
+  end;
+  // Remove the copy on this device: Remove / Keep (zip 444)
+  if FMenuMode = MODE_REMOVE then
+  begin
+    if AIndex = 0 then
+      RemoveDeviceCopy
+    else
+    begin
+      ShowPadMenu;
+      SelectMain(MENU_REMOVE);
+    end;
     Exit;
   end;
   if FMenuMode = MODE_LINK then
   begin
-    // the rows: [Refuse,] Cancel, Done
-    if FLinkCode = '' then
-      Inc(AIndex);
-    case AIndex of
-      0:
+    // the rows as ShowLinkPanel made them (FLinkRows)
+    if AIndex > High(FLinkRows) then
+      Exit;
+    case FLinkRows[AIndex] of
+      LINK_ROW_ADDRESS:
+        // an iPhone / iPad: BookManager's address typed (zip 437)
+        AskManagerHost;
+      LINK_ROW_REFUSE:
         begin
           // Refuse: BookManager is told, the link stays
-          if FLink <> nil then
-            FLink.RefusePair;
-          DebugLog('link: pairing refused here');
-          FLinkCode := '';
-          FLinkStatus := 'Refused. Waiting for BookManager...';
+          if FReaderLink <> nil then
+            FReaderLink.Refuse;
           ShowLinkPanel;
         end;
-      1:
+      LINK_ROW_CANCEL:
         // Cancel: back to where books come from
         LinkCancel;
     else
       // Done: only once something happened (faded until then)
-      if FLinkActive then
-      begin
-        StopLink('Done');
-        FPadMenu.Hide;
-        // a TV: BookManager's books may have come (zip 392)
-        if (FStreamFinder <> nil) and LibraryShowing then
-          ShowLibrary
-        else
-          OfferBooksIfEmpty;
-      end;
+      if (FReaderLink <> nil) and FReaderLink.Active then
+        LinkDone('Done');
     end;
     Exit;
   end;
@@ -7467,7 +6580,7 @@ begin
     begin
       // "no books there": back to the menu
       ShowPadMenu;
-      FPadMenu.Select(MENU_OPEN);
+      SelectMain(MENU_OPEN);
       Exit;
     end;
     FPadMenu.Hide;
@@ -7491,10 +6604,19 @@ begin
       lbToc.ItemIndex := AIndex;
     Exit;
   end;
-  // a row that means nothing here: nothing (zip 396)
-  if MenuRowOff(AIndex) then
+  // the row's id (the library's menu leaves rows out: zip 447); a row
+  // that means nothing here: nothing (zip 396)
+  Id := MainRowId(AIndex);
+  if (Id < 0) or MenuRowOff(Id) then
     Exit;
-  case AIndex of
+  case Id of
+    MENU_OPEN_BOOK:
+      if (FCoverSel >= 0) and (FCoverSel <= High(FCoverImages)) then
+      begin
+        Sel := FCoverImages[FCoverSel].Tag;
+        FPadMenu.Hide;
+        OpenCover(Sel);
+      end;
     MENU_RESUME:
       begin
         FPadMenu.Hide;
@@ -7521,6 +6643,10 @@ begin
           ShowLibrary;
       end;
     MENU_SORT:
+      // a tap on the value's arrow back: a step back (zip 421)
+      if FPadMenu.TapBack then
+        PadMenuStep(-1)
+      else
       begin
         // a tap (or Select) is a step - the menu stays, the library behind
         // it is in the new order
@@ -7530,7 +6656,7 @@ begin
           SetLibrarySort(Succ(FLibrarySort));
         // the library made again is in front: the menu over it again
         ShowPadMenu;
-        FPadMenu.Select(MENU_SORT);
+        SelectMain(MENU_SORT);
       end;
     MENU_CONTENTS:
       if (EpubUnum1.Book <> nil) and not LibraryShowing then
@@ -7539,7 +6665,7 @@ begin
       // a value: left / right change it; choosing it closes the menu.
       // By touch there is no left / right: a tap is a step
       if TouchBuild then
-        TouchMenuStep(AIndex)
+        TouchMenuStep(Id, IfThen(FPadMenu.TapBack, -1, 1))
       else
         FPadMenu.Hide;
     MENU_DARK:
@@ -7547,37 +6673,42 @@ begin
         btnDarkClick(nil);
         // the box in the new colours
         ShowPadMenu;
-        FPadMenu.Select(MENU_DARK);
+        SelectMain(MENU_DARK);
       end;
     MENU_HIGHLIGHT:
-      // a tap (or Select) is a step - the menu stays
-      StepHighlight(1);
+      // a tap (or Select) is a step - the menu stays; on the value's arrow
+      // back a step back (zip 421)
+      StepHighlight(IfThen(FPadMenu.TapBack, -1, 1));
     MENU_HIGH_TYPE:
       if FHighUnit <> huWord then
       begin
         SetHighlight(FHighUnit, not FHighTrailing, FHighWord);
-        FPadMenu.SetValue(MENU_HIGH_TYPE, PadMenuValue(MENU_HIGH_TYPE));
+        SetMainValue(MENU_HIGH_TYPE);
       end;
     MENU_HIGH_WORD:
       if FHighUnit <> huWord then
       begin
         SetHighlight(FHighUnit, FHighTrailing, not FHighWord);
-        FPadMenu.SetValue(MENU_HIGH_WORD, PadMenuValue(MENU_HIGH_WORD));
+        SetMainValue(MENU_HIGH_WORD);
       end;
     MENU_LEARN:
       if EpubUnum1.Book <> nil then
       begin
         btnLearnClick(nil);
-        FPadMenu.SetValue(MENU_LEARN, PadMenuValue(MENU_LEARN));
+        SetMainValue(MENU_LEARN);
       end;
     MENU_CONTROLS: ShowControlsMenu;
-    // a tap (or OK) is a step up - the menu stays
-    MENU_STORE: StepStore(1);
+    // a tap (or OK) is a step up - the menu stays; on the value's arrow
+    // back a step down (zip 421)
+    MENU_STORE: StepStore(IfThen(FPadMenu.TapBack, -1, 1));
     MENU_COVER:
       begin
         FPadMenu.Hide;
-        ShowCoverChoice;
+        ShowCoverChoice(MenuBook);
       end;
+    MENU_REMOVE:
+      if not MenuRowOff(MENU_REMOVE) then
+        AskRemoveCopy;
     MENU_ABOUT: ShowAbout;
     MENU_EXIT:
       begin
@@ -7604,10 +6735,13 @@ begin
 end;
 
 procedure TfrmMain.PadMenuStep(ADelta: Integer);
+var
+  Id: Integer;
 begin
   if FMenuMode <> MODE_MAIN then
     Exit;
-  case FPadMenu.Selected of
+  Id := MainRowId(FPadMenu.Selected);
+  case Id of
     MENU_SIZE:
       if ADelta < 0 then
         btnSmallerClick(nil)
@@ -7634,13 +6768,13 @@ begin
           (Ord(High(TLibrarySort)) + 1)));
         // the library made again is in front: the menu over it again
         ShowPadMenu;
-        FPadMenu.Select(MENU_SORT);
+        SelectMain(MENU_SORT);
         Exit;
       end;
   else
     Exit;
   end;
-  FPadMenu.SetValue(FPadMenu.Selected, PadMenuValue(FPadMenu.Selected));
+  SetMainValue(Id);
 end;
 
 procedure TfrmMain.MoveCover(ADX, ADY: Integer);
@@ -7747,9 +6881,7 @@ begin
   // the link: no more announcing, no more uploads
   StopLink('closing');
   // a TV: no more hearing the BookManagers (zip 392)
-  if tmStream <> nil then
-    tmStream.Enabled := False;
-  FreeAndNil(FStreamFinder);
+  FreeAndNil(FStreams);
   // the background preparation: no more books (its job is not waited for;
   // what it writes appears whole or not at all)
   if FPrep <> nil then
@@ -7772,7 +6904,12 @@ begin
 end;
 
 procedure TfrmMain.FormKeyDown(Sender: TObject; var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
+var
+  SystemBack: Boolean;
 begin
+  // the system's Back (a phone's, a TV remote's): not a keyboard - the
+  // menus' foot stays without keys for it (zip 454)
+  SystemBack := Key = vkHardwareBack;
   // a book opening ("Opening book" over the window): no key does anything
   // until it is open (a second open, the menu, Back half-way through)
   if ((FProgress <> nil) and FProgress.Active) or ScanFrameShowing then
@@ -7862,8 +6999,9 @@ begin
   // the pad's menu with the keyboard too: arrows, Enter, Esc
   if (FPadMenu <> nil) and FPadMenu.Showing then
   begin
-    // the menu's foot names the keys now
-    SetPadKeys(True);
+    // the menu's foot names the keys now (not for the system's Back)
+    if not SystemBack then
+      SetPadKeys(True);
     case Key of
       vkUp: PadPress(PAD_UP);
       vkDown: PadPress(PAD_DOWN);
@@ -8840,7 +7978,7 @@ begin
   SaveSettings;
   DebugLog(Format('store: its size set to %d MB', [FStoreMB]));
   if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_MAIN) then
-    FPadMenu.SetValue(MENU_STORE, PadMenuValue(MENU_STORE));
+    SetMainValue(MENU_STORE);
   TrimStore('its size set');
 end;
 
@@ -8981,7 +8119,7 @@ begin
   else if AWhy <> 'start' then
     DebugLog(Format('store: %s - %s of %s', [AWhy, StoreText(FStoreUsed), StoreText(ABudget)]));
   if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_MAIN) then
-    FPadMenu.SetValue(MENU_STORE, PadMenuValue(MENU_STORE));
+    SetMainValue(MENU_STORE);
   if FStoreAgain <> '' then
   begin
     Again := FStoreAgain;
@@ -9049,82 +8187,17 @@ end;
 function TfrmMain.LoadChapters: Boolean;
 var
   B: TEpubBook;
-  F, Ix: string;
-  V: TJSONValue;
-  O, E: TJSONObject;
-  A: TJSONArray;
-  I, N, W, T, D: Integer;
-  Title: string;
-  Words, Tocs, Docs, Breaks: TArray<Integer>;
-  Titles: TArray<string>;
+  L: TChapterList;
 begin
   Result := False;
   B := EpubUnum1.Book;
   if (B = nil) or not B.FromIndex then
     Exit;
-  F := BookChaptersFile(BookStableName(EpubUnum1.FileName));
-  Ix := BookIndexFile(BookStableName(EpubUnum1.FileName));
-  V := nil;
-  try
-    try
-      if not FileExists(F) or not FileExists(Ix) or (TFile.GetLastWriteTime(F) < TFile.GetLastWriteTime(Ix)) then
-        Exit;
-      V := TJSONObject.ParseJSONValue(TFile.ReadAllText(F, TEncoding.UTF8));
-      if not (V is TJSONObject) then
-        Exit;
-      O := TJSONObject(V);
-      // of this book as it is now
-      if (O.GetValue<Integer>('version', 0) <> 1) or (O.GetValue<Integer>('words', -1) <> B.WordCount) or
-        (O.GetValue<Integer>('clips', -1) <> Length(B.Clips)) or
-        (O.GetValue<Integer>('contents', -1) <> Length(B.Toc)) then
-        Exit;
-      if not O.TryGetValue<TJSONArray>('chapters', A) then
-        Exit;
-      N := A.Count;
-      SetLength(Words, N);
-      SetLength(Tocs, N);
-      SetLength(Docs, N);
-      SetLength(Titles, N);
-      for I := 0 to N - 1 do
-      begin
-        if not (A.Items[I] is TJSONObject) then
-          Exit;
-        E := TJSONObject(A.Items[I]);
-        W := E.GetValue<Integer>('word', -1);
-        T := E.GetValue<Integer>('toc', -1);
-        D := E.GetValue<Integer>('doc', -1);
-        Title := E.GetValue<string>('title', '');
-        if (W < 0) or (W >= B.WordCount) or (T < -1) or (T > High(B.Toc)) or (D < 0) or
-          (D > High(B.Documents)) then
-          Exit;
-        Words[I] := W;
-        Tocs[I] := T;
-        Docs[I] := D;
-        Titles[I] := Title;
-      end;
-      Breaks := nil;
-      if O.TryGetValue<TJSONArray>('breaks', A) then
-        for I := 0 to A.Count - 1 do
-          Breaks := Breaks + [A.Items[I].GetValue<Integer>];
-      FChapterWord := Words;
-      FChapterToc := Tocs;
-      FChapterDoc := Docs;
-      FChapterTitle := Titles;
-      FTocIsChapters := O.GetValue<Boolean>('tocIsChapters', False);
-      FChapterSource := O.GetValue<string>('source', '');
-      View1.ChapterBreaks := Breaks;
-      Result := True;
-    except
-      on Ex: Exception do
-      begin
-        // not readable: built again
-        DebugLog('chapters: the kept ones not read - ' + Ex.Message);
-        Result := False;
-      end;
-    end;
-  finally
-    V.Free;
-  end;
+  // the file read and checked against the book (uChapters, zip 416)
+  if not LoadChaptersFile(BookStableName(EpubUnum1.FileName), B, L) then
+    Exit;
+  ApplyChapters(L);
+  Result := True;
 end;
 
 procedure TfrmMain.SaveChapters;
@@ -9314,26 +8387,6 @@ begin
   Result := B.BlockOfWord(FUnitLayout, D, AWord);
 end;
 
-{ True when word AWord ends a phrase: its last character, after closing
-  quotes and brackets, is , ; : . ! ? or a dash (U+2012 - U+2015, which
-  EpubUnum leaves on the word before it), or the word closes a bracket. }
-function EndsPhrase(const AWord: string): Boolean;
-var
-  N: Integer;
-begin
-  Result := False;
-  N := Length(AWord);
-  if (N > 0) and CharInSet(AWord[N], [')', ']']) then
-    Exit(True);
-  while (N > 0) and ((AWord[N] = '"') or (AWord[N] = '''') or (Ord(AWord[N]) = $2019) or
-    (Ord(AWord[N]) = $201D) or (Ord(AWord[N]) = $BB)) do
-    Dec(N);
-  if N = 0 then
-    Exit;
-  Result := CharInSet(AWord[N], [',', ';', ':', '.', '!', '?']) or
-    ((Ord(AWord[N]) >= $2012) and (Ord(AWord[N]) <= $2015));
-end;
-
 function TfrmMain.IsUnitStart(AWord: Integer): Boolean;
 begin
   Result := IsUnitStartOf(AWord, StepUnit);
@@ -9479,7 +8532,7 @@ var
   I, First: Integer;
   Offset, Size: Int64;
   InBook: Boolean;
-  Url: string;
+  Url, Kept: string;
 begin
   DebugLog(Format('clip %d: opening its audio', [AClip]));
   Result := False;
@@ -9501,13 +8554,25 @@ begin
           // too, the player asking BookManager for it (its /slice)
           if IsStreamName(B.Zip.FileName) then
           begin
-            Url := StreamAudioUrl(B.Zip.FileName, Offset, Size);
-            if Url = '' then
-              raise Exception.Create('its BookManager is not on the network now');
-            InBook := FPlayer.OpenUrl(Url);
+            // the device's own copy of it first (zip 443): played where it
+            // lies in the copy
+            Kept := StreamCachedCopy(B.Zip.FileName);
+            InBook := (Kept <> '') and FPlayer.OpenPart(Kept, Offset, Size);
             if InBook then
-              DebugLog(Format('clip %d: streaming %s from BookManager (%d bytes at %d)', [AClip, C.AudioPath,
-                Size, Offset]));
+              DebugLog(Format('clip %d: playing %s from this device''s copy of the book (%d bytes at %d)',
+                [AClip, C.AudioPath, Size, Offset]))
+            else
+            begin
+              // a copy kept here while it plays, when there is room
+              StreamCacheBook(B.Zip.FileName);
+              Url := StreamAudioUrl(B.Zip.FileName, Offset, Size);
+              if Url = '' then
+                raise Exception.Create('its BookManager is not on the network now');
+              InBook := FPlayer.OpenUrl(Url);
+              if InBook then
+                DebugLog(Format('clip %d: streaming %s from BookManager (%d bytes at %d)', [AClip, C.AudioPath,
+                  Size, Offset]));
+            end;
           end
           else
             InBook := FPlayer.OpenPart(B.Zip.FileName, Offset, Size);
@@ -10166,6 +9231,8 @@ begin
   end;
   // a phone, tablet or TV: uInhibit does nothing there
   UpdateScreenOn;
+  // the lock screen (iOS; zip 439)
+  UpdateNowPlaying;
   B := EpubUnum1.Book;
   btnPrev.Enabled := (B <> nil) and (Length(FChapterWord) > 0) and not LibraryShowing;
   btnNext.Enabled := (B <> nil) and (ChapterOfWord(CurrentWord) < High(FChapterWord)) and not LibraryShowing;
@@ -10187,6 +9254,16 @@ begin
       SetIcon(btnTouchPlay, ICON_PAUSE)
     else
       SetIcon(btnTouchPlay, ICON_PLAY);
+  end;
+  // the library: no bar at the foot (its player and page buttons do
+  // nothing there) - the Menu button is in the title (owner 2026-11-28
+  // 11:48: "There is no point showing the player controls ... the only
+  // thing needed is the menu button"; zip 419)
+  if layTouch <> nil then
+  begin
+    layTouch.Visible := not LibraryShowing;
+    if btnLibMenu <> nil then
+      btnLibMenu.Visible := LibraryShowing;
   end;
   if LibraryShowing and TouchBuild then
     S := 'Library - tap a cover to read'

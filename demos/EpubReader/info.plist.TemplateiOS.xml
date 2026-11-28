@@ -3,6 +3,10 @@
 <plist version="1.0">
 <dict>
 <%VersionInfoPListKeys%>
+<key>NSBonjourServices</key>
+<array>
+<string>_epubunum._tcp</string>
+</array>
 <%ExtraInfoPListKeys%>
 <%StoryboardInfoPListKey%>
 </dict>
