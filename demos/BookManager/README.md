@@ -176,7 +176,7 @@ reader left, the phone asleep) is "not linking now": books are not sent
 to it, and BookManager says to start Get books from BookManager on the
 phone. When the phone's link goes off while books are being sent (Done
 or Cancel on the phone), the book cut off and the phone's books after it
-are held - "waiting for the phone to link" in the list - and go on by
+are held - "waiting for the device to link" in the list - and go on by
 themselves, in their order, once the phone links again; the one cut off
 starts afresh. Cancel / Cancel all drop held books as any other.
 Closing BookManager tells the phone (directly when it is paired and
@@ -200,7 +200,7 @@ devices - a phone, tablet or TV with EpubReader open...".
   EPUBs go to the phone; other files are left out (the reader reads
   EPUBs). **Add books...** chooses them in a dialog.
 - The list is the books here - the folder Books Made fetches to - newest
-  first, each "on phone" (a book of that name and size is on the phone)
+  first, each "on device" (a book of that name and size is on the phone)
   or "new" - and while it is being sent, its transfer: "waiting",
   "held" (the phone's link went off), "sending 22 % 11.0 MB/s", "sent
   10.7 MB/s". **Send checked** sends the ticked ones (none ticked: the one
@@ -244,6 +244,9 @@ the Device row ("iPad - streaming"), and when no device is chosen the
 first one to call is chosen ("phone: iPad streams from here - chosen" in
 the log). Before zip 446 only a device heard announcing itself could be
 chosen, so an iPad that only streamed got "No phone heard yet".
+(Since zip 449 every text of BookManager's says "device" - a phone, a
+tablet or a TV - where it said "phone"; the log's "phone:" lines are
+unchanged.)
 **Send all new** to such a device offers every book here (it cannot be
 asked which it has); it takes only those it lacks.
 
@@ -259,7 +262,7 @@ on the same network: `dns-sd -B _epubunum._tcp local.` (the list), then
 `dns-sd -L "BookManager on PC" _epubunum._tcp local.` (its host and
 port; Ctrl+C ends each).
 
-The transfers are in the Creator tab's list too ("To phone"), one at
+The transfers are in the Creator tab's list too ("To device"), one at
 a time with the others; the bar under the buttons shows the one running.
 Each row shows its speed - while it runs ("45 % 14.8 MB/s", after two
 seconds) and when it is done ("Sent 14.6 MB/s"); the debug log has the

@@ -366,9 +366,10 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 
 ## Where it stands (2026-11-28 16:15, end of session 19)
 
-- THE REPOSITORY: the owner's last push known here is d6ece6d (zips to
-  414); zips 415 - 456 came after it - ask whether they are pushed, and
-  pull, before touching a .dproj.
+- THE REPOSITORY: the owner's push bb0fe66 "iOS Reader done - TV Time"
+  = zips to 456 EXCEPT zip 449 (BookManager's "device" texts: its
+  uManager.pas and README.md were 448's) - sent again as zip 457. Pull
+  before touching a .dproj.
 - iPad DONE (owner 16:15 "OK - iPad done"), built and run to zip 455:
   Bonjour (BookManager found whichever starts first), no UDP taken on
   iOS, the lock screen + Control Centre with the cover, streaming with
@@ -1169,4 +1170,15 @@ NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
 demos/common/uVersion.pas (456). "Where it stands" and "Next" written
 again for the next session (tvOS in Swift, a new repository).
 
-Last number used: 456
+- 16:17 "sync + verify": pulled bb0fe66; every file the same as here but
+  BookManager's uManager.pas and README.md (zip 449 not in the push -
+  only its "phone" -> "device" texts missing; 446's StreamingIds there).
+
+## Zip 457 (on top of the push bb0fe66): zip 449's two files again
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/BookManager/src/uManager.pas, demos/BookManager/README.md (as zip
+449 made them - nothing new), demos/common/uVersion.pas (457), CLAUDE.md.
+Not 449's zip itself: its CLAUDE.md and uVersion.pas are older than the
+push.
+
+Last number used: 457

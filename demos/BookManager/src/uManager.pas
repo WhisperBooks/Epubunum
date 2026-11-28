@@ -1209,7 +1209,7 @@ begin
   L.Parent := layPhonePair;
   L.Align := TAlignLayout.Left;
   L.Width := 320;
-  L.Text := 'Type the 6-digit code the phone shows now:';
+  L.Text := 'Type the 6-digit code the device shows now:';
   edPhoneCode := TEdit.Create(Self);
   edPhoneCode.Parent := layPhonePair;
   edPhoneCode.Align := TAlignLayout.Left;
@@ -1265,7 +1265,7 @@ begin
   L.TextSettings.Font.Size := 20;
   L.TextSettings.Font.Style := [TFontStyle.fsBold];
   L.TextSettings.HorzAlign := TTextAlign.Center;
-  L.Text := 'Drop books or folders here to send them to the phone';
+  L.Text := 'Drop books or folders here to send them to the device';
   L := TLabel.Create(Self);
   L.Parent := rcPhoneDrop;
   L.Align := TAlignLayout.Top;
@@ -1275,7 +1275,7 @@ begin
   L.StyledSettings := L.StyledSettings - [TStyledSetting.Other];
   L.TextSettings.HorzAlign := TTextAlign.Center;
   L.WordWrap := True;
-  L.Text := 'EPUB books only; they go to EpubReader''s own Books folder on the phone, and into its library.';
+  L.Text := 'EPUB books only; they go to EpubReader''s own Books folder on the device, and into its library.';
   Row := AddRow(tabPhone);
   AddButton(Row, 'Send checked', btnPhoneSendCheckedClick, 120);
   AddButton(Row, 'Send all new', btnPhoneSendNewClick, 120);
@@ -2609,7 +2609,7 @@ begin
   R := FRows[I];
   State := '';
   if R.ToPhone then
-    What := 'To phone'
+    What := 'To device'
   else if R.Way = twUpload then
     What := 'Send ' + RouteKindText(R.Kind)
   else
@@ -2648,7 +2648,7 @@ begin
   if (R.State = tsFailed) and (R.Text <> '') then
     Result := Result + ' - ' + R.Text;
   if (R.State = tsWaiting) and R.Held then
-    Result := Result + ' - waiting for the phone to link';
+    Result := Result + ' - waiting for the device to link';
 end;
 
 procedure TfrmManager.ShowRow(I: Integer);
@@ -2834,8 +2834,8 @@ begin
       Inc(N);
     end;
   UpdateTransferBar;
-  SetStatus(Format('The phone''s link went off: %d book(s) wait for it, and go on by themselves when the ' +
-    'phone links again (on the phone: Get books from BookManager).', [N]));
+  SetStatus(Format('The device''s link went off: %d book(s) wait for it, and go on by themselves when the ' +
+    'device links again (on the device: Get books from BookManager).', [N]));
 end;
 
 procedure TfrmManager.ResumePhoneTransfers;
@@ -2854,7 +2854,7 @@ begin
   if N > 0 then
   begin
     UpdateTransferBar;
-    SetStatus(Format('The phone links again: %d book(s) go on to it.', [N]));
+    SetStatus(Format('The device links again: %d book(s) go on to it.', [N]));
   end;
 end;
 
@@ -2913,7 +2913,7 @@ begin
   if AOk and (FRows[I].Speed > 0) then
   begin
     if FRows[I].ToPhone then
-      FLastDone := Format('Sent to the phone at %s/s - %s', [SizeText(Round(FRows[I].Speed)), FRows[I].Name])
+      FLastDone := Format('Sent to the device at %s/s - %s', [SizeText(Round(FRows[I].Speed)), FRows[I].Name])
     else
       FLastDone := Format('%s at %s/s - %s', [IfThen(FRows[I].Way = twUpload, 'Sent', 'Fetched'),
         SizeText(Round(FRows[I].Speed)), FRows[I].Name]);
@@ -2923,8 +2923,8 @@ begin
       FRows[I].Size / FRows[I].Speed, SizeText(Round(FRows[I].Speed))]))
   else if AOk then
     DebugLog(Format('%s: %s -> %s', [Way, FRows[I].Name, AText]))
-  else if FRows[I].ToPhone and (FRows[I].Text = 'the phone''s link is off') then
-    SetStatus(Format('Not sent: %s - the phone''s link is off. On the phone: Get books from BookManager ' +
+  else if FRows[I].ToPhone and (FRows[I].Text = 'the device''s link is off') then
+    SetStatus(Format('Not sent: %s - the device''s link is off. On the device: Get books from BookManager ' +
       '(Menu > Books folders), then send again.', [FRows[I].Name]))
   else
     SetStatus(Format('Not %s: %s - %s', [Way, FRows[I].Name, AText]));
@@ -3447,7 +3447,7 @@ begin
     FPhoneHeard := Heard;
     if Heard then
     begin
-      SetStatus(Format('The phone %s is linking.', [FPhone.Name]));
+      SetStatus(Format('The device %s is linking.', [FPhone.Name]));
       FPhoneRefusedAt := 0;
       RefreshPhone;
     end
@@ -3460,8 +3460,8 @@ begin
         SetStatus(Format('%s streams its books from here: books sent to it are offered, and it takes them ' +
           'within 20 s.', [FPhone.Name]))
       else
-        SetStatus(Format('The phone %s is not linking now (Done or Cancel on the phone, EpubReader closed, ' +
-          'or the phone asleep).', [FPhone.Name]));
+        SetStatus(Format('The device %s is not linking now (Done or Cancel on the device, EpubReader closed, ' +
+          'or the device asleep).', [FPhone.Name]));
     end;
   end;
   // the phone chosen links and is not paired: asked at once - the code
@@ -3616,13 +3616,13 @@ begin
   UpdatePhoneLink;
   FillPhoneBooks;
   if TokenOf(AId) = '' then
-    SetStatus(Format('The phone %s found - Reader > Pair... to connect (once).', [FPhone.Name]))
+    SetStatus(Format('The device %s found - Reader > Pair... to connect (once).', [FPhone.Name]))
   else if not Heard then
     SetStatus(Format('%s streams its books from here: books sent to it are offered, and it takes them ' +
       'within 20 s.', [FPhone.Name]))
   else
   begin
-    SetStatus(Format('The phone %s (%s:%d).', [FPhone.Name, FPhone.Host, FPhone.Port]));
+    SetStatus(Format('The device %s (%s:%d).', [FPhone.Name, FPhone.Host, FPhone.Port]));
     RefreshPhone;
   end;
 end;
@@ -3645,13 +3645,13 @@ begin
   else
     btnPhonePair.Text := 'Pair...';
   if FPhoneId = '' then
-    lblPhoneLink.Text := 'None heard yet - open EpubReader on the phone'
+    lblPhoneLink.Text := 'None heard yet - open EpubReader on the device'
   else if not Paired then
     lblPhoneLink.Text := 'Not paired yet'
   else if not FPhoneHeard and StreamingNow(FPhoneId) then
     lblPhoneLink.Text := 'Streaming - books sent to it are offered; it takes them within 20 s'
   else if not FPhoneHeard then
-    lblPhoneLink.Text := 'Connection inactive (not linking on the phone)'
+    lblPhoneLink.Text := 'Connection inactive (not linking on the device)'
   else if FPhoneConnected then
     lblPhoneLink.Text := 'Connected'
   else if FPhoneError <> '' then
@@ -3670,15 +3670,15 @@ begin
     Exit;
   if (FPhoneId = '') or not FTargets.Get(FPhoneId, T) or (T.Host = '') then
   begin
-    SetStatus('No phone heard yet: open EpubReader on a phone of this network (the same Wi-Fi).');
+    SetStatus('No device heard yet: open EpubReader on a device on this network (the same Wi-Fi).');
     Exit;
   end;
   // paired and answering: pairing again is only for a phone that forgot
   // this BookManager (owner 18:27: "clicked repair - code came up but
   // already sending")
   if (Sender <> nil) and (TokenOf(FPhoneId) <> '') and FPhoneConnected and
-    (TDialogServiceSync.MessageDialog(Format('The phone %s is paired and answering - books can be sent to ' +
-    'it now.', [FPhone.Name]) + sLineBreak + sLineBreak + 'Pairing again is only needed when the phone has ' +
+    (TDialogServiceSync.MessageDialog(Format('The device %s is paired and answering - books can be sent to ' +
+    'it now.', [FPhone.Name]) + sLineBreak + sLineBreak + 'Pairing again is only needed when the device has ' +
     'forgotten this BookManager. Pair again anyway?', TMsgDlgType.mtConfirmation, [TMsgDlgBtn.mbYes,
     TMsgDlgBtn.mbNo], TMsgDlgBtn.mbNo, 0) <> mrYes) then
     Exit;
@@ -3690,7 +3690,7 @@ begin
   FPhonePairBusy := True;
   btnPhonePair.Enabled := False;
   Gen := FPhoneGen;
-  SetStatus(Format('Asking the phone %s to pair (keep EpubReader open in front; the first answer can take ' +
+  SetStatus(Format('Asking the device %s to pair (keep EpubReader open in front; the first answer can take ' +
     'up to %d seconds)...', [FPhone.Name, LINK_CONNECT_PHONE_MS div 1000]));
   TThread.CreateAnonymousThread(
     procedure
@@ -3736,14 +3736,14 @@ begin
   if AError <> '' then
   begin
     FreeAndNil(FPhonePairClient);
-    SetStatus('Pairing did not start: ' + AError + ' - is EpubReader open in front on the phone, on the same ' +
+    SetStatus('Pairing did not start: ' + AError + ' - is EpubReader open in front on the device, on the same ' +
       'Wi-Fi? Pair... tries again.');
     Exit;
   end;
   layPhonePair.Visible := True;
   edPhoneCode.Text := '';
   edPhoneCode.SetFocus;
-  SetStatus(Format('The phone %s shows a code now: type it here (it works for 5 minutes).', [FPhone.Name]));
+  SetStatus(Format('The device %s shows a code now: type it here (it works for 5 minutes).', [FPhone.Name]));
 end;
 
 procedure TfrmManager.btnPhonePairOkClick(Sender: TObject);
@@ -3764,7 +3764,7 @@ begin
   FPhonePairBusy := True;
   btnPhonePair.Enabled := False;
   Gen := FPhoneGen;
-  SetStatus('Sending the code to the phone...');
+  SetStatus('Sending the code to the device...');
   TThread.CreateAnonymousThread(
     procedure
     var
@@ -3824,7 +3824,7 @@ begin
   FPhoneError := '';
   FillPhones;
   UpdatePhoneLink;
-  SetStatus(Format('Paired with the phone %s: books can be sent to it.', [FPhone.Name]));
+  SetStatus(Format('Paired with the device %s: books can be sent to it.', [FPhone.Name]));
   RefreshPhone;
 end;
 
@@ -3935,7 +3935,7 @@ begin
     begin
       FPhoneError := 'its link is off';
       if FPhoneRefusedAt = 0 then
-        SetStatus(Format('The phone %s''s link is off. To send books, on the phone: Get books from ' +
+        SetStatus(Format('The device %s''s link is off. To send books, on the device: Get books from ' +
           'BookManager (Menu > Books folders).', [FPhone.Name]));
       FPhoneRefusedAt := Now;
     end
@@ -3944,7 +3944,7 @@ begin
     begin
       SetTokenFor(FPhoneId, '');
       FillPhones;
-      SetStatus(Format('The phone %s no longer knows this BookManager: Pair... again.', [FPhone.Name]));
+      SetStatus(Format('The device %s no longer knows this BookManager: Pair... again.', [FPhone.Name]));
     end
     else
       DebugLog('phone: ' + AError);
@@ -3990,10 +3990,10 @@ begin
     V.Free;
   end;
   if FPhoneFree >= 0 then
-    lblPhoneSpace.Text := Format('%d book(s) on the phone; room for %s more (%s kept free)',
+    lblPhoneSpace.Text := Format('%d book(s) on the device; room for %s more (%s kept free)',
       [Length(FPhoneBooks), SizeText(NonNeg(FPhoneFree - FPhoneReserve)), SizeText(FPhoneReserve)])
   else
-    lblPhoneSpace.Text := Format('%d book(s) on the phone', [Length(FPhoneBooks)]);
+    lblPhoneSpace.Text := Format('%d book(s) on the device', [Length(FPhoneBooks)]);
   UpdatePhoneLink;
   FillPhoneBooks;
 end;
@@ -4105,7 +4105,7 @@ begin
           else
             State := 'sent';
         tsSkipped:
-          State := 'on phone';
+          State := 'on device';
         tsFailed:
           State := 'FAILED';
         tsCancelled:
@@ -4120,7 +4120,7 @@ begin
     if not FPhoneKnown then
       State := ''
     else if PhoneHas(AFileName) then
-      State := 'on phone'
+      State := 'on device'
     else
       State := 'new';
   Result := Format('%-24s %s  (%s)', [State, ExtractFileName(AFileName), SizeText(TFile.GetSize(AFileName))]);
@@ -4153,7 +4153,7 @@ begin
   if (FPhoneId <> '') and (TokenOf(FPhoneId) <> '') then
   begin
     RefreshPhone;
-    SetStatus('Asking the phone for its books...');
+    SetStatus('Asking the device for its books...');
   end;
 end;
 
@@ -4196,7 +4196,7 @@ begin
   end;
   if not FPhoneKnown then
   begin
-    SetStatus('The phone has not said yet which books it has - Refresh, then try again.');
+    SetStatus('The device has not said yet which books it has - Refresh, then try again.');
     Exit;
   end;
   Files := nil;
@@ -4205,7 +4205,7 @@ begin
       Files := Files + [F];
   if Length(Files) = 0 then
   begin
-    SetStatus('The phone has every book here.');
+    SetStatus('The device has every book here.');
     Exit;
   end;
   SendToPhone(Files);
@@ -4255,12 +4255,12 @@ var
 begin
   Why := '';
   if FPhoneId = '' then
-    Why := 'No phone heard yet: open EpubReader on a phone of this network (the same Wi-Fi), then try again.'
+    Why := 'No device heard yet: open EpubReader on a device on this network (the same Wi-Fi), then try again.'
   else if not FPhoneHeard or ((FPhoneRefusedAt > 0) and (Now - FPhoneRefusedAt < 15 / SecsPerDay)) then
-    Why := Format('The phone %s is not linking now. On the phone: Get books from BookManager (Menu > Books ' +
+    Why := Format('The device %s is not linking now. On the device: Get books from BookManager (Menu > Books ' +
       'folders), then send again.', [FPhone.Name])
   else if TokenOf(FPhoneId) = '' then
-    Why := Format('Pair with the phone %s first (Pair..., at the top of the Reader tab).', [FPhone.Name]);
+    Why := Format('Pair with the device %s first (Pair..., at the top of the Reader tab).', [FPhone.Name]);
   Result := Why = '';
   if not Result then
   begin
@@ -4306,7 +4306,7 @@ begin
   end;
   if Length(Files) = 0 then
   begin
-    SetStatus('Nothing to send: the phone takes EPUB books only.');
+    SetStatus('Nothing to send: the device takes EPUB books only.');
     Exit;
   end;
   if Offer then
@@ -4320,7 +4320,7 @@ begin
   for F in Files do
     Inc(Need, TFile.GetSize(F));
   if (FPhoneFree >= 0) and (Need + FPhoneReserve > FPhoneFree) and
-    (TDialogServiceSync.MessageDialog(Format('These books need %s on the phone; it has %s free and keeps %s.',
+    (TDialogServiceSync.MessageDialog(Format('These books need %s on the device; it has %s free and keeps %s.',
     [SizeText(Need), SizeText(NonNeg(FPhoneFree)), SizeText(FPhoneReserve)]) + sLineBreak + sLineBreak +
     'Those that do not fit will be refused. Send anyway?', TMsgDlgType.mtWarning, [TMsgDlgBtn.mbYes,
     TMsgDlgBtn.mbNo], TMsgDlgBtn.mbNo, 0) <> mrYes) then
@@ -4354,10 +4354,10 @@ begin
     ApplyDark;
   UpdateTransferBar;
   if Other > 0 then
-    SetStatus(Format('%d book(s) to send to the phone %s (%s); %d other file(s) left out (EPUBs only).',
+    SetStatus(Format('%d book(s) to send to the device %s (%s); %d other file(s) left out (EPUBs only).',
       [Length(Files), FPhone.Name, SizeText(Need), Other]))
   else
-    SetStatus(Format('%d book(s) to send to the phone %s (%s).', [Length(Files), FPhone.Name, SizeText(Need)]));
+    SetStatus(Format('%d book(s) to send to the device %s (%s).', [Length(Files), FPhone.Name, SizeText(Need)]));
 end;
 
 
