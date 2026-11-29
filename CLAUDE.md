@@ -383,9 +383,9 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 
 ## Where it stands (2026-11-28 21:27, end of session 20)
 
-- THE REPOSITORY: the owner's push 928c1b9 "make UIs act same - more
-  work needed" = zips to 463 (checked 21:33: every file as delivered);
-  zip 464 (this handover) was not in it - its content is zip 465's.
+- THE REPOSITORY: the owner's push c4487c2 "make UIs act same - more work
+  needed + updates" = zips to 465 (checked 2026-11-28 21:39: every file as
+  delivered). Zip 466 (notes) on top of it; PULL FIRST.
   OPEN, THE OWNER'S: "more work needed" to make the readers' UIs act the
   same - ask what is meant before guessing (the Apple TV's menus,
   library menu, Top Shelf and Play in the background vs the Delphi
@@ -432,6 +432,13 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    TV first - App Review has no BookManager - then uStreamBook /
    uReaderStreams); its protocol beside BookManager's in
    notes/Link-protocol.md; LibriVox books checked for UK / EU copyright.
+   THE TEST BUCKET IS UP (2026-11-29): R2 librivox-library, public at
+   https://pub-a791ad073ab84a85b9a89366c0f43293.r2.dev (r2.dev: rate-
+   limited, testing only) with a-christmas-carol.epub (91.89 MB, 64 kbps)
+   and a-scandal-in-bohemia.epub (27.39 MB); byte ranges served (the
+   owner's curl: 206, Content-Range bytes 0-99/27390563). The costs: ~28
+   MB an hour of LibriVox audio, 100 novels ~23 GB ~$0.20 a month, egress
+   free. Details in ReaderTVOS's CLAUDE.md, "The public library".
 4. NOT DONE (iOS): "Open in" (CFBundleDocumentTypes for epub) and the
    document picker - the owner called the iPad done without it; ask.
 5. uMain's split stage 4 (TLibraryView: the library grid and the
@@ -680,4 +687,13 @@ archive/CLAUDE.002, demos/common/uVersion.pas (465).
   e61a738) and the owner's "make UIs act same - more work needed" as an
   open question.
 
-Last number used: 465
+## Zip 466 (on top of the push c4487c2): notes only - the public library's test bucket
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
+demos/common/uVersion.pas (466).
+- 2026-11-29 10:15 - 10:40: R2's costs for 100 books; both reference
+  read-along books uploaded to the R2 bucket librivox-library, public at
+  its r2.dev address, byte ranges confirmed by the owner's curl (Next,
+  item 3); "Where it stands" names the push c4487c2. The Apple TV reader
+  had zip 32 meanwhile (ReaderTVOS: a new chapter shown from its top).
+
+Last number used: 466
