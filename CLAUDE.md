@@ -385,7 +385,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 
 - THE REPOSITORY: the owner's push c4487c2 "make UIs act same - more work
   needed + updates" = zips to 465 (checked 2026-11-28 21:39: every file as
-  delivered). Zip 466 (notes) on top of it; PULL FIRST.
+  delivered); then 2b467d0 "r2 testing" = zip 466 (checked 2026-11-29
+  11:00). Zip 467 (notes) on top of it; PULL FIRST.
   OPEN, THE OWNER'S: "more work needed" to make the readers' UIs act the
   same - ask what is meant before guessing (the Apple TV's menus,
   library menu, Top Shelf and Play in the background vs the Delphi
@@ -432,13 +433,22 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    TV first - App Review has no BookManager - then uStreamBook /
    uReaderStreams); its protocol beside BookManager's in
    notes/Link-protocol.md; LibriVox books checked for UK / EU copyright.
-   THE TEST BUCKET IS UP (2026-11-29): R2 librivox-library, public at
-   https://pub-a791ad073ab84a85b9a89366c0f43293.r2.dev (r2.dev: rate-
-   limited, testing only) with a-christmas-carol.epub (91.89 MB, 64 kbps)
-   and a-scandal-in-bohemia.epub (27.39 MB); byte ranges served (the
-   owner's curl: 206, Content-Range bytes 0-99/27390563). The costs: ~28
-   MB an hour of LibriVox audio, 100 novels ~23 GB ~$0.20 a month, egress
-   free. Details in ReaderTVOS's CLAUDE.md, "The public library".
+   Owner 2026-11-29 11:04: it belongs to "a properly working app" - not
+   a later extra.
+   THE BUCKET: R2 librivox-library with a-christmas-carol.epub (91.89
+   MB, 64 kbps) and a-scandal-in-bohemia.epub (27.39 MB). ITS ADDRESS
+   (zip 467): https://public.libunum.com - the domain libunum.com
+   registered at Cloudflare (2026-11-29, $11.17 a year), "public"
+   because the books are open; the bucket's custom domain, minimum TLS
+   1.2. Byte ranges served (the owner's curl 11:24: 206, Content-Range
+   bytes 0-99/27390563, application/epub+zip, LHR). The r2.dev address
+   (https://pub-a791ad073ab84a85b9a89366c0f43293.r2.dev) is on until
+   the readers use public.libunum.com, then the owner disables it. The
+   costs: ~28 MB an hour of LibriVox audio, 100 novels ~23 GB ~$0.20 a
+   month, egress free. Details in ReaderTVOS's CLAUDE.md, "The public
+   library". OPEN, THE OWNER'S: library.json at library.epubunum.com
+   (Plesk, as planned) or under libunum.com (a DNS record at Cloudflare
+   pointed at the Plesk server) - asked 11:12, not answered.
 4. NOT DONE (iOS): "Open in" (CFBundleDocumentTypes for epub) and the
    document picker - the owner called the iPad done without it; ask.
 5. uMain's split stage 4 (TLibraryView: the library grid and the
@@ -696,4 +706,20 @@ demos/common/uVersion.pas (466).
   item 3); "Where it stands" names the push c4487c2. The Apple TV reader
   had zip 32 meanwhile (ReaderTVOS: a new chapter shown from its top).
 
-Last number used: 466
+## Zip 467 (on top of the push 2b467d0): notes only - the library's domain, public.libunum.com
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
+demos/common/uVersion.pas (467).
+- Owner 11:04: the public library belongs to "a properly working app";
+  libunum.com registered at Cloudflare ($11.17 a year); 11:12 the
+  subdomain "public" (the books are open). Connected as the bucket
+  librivox-library's custom domain (R2 > the bucket > Settings > Custom
+  Domains > Add - R2 makes the DNS record itself; Continue stays grey
+  until the page is reloaded after the domain turns Active), minimum
+  TLS 1.2 (Apple's apps need 1.2; 1.3 would shut out Windows 10's
+  WinHTTP and Fire OS on Android 9). 11:24 the curl: 206 from
+  public.libunum.com. Next, item 3 written again.
+- cf-cache-status DYNAMIC: Cloudflare does not cache .epub by default -
+  every read goes to R2 (10 M reads a month free). A Cache Rule for
+  public.libunum.com can come later if the reads grow.
+
+Last number used: 467
