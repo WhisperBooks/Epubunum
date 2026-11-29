@@ -153,7 +153,11 @@ What a reader asks it: `/books` (the list), `/book?path=..&offset=..&length=..`
 (the audio stored in a book, as a file of its own, with HTTP ranges - the
 TV's player streams it; the token may be in the address there,
 `&token=..`). The debug log has a "serve:" line for every call but the
-blocks.
+blocks. Since zip 473 every book in `/books` says what a reader may do
+with it: `"downloadable": "always"` (kept whole on the device - the
+reader's Download book) and `"streamable": true` (read from here by
+blocks; false would hide the book in the readers) - always both for BookManager's books (notes/Link-protocol.md
+section 7).
 
 The reader's half is zip 392: a TV paired with BookManager has all these
 books in its library while BookManager runs (EpubReader's README, "BookManager's

@@ -21,7 +21,22 @@
   The BookManagers are told by the reader (@link(StreamServerHeard): its
   announcement, with the token this reader gave it when they paired - the
   same token is the key to its server); their lists are asked for in a
-  thread (@link(StreamRefresh)). *)
+  thread (@link(StreamRefresh)).
+
+  WEB LIBRARIES (zip 471; notes/Link-protocol.md section 10 - the Apple
+  TV's since ReaderTVOS zip 37): a library of read-along books on the web
+  (WEB_LIBRARIES: Public, https://public.libunum.com/library.json), read
+  by HTTPS byte ranges with nothing set up - no pairing, no token. Its
+  books are named library://ID/PATH and go through the reader as
+  BookManager's do: the library is a "books folder" (library://ID/),
+  IsStreamName is true of its books, StreamRefresh asks for its list
+  (library.json; a book with no size asked a 1-byte range), and a book is
+  read by Range requests of STREAM_BLOCK bytes (System.Net.HttpClient -
+  the system's own TLS, no OpenSSL). Its audio (zip 472, owner 2026-11-29
+  18:11 - one way for every player): the reader's OWN /slice, an HTTP
+  server on 127.0.0.1 (WEB_SLICE_PORT on), which answers the player's
+  byte ranges with ranges of the book on the web shifted by the audio's
+  offset in it - as BookManager's /slice does from its file. *)
 
 unit uStreamBook;
 
@@ -41,6 +56,40 @@ const
   { Never taken from the device's free space by a book offered or a copy
     kept (CLAUDE.md: 1 GiB always left; zip 443 - the offers kept 500 MB). }
   STREAM_KEEP_FREE = Int64(1024) * 1024 * 1024;
+  { A web library's book's address begins so (zip 471):
+    library://ID/PATH. }
+  WEB_SCHEME = 'library://';
+  { BookManager's library's id (Select Library: BookManager or a web
+    library - the Apple TV's "bookmanager"). }
+  LIBRARY_BOOKMANAGER = 'bookmanager';
+  { The public library's id. }
+  LIBRARY_PUBLIC = 'public';
+  { The reader's own /slice for a web library's audio (zip 472) listens on
+    127.0.0.1 at the first free port from this one (ten tried; the link's
+    are 47821 - 47830). }
+  WEB_SLICE_PORT = 47840;
+
+type
+  { A web library the reader offers (the directory: built in, one for
+    now - owner 2026-11-29 11:50, "no list just an option for now"). }
+  TWebLibraryInfo = record
+    { Its id: kept in the settings and in its books' names. }
+    Id: string;
+    { Its name in Select Library and the library's title. }
+    Name: string;
+    { What it is, under Select Library's rows. }
+    About: string;
+    { Its list's address (library.json; https only). }
+    ListUrl: string;
+  end;
+
+const
+  { The directory (the Apple TV's Libraries.directory, the same words). }
+  WEB_LIBRARIES: array[0..0] of TWebLibraryInfo = (
+    (Id: LIBRARY_PUBLIC; Name: 'Public';
+    About: 'Free read-along books from epubunum''s public library: texts out of copyright with LibriVox''s ' +
+    'public domain recordings, streamed over the internet.';
+    ListUrl: 'https://public.libunum.com/library.json'));
 
 var
   { The name this reader gives BookManager with each block it asks for
@@ -62,10 +111,72 @@ var
     first book is streamed. }
   StreamCacheFolder: string;
 
-{ AName is a streamed book's address (or a BookManager's "folder").
+{ AName is a streamed book's address (or a BookManager's "folder") - a
+  web library's too (library://, zip 471): read from elsewhere by blocks.
   @param(AName  a book's name)
   @returns(the answer) }
 function IsStreamName(const AName: string): Boolean;
+
+{ AName is a web library's book (or its "folder"): library://ID/...
+  @param(AName  a book's name)
+  @returns(the answer) }
+function IsWebName(const AName: string): Boolean;
+
+{ The "books folder" of the web library AId: library://ID/.
+  @param(AId  its id (LIBRARY_PUBLIC))
+  @returns(the folder's name) }
+function WebTree(const AId: string): string;
+
+{ The library a streamed book (or "folder") is in: LIBRARY_BOOKMANAGER, a
+  web library's id - '' for a book that is not streamed.
+  @param(AName  the book)
+  @returns(the library's id) }
+function StreamLibraryOf(const AName: string): string;
+
+{ A web library of the directory, by its id.
+  @param(AId  its id)
+  @param(AInfo  the library)
+  @returns(it is one) }
+function WebLibraryInfo(const AId: string; out AInfo: TWebLibraryInfo): Boolean;
+
+{ The web library ATree's list has come this run (StreamRefresh).
+  @param(ATree  library://ID/)
+  @returns(the answer) }
+function WebListed(const ATree: string): Boolean;
+
+{ What the list of a streamed book's library lets a reader do with it
+  (zip 473: "downloadable" / "streamable" in /books and library.json).
+  @param(AName  the book)
+  @param(ADownloadable  it may be kept whole on the device (Download
+    book, a copy in the cache))
+  @param(AStreamable  it may be read from there by blocks)
+  @returns(its list is known and gives the book - else both are as when
+    not given: downloadable and streamable) }
+function StreamRights(const AName: string; out ADownloadable, AStreamable: Boolean): Boolean;
+
+{ A streamed book's size: as its list gives it, else its copy kept here's
+  (-1: not known).
+  @param(AName  the book)
+  @returns(bytes) }
+function StreamBookSize(const AName: string): Int64;
+
+{ The streamed book AName is being downloaded now (StreamDownloadBook).
+  @param(AName  the book)
+  @returns(the answer) }
+function StreamDownloading(const AName: string): Boolean;
+
+{ Download book (zip 474, owner 2026-11-29 19:04): the streamed book AName
+  kept whole in AFolder (the reader's own Books folder), in a thread - from
+  the copy kept in the cache when there is one, else from its BookManager
+  (/book) or its web library (HTTPS ranges); as a .part, put in place when
+  whole. Refused when its list does not let it be downloaded, or when it
+  would leave less than STREAM_KEEP_FREE free there (checked again in the
+  thread). A file of the same name and size there already: done at once;
+  another book of that name: " (2)" ... AOnDone in the window's thread.
+  @param(AName  the book)
+  @param(AFolder  where it goes)
+  @param(AOnDone  told the file (and '') when it is in, or '' and why not) }
+procedure StreamDownloadBook(const AName, AFolder: string; const AOnDone: TProc<string, string>);
 
 { The "books folder" of the BookManager AId: bookmanager://ID/.
   @param(AId  its id on the link)
@@ -158,14 +269,21 @@ procedure StreamCacheBook(const AName: string);
   @param(AName  the book)
   @param(AOffset  the first byte (the audio stored in the book))
   @param(ASize  its length)
-  @returns(an http:// address; '' when its BookManager is not known) }
+  @returns(an http:// address; '' when its BookManager is not known. A
+    web library's book: the reader's own /slice on 127.0.0.1 (zip 472) -
+    '' when its list has not come or no port was free) }
 function StreamAudioUrl(const AName: string; AOffset, ASize: Int64): string;
 
 implementation
 
 uses
   System.NetEncoding, System.JSON, System.Math, System.IOUtils, System.Diagnostics, System.Hash, System.Types,
-  System.Generics.Defaults, IdHTTP, IdIOHandlerStack, uLink, uDebugLog;
+  System.Generics.Defaults, System.Net.HttpClient, System.Net.URLClient, IdHTTP, IdIOHandlerStack, IdGlobal,
+  IdContext, IdCustomHTTPServer, IdHTTPServer, IdSocketHandle, IdTCPClient, uLink, uDebugLog;
+
+const
+  { A web library's calls wait this long to connect / for an answer, ms. }
+  WEB_TIMEOUT_MS = 20000;
 
 type
   { A book a BookManager listed. }
@@ -174,6 +292,12 @@ type
     Path: string;
     { Its size. }
     Size: Int64;
+    { May be kept whole on the device (zip 473: "downloadable" is
+      "always"). }
+    Downloadable: Boolean;
+    { May be read from there by blocks ("streamable"; true when not
+      given). }
+    Streamable: Boolean;
   end;
 
   { A book a BookManager offers this reader (zip 442). }
@@ -212,6 +336,36 @@ type
     Answered: Boolean;
   end;
 
+  { A book a web library's list gives (zip 471). }
+  TWebListed = record
+    { Its path in the list ("a-christmas-carol.epub", or an address). }
+    Path: string;
+    { Its address (https://...). }
+    Url: string;
+    { Its size (-1: neither given nor learnt - it cannot be read). }
+    Size: Int64;
+    { May be kept whole on the device (zip 473: "downloadable" is
+      "always"). }
+    Downloadable: Boolean;
+    { May be read from the web by blocks ("streamable"; true when not
+      given). }
+    Streamable: Boolean;
+  end;
+
+  { A web library of the directory, as this run knows it. }
+  TWebLib = record
+    { What it is. }
+    Info: TWebLibraryInfo;
+    { Its books, as its list gave them. }
+    Books: TArray<TWebListed>;
+    { Its list came this run. }
+    Listed: Boolean;
+    { Its list is being asked for. }
+    Refreshing: Boolean;
+    { Why the last ask failed ('' = it did not, or not asked yet). }
+    Note: string;
+  end;
+
   { A block of a streamed book kept. }
   TStreamBlock = record
     { Its number (offset div STREAM_BLOCK). }
@@ -239,6 +393,10 @@ type
     FBlocks: TList<TStreamBlock>;
     { The connection's client. }
     FHttp: TIdHTTP;
+    { A web library's book: its address ('' = BookManager's; zip 471). }
+    FUrl: string;
+    { A web library's book: its client (HTTPS by the system's TLS). }
+    FWeb: THTTPClient;
     { Block AIndex: kept, else asked for.
       @param(AIndex  its number)
       @returns(its bytes) }
@@ -261,6 +419,10 @@ type
       @param(APath  the book's path there)
       @param(ASize  its size, or -1) }
     constructor Create(const AHost: string; APort: Integer; const AToken, APath: string; ASize: Int64);
+    { For a web library's book (zip 471): read by Range requests.
+      @param(AUrl  its https:// address)
+      @param(ASize  its size (known: the list gave it, or it was asked)) }
+    constructor CreateWeb(const AUrl: string; ASize: Int64);
     { Frees the blocks and the client. }
     destructor Destroy; override;
     { Reads from the blocks. }
@@ -269,6 +431,67 @@ type
     function Write(const Buffer; Count: Longint): Longint; override;
     { Moves the position. }
     function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+  end;
+
+  { A window of a web library's book, read as a file of its own (the
+    reader's /slice, zip 472): bytes AStart to AStart + ALength - 1 of the
+    book, read from position 0 - by the book's blocks (one Range from the
+    web each). }
+  TWebWindowStream = class(TStream)
+  private
+    { The book (owned). }
+    FBook: TStreamBookStream;
+    { The window's first byte in the book. }
+    FStart: Int64;
+    { The window's length. }
+    FLength: Int64;
+    { The position in the window. }
+    FPos: Int64;
+  protected
+    { The window's length. }
+    function GetSize: Int64; override;
+  public
+    { For the book at AUrl (ASize bytes): its window.
+      @param(AUrl  the book's address)
+      @param(ASize  its size)
+      @param(AStart  the window's first byte)
+      @param(ALength  its length) }
+    constructor Create(const AUrl: string; ASize, AStart, ALength: Int64);
+    { Frees the book. }
+    destructor Destroy; override;
+    { Reads within the window. }
+    function Read(var Buffer; Count: Longint): Longint; override;
+    { Refused: read only. }
+    function Write(const Buffer; Count: Longint): Longint; override;
+    { Moves within the window. }
+    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+  end;
+
+  { The reader's own /slice (zip 472): the player on this device asks it
+    for a web library's audio by HTTP ranges,
+    /slice?book=NAME&offset=N&length=L&type=T&key=K - the key made at the
+    start of the run (nothing else on the device can use it). }
+  TWebSliceServer = class
+  private
+    { The server (127.0.0.1 only). }
+    FHttp: TIdHTTPServer;
+    { Its port (0 = not listening). }
+    FPort: Integer;
+    { The key every call carries. }
+    FKey: string;
+    { A call (Indy's thread). }
+    procedure CommandGet(AContext: TIdContext; ARequestInfo: TIdHTTPRequestInfo;
+      AResponseInfo: TIdHTTPResponseInfo);
+  public
+    { Listens on 127.0.0.1 from WEB_SLICE_PORT (FPort 0 when no port of ten
+      was free). }
+    constructor Create;
+    { Stops. }
+    destructor Destroy; override;
+    { The port. }
+    property Port: Integer read FPort;
+    { The key. }
+    property Key: string read FKey;
   end;
 
 var
@@ -282,10 +505,66 @@ var
   { The streamed book whose copy is being made ('' = none; under
     ServersLock): one at a time. }
   Caching: string;
+  { The web libraries by id (under ServersLock; made from WEB_LIBRARIES
+    at the first use - WebLibs). }
+  WebLibraries: TDictionary<string, TWebLib>;
+  { The books being downloaded now (Download book; under ServersLock). }
+  Downloading: TStringList;
+  { Guards SliceServer - not ServersLock: its calls take ServersLock, and
+    stopping it waits for them. }
+  SliceLock: TCriticalSection;
+  { The reader's own /slice (zip 472; under SliceLock; made at the first
+    web audio played - WebSlice). }
+  SliceServer: TWebSliceServer;
+
+{ The web libraries, made from the directory the first time (under
+  ServersLock).
+  @returns(them) }
+function WebLibs: TDictionary<string, TWebLib>;
+var
+  L: TWebLib;
+  I: Integer;
+begin
+  if WebLibraries = nil then
+  begin
+    WebLibraries := TDictionary<string, TWebLib>.Create;
+    for I := Low(WEB_LIBRARIES) to High(WEB_LIBRARIES) do
+    begin
+      L := Default(TWebLib);
+      L.Info := WEB_LIBRARIES[I];
+      WebLibraries.Add(LowerCase(L.Info.Id), L);
+    end;
+  end;
+  Result := WebLibraries;
+end;
 
 function IsStreamName(const AName: string): Boolean;
 begin
-  Result := AName.StartsWith(STREAM_SCHEME, True);
+  Result := AName.StartsWith(STREAM_SCHEME, True) or AName.StartsWith(WEB_SCHEME, True);
+end;
+
+function IsWebName(const AName: string): Boolean;
+begin
+  Result := AName.StartsWith(WEB_SCHEME, True);
+end;
+
+function WebTree(const AId: string): string;
+begin
+  Result := WEB_SCHEME + AId + '/';
+end;
+
+function WebLibraryInfo(const AId: string; out AInfo: TWebLibraryInfo): Boolean;
+var
+  I: Integer;
+begin
+  for I := Low(WEB_LIBRARIES) to High(WEB_LIBRARIES) do
+    if SameText(WEB_LIBRARIES[I].Id, AId) then
+    begin
+      AInfo := WEB_LIBRARIES[I];
+      Exit(True);
+    end;
+  AInfo := Default(TWebLibraryInfo);
+  Result := False;
 end;
 
 function StreamTree(const AId: string): string;
@@ -314,7 +593,11 @@ begin
   Result := IsStreamName(AName);
   if not Result then
     Exit;
-  Rest := Copy(AName, Length(STREAM_SCHEME) + 1, MaxInt);
+  // bookmanager://ID/PATH or library://ID/PATH
+  if IsWebName(AName) then
+    Rest := Copy(AName, Length(WEB_SCHEME) + 1, MaxInt)
+  else
+    Rest := Copy(AName, Length(STREAM_SCHEME) + 1, MaxInt);
   P := Pos('/', Rest);
   if P = 0 then
   begin
@@ -343,8 +626,16 @@ function StreamFolderName(const ATree: string): string;
 var
   Id, Path: string;
   S: TStreamServer;
+  Info: TWebLibraryInfo;
 begin
   SplitName(ATree, Id, Path);
+  // a web library: "Public library"
+  if IsWebName(ATree) then
+  begin
+    if WebLibraryInfo(Id, Info) then
+      Exit(Info.Name + ' library');
+    Exit('the library ' + Id);
+  end;
   Result := 'BookManager ' + Id;
   ServersLock.Enter;
   try
@@ -358,6 +649,69 @@ end;
 function StreamBookIn(const AName, ATree: string): Boolean;
 begin
   Result := IsStreamName(AName) and AName.StartsWith(ATree, True);
+end;
+
+function StreamLibraryOf(const AName: string): string;
+var
+  Id, Path: string;
+begin
+  Result := '';
+  if not IsStreamName(AName) then
+    Exit;
+  if not IsWebName(AName) then
+    Exit(LIBRARY_BOOKMANAGER);
+  SplitName(AName, Id, Path);
+  Result := LowerCase(Id);
+end;
+
+function WebListed(const ATree: string): Boolean;
+var
+  Id, Path: string;
+  L: TWebLib;
+begin
+  Result := False;
+  if not IsWebName(ATree) then
+    Exit;
+  SplitName(ATree, Id, Path);
+  ServersLock.Enter;
+  try
+    Result := WebLibs.TryGetValue(LowerCase(Id), L) and L.Listed;
+  finally
+    ServersLock.Leave;
+  end;
+end;
+
+{ A web library's book: its address and size, from the list as it came
+  this run.
+  @param(AName  library://ID/PATH)
+  @param(AUrl  its https:// address)
+  @param(ASize  its size (-1: not known))
+  @returns(the list has come and gives it) }
+function FindWebBook(const AName: string; out AUrl: string; out ASize: Int64): Boolean;
+var
+  Id, Path: string;
+  L: TWebLib;
+  B: TWebListed;
+begin
+  AUrl := '';
+  ASize := -1;
+  Result := False;
+  if not IsWebName(AName) or not SplitName(AName, Id, Path) or (Path = '') then
+    Exit;
+  ServersLock.Enter;
+  try
+    if not WebLibs.TryGetValue(LowerCase(Id), L) or not L.Listed then
+      Exit;
+    for B in L.Books do
+      if SameText(B.Path, Path) then
+      begin
+        AUrl := B.Url;
+        ASize := B.Size;
+        Exit(True);
+      end;
+  finally
+    ServersLock.Leave;
+  end;
 end;
 
 procedure StreamServerHeard(const AId, AName, AHost: string; APort: Integer; const AToken: string);
@@ -414,19 +768,31 @@ end;
 
 function StreamReachable(const AName: string): Boolean;
 var
-  Id, Path: string;
+  Id, Path, Url: string;
   S: TStreamServer;
+  Size: Int64;
 begin
   Result := False;
   if not SplitName(AName, Id, Path) then
     Exit;
-  ServersLock.Enter;
-  try
-    // heard, paired, and it has answered (not an announcement alone)
-    Result := (Servers <> nil) and Servers.TryGetValue(Id, S) and (S.Token <> '') and (S.Port > 0) and
-      S.Answered;
-  finally
-    ServersLock.Leave;
+  if IsWebName(AName) then
+  begin
+    // a web library: its list came this run (and gave the book a size)
+    if Path = '' then
+      Result := WebListed(AName)
+    else
+      Result := FindWebBook(AName, Url, Size) and (Size > 0);
+  end
+  else
+  begin
+    ServersLock.Enter;
+    try
+      // heard, paired, and it has answered (not an announcement alone)
+      Result := (Servers <> nil) and Servers.TryGetValue(Id, S) and (S.Token <> '') and (S.Port > 0) and
+        S.Answered;
+    finally
+      ServersLock.Leave;
+    end;
   end;
   // a book (not the "folder") with a copy here: readable without it (zip
   // 443)
@@ -438,12 +804,34 @@ function StreamBooks(const ATree: string; out ANote: string): TArray<string>;
 var
   Id, Path: string;
   S: TStreamServer;
+  L: TWebLib;
   I: Integer;
 begin
   Result := nil;
   SplitName(ATree, Id, Path);
   ServersLock.Enter;
   try
+    // a web library: as its list gave them this run
+    if IsWebName(ATree) then
+    begin
+      if not WebLibs.TryGetValue(LowerCase(Id), L) then
+      begin
+        ANote := 'not a library this reader knows';
+        Exit;
+      end;
+      if not L.Listed then
+      begin
+        ANote := L.Note;
+        if ANote = '' then
+          ANote := 'its list not here yet';
+        Exit;
+      end;
+      ANote := '';
+      SetLength(Result, Length(L.Books));
+      for I := 0 to High(L.Books) do
+        Result[I] := WebTree(L.Info.Id) + TNetEncoding.URL.Encode(L.Books[I].Path);
+      Exit;
+    end;
     if (Servers = nil) or not Servers.TryGetValue(Id, S) then
     begin
       ANote := 'not heard on the network yet';
@@ -606,6 +994,260 @@ begin
   end;
 end;
 
+{ What a list lets a reader do with a book (zip 473, notes/Link-protocol.md
+  sections 7 and 10): "downloadable" - "always" (not given: always) or
+  "never"; a value not known yet (a later restriction) is taken as never -
+  and "streamable" (not given: true). A book not streamable is not shown
+  (owner 2026-11-29 19:07: "if streamable is false hide the book"): left
+  out.
+  @param(E  the book's entry)
+  @param(ADownloadable  it may be kept whole on the device)
+  @param(AStreamable  it may be read by blocks)
+  @returns(it is shown: streamable) }
+function BookRights(E: TJSONObject; out ADownloadable, AStreamable: Boolean): Boolean;
+var
+  V: TJSONValue;
+  Down: string;
+begin
+  Down := 'always';
+  V := E.GetValue('downloadable');
+  if V is TJSONString then
+    Down := LowerCase(Trim(TJSONString(V).Value));
+  ADownloadable := (Down = '') or (Down = 'always');
+  AStreamable := True;
+  V := E.GetValue('streamable');
+  if V is TJSONBool then
+    AStreamable := TJSONBool(V).AsBoolean;
+  Result := AStreamable;
+end;
+
+{ APath percent-encoded for an address's path: what is not a letter, a
+  digit or one of - . _ ~ / as %XX of its UTF-8 bytes.
+  @param(APath  the path)
+  @returns(the encoded path) }
+function EncodeUrlPath(const APath: string): string;
+var
+  Bytes: TBytes;
+  B: Byte;
+begin
+  Result := '';
+  Bytes := TEncoding.UTF8.GetBytes(APath);
+  for B in Bytes do
+    if (B in [Ord('A')..Ord('Z'), Ord('a')..Ord('z'), Ord('0')..Ord('9')]) or
+      (B in [Ord('-'), Ord('.'), Ord('_'), Ord('~'), Ord('/')]) then
+      Result := Result + Char(B)
+    else
+      Result := Result + '%' + IntToHex(B, 2);
+end;
+
+{ A web book's address from its path in a list: an address of its own, or
+  a name beside the list (library.json's folder). HTTPS only (Apple's ATS
+  - and nothing goes to the web in the clear).
+  @param(APath  the path)
+  @param(AListUrl  the list's address)
+  @returns(the address; '' when it is not https) }
+function WebBookUrl(const APath, AListUrl: string): string;
+var
+  P: Integer;
+begin
+  if Pos('://', APath) > 0 then
+    Result := APath
+  else
+  begin
+    P := AListUrl.LastDelimiter('/');
+    Result := Copy(AListUrl, 1, P + 1) + EncodeUrlPath(APath);
+  end;
+  if not Result.StartsWith('https://', True) then
+    Result := '';
+end;
+
+{ A web book's size: a 1-byte range asked, the whole from its
+  Content-Range ("bytes 0-0/27390563").
+  @param(AClient  the client)
+  @param(AUrl  the book)
+  @returns(the size; -1 when it is not given) }
+function WebSizeOf(AClient: THTTPClient; const AUrl: string): Int64;
+var
+  Mem: TMemoryStream;
+  Resp: IHTTPResponse;
+  Range: string;
+  P: Integer;
+begin
+  Result := -1;
+  Mem := TMemoryStream.Create;
+  try
+    try
+      Resp := AClient.Get(AUrl, Mem, [TNetHeader.Create('Range', 'bytes=0-0')]);
+      if Resp.StatusCode <> 206 then
+        Exit;
+      Range := Resp.HeaderValue['Content-Range'];
+      P := Range.LastDelimiter('/');
+      if P >= 0 then
+        Result := StrToInt64Def(Trim(Range.Substring(P + 1)), -1);
+    except
+      on E: Exception do
+        DebugLog('stream: ' + AUrl + ' - its size not asked: ' + E.Message);
+    end;
+  finally
+    Mem.Free;
+  end;
+end;
+
+{ A web library's client, its timeouts set.
+  @returns(the client (the caller frees it)) }
+function NewWebClient: THTTPClient;
+begin
+  Result := THTTPClient.Create;
+  Result.ConnectionTimeout := WEB_TIMEOUT_MS;
+  Result.ResponseTimeout := WEB_TIMEOUT_MS;
+end;
+
+{ The web library AId asked for its list (library.json), in a thread -
+  unless it is being asked now (StreamRefresh's half for library://).
+  AOnDone in the window's thread when the list came and is not what it
+  was (or it is its first this run).
+  @param(AId  the library's id)
+  @param(AOnDone  told when it changed (nil: not told)) }
+procedure WebRefresh(const AId: string; const AOnDone: TProc);
+var
+  Key: string;
+  L: TWebLib;
+  Done: TProc;
+begin
+  Done := AOnDone;
+  Key := LowerCase(AId);
+  ServersLock.Enter;
+  try
+    if not WebLibs.TryGetValue(Key, L) or L.Refreshing then
+      Exit;
+    L.Refreshing := True;
+    WebLibs[Key] := L;
+  finally
+    ServersLock.Leave;
+  end;
+  DebugLog('stream: the ' + L.Info.Name + ' library''s list asked for - ' + L.Info.ListUrl);
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Client: THTTPClient;
+      Resp: IHTTPResponse;
+      V, Item: TJSONValue;
+      A: TJSONArray;
+      E: TJSONObject;
+      B: TWebListed;
+      Books: TArray<TWebListed>;
+      Why, Extra: string;
+      Watch: TStopwatch;
+      Changed: Boolean;
+      Cur: TWebLib;
+      I, NoSize: Integer;
+    begin
+      Books := nil;
+      Why := '';
+      NoSize := 0;
+      Watch := TStopwatch.StartNew;
+      try
+        Client := NewWebClient;
+        try
+          Resp := Client.Get(L.Info.ListUrl);
+          if Resp.StatusCode <> 200 then
+            raise Exception.CreateFmt('HTTP %d', [Resp.StatusCode]);
+          V := TJSONObject.ParseJSONValue(Resp.ContentAsString(TEncoding.UTF8));
+          try
+            if not (V is TJSONObject) or not TJSONObject(V).TryGetValue<TJSONArray>('books', A) then
+              raise Exception.Create('its answer is not a list of books');
+            for Item in A do
+              if Item is TJSONObject then
+              begin
+                E := TJSONObject(Item);
+                B := Default(TWebListed);
+                B.Path := E.GetValue<string>('path', '');
+                if B.Path = '' then
+                  Continue;
+                B.Url := WebBookUrl(B.Path, L.Info.ListUrl);
+                if B.Url = '' then
+                begin
+                  DebugLog('stream: ' + B.Path + ' left out - not an https address');
+                  Continue;
+                end;
+                // not streamable: hidden (zip 473)
+                if not BookRights(E, B.Downloadable, B.Streamable) then
+                begin
+                  DebugLog('stream: ' + B.Path + ' left out - not streamable');
+                  Continue;
+                end;
+                B.Size := E.GetValue<Int64>('size', -1);
+                // no size in the list: a 1-byte range says it
+                if B.Size <= 0 then
+                begin
+                  B.Size := WebSizeOf(Client, B.Url);
+                  if B.Size > 0 then
+                    DebugLog(Format('stream: %s - its size asked: %d bytes', [B.Path, B.Size]))
+                  else
+                  begin
+                    DebugLog('stream: ' + B.Path + ' - no size (unavailable)');
+                    Inc(NoSize);
+                  end;
+                end;
+                Books := Books + [B];
+              end;
+          finally
+            V.Free;
+          end;
+        finally
+          Client.Free;
+        end;
+      except
+        on Ex: Exception do
+          Why := Ex.Message;
+      end;
+      Changed := False;
+      ServersLock.Enter;
+      try
+        if WebLibs.TryGetValue(Key, Cur) then
+        begin
+          Cur.Refreshing := False;
+          Cur.Note := Why;
+          if Why = '' then
+          begin
+            Changed := not Cur.Listed or (Length(Cur.Books) <> Length(Books));
+            if not Changed then
+              for I := 0 to High(Books) do
+                if not SameText(Books[I].Path, Cur.Books[I].Path) or (Books[I].Size <> Cur.Books[I].Size) or
+                  (Books[I].Downloadable <> Cur.Books[I].Downloadable) or
+                  (Books[I].Streamable <> Cur.Books[I].Streamable) then
+                begin
+                  Changed := True;
+                  Break;
+                end;
+            Cur.Books := Books;
+            Cur.Listed := True;
+          end;
+          WebLibs[Key] := Cur;
+        end;
+      finally
+        ServersLock.Leave;
+      end;
+      if Why <> '' then
+        DebugLog(Format('stream: the %s library gave no list - %s (%.1f s)', [L.Info.Name, Why,
+          Watch.Elapsed.TotalSeconds]))
+      else
+      begin
+        Extra := '';
+        if NoSize > 0 then
+          Extra := Format(', %d with no size (unavailable)', [NoSize]);
+        DebugLog(Format('stream: the %s library has %d book(s)%s - its books can be read (%.1f s)',
+          [L.Info.Name, Length(Books), Extra, Watch.Elapsed.TotalSeconds]));
+      end;
+      if Changed and Assigned(Done) then
+        TThread.Queue(nil,
+          procedure
+          begin
+            Done();
+          end);
+    end).Start;
+end;
+
 procedure StreamRefresh(const ATree: string; const AOnDone: TProc);
 var
   Id, Path: string;
@@ -615,6 +1257,12 @@ begin
   // (a parameter is not captured: a copy)
   Done := AOnDone;
   SplitName(ATree, Id, Path);
+  // a web library: its library.json (zip 471)
+  if IsWebName(ATree) then
+  begin
+    WebRefresh(Id, Done);
+    Exit;
+  end;
   ServersLock.Enter;
   try
     if (Servers = nil) or not Servers.TryGetValue(Id, S) or S.Refreshing or (S.Token = '') or (S.Port <= 0) then
@@ -658,9 +1306,13 @@ begin
                 if V is TJSONObject then
                 begin
                   E := TJSONObject(V);
+                  L := Default(TStreamListed);
                   L.Path := E.GetValue<string>('path', '');
                   L.Size := E.GetValue<Int64>('size', -1);
-                  if L.Path <> '' then
+                  // not streamable: hidden (zip 473)
+                  if not BookRights(E, L.Downloadable, L.Streamable) then
+                    DebugLog('stream: ' + L.Path + ' left out - not streamable')
+                  else if L.Path <> '' then
                     Books := Books + [L];
                 end;
             // books offered to this reader (zip 442)
@@ -697,7 +1349,9 @@ begin
             Changed := not Cur.Listed or (Length(Cur.Books) <> Length(Books));
             if not Changed then
               for I := 0 to High(Books) do
-                if not SameText(Books[I].Path, Cur.Books[I].Path) or (Books[I].Size <> Cur.Books[I].Size) then
+                if not SameText(Books[I].Path, Cur.Books[I].Path) or (Books[I].Size <> Cur.Books[I].Size) or
+                  (Books[I].Downloadable <> Cur.Books[I].Downloadable) or
+                  (Books[I].Streamable <> Cur.Books[I].Streamable) then
                 begin
                   Changed := True;
                   Break;
@@ -745,7 +1399,7 @@ var
 begin
   ASize := -1;
   Result := False;
-  if not SplitName(AName, Id, APath) or (APath = '') then
+  if IsWebName(AName) or not SplitName(AName, Id, APath) or (APath = '') then
     Exit;
   ServersLock.Enter;
   try
@@ -763,11 +1417,75 @@ begin
   end;
 end;
 
+function StreamRights(const AName: string; out ADownloadable, AStreamable: Boolean): Boolean;
+var
+  Id, Path: string;
+  S: TStreamServer;
+  L: TWebLib;
+  B: TStreamListed;
+  W: TWebListed;
+begin
+  ADownloadable := True;
+  AStreamable := True;
+  Result := False;
+  if not SplitName(AName, Id, Path) or (Path = '') then
+    Exit;
+  ServersLock.Enter;
+  try
+    if IsWebName(AName) then
+    begin
+      if WebLibs.TryGetValue(LowerCase(Id), L) then
+        for W in L.Books do
+          if SameText(W.Path, Path) then
+          begin
+            ADownloadable := W.Downloadable;
+            AStreamable := W.Streamable;
+            Exit(True);
+          end;
+    end
+    else if (Servers <> nil) and Servers.TryGetValue(Id, S) then
+      for B in S.Books do
+        if SameText(B.Path, Path) then
+        begin
+          ADownloadable := B.Downloadable;
+          AStreamable := B.Streamable;
+          Exit(True);
+        end;
+  finally
+    ServersLock.Leave;
+  end;
+end;
+
+function StreamBookSize(const AName: string): Int64;
+var
+  S: TStreamServer;
+  Path, Url: string;
+begin
+  Result := -1;
+  if IsWebName(AName) then
+    FindWebBook(AName, Url, Result)
+  else
+    FindServer(AName, S, Path, Result);
+  if (Result <= 0) and (StreamCacheFolder <> '') and FileExists(CopyFileOf(AName)) then
+    Result := TFile.GetSize(CopyFileOf(AName));
+end;
+
+function StreamDownloading(const AName: string): Boolean;
+begin
+  ServersLock.Enter;
+  try
+    Result := Downloading.IndexOf(AName) >= 0;
+  finally
+    ServersLock.Leave;
+  end;
+end;
+
 function StreamCachedCopy(const AName: string): string;
 var
   S: TStreamServer;
-  Path, F: string;
+  Path, F, Url: string;
   Size: Int64;
+  Changed, Down, Stream: Boolean;
 begin
   Result := '';
   if (StreamCacheFolder = '') or not IsStreamName(AName) then
@@ -777,9 +1495,23 @@ begin
     Exit;
   try
     // BookManager's book changed since (another build of it): the copy goes
-    if FindServer(AName, S, Path, Size) and (Size >= 0) and (Size <> TFile.GetSize(F)) then
+    // - a web library's too, once its list has come (zip 471)
+    if IsWebName(AName) then
+      Changed := FindWebBook(AName, Url, Size) and (Size > 0) and (Size <> TFile.GetSize(F))
+    else
+      Changed := FindServer(AName, S, Path, Size) and (Size >= 0) and (Size <> TFile.GetSize(F));
+    if Changed then
     begin
-      DebugLog(Format('cache: %s changed at BookManager - its copy dropped', [StreamBookFileName(AName)]));
+      DebugLog(Format('cache: %s changed at %s - its copy dropped', [StreamBookFileName(AName),
+        StreamFolderName(AName)]));
+      TFile.Delete(F);
+      Exit;
+    end;
+    // its library no longer lets it be kept here (zip 473): the copy goes
+    if StreamRights(AName, Down, Stream) and not Down then
+    begin
+      DebugLog(Format('cache: %s may not be kept on the device (%s) - its copy dropped',
+        [StreamBookFileName(AName), StreamFolderName(AName)]));
       TFile.Delete(F);
       Exit;
     end;
@@ -815,17 +1547,84 @@ begin
     end));
 end;
 
+{ A web library's book fetched whole into ATarget (a thread's): into
+  ATarget.part - from where an earlier one stopped (a Range from its
+  size) - put in place when it has ASize bytes.
+  @param(AUrl  its address)
+  @param(ATarget  the file)
+  @param(ASize  its size)
+  @raises(Exception when the fetch fails or the size is not ASize) }
+procedure WebDownload(const AUrl, ATarget: string; ASize: Int64);
+var
+  Part: string;
+  Have: Int64;
+  Client: THTTPClient;
+  Resp: IHTTPResponse;
+  F: TFileStream;
+begin
+  Part := ATarget + '.part';
+  Have := 0;
+  if FileExists(Part) then
+    Have := TFile.GetSize(Part);
+  // a .part longer than the book: another book's - begun again
+  if Have > ASize then
+  begin
+    TFile.Delete(Part);
+    Have := 0;
+  end;
+  if Have < ASize then
+  begin
+    if Have > 0 then
+    begin
+      F := TFileStream.Create(Part, fmOpenReadWrite or fmShareDenyWrite);
+      F.Seek(0, soEnd);
+    end
+    else
+      F := TFileStream.Create(Part, fmCreate);
+    try
+      Client := NewWebClient;
+      try
+        Resp := Client.Get(AUrl, F, [TNetHeader.Create('Range', Format('bytes=%d-%d', [Have, ASize - 1]))]);
+        if Resp.StatusCode <> 206 then
+          raise Exception.CreateFmt('HTTP %d (not the bytes from %d)', [Resp.StatusCode, Have]);
+      finally
+        Client.Free;
+      end;
+    finally
+      F.Free;
+    end;
+  end;
+  Have := TFile.GetSize(Part);
+  if Have <> ASize then
+    raise Exception.CreateFmt('%d of %d bytes came (kept - the rest asked for next time)', [Have, ASize]);
+  if FileExists(ATarget) then
+    TFile.Delete(ATarget);
+  TFile.Move(Part, ATarget);
+end;
+
 procedure StreamCacheBook(const AName: string);
 var
   S: TStreamServer;
-  Path, Target, Name, Kept: string;
+  Path, Target, Name, Kept, Url: string;
   Size, Total, Room, Allowed: Int64;
   Files: TArray<string>;
   F: string;
+  Web, Down, Stream: Boolean;
 begin
   if (StreamCacheFolder = '') or not IsStreamName(AName) or (StreamCachedCopy(AName) <> '') then
     Exit;
-  if not FindServer(AName, S, Path, Size) or (Size <= 0) then
+  // its library does not let it be kept here (zip 473): streamed only
+  StreamRights(AName, Down, Stream);
+  if not Down then
+    Exit;
+  // a web library's book: fetched whole from its address (zip 471)
+  Web := IsWebName(AName);
+  if Web then
+  begin
+    if not FindWebBook(AName, Url, Size) or (Size <= 0) then
+      Exit;
+  end
+  else if not FindServer(AName, S, Path, Size) or (Size <= 0) then
     Exit;
   ServersLock.Enter;
   try
@@ -891,11 +1690,16 @@ begin
       try
         try
           Watch := TStopwatch.StartNew;
-          Client := TLinkClient.Create(S.Host, S.Port, StreamClientName, S.Token);
-          try
-            Client.Download(Path, Target, nil);
-          finally
-            Client.Free;
+          if Web then
+            WebDownload(Url, Target, Size)
+          else
+          begin
+            Client := TLinkClient.Create(S.Host, S.Port, StreamClientName, S.Token);
+            try
+              Client.Download(Path, Target, nil);
+            finally
+              Client.Free;
+            end;
           end;
           DebugLog(Format('cache: %s kept here (%.1f s) - read from this copy from now on', [Name,
             Watch.Elapsed.TotalSeconds]));
@@ -914,28 +1718,263 @@ begin
     end).Start;
 end;
 
+{ Download book's answer told in the window's thread (a routine of its
+  own: an anonymous method cannot call a nested one).
+  @param(ADone  whom to tell (nil: nobody))
+  @param(AFile  the file ('' when not downloaded))
+  @param(AWhy  why not ('' when it is in)) }
+procedure DownloadTell(const ADone: TProc<string, string>; const AFile, AWhy: string);
+var
+  Told: TProc<string, string>;
+  F, W: string;
+begin
+  Told := ADone;
+  F := AFile;
+  W := AWhy;
+  if Assigned(Told) then
+    TThread.Queue(nil,
+      procedure
+      begin
+        Told(F, W);
+      end);
+end;
+
+procedure StreamDownloadBook(const AName, AFolder: string; const AOnDone: TProc<string, string>);
+var
+  Done: TProc<string, string>;
+  Book, Folder, FileName, Why: string;
+  Down, Stream: Boolean;
+  Size, Room: Int64;
+begin
+  Done := AOnDone;
+  Book := AName;
+  Folder := AFolder;
+  Why := '';
+  Size := StreamBookSize(Book);
+  FileName := OfferFileName(StreamBookFileName(Book));
+  StreamRights(Book, Down, Stream);
+  if not IsStreamName(Book) then
+    Why := 'it is on this device already'
+  else if not Down then
+    Why := 'its library does not let it be kept on a device'
+  else if (FileName = '') or not SameText(ExtractFileExt(FileName), '.epub') then
+    Why := 'not an EPUB book'
+  else if Size <= 0 then
+    Why := 'its size is not known (its library has not answered)'
+  else if Folder = '' then
+    Why := 'this reader has no Books folder';
+  // the room, before anything is fetched (owner 19:04: "check space
+  // before download then proceed if OK or refuse")
+  if Why = '' then
+  begin
+    ForceDirectories(Folder);
+    Room := LinkFreeSpace(Folder);
+    if (Room >= 0) and (Room - Size < STREAM_KEEP_FREE) then
+      Why := Format('no room: %d MB free, %d MB needed, %d MB always left free', [Room div (1024 * 1024),
+        Size div (1024 * 1024), STREAM_KEEP_FREE div (1024 * 1024)]);
+  end;
+  if Why = '' then
+  begin
+    ServersLock.Enter;
+    try
+      if Downloading.IndexOf(Book) >= 0 then
+        Why := 'it is being downloaded already'
+      else
+        Downloading.Add(Book);
+    finally
+      ServersLock.Leave;
+    end;
+  end;
+  if Why <> '' then
+  begin
+    DebugLog('download: ' + StreamBookFileName(Book) + ' not downloaded - ' + Why);
+    DownloadTell(Done, '', Why);
+    Exit;
+  end;
+  DebugLog(Format('download: %s (%d MB) from %s into %s', [FileName, Size div (1024 * 1024),
+    StreamFolderName(Book), Folder]));
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Target, Kept, Url, Path, Bad: string;
+      K: Integer;
+      S: TStreamServer;
+      Listed, Free_: Int64;
+      Client: TLinkClient;
+      Watch: TStopwatch;
+    begin
+      Target := '';
+      Bad := '';
+      Watch := TStopwatch.StartNew;
+      try
+        try
+          Target := TPath.Combine(Folder, FileName);
+          // there already, the same size: nothing fetched
+          if not (FileExists(Target) and (TFile.GetSize(Target) = Size)) then
+          begin
+            // another book of that name: this one beside it
+            K := 2;
+            while FileExists(Target) do
+            begin
+              Target := TPath.Combine(Folder, Format('%s (%d)%s', [ChangeFileExt(FileName, ''), K,
+                ExtractFileExt(FileName)]));
+              Inc(K);
+            end;
+            // the room again (another download may have taken it)
+            Free_ := LinkFreeSpace(Folder);
+            if (Free_ >= 0) and (Free_ - Size < STREAM_KEEP_FREE) then
+              raise Exception.Create('no room now (1 GB is always left free)');
+            Kept := StreamCachedCopy(Book);
+            if Kept <> '' then
+            begin
+              // the copy in the cache: copied, not fetched again
+              TFile.Copy(Kept, Target + '.part', True);
+              TFile.Move(Target + '.part', Target);
+            end
+            else if IsWebName(Book) then
+            begin
+              if not FindWebBook(Book, Url, Listed) then
+                raise Exception.Create(StreamFolderName(Book) + ' has not answered');
+              WebDownload(Url, Target, Size);
+            end
+            else
+            begin
+              if not FindServer(Book, S, Path, Listed) then
+                raise Exception.Create('its BookManager is not on the network now');
+              Client := TLinkClient.Create(S.Host, S.Port, StreamClientName, S.Token);
+              try
+                Client.Download(Path, Target, nil);
+              finally
+                Client.Free;
+              end;
+            end;
+          end;
+          DebugLog(Format('download: %s is on this device (%.1f s) - %s', [FileName, Watch.Elapsed.TotalSeconds,
+            Target]));
+        except
+          on E: Exception do
+          begin
+            Bad := E.Message;
+            DebugLog('download: ' + FileName + ' not downloaded - ' + Bad);
+          end;
+        end;
+      finally
+        ServersLock.Enter;
+        try
+          K := Downloading.IndexOf(Book);
+          if K >= 0 then
+            Downloading.Delete(K);
+        finally
+          ServersLock.Leave;
+        end;
+      end;
+      if Bad <> '' then
+        DownloadTell(Done, '', Bad)
+      else
+        DownloadTell(Done, Target, '');
+    end).Start;
+end;
+
 function OpenStreamBook(const AName: string): TStream;
 var
   S: TStreamServer;
-  Path, Copy_: string;
+  Path, Copy_, Url: string;
   Size: Int64;
 begin
   // the device's own copy first (zip 443)
   Copy_ := StreamCachedCopy(AName);
   if Copy_ <> '' then
     Exit(TFileStream.Create(Copy_, fmOpenRead or fmShareDenyWrite));
+  // a web library's book: by ranges from its address (zip 471)
+  if IsWebName(AName) then
+  begin
+    if not FindWebBook(AName, Url, Size) or (Size <= 0) then
+      raise EStreamError.Create(StreamBookFileName(AName) + ': ' + StreamFolderName(AName) +
+        ' has not answered (no internet?)');
+    Exit(TStreamBookStream.CreateWeb(Url, Size));
+  end;
   if not FindServer(AName, S, Path, Size) then
     raise EStreamError.Create(StreamBookFileName(AName) + ': its BookManager is not on the network now');
   Result := TStreamBookStream.Create(S.Host, S.Port, S.Token, Path, Size);
 end;
 
+{ The reader's own /slice answers a connection now (iOS may take a
+  listening socket away while the app is in the background).
+  @param(APort  its port)
+  @returns(the answer) }
+function SliceAnswers(APort: Integer): Boolean;
+var
+  Client: TIdTCPClient;
+begin
+  Result := False;
+  Client := TIdTCPClient.Create(nil);
+  try
+    Client.Host := '127.0.0.1';
+    Client.Port := APort;
+    Client.ConnectTimeout := 1000;
+    try
+      Client.Connect;
+      Result := True;
+      Client.Disconnect;
+    except
+      // not answering
+    end;
+  finally
+    Client.Free;
+  end;
+end;
+
+{ The reader's own /slice, started the first time (zip 472) - and again
+  when it no longer answers.
+  @returns(it; its Port 0 when it could not listen) }
+function WebSlice: TWebSliceServer;
+begin
+  SliceLock.Enter;
+  try
+    // not listening (no port was free), or no longer answering: again
+    if (SliceServer <> nil) and ((SliceServer.Port = 0) or not SliceAnswers(SliceServer.Port)) then
+    begin
+      if SliceServer.Port > 0 then
+        DebugLog(Format('slice: 127.0.0.1:%d no longer answers - started again', [SliceServer.Port]));
+      FreeAndNil(SliceServer);
+    end;
+    if SliceServer = nil then
+    begin
+      SliceServer := TWebSliceServer.Create;
+      if SliceServer.Port > 0 then
+        DebugLog(Format('slice: the web libraries'' audio is played through 127.0.0.1:%d (this reader''s ' +
+          'own /slice, ranges fetched from the web)', [SliceServer.Port]))
+      else
+        DebugLog(Format('slice: no free port from %d to %d on 127.0.0.1 - a web library''s audio plays ' +
+          'only from its copy kept here', [WEB_SLICE_PORT, WEB_SLICE_PORT + 9]));
+    end;
+    Result := SliceServer;
+  finally
+    SliceLock.Leave;
+  end;
+end;
+
 function StreamAudioUrl(const AName: string; AOffset, ASize: Int64): string;
 var
   S: TStreamServer;
-  Path: string;
+  Path, Url: string;
   Size: Int64;
+  Slice: TWebSliceServer;
 begin
   Result := '';
+  // a web library's book: no /slice there - the reader's own (zip 472)
+  if IsWebName(AName) then
+  begin
+    if not FindWebBook(AName, Url, Size) or (Size <= 0) or (AOffset < 0) or (ASize <= 0) or
+      (AOffset + ASize > Size) then
+      Exit;
+    Slice := WebSlice;
+    if Slice.Port <= 0 then
+      Exit;
+    Result := Format('http://127.0.0.1:%d/slice?book=%s&offset=%d&length=%d&type=audio/mp4&key=%s',
+      [Slice.Port, TNetEncoding.URL.Encode(AName), AOffset, ASize, Slice.Key]);
+    Exit;
+  end;
   if not FindServer(AName, S, Path, Size) then
     Exit;
   Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=audio/mp4&token=%s', [S.Host, S.Port,
@@ -972,8 +2011,19 @@ begin
   end;
 end;
 
+constructor TStreamBookStream.CreateWeb(const AUrl: string; ASize: Int64);
+begin
+  inherited Create;
+  FUrl := AUrl;
+  FPath := AUrl;
+  FBlocks := TList<TStreamBlock>.Create;
+  FWeb := NewWebClient;
+  FSize := ASize;
+end;
+
 destructor TStreamBookStream.Destroy;
 begin
+  FWeb.Free;
   FHttp.Free;
   FBlocks.Free;
   inherited;
@@ -987,9 +2037,30 @@ end;
 function TStreamBookStream.Fetch(AOffset, ALength: Int64; out ASize: Int64): TBytes;
 var
   Mem: TMemoryStream;
+  Resp: IHTTPResponse;
 begin
   Mem := TMemoryStream.Create;
   try
+    // a web library's book: a Range - 206 and exactly those bytes (zip 471)
+    if FUrl <> '' then
+    begin
+      try
+        Resp := FWeb.Get(FUrl, Mem, [TNetHeader.Create('Range', Format('bytes=%d-%d', [AOffset,
+          AOffset + ALength - 1]))]);
+      except
+        on E: Exception do
+          raise EStreamError.CreateFmt('the library did not give the book''s bytes at %d: %s', [AOffset,
+            E.Message]);
+      end;
+      if Resp.StatusCode <> 206 then
+        raise EStreamError.CreateFmt('the library did not give the book''s bytes at %d: HTTP %d', [AOffset,
+          Resp.StatusCode]);
+      ASize := FSize;
+      SetLength(Result, Mem.Size);
+      if Mem.Size > 0 then
+        Move(Mem.Memory^, Result[0], Mem.Size);
+      Exit;
+    end;
     try
       FHttp.Get(Format('http://%s:%d/book?path=%s&offset=%d&length=%d', [FHost, FPort,
         TNetEncoding.URL.Encode(FPath), AOffset, ALength]), Mem);
@@ -1078,14 +2149,239 @@ begin
   Result := FPos;
 end;
 
+{ TWebWindowStream }
+
+constructor TWebWindowStream.Create(const AUrl: string; ASize, AStart, ALength: Int64);
+begin
+  inherited Create;
+  FBook := TStreamBookStream.CreateWeb(AUrl, ASize);
+  FStart := AStart;
+  FLength := ALength;
+end;
+
+destructor TWebWindowStream.Destroy;
+begin
+  FBook.Free;
+  inherited;
+end;
+
+function TWebWindowStream.GetSize: Int64;
+begin
+  Result := FLength;
+end;
+
+function TWebWindowStream.Read(var Buffer; Count: Longint): Longint;
+var
+  Left: Int64;
+begin
+  Result := 0;
+  Left := FLength - FPos;
+  if (Count <= 0) or (Left <= 0) then
+    Exit;
+  if Count > Left then
+    Count := Longint(Left);
+  FBook.Position := FStart + FPos;
+  Result := FBook.Read(Buffer, Count);
+  if Result > 0 then
+    Inc(FPos, Result);
+end;
+
+function TWebWindowStream.Write(const Buffer; Count: Longint): Longint;
+begin
+  raise EStreamError.Create('a slice of a book is read only');
+end;
+
+function TWebWindowStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
+begin
+  case Origin of
+    soBeginning:
+      FPos := Offset;
+    soCurrent:
+      FPos := FPos + Offset;
+    soEnd:
+      FPos := FLength + Offset;
+  end;
+  if FPos < 0 then
+    FPos := 0;
+  Result := FPos;
+end;
+
+{ TWebSliceServer }
+
+{ One byte range of a call ("bytes=A-B", "bytes=A-", "bytes=-N"; the first
+  of several), within ALength bytes (uLink's ParseByteRange, the same).
+  @param(ARange  the Range header)
+  @param(ALength  the slice's length)
+  @param(AFirst  the first byte)
+  @param(ALast  the last byte)
+  @returns(a range that can be given) }
+function SliceRange(const ARange: string; ALength: Int64; out AFirst, ALast: Int64): Boolean;
+var
+  S, A, B: string;
+  P: Integer;
+begin
+  Result := False;
+  AFirst := 0;
+  ALast := ALength - 1;
+  S := Trim(ARange);
+  if not S.StartsWith('bytes=', True) or (ALength <= 0) then
+    Exit;
+  S := Trim(Copy(S, 7, MaxInt));
+  P := Pos(',', S);
+  if P > 0 then
+    S := Copy(S, 1, P - 1);
+  P := Pos('-', S);
+  if P = 0 then
+    Exit;
+  A := Trim(Copy(S, 1, P - 1));
+  B := Trim(Copy(S, P + 1, MaxInt));
+  if A = '' then
+  begin
+    AFirst := ALength - StrToInt64Def(B, 0);
+    if AFirst < 0 then
+      AFirst := 0;
+  end
+  else
+  begin
+    AFirst := StrToInt64Def(A, -1);
+    if B <> '' then
+      ALast := StrToInt64Def(B, -1);
+  end;
+  if ALast > ALength - 1 then
+    ALast := ALength - 1;
+  Result := (AFirst >= 0) and (AFirst <= ALast);
+end;
+
+{ A call's query value AName (Indy's Params, else the query itself).
+  @param(ARequestInfo  the call)
+  @param(AName  the value's name)
+  @returns(the value; '' = none) }
+function SliceQuery(ARequestInfo: TIdHTTPRequestInfo; const AName: string): string;
+var
+  Pair: string;
+  P: Integer;
+begin
+  Result := ARequestInfo.Params.Values[AName];
+  if Result <> '' then
+    Exit;
+  for Pair in ARequestInfo.QueryParams.Split(['&']) do
+  begin
+    P := Pos('=', Pair);
+    if (P > 0) and SameText(Copy(Pair, 1, P - 1), AName) then
+      Exit(TNetEncoding.URL.Decode(Copy(Pair, P + 1, MaxInt)));
+  end;
+end;
+
+constructor TWebSliceServer.Create;
+var
+  P: Integer;
+  B: TIdSocketHandle;
+begin
+  inherited Create;
+  FKey := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').Replace('-', '').ToLower;
+  FHttp := TIdHTTPServer.Create(nil);
+  FHttp.OnCommandGet := CommandGet;
+  FHttp.ParseParams := True;
+  FHttp.KeepAlive := False;
+  for P := WEB_SLICE_PORT to WEB_SLICE_PORT + 9 do
+  begin
+    try
+      FHttp.Bindings.Clear;
+      B := FHttp.Bindings.Add;
+      // this device only
+      B.IP := '127.0.0.1';
+      B.Port := P;
+      B.IPVersion := Id_IPv4;
+      FHttp.Active := True;
+      FPort := P;
+      Break;
+    except
+      FHttp.Active := False;
+    end;
+  end;
+end;
+
+destructor TWebSliceServer.Destroy;
+begin
+  if FHttp <> nil then
+  begin
+    try
+      FHttp.Active := False;
+    except
+      // stopping anyway
+    end;
+    FreeAndNil(FHttp);
+  end;
+  inherited;
+end;
+
+procedure TWebSliceServer.CommandGet(AContext: TIdContext; ARequestInfo: TIdHTTPRequestInfo;
+  AResponseInfo: TIdHTTPResponseInfo);
+var
+  Name, Url, Kind: string;
+  Offset, Len, Size, First, Last: Int64;
+begin
+  AResponseInfo.ContentType := 'text/plain';
+  if (ARequestInfo.Document <> '/slice') or (SliceQuery(ARequestInfo, 'key') <> FKey) then
+  begin
+    AResponseInfo.ResponseNo := 404;
+    AResponseInfo.ContentText := 'not here';
+    Exit;
+  end;
+  Name := SliceQuery(ARequestInfo, 'book');
+  Offset := StrToInt64Def(SliceQuery(ARequestInfo, 'offset'), -1);
+  Len := StrToInt64Def(SliceQuery(ARequestInfo, 'length'), -1);
+  // the book as its library's list gave it this run
+  if not FindWebBook(Name, Url, Size) or (Size <= 0) then
+  begin
+    AResponseInfo.ResponseNo := 404;
+    AResponseInfo.ContentText := 'no such book (its library has not answered)';
+    Exit;
+  end;
+  if (Offset < 0) or (Len <= 0) or (Offset + Len > Size) then
+  begin
+    AResponseInfo.ResponseNo := 416;
+    AResponseInfo.ContentText := 'no such part of the book';
+    Exit;
+  end;
+  Kind := SliceQuery(ARequestInfo, 'type');
+  if Kind = '' then
+    Kind := 'audio/mp4';
+  AResponseInfo.ContentType := Kind;
+  AResponseInfo.CustomHeaders.Values['Accept-Ranges'] := 'bytes';
+  // the part asked for, read from the web as the player takes it (Indy
+  // sends a stream to its end - the player closing the connection ends it)
+  if SliceRange(ARequestInfo.RawHeaders.Values['Range'], Len, First, Last) then
+  begin
+    AResponseInfo.ResponseNo := 206;
+    AResponseInfo.CustomHeaders.Values['Content-Range'] := Format('bytes %d-%d/%d', [First, Last, Len]);
+    AResponseInfo.ContentLength := Last - First + 1;
+    AResponseInfo.ContentStream := TWebWindowStream.Create(Url, Size, Offset + First, Last - First + 1);
+  end
+  else
+  begin
+    AResponseInfo.ResponseNo := 200;
+    AResponseInfo.ContentLength := Len;
+    AResponseInfo.ContentStream := TWebWindowStream.Create(Url, Size, Offset, Len);
+  end;
+  AResponseInfo.FreeContentStream := True;
+end;
+
 initialization
   ServersLock := TCriticalSection.Create;
+  SliceLock := TCriticalSection.Create;
   Taking := TStringList.Create;
   Taking.CaseSensitive := False;
+  Downloading := TStringList.Create;
+  Downloading.CaseSensitive := False;
 
 finalization
+  SliceServer.Free;
+  SliceLock.Free;
   Servers.Free;
+  WebLibraries.Free;
   Taking.Free;
+  Downloading.Free;
   ServersLock.Free;
 
 end.

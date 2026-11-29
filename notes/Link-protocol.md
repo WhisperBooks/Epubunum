@@ -145,7 +145,7 @@ panel opens and waits; "Address..." is a row on it.
 | POST /pair/confirm?client=NAME&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}`; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
 | POST /pair/ticket?client=NAME&ticket=T | no | pairing by the link site (EpubBuilder only; 404 elsewhere) |
 | GET /space | yes | `{"books":{"folder":..,"free":<bytes>},"audio":{..},"reserve":<bytes>}` |
-| GET /books | yes | `{"books":[{"path","name","folder","size","modified"}],"offers":[{"path","name","size"}]}` |
+| GET /books | yes | `{"books":[{"path","name","folder","size","modified","downloadable","streamable"}],"offers":[{"path","name","size"}]}` |
 | GET /book?path=P&offset=N | yes | the book from byte N to its end, `application/epub+zip`, headers `X-Link-Size` (the whole size), `X-Link-Offset` |
 | GET /book?path=P&offset=N&length=L | yes | exactly min(L, 16 MiB, size - N) bytes, `application/octet-stream`, same headers |
 | GET /slice?path=P&offset=N&length=L[&type=T][&token=K] | yes | bytes N .. N+L-1 of the book as a file of its own, `Accept-Ranges: bytes`, type T (default `audio/mp4`); a `Range:` header (one range; `a-b`, `a-`, `-n`) is RELATIVE TO THE SLICE: 206 + `Content-Range: bytes a-b/L`; none: 200, L bytes |
@@ -208,6 +208,22 @@ its server's port is known.
   ("Unavailable").
 - A streamed book is named `bookmanager://<BookManager id>/<URL-encoded
   path>` in the library and in the settings.
+- WHAT A READER MAY DO WITH A BOOK (zip 473, owner 2026-11-29 19:04 -
+  the same two fields in /books and library.json, section 10):
+  `"downloadable"`: `"always"` or `"never"` (more values may come when
+  restrictions are met; a reader takes one it does not know as never) -
+  the book may be kept whole on the device: Download book (zip 474) and
+  the copy in the cache below; `"streamable"`: true / false - false: the
+  reader does not show the book at all (owner 2026-11-29 19:07: "if
+  streamable is false hide the book"). DOWNLOAD BOOK (the Delphi reader,
+  zip 474): the room checked first (1 GiB always left free - refused
+  otherwise), then the whole book into the reader's Books folder - from
+  its copy in the cache when there is one, else `GET /book?path=P&offset=..`
+  (BookManager) or HTTPS ranges (a web library) - as a .part renamed when
+  whole; the library reads it from that file from then on (as a book taken
+  from an offer). Not given: `"always"` and true (a
+  BookManager before zip 473). BookManager gives always / true for every
+  book (the owner's own).
 - READING A BOOK: random access by `GET /book?path=P&offset=N&length=L`,
   blocks of 512 KiB, the last 32 kept. The size comes from /books (else
   from `X-Link-Size` of a first 1-byte call). An EPUB is a ZIP: the
@@ -221,7 +237,8 @@ its server's port is known.
   was needed - set NSAllowsLocalNetworking if a .local name is ever
   used). A compressed audio entry cannot be sliced: it must be copied
   out.
-- COPIES IN THE CACHE (zip 443): the first time a streamed book is
+- COPIES IN THE CACHE (zip 443; only of a book that is downloadable -
+  zip 473 drops a copy whose book no longer is): the first time a streamed book is
   played, a whole copy is fetched in the background
   (`GET /book?path=P&offset=<bytes of the .part already there>` into
   `<cache>/EpubUnum/Books/<MD5 of the lower-cased address>.epub.part`,
@@ -280,7 +297,11 @@ Not BookManager's link: a library of read-along books on the web, read
 by HTTPS byte ranges with nothing set up - no pairing, no token, no
 account. The Apple TV reads it since ReaderTVOS zip 37 (Libraries,
 LibraryChooser, StreamLibrary, RemoteFile, RangeAudio there); the Delphi
-readers do not yet (uStreamBook / uReaderStreams would).
+reader on an iPhone / iPad since zip 471 (uStreamBook: WEB_LIBRARIES,
+library:// names, the list, the blocks, the copy kept; uMain: Select
+library, the library shown - the device's own books always shown beside
+it), its audio through its own /slice since zip 472. Android and the
+desktops do not yet.
 
 - THE DIRECTORY: the libraries a reader offers. Built in today, one
   entry - Public: id `public`, a name, a description, its list's
@@ -294,8 +315,10 @@ readers do not yet (uStreamBook / uReaderStreams would).
 - THE LIST, `library.json` (testing: https://public.libunum.com/library.json
   in the R2 bucket librivox-library; for real it will come from
   library.epubunum.com - owner 2026-11-29 13:54):
-  `{"library":1,"name":"Public","books":[{"path":"a-scandal-in-bohemia.epub"},...]}`.
+  `{"library":1,"name":"Public","books":[{"path":"a-scandal-in-bohemia.epub","downloadable":"always","streamable":true},...]}`.
   `path` is a name beside the list or an https address of its own;
+  `downloadable` / `streamable` as in section 7 (every LibriVox book:
+  always / true - owner 2026-11-29 19:04);
   `size` (bytes) is optional - a book without one is asked
   `Range: bytes=0-0` once and its size read from `Content-Range`
   (`bytes 0-0/27390464`). Title, author and cover come from the book
@@ -305,6 +328,9 @@ readers do not yet (uStreamBook / uReaderStreams would).
   kept between runs, its books faint until it has answered this run.
 - A BOOK's name: `library://public/PATH` (PATH URL-encoded), beside
   BookManager's `bookmanager://ID/PATH`.
+- THE CHOICE kept: the Apple TV's ReaderSettings.library, the Delphi
+  reader's "library" in EpubReader.json (`bookmanager`, `public`; none =
+  the default above).
 - READING: the same 512 KiB blocks as /book, as `GET` with
   `Range: bytes=a-b` - 206 and exactly those bytes (R2 serves them;
   Cloudflare does not cache .epub by default - every read is an R2
@@ -312,7 +338,14 @@ readers do not yet (uStreamBook / uReaderStreams would).
 - THE AUDIO: there is no /slice; the player is given an address of the
   app's own and a loader answers its byte requests with ranges of the
   book shifted by the stored audio entry's offset (on the Apple TV an
-  AVAssetResourceLoaderDelegate, 512 KiB pieces - one R2 read each).
+  AVAssetResourceLoaderDelegate, 512 KiB pieces - one R2 read each). The
+  Delphi reader (zip 472) serves a /slice of its own on 127.0.0.1
+  (47840 - 47849): `http://127.0.0.1:PORT/slice?book=<library:// name,
+  URL-encoded>&offset=N&length=L&type=audio/mp4&key=K` (K made each run),
+  BookManager's /slice's answers (206 + Content-Range, Accept-Ranges),
+  its bytes fetched as 512 KiB Range blocks while the player takes them -
+  every player takes an http address (AVPlayer, Android's MediaPlayer,
+  FFmpeg).
 - A BOOK'S IDENTITY is its package's dc:identifier (ReaderTVOS zip 41):
   the reading place and the Recent time are kept under "id:" + it, so
   the same book in BookManager's library and Public's is one book. The

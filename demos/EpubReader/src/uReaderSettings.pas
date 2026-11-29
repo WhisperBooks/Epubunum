@@ -106,6 +106,10 @@ type
     LinkTokens: string;
     { An iPhone / iPad: BookManager's address as typed (zip 409). }
     ManagerHost: string;
+    { The library chosen in Select Library (zip 471: "bookmanager",
+      "public"; '' = none chosen yet - BookManager when paired, else
+      Public). }
+    ChosenLibrary: string;
     { The store's size, MB (0: the device's default). }
     StoreMB: Integer;
     { Android: the books folders chosen. }
@@ -296,6 +300,7 @@ begin
       O.TryGetValue<string>('linkId', S.LinkId);
       O.TryGetValue<string>('linkTokens', S.LinkTokens);
       O.TryGetValue<string>('managerHost', S.ManagerHost);
+      O.TryGetValue<string>('library', S.ChosenLibrary);
       S.StoreMB := 0;
       O.TryGetValue<Integer>('storeMB', S.StoreMB);
       S.StreamSeen := nil;
@@ -413,6 +418,9 @@ begin
     // an iPhone / iPad: BookManager's address as typed (zip 409)
     if S.ManagerHost <> '' then
       O.AddPair('managerHost', S.ManagerHost);
+    // the library chosen (zip 471; none: not written)
+    if S.ChosenLibrary <> '' then
+      O.AddPair('library', S.ChosenLibrary);
     A := TJSONArray.Create;
     O.AddPair('booksFolders', A);
     for I := 0 to High(S.BooksTrees) do

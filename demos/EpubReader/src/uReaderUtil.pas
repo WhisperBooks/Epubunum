@@ -24,11 +24,14 @@ function TouchBuild: Boolean;
 function MenuLayout: Boolean;
 
 { The library's title (zip 396): "Library - 12 books available (18
-  unavailable)" - the unavailable part only when there are any.
+  unavailable)" - the unavailable part only when there are any; an
+  iPhone / iPad names the library shown (zip 471: "Public - 2 books
+  available").
+  @param(AName  "Library", or the library's name)
   @param(AHere  books that can be read now)
   @param(AAway  books faint: gone, or their BookManager away)
   @returns(the title) }
-function LibraryTitle(AHere, AAway: Integer): string;
+function LibraryTitle(const AName: string; AHere, AAway: Integer): string;
 
 { True when word AWord ends a phrase: its last character, after closing
   quotes and brackets, is , ; : . ! ? or a dash (U+2012 - U+2015, which
@@ -96,11 +99,11 @@ begin
   Result := SteamBigPicture or TouchBuild;
 end;
 
-function LibraryTitle(AHere, AAway: Integer): string;
+function LibraryTitle(const AName: string; AHere, AAway: Integer): string;
 const
   BOOKS: array[Boolean] of string = ('books', 'book');
 begin
-  Result := Format('Library - %d %s available', [AHere, BOOKS[AHere = 1]]);
+  Result := Format('%s - %d %s available', [AName, AHere, BOOKS[AHere = 1]]);
   if AAway > 0 then
     Result := Result + Format(' (%d unavailable)', [AAway]);
 end;

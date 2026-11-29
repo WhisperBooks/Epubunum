@@ -1804,6 +1804,12 @@ begin
           O.AddPair('folder', Folder);
           O.AddPair('size', TJSONNumber.Create(TFile.GetSize(F)));
           O.AddPair('modified', DateToISO8601(TFile.GetLastWriteTime(F), False));
+          // what a reader may do with it (zip 473, notes/Link-protocol.md
+          // section 7): kept whole on the device (Download book) - "always"
+          // or "never", more later; read from here by blocks. The owner's
+          // own books: always, and streamed
+          O.AddPair('downloadable', 'always');
+          O.AddPair('streamable', TJSONBool.Create(True));
           A.AddElement(O);
         end;
     // the books offered to this caller (zip 441)

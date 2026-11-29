@@ -242,7 +242,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   uReaderInput (GENERATED), uBookImport (Android SAF folders, PhoneName,
   KeepScreenOn, WifiAwake, IsTelevision), uBookPrep (background
   preparation thread), uBookStore (storage budget), uStreamBook
-  (bookmanager://ID/path books read by blocks), uLicences; uMain's plain
+  (bookmanager://ID/path books read by blocks; since zip 471 the web
+  libraries' library://public/path by HTTPS ranges), uLicences; uMain's plain
   routines since zip 416: uReaderFiles (folders, SettingsFile,
   BookIndexFile, TempNameFor / ReplaceWith / SaveWhole, OpenBookIndexed,
   AudioInBook, SameBook, BuilderOutputFolder), uChapters (TChapterList,
@@ -278,6 +279,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   (needs TSteamAPI's gen_input_mapping.py), deploy_redist (--platform,
   --skip-rocm, --skip-cuda, --media-only), redist.sh / redist.bat,
   postbuild.bat, buildstamp.bat, steam_stage.py, make_icons.py,
+  make_ios_icons.py (zip 478: the iPhone / iPad icons in the Apple TV's
+  design, demos/EpubReader/ios/<class>.png),
   test_leaderboard.py, test_link.py. (make_bookmanager_icon.py is
   replaced by make_icons.py: to delete.)
 - `notes/Building-distributions.md` (how every library and file of a
@@ -362,7 +365,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 
 ### How the link works (phones, TVs, iPad)
 - THE READER STARTS IT: "Get books from BookManager" (main menu, the
-  empty library's menu, the Folders menu); it runs only while its panel
+  empty library's menu, the Folders menu; on an iPhone / iPad Select
+  library > BookManager since zip 471); it runs only while its panel
   is open (TLinkServer on 47821+, TLinkFinder on 47820, screen kept on,
   low-latency Wi-Fi lock on Android). Ends at Cancel, Done, leaving the
   app, or BookManager's goodbye (POST /bye + a "bye" broadcast).
@@ -388,211 +392,161 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   iPad's streaming; paired and read on the owner's Apple TV 4K. Since
   its zip 37 it also reads the PUBLIC LIBRARY (notes/Link-protocol.md
   section 10): Select Library (BookManager / Public) replaces Get books
-  from BookManager there; the Delphi readers do not have it yet.
+  from BookManager there; the iPhone / iPad reader has it since zip 471
+  (Android not yet).
 - Finding each other: usually 1 - 3 s; ~60 s on the first run of a
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-11-29 14:27, end of session 21 - NEXT SESSION: THE iOS READER)
+## Where it stands (2026-11-29 21:46, end of session 22 - NEXT SESSION: ANDROID)
 
-- SESSION 21 (2026-11-29 10:58 - 13:55) was the Apple TV's: the public
-  library's domain and ReaderTVOS zips 35 - 42 (Select Library, the
-  Public library streamed, the sentence's spaces, Carol's jerky sync, a
-  book known by its dc:identifier) - see ReaderTVOS's CLAUDE.md. Here:
-  zips 467 - 468 (notes) and 469 (what the TVOS work owed these notes).
-- THE REPOSITORY: the owner's push c4487c2 "make UIs act same - more work
-  needed + updates" = zips to 465 (checked 2026-11-28 21:39: every file as
-  delivered); then 2b467d0 "r2 testing" = zip 466 (checked 2026-11-29
-  11:00); then b4ed02d "r2 bucket public" = zip 467 (checked 14:26 - 468
-  and 469 were not in it; 469 carries 468's notes too). Zips 469 - 470
-  (notes) on top of it; PULL FIRST and check they are in.
-- THE APPLE TV READER WAS UPLOADED to App Store Connect (2026-11-29
-  14:24, build 43 - ReaderTVOS's push 8871974): the record "epubunum
-  reader", Apple ID 6840623273, bundle com.epubunum.reader, free.
-  OPEN, THE OWNER'S: "more work needed" to make the readers' UIs act the
-  same - ask what is meant before guessing (the Apple TV's menus,
-  library menu, Top Shelf and Play in the background vs the Delphi
-  readers'?).
-- Built: the iPad to zip 461 (20:25 "looks OK"); 462 - 463 applied, not
-  reported on.
+- SESSION 22 (2026-11-29 18:11 - 21:46) was the iOS reader's: zips 471 -
+  478, every one built and tested on the iPad by the owner ("all checks
+  out" 19:04; "OK everythings good" 19:53): Select library and the Public
+  library (471), its audio at once by the reader's own /slice (472),
+  "downloadable" / "streamable" in BookManager's /books and library.json
+  (473 - a book not streamable is hidden), Download book (474), the
+  "Downloaded" label on a cover (475), the touch library's tap = open /
+  hold = the book's menu (476), the link panel closing itself when a
+  paired BookManager comes (477), the App Store build (478: icons in the
+  Apple TV's design, name "epubunum", 0.0.478 / 478, privacy manifest,
+  the unused usage strings out). Zip 479 = this handover.
+- THE REPOSITORY: still c9a81fb "TV Sync" (= zips to 470) at 21:46 -
+  ZIPS 471 - 479 ARE NOT PUSHED; the owner's EpubReader.dproj also carries
+  the IDE's App Store provisioning since zip 478 (Release / Application
+  Store, the manual iOS profile). PULL FIRST, check 471 - 479 are in, and
+  take the pushed .dproj as the one to change.
+- THE iOS APP WENT TO APP STORE CONNECT (2026-11-29 ~21:00 - 21:46): the
+  .ipa of build 478 made (Release + Application Store) and delivered with
+  Transporter to the same record as the Apple TV's ("epubunum reader",
+  com.epubunum.reader, free - iOS added as a platform). TestFlight: the
+  owner's to add the build to the internal group. NOT CONFIRMED: whether
+  ios\PrivacyInfo.xcprivacy reached the bundle - the first deploys'
+  logs said "copied: 0 file(s)" for it (DeployFile Class "File", its
+  operation 0 on iOSDevice64); App Store Connect's processing would warn
+  (ITMS-91053) if it is missing - then deploy it by another class
+  (ProjectiOSResource, operation 1, RemoteDir .\).
+- HOW AN iOS UPLOAD IS MADE (learnt 20:09 - 20:44, keep):
+  - The build type is in the PROJECTS WINDOW, not a menu: EpubReader >
+    Target Platforms > iOS Device 64-bit > Configuration > Application
+    Store (double-click - bold), with Build Configurations > Release
+    bold. Project Options > Provisioning's "Build type" box only chooses
+    which build type's signing is EDITED. Debug + Development for the
+    iPad (an App Store build does not run from the IDE); Release +
+    Application Store for an upload - two double-clicks each way.
+  - The profile must be a MANUAL iOS "App Store Connect" profile
+    (developer.apple.com > Profiles > + > Distribution > App Store
+    Connect, App ID com.epubunum.reader, the Apple Distribution
+    certificate), NOT Xcode's managed ones (the export refused "tvOS Team
+    Store Provisioning Profile": platform tvOS, Xcode managed, not iOS
+    App Store). Delphi lists only the profiles in
+    ~/Library/Developer/Xcode/UserData/Provisioning Profiles on the Mac:
+    Xcode > Settings > Accounts > Download Manual Profiles puts it there
+    (then PAServer restarted, Project Options opened again).
+  - Project > Deployment > Deploy (Application Store) ends with paclient
+    --ipa; the .ipa is C:\src\epubunum\demos\EpubReader\iOSDevice64\Release\EpubReader.ipa
+    (and in PAServer's scratch-dir on the Mac); Transporter (Mac App
+    Store) delivers it; the record needs iOS added (App Store Connect >
+    the app > + beside the platforms) before the upload.
+  - EVERY UPLOAD NEEDS A HIGHER BUILD: the iOS VerInfo_Keys hold
+    CFBundleShortVersionString 0.0.N / CFBundleVersion N (478 now) - the
+    zip before an upload sets them to its own number (the owner says when
+    he uploads). The generated EpubReader.info.plist (iOSDevice64\Release)
+    shows what went in; Delphi adds UIRequiredDeviceCapabilities arm64,
+    MinimumOSVersion 15.0 and NSAppTransportSecurity
+    NSAllowsArbitraryLoads=true by itself.
+- THE APPLE TV READER: build 43 in App Store Connect (2026-11-29 14:24);
+  ReaderTVOS zip 45 (notes - pushed by the owner, "no other action
+  taken yet") lists what the Apple TV owes from session 22: read
+  "downloadable" / "streamable" (hide a book not streamable), Download
+  book later ("I need a bigger Apple TV").
 - THE READERS - what was last built where:
-  - iPad: zip 461 (20:25 "looks OK": autoplay, also the open book chosen
-    again). Done to zip 455 before (owner 16:15 "OK - iPad done").
-  - Apple TV: the Swift reader WhisperBooks/ReaderTVOS - its zips to
-    42 built and tested (2026-11-29 13:55 "Everything has been tested
-    (just not thoroughly)"); the TVOS work paused - see its CLAUDE.md.
-  - Android TV (Shield): last built at zip 402. Pixel 10a: before
-    session 18. Desktop EpubReader: 2026-11-26. EpubBuilder: zip 354
-    (uLink changed since - its pairing / sending to test). A Steam build:
-    not since session 18. All of them carry today's zips (autoplay,
-    the sentence default, Play in the background) unbuilt.
-- BookManager: zip 459 applied (the device that is linking chosen) - its
-  build with today's zips is part of item 2 below.
-- THE OWNER'S PRIORITY (21:27): "Learn to read is outstanding but that's
-  less important than a properly functioning application" - testing and
-  fixing what is built comes first.
-- uMain's split: stages 1 - 3b done (zips 416 - 430); stage 4 (the
-  library grid, TLibraryView) not started - uMain is ~320 KB.
+  - iPad: zip 478 (Debug / Development and the App Store build).
+  - Apple TV: ReaderTVOS zips to 43 (+ 44 - 45 notes).
+  - Android TV (Shield): zip 402. Pixel 10a: before session 18. Desktop
+    EpubReader: 2026-11-26. A Steam build: not since session 18.
+    EpubBuilder: zip 354. ALL OF THEM CARRY ZIPS 459 - 478 UNBUILT.
+  - BookManager: zip 459 built; zip 473 (uLink's /books fields) unbuilt.
+- THE OWNER'S PRIORITY (2026-11-28 21:27): "a properly functioning
+  application" before Learn to read.
+- uMain's split: stages 1 - 3b done (zips 416 - 430); stage 4 not
+  started - uMain is ~335 KB.
 
 ## Next, in this order
 
-1. THE iOS READER TO MATCH OR SURPASS THE APPLE TV'S (owner 2026-11-29
-   14:27: "Right - iOS next I guess - needs to match or surpass TVOS
-   functionality. I'll do that in another session"). The Apple TV reader
-   (WhisperBooks/ReaderTVOS, its CLAUDE.md and README) is the reference
-   for what is new; the iOS reader is EpubReader (uMain and its units).
-   What the Apple TV has that the iOS reader does not - CHECK EACH IN THE
-   CODE FIRST, then one small zip each, the iPad built after each:
-   a. SELECT LIBRARY (ReaderTVOS zip 37; notes/Link-protocol.md section
-      10): a library chosen - BookManager or Public - instead of "Get
-      books from BookManager" (the main menu, the empty library's menu,
-      the Folders menu); none chosen = BookManager when paired, else
-      Public; the library's title names it. ASK THE OWNER FIRST how it
-      sits beside the iOS reader's OWN books (Documents, the Files app):
-      a third row "This iPad", or the device's books always shown with
-      the chosen library's?
-   b. THE PUBLIC LIBRARY STREAMED: library.json (asked only while
-      Public is shown, every minute until it answers; size optional - a
-      1-byte range), the book by 512 KiB HTTP ranges (uStreamBook's
-      blocks from https://public.libunum.com/... - TNetHTTPClient with a
-      Range header, 206), the audio by ranges at its offset in the EPUB.
-      THE AUDIO is the hard part - the iOS player is AVPlayer by raw ids
-      (uPlayerIOS) and R2 has no /slice. Two ways, THE OWNER TO CHOOSE:
-      (1) an AVAssetResourceLoaderDelegate made at run time as
-      uNowPlaying makes its command target (objc_allocateClassPair /
-      class_addMethod; plus a dispatch queue by dlsym), answering
-      AVPlayer's byte requests with ranges of the book - the Apple TV's
-      RangeAudio does this in Swift; (2) A LOCAL /slice: the reader
-      serves http://127.0.0.1:PORT/slice?... itself, fetching the ranges
-      from R2 (the HTTP side exists - TLinkServer; plain http to an IP
-      address is outside ATS - the iPad's AVPlayer already plays
-      BookManager's /slice by IP, with no ATS key in the iOS plist) - one way
-      for every platform (Android's MediaPlayer, the desktops' FFmpeg
-      take an http URL too). (2) is the recommendation.
-   c. A BOOK'S IDENTITY BY dc:identifier (ReaderTVOS zip 41; the lending
-      library's note below): the reading place and Recent kept under
-      "id:" + the package's dc:identifier, so one book in two libraries
-      is one book; today RecentIndexOf, the index's and the covers' MD5
-      keep by file name. The old keys read once and moved.
-   d. A RE-MADE BOOK READ AGAIN (ReaderTVOS zip 38): a book with the same
-      name but another size gets its title, cover (and here its index)
-      made again - check what the Delphi index / cover cache does now.
-   e. A HELD UP / DOWN THAT DOES NOT MOVE THE SOUND does not restart it
-      (ReaderTVOS zip 40: at a chapter's heading every repeat started
-      clip 1 again) - check uMain's move while playing.
-   f. Already the same - check only: autoplay (460 - 461), the sentence
-      default (462), Play in the background (463), Now Playing's next /
-      previous = a sentence (uNowPlaying nextTrackCommand /
-      previousTrackCommand). The unit's spaces are lit (TEpubView lights
-      the range - not affected by Gutenberg's <div id>).
-   g. The iOS reader already does MORE than the Apple TV: its own books,
-      copies kept and offers taken, Remove the copy, Learn to read, the
-      lock screen.
-   THE STORE (the same record - App Store Connect > "epubunum reader" >
-   Add Platform > iOS; the app is free): CFBundleDisplayName is
-   $(MSBuildProjectName) = "EpubReader" in all four iOS VerInfo_Keys -
-   "epubunum" as the Apple TV's Home screen name (owner 2026-11-28 19:47);
-   UIRequiredDeviceCapabilities = arm64 (the Apple TV's upload was
-   refused without it - ReaderTVOS zip 43); the privacy manifest and the
-   unused usage strings (item 3); a build number higher at each upload
-   (CFBundleVersion is 1.0.0 - the .dproj's version info is not yet the
-   zip's, see Versions); "Open in" (item 5). Ask the owner which of these
-   he wants before the first iOS upload.
-   OPEN, FROM SESSION 20: "more work needed" to make the readers' UIs act
-   the same - ask what is meant (it may be this item).
-2. A BUILD OF EVERY READER and BookManager with today's zips (Win64
-   desktop, a Steam build, the Pixel, the Shield, the iPad; the Mac
-   when it is used) - what the owner finds, fixed: THE LOG FIRST.
-   Today's to see on each: a book opened plays at once (460 - 461), a
-   new install highlights the sentence (462), Play in the background
-   Off pauses on leaving / locking (463 - phones, tablets, TVs only).
-3. The iOS app's TestFlight (with the Apple TV's - one App Store Connect
-   record, Universal Purchase, bundle com.epubunum.reader): the Delphi
-   app needs a privacy manifest too (PrivacyInfo.xcprivacy in the
-   deployment - the APIs it uses: file dates, disk space; ask the owner
-   how Delphi deploys it), ITSAppUsesNonExemptEncryption is in its
-   VerInfo_Keys already; Delphi's unused usage strings out first.
-4. THE PUBLIC LIBRARY (planned in ReaderTVOS's CLAUDE.md, owner 19:32 -
-   19:46): library.epubunum.com (web/, Plesk PHP: library.json + counts
-   by country only, nothing per person) with the EPUBs on Cloudflare R2
-   under a domain of its own; a third source in the readers (the Apple
-   TV first - App Review has no BookManager - then uStreamBook /
-   uReaderStreams); its protocol beside BookManager's in
-   notes/Link-protocol.md section 10 (zip 469); LibriVox books checked
-   for UK / EU copyright.
-   DONE ON THE APPLE TV (ReaderTVOS zips 37 - 41, tested): Select Library
-   (BookManager / Public - owner 11:50: "a directory of libraries in
-   reader ... publishers may require DRM ... no list just an option for
-   now"; none chosen = BookManager when paired, else Public), the list
-   from the bucket for testing, the books and audio by ranges, a book's
-   identity its dc:identifier. NEXT HERE: (a) library.epubunum.com -
-   owner 13:54: library.json "will eventually come from
-   library.epubunum.com" (the Plesk PHP + counts by country; the list
-   gives each book's full https://public.libunum.com/... address; then
-   the Apple TV's list address changes); (b) the Delphi readers' Select
-   Library and the web library (uStreamBook / uReaderStreams: blocks by
-   HTTP Range, the audio by ranges at its offset - Android's MediaPlayer
-   / FFmpeg / AVPlayer each need a way to play part of a remote file);
-   (c) a book's identity by dc:identifier in the Delphi readers too
-   (RecentIndexOf, the index's / covers' MD5 of the name - the lending
-   library's note). THE APP IS FREE (owner 13:54).
-   Owner 2026-11-29 11:04: it belongs to "a properly working app" - not
-   a later extra.
-   THE BUCKET: R2 librivox-library with a-christmas-carol.epub (91.89
-   MB, 64 kbps) and a-scandal-in-bohemia.epub (27.39 MB). ITS ADDRESS
-   (zip 467): https://public.libunum.com - the domain libunum.com
-   registered at Cloudflare (2026-11-29, $11.17 a year), "public"
-   because the books are open; the bucket's custom domain, minimum TLS
-   1.2. Byte ranges served (the owner's curl 11:24: 206, Content-Range
-   bytes 0-99/27390563, application/epub+zip, LHR). The r2.dev address
-   is DISABLED (owner 11:31) - public.libunum.com is the only one. The
-   costs: ~28 MB an hour of LibriVox audio, 100 novels ~23 GB ~$0.20 a
-   month, egress free. Details in ReaderTVOS's CLAUDE.md, "The public
-   library". library.json: in the bucket for testing (owner 11:50), at
-   library.epubunum.com for real (owner 13:54).
-5. NOT DONE (iOS): "Open in" (CFBundleDocumentTypes for epub) and the
-   document picker - the owner called the iPad done without it; ask.
-6. uMain's split stage 4 (TLibraryView: the library grid and the
-   new-book scan - the biggest and riskiest, many form fields) - when the
-   owner says. As stages 1 - 3b (zips 416 - 430): Delphi cannot spread
-   TfrmMain over units, so what moves is what is not the form; ONE ZIP,
-   NO BEHAVIOUR CHANGE, the new unit in EpubReader.dpr AND .dproj (pull
-   first), its IFDEF branches kept exactly, built by the owner for Win64,
-   Android64, iOS and a Steam build before anything else.
-- Then the plan's order: a headless BookManager (activation through
-  link.epubunum.com) -> Fire TVs -> Kindle Fire 8 last; the reader free
-  + EpubBuilder a paid DLC on Steam (archive: "NEXT PLAN OF ACTION:
-  EpubReader free, EpubBuilder a paid DLC"); the two builders
-  (benchmark-only and full - ask which form the limited one takes).
+1. ANDROID (owner 2026-11-29 21:46: "Android next"): the Pixel 10a and the
+   Shield to what the iPad has now. First A BUILD of both with zips 459 -
+   479 (and BookManager with 473) - THE LOG FIRST for what they show:
+   autoplay (460 - 461), the sentence default (462), Play in the
+   background (463), Download book on the Shield (474 - BookManager's
+   books), the "Downloaded" label (475), tap / hold in the library (476 -
+   the owner 19:39: "this is true for Android as well"). Then, one small
+   zip each, the Android build after each:
+   a. SELECT LIBRARY + THE PUBLIC LIBRARY ON ANDROID: today iOS only -
+      the {$IFDEF IOS} gates in uMain: ShownLibrary (BookManager
+      elsewhere), the iOS TEXTS' "Select library", PadMenuValue's
+      MENU_LINK, the MENU_LINK choice (ShowLibraryChooser), the iOS start
+      menu, WebLook after StartStreaming. ASK THE OWNER FIRST: (1) does an
+      Android PHONE stream BookManager's books as the iPad does (today a
+      phone only takes books sent through its link panel; StartStreaming
+      runs on a TV or iOS - FStreams is nil on a phone, and WebLook /
+      StreamLooked hang off FStreams' timer), or does a phone get Public
+      only beside its link? (2) the Android menu has BOTH "Books folders"
+      (SAF, MENU_OPEN) and "Get books from BookManager" (MENU_LINK) -
+      Select library replaces the second only? The rule decided for iOS
+      (owner 18:11): the device's own books (here: the books folders and
+      the Books folder) are ALWAYS shown beside the library chosen.
+   b. THE AUDIO: the reader's own /slice on 127.0.0.1 (472) is "one way
+      for every player" - Android's MediaPlayer (uPlayerAndroid OpenUrl)
+      takes http://127.0.0.1 (usesCleartextTraffic is in the manifest);
+      not tried on Android yet. The Shield streams BookManager's /slice
+      already.
+   c. System.Net.HttpClient on Android (the Public library's HTTPS):
+      Android's own TLS - first use there; Fire OS / Android 9 with TLS
+      1.2 minimum (zip 467's note).
+   d. THE PLAY STORE (when the owner says): the icons (make_icons.py's
+      Android set - or the Apple TV's design as iOS got, ask), versionCode
+      / versionName from the zip (today 1 / 1.0.0 - VerInfo_Keys
+      Android64), the release key (an uninstall when switching - Platform
+      notes), the unused permissions out (location, camera, phone),
+      target SDK 37's ACCESS_LOCAL_NETWORK.
+2. iOS, OPEN: TestFlight's processing result (the privacy manifest -
+   above); before App Review: NSAllowsArbitraryLoads out (BookManager by
+   IP and 127.0.0.1 need no ATS exception - an
+   NSAppTransportSecurity key the IDE writes: find where it comes from),
+   the launch image (still Delphi's FM_LaunchImage - the Apple TV's
+   launch logo on navy), the store page (screenshots, privacy policy URL
+   on www.epubunum.com, the public books' rights - Carol is Project
+   Gutenberg #46). "Open in" (CFBundleDocumentTypes) - ask.
+3. THE iOS READER vs THE APPLE TV'S, still to check (session 22 did a -
+   b): c. a book's identity by dc:identifier (RecentIndexOf, the index's
+   and covers' MD5 still key by FILE NAME - one entry per file name is how
+   471's library and 474's download move a book between libraries); d. a
+   re-made book (same name, another size) read again; e. a held Up / Down
+   that does not move the sound does not restart it (ReaderTVOS zip 40).
+4. THE PUBLIC LIBRARY'S SITE: library.epubunum.com (web/, Plesk PHP:
+   library.json with "downloadable" / "streamable", counts by country
+   only); WEB_LIBRARIES' ListUrl (uStreamBook) and the Apple TV's
+   Libraries.directory change with it. The bucket and its address:
+   archive/CLAUDE.002, zips 466 - 468, and ReaderTVOS's CLAUDE.md.
+5. A BUILD OF EVERY OTHER READER and BookManager with today's zips (Win64
+   desktop, a Steam build; the Mac when used) - the log first.
+6. uMain's split stage 4 (TLibraryView) - when the owner says: one zip,
+   no behaviour change, the new unit in the .dpr AND .dproj (pull first),
+   built for Win64, Android64, iOS and a Steam build.
+- Then the plan's order: a headless BookManager -> Fire TVs -> Kindle Fire
+  8 last; the reader free + EpubBuilder a paid DLC on Steam.
 - Later: BookManager's index sent ahead of a stream; family / local
-  users with pictures and their own lists (owner: "for later on"); place
-  sync between devices through BookManager; an interop test with a
-  Storyteller-aligned book.
+  users; place sync through BookManager; a Storyteller interop test.
 - LATER, BUT DESIGN FOR IT NOW - A LENDING LIBRARY (owner 2026-11-28
-  12:41: another use besides learning to read is older people with
-  failing mental capacity; "Assuming we were to open a Library we would
-  have to account for books On Loan ... a count of books. For public
-  domain we just mark our ownership as infinite but for books covered by
-  copyright we would need to obtain and limit loans"). What it asks of
-  the design:
-  - a book's IDENTITY is not its file name (today RecentIndexOf, the
-    index's and covers' MD5 of the name): a title id (the package's
-    dc:identifier / ISBN + edition) and a copy id - new work in stages 3
-    and 4 must not add to the file-name keying;
-  - BookManager is the lending desk: per title its rights (public domain
-    = unlimited) and copies owned; a loan = a copy lent for a time;
-    /books carries rights, copies free, the due date;
-  - the reader's TRecentBook gains rights, the loan's copy id and its
-    due date; TReaderLink (stage 3) is where a loan is taken / returned;
-  - Send to phone and the local copies (stage 4) would get round a
-    count: a lent copyrighted book is streamed only, or its local copy
-    is the loan and goes when it ends;
-  - OPEN, THE OWNER'S: licensed lending normally means the publisher
-    asks for enforcement (protection of the lent copy) - today the
-    reader refuses copy-protected books; adding protection of our own
-    is a policy decision, not to be assumed.
-  - The older-reader use overlaps Learn to read (large text, a phrase at
-    a time, a simpler menu): its own note when it comes.
+  12:41): a book's identity is not its file name (a title id and a copy
+  id); BookManager the lending desk (rights, copies, loans in /books -
+  "downloadable" / "streamable" of zip 473 are the first of these
+  fields: owner 19:04 "more options may happen in future if
+  restrictions are encountered"); the reader's TRecentBook gains rights,
+  copy id, due date; a lent copyrighted book streamed only (downloadable
+  never) or its copy is the loan; OPEN, THE OWNER'S: protection of a lent
+  copy is a policy decision; the older-reader use overlaps Learn to read.
 
 ### Reminders for the owner
 - THE MULTICAST ENTITLEMENT: the form
@@ -602,8 +556,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   Multicast Networking, a profile made for it by hand, the entitlement
   in demos/EpubReader/Entitlement.TemplateiOS.xml and IOS_BROADCAST =
   True in uReaderLink (uMain's until zip 430). A request has been refused with "use Bonjour instead".
-- Before App Store review: take Delphi's unused default usage strings
-  (location, contacts, camera ...) out of the iOS VerInfo_Keys.
+- Before App Store review: Delphi's unused usage strings are out (zip
+  478); NSAllowsArbitraryLoads (written by the IDE) still to go.
 - Before anything goes on a store page under a feature name ("Recito" is
   the favourite, archive: "A NAME FOR THE FEATURE"): the UK IPO search,
   classes 9 and 41.
@@ -612,7 +566,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 - ABOUT_COPYRIGHT is a placeholder; the repository has no licence file;
   Skia4Delphi's exact copyright line to check; Android libraries' Apache
   2.0 given as a notice, not the full text.
-- The .dproj version info is not 0.0.N yet.
+- The .dproj version info: iOS is 0.0.N / N since zip 478 (set by the
+  zip before an upload); Android (1 / 1.0.0) and Windows (1.0.0.0) not yet.
 - The reader's page keys under the Steam Input rule (zip 217).
 - Offered, not taken up: the ISBN lookup (Open Library); a "remove from
   library" on the phone; a narrower indent in a narrow column; the
@@ -649,213 +604,299 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   not affected - TEpubView lights the unit's text range from its first
   word to its last (Skia's GetRectsForRange), not by element ids.
 
-## Session 20 (2026-11-28 16:20 -)
-- 16:20 "pull + continue": the push 7a1d9f7 "iOS Reader done - TV Time" =
-  zips to 457 (version 457; BookManager's "device" texts there).
+## Session 20 (2026-11-28 16:20 - 21:33) and zips 458 - 470
+- The link protocol note for the Apple TV (458), BookManager chooses the
+  device linking (459), autoplay (460 - 461), the sentence default (462),
+  Play in the background (463), the handovers (464 - 465), the public
+  library's bucket and domain (466 - 468), the Apple TV's notes (469),
+  the iOS handover (470): their sections are in `archive/CLAUDE.002`
+  (moved in zip 479; `grep -n "## Zip 460" archive/CLAUDE.002`).
 
-## Zip 458 (on top of the push 7a1d9f7): the link protocol note for the Apple TV
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: NEW
-notes/Link-protocol.md, demos/common/uVersion.pas (458), CLAUDE.md.
-- Written from uLink, uBonjour, uStreamBook, uReaderStreams, uReaderLink
-  and BookManager's uManager as they are at 457: the pieces and
-  constants, ids and names, the UDP announcements and goodbye, finding
-  BookManager without UDP (Bonjour + /info watching), every HTTP call
-  with its answers and errors, pairing (ONE token, made by the reader,
-  both ways; the reader keys it by BookManager's NAME, BookManager by the
-  reader's id), streaming (/books every 20 s, /book blocks, /slice for
-  the stored audio, cache copies, offers + /taken), uploads, and the
-  Apple TV's list (section 9). Nothing of the code changed.
-- RULE: a change to the link in those units changes the note in the same
-  zip.
+## Session 22 (2026-11-29 18:11 -) - the iOS reader to the Apple TV's
+- 18:11 the owner: "Reader needs to have access to public server". The
+  repository at c9a81fb "TV Sync" (version 470: zips to 470 in). Asked
+  (the handover's open questions), answered: the iPad first; THE DEVICE'S
+  OWN BOOKS ALWAYS SHOWN beside the library chosen; the audio by A LOCAL
+  /slice (the reader serves http://127.0.0.1:PORT/slice, fetching the
+  ranges from R2 - one way for every player).
 
-- 16:32 - 18:20: the Apple TV reader in Swift, WhisperBooks/ReaderTVOS
-  (its own CLAUDE.md, its own zips ReaderTVOS-01 - 07: the project, the
-  log, Bonjour + /info, the link panel and pairing, BookManager's books
-  in its library, the icon, the launch screen). Built and run on the
-  owner's Apple TV 4K (2017, tvOS 26.6.1): found, paired, 14 books
-  listed - zip 458's protocol note was enough to write it from.
-
-## Zip 459 (on top of the push dd39f53): BookManager chooses the device that is linking
+## Zip 471 (on top of the push c9a81fb): Select library and the Public library on the iPad
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/BookManager/src/uManager.pas, demos/BookManager/README.md,
-demos/common/uVersion.pas (459), CLAUDE.md.
-- Owner 18:20 (the Apple TV reader deleted and installed again: a new
-  linkId, the same name "Apple TV"): "Manager had a stale code so sat
-  there waiting - had to change and pair". BookManager kept the old id
-  chosen; it asks to pair by itself only for the device chosen.
-- PhonesHeard, first: the device chosen not among those linking (FPhones,
-  heard announcing) and exactly ONE other device linking = that one
-  chosen (ChoosePhone: the stale code row closed, its pairing state
-  reset), logged "phone: <name> (<id>) is linking and the device chosen
-  (<name>) is not - <name> chosen"; the rest of PhonesHeard then asks it
-  to pair at once when it is not paired.
-- Also when the device chosen is an iPad that only streams and an Android
-  phone opens its Get books from BookManager: the phone is chosen (the one
-  in the user's hand).
-- TO SEE: BookManager running with a device chosen, a reader installed
-  again (or another device) opening Get books from BookManager: chosen
-  within 2 s, the code on the device at once, nothing typed or picked.
+demos/EpubReader/src/uStreamBook.pas, src/uMain.pas, src/uReaderSettings.pas,
+src/uReaderUtil.pas, demos/EpubReader/README.md, notes/Link-protocol.md,
+demos/common/uVersion.pas (471), CLAUDE.md.
+- uStreamBook: web libraries beside BookManager (notes/Link-protocol.md
+  section 10). WEB_LIBRARIES (built in: Public,
+  https://public.libunum.com/library.json - the Apple TV's words),
+  WEB_SCHEME library://, LIBRARY_BOOKMANAGER / LIBRARY_PUBLIC; IsStreamName
+  is true of library:// too, so the books folders, the faint covers, the
+  preparation and the copies kept carry over; IsWebName, WebTree,
+  StreamLibraryOf, WebLibraryInfo, WebListed. StreamRefresh of a web tree
+  = WebRefresh (a thread: library.json by THTTPClient, a book's address
+  beside the list or its own, https only, no size = a 1-byte range's
+  Content-Range); StreamBooks / StreamReachable (the list came this run,
+  the book has a size; or its copy) / OpenStreamBook
+  (TStreamBookStream.CreateWeb: 512 KiB Range blocks, 206 required) /
+  StreamCachedCopy / StreamCacheBook (WebDownload: .part resumed by a
+  Range, renamed when whole). StreamAudioUrl gives '' for them (472).
+  System.Net.HttpClient: the system's TLS - first use in the reader.
+- uMain (iOS): FLibraryChoice ("library" in EpubReader.json); ShownLibrary
+  (chosen, else BookManager when paired, else Public); LibraryHides (a
+  streamed book of the library not shown - the device's own always shown):
+  ShowLibrary leaves them out (the title "Public - N books available",
+  LibraryTitle takes the name), RehomeBooks' Here takes them for away (one
+  entry per file name moves to the library shown, its place with it),
+  BookThere keeps a hidden web book, ListBooksFolders does not ask a web
+  library not shown; OfferBooksIfEmpty / LinkCancel count ShownBookCount.
+  Select library (MODE_LIBRARIES, ShowLibraryChooser / LibraryChosen /
+  LibraryChooserBack) replaces Get books from BookManager in the iOS main
+  menu (value: the library shown) and the empty library's box: BookManager
+  (shown; the link panel when none paired is up, or when it was shown
+  already), Public (WebLook(True): its tree into FBooksTrees, the list
+  asked), Back. WebLook: at the start (after StartStreaming) and at every
+  stream look (2 s), asking every WEB_LOOK_MS until the list comes; the
+  list's arrival = StreamUpChanged (prepared, shown). A web book opened
+  before its list came: "Not reachable now", asked again. Play before the
+  copy is in: "its audio plays once the book is kept on this device".
+- Not on Android / desktops: ShownLibrary is BookManager there, no web
+  tree is ever made - nothing changes.
+- TO SEE (iPad): paired with BookManager - nothing changes until Select
+  library > Public: the title "Public - ...", the two books (A Christmas
+  Carol, A Scandal in Bohemia) after "Adding books"; the iPad's own books
+  still there, BookManager's gone; a book opened reads (text, highlights);
+  Play: the copy is fetched ("cache: keeping a copy ... kept here (N s)"),
+  then Play plays from it. Select library > BookManager: its books back,
+  Public's gone. A fresh install (not paired): Public's books at once.
+  NOT KNOWN UNTIL IT RUNS: THTTPClient on iOS in these threads; the
+  covers / "Adding books" over the internet (each book's header, OPF and
+  cover by blocks - seconds); the preparation reading Public's books in
+  the background.
 
-- 20:11 the owner, with the Apple TV reader stable (ReaderTVOS zips 08 -
-  21): "can we make the default action on entering a book to play
-  automatically. For a newly opened book this is just the start, for one
-  that's in-progress it's highlighted word. This should apply to all
-  existing Delphi apps as well" - zip 460 (ReaderTVOS-22 the same).
+## Zip 472 (on top of zip 471): a web library's audio at once - the reader's own /slice
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uStreamBook.pas, src/uMain.pas,
+demos/EpubReader/README.md, notes/Link-protocol.md,
+demos/common/uVersion.pas (472), CLAUDE.md.
+- Owner 18:11 chose the LOCAL /slice. uStreamBook: TWebSliceServer (Indy
+  TIdHTTPServer on 127.0.0.1, the first free port of WEB_SLICE_PORT =
+  47840 - 47849, a key made each run, KeepAlive off) answers
+  /slice?book=&offset=&length=&type=&key= as BookManager's /slice does
+  (SliceRange = uLink's ParseByteRange, private there - copied, not
+  shared, so uLink is untouched): 206 + Content-Range, the body a
+  TWebWindowStream (a window of TStreamBookStream.CreateWeb - 512 KiB
+  Range blocks fetched while Indy sends). WebSlice makes it at the first
+  web audio, under its own SliceLock (not ServersLock: its calls take
+  ServersLock and stopping it waits for them), and makes it again when it
+  had no port or no longer answers a connection (SliceAnswers - iOS may
+  take a listening socket away in the background). StreamAudioUrl gives
+  its address for a library:// book. uMain: the log / message name the
+  library ("streaming ... from Public library").
+- The whole copy is still kept at the first Play (StreamCacheBook): two
+  fetches from R2 then, the slice's and the copy's.
+- TO SEE (iPad): Select library > Public, a book opened: the voice at
+  once (autoplay), the sentence lit; the log "slice: the web libraries'
+  audio is played through 127.0.0.1:47840", "clip N: streaming ... from
+  Public library", then "cache: ... kept here". A seek (a sentence far
+  ahead): plays from there. Home and back (Play in the background Off):
+  Play again plays (a "no longer answers - started again" line if iOS
+  took the socket). NOT KNOWN UNTIL IT RUNS: AVPlayer with Indy on
+  127.0.0.1 (ATS: an IP address, as BookManager's /slice by IP); how
+  long the first sound takes (a 512 KiB block per read from R2).
 
-## Zip 460 (on top of zip 459): a book plays as soon as it is opened
+- 19:04 the owner: 471 - 472 "all checks out". "Download Book" - only
+  when there is room (checked before, refused if not); not for the Apple
+  TV yet ("I need a bigger Apple TV"); library.json and BookManager's
+  list get "downloadable" = always / never (more options later), every
+  LibriVox book always, BookManager always by default; and "streamable",
+  a boolean, true by default. "I'll alter public's json now" - told the
+  fields' form (each book: "downloadable":"always","streamable":true).
+  OWED TO ReaderTVOS (its zips when the TV work comes back): read the two
+  fields (StreamLibrary: leave out a book not streamable - owner 19:07
+  "if streamable is false hide the book"; downloadable for when the TV
+  can download).
+
+## Zip 473 (on top of zip 472): "downloadable" and "streamable" in the lists
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/common/uLink.pas, demos/EpubReader/src/uStreamBook.pas,
+demos/BookManager/README.md, demos/EpubReader/README.md,
+notes/Link-protocol.md, demos/common/uVersion.pas (473), CLAUDE.md.
+- uLink TLinkServer.BooksJson: every book "downloadable":"always",
+  "streamable":true (BookManager's books; a phone's own /books too -
+  BookManager ignores them). BookManager must be BUILT for it to send
+  them; the readers take not given as always / true, so an older
+  BookManager works as before.
+- uStreamBook: TStreamListed / TWebListed .Downloadable / .Streamable;
+  BookRights (downloadable "always" or not given = yes, any other value -
+  "never" or one not known yet - no; streamable a JSON bool, not given
+  true; NOT STREAMABLE = THE BOOK LEFT OUT, logged - owner 19:07 "if
+  streamable is false hide the book"); a list counts as changed
+  when they change; StreamRights(AName) for the reader; StreamCacheBook
+  keeps no copy of a book not downloadable, StreamCachedCopy drops one.
+- TO SEE: nothing changes with every book always / true. BookManager
+  built: /books in a browser (with the token) shows the two fields.
+
+- 19:07 the owner: "if streamable is false hide the book" - zip 473
+  changed before it went (a book not streamable left out of the lists).
+
+## Zip 474 (on top of zip 473): Download book
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uStreamBook.pas, src/uMain.pas,
+demos/EpubReader/README.md, notes/Link-protocol.md,
+demos/common/uVersion.pas (474), CLAUDE.md.
+- Owner 19:04: "Download Book. This only works if space is available so
+  check space before download then proceed if OK or refuse if storage
+  issue"; not the Apple TV yet.
+- uStreamBook: StreamBookSize, StreamDownloading (the Downloading list),
+  StreamDownloadBook(AName, AFolder, AOnDone) - refused when not
+  downloadable, the size not known, or the room would go below
+  STREAM_KEEP_FREE (checked before and again in the thread); a file of the
+  name and size there = done; another = " (2)"; the source: the cache's
+  copy (copied), else WebDownload / TLinkClient.Download; DownloadTell
+  queues the answer (a unit routine - an anonymous method cannot call a
+  nested one).
+- uMain: MENU_DOWNLOAD = 21 (MENU_LAST 21; "Download book" last in both
+  TEXTS); TouchBuild only - the page after MENU_STORE, the library after
+  MENU_OPEN_BOOK; MayDownload (a streamed book, downloadable, size known,
+  BookAvailable, not downloading); value: the size / "downloading" / "on
+  this <device>"; DownloadBook: the room note "No room for this book"
+  (nothing fetched) or StreamDownloadBook + the note "Downloading";
+  BookDownloaded: StreamOfferArrived (the library moves the entry to the
+  file, as an offer taken) or "Not downloaded" when no menu shows.
+- TO SEE (iPad): Public shown, a book selected in the library (or open):
+  the menu's Download book with its size; chosen: "Downloading"; the log
+  "download: ... is on this device"; the library (shown again) reads it
+  from the file - with the network off it still opens and plays. Remove
+  the copy on this device: back to Public's. No room: an iPad with less
+  than 1 GB + the book free - the note, nothing fetched. The Shield gets
+  the row too (BookManager's books).
+
+## Zip 475 (on top of zip 474): "Downloaded" on a downloaded book's cover
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
 demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (460), CLAUDE.md.
-- OpenPage (the open's last step, every platform) ends by queueing
-  AutoPlay(FBookFile) (TThread.ForceQueue: the page is drawn first).
-  AutoPlay: the same book still open, not opening, not playing, not in
-  the library, not in Learn to read (Play says the unit again there), the
-  book has clips - then btnPlayClick, as the Play button: from
-  RestoreWord's FSeekClip (the word it was left at), else the first
-  document's first clip (a new book's start). Logged "open: playing at
-  once (clip N, where it was left)" / "(from its start)".
-- TO SEE (each build: Win64, Android64, iOS, a Steam build): open a book
-  read before - the sentence lit and the voice at once; a new book - from
-  its start; Learn to read on - nothing plays. Not known until it runs:
-  a desktop's first Play copies the book's audio out (Known, not done) -
-  that wait now comes right after the open; a book reopened at the
-  program's start (if the desktop does that) plays then too.
+demos/common/uVersion.pas (475), CLAUDE.md.
+- Owner 19:32: "If a book is downloaded add a small marker to the
+  top-left of the book saying "Downloaded". As the book cover may be any
+  colour make sure it's visible with a 2 colour border".
+- MarkDownloaded(Img) (as MarkUnavailable): a black TRectangle at (4, 4)
+  of the cover, a dark one inside it 2 px in with a white 2 px stroke, a
+  bold white "Downloaded" (11 pt; 17 on a TV), HitTest off. ShowLibrary
+  marks every entry read from a file (not IsStreamName) whose
+  TRecentBook.Stream is set - it came from BookManager or Public (Download
+  book, or an offer taken of a book streamed before); the iPad's own books
+  are not marked; Remove the copy takes it back to the stream - unmarked.
+- TO SEE (iPad): a book downloaded (474), the library shown again: the
+  label at its cover's top-left, readable on a dark and on a light cover.
+  Not known until it runs: the size beside the cover's (11 pt is small on
+  the iPad's big covers - say if it should be bigger).
 
-- 20:21 (460 on iOS): "open book - autoplay. Menu -> Library + open same
-  book - no autostart" - zip 461.
-
-## Zip 461 (on top of zip 460): the open book chosen again in the library plays too
+## Zip 476 (on top of zip 475): the library - a tap opens, a hold opens the book's menu
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
 demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (461), CLAUDE.md.
-- Cause (the code, no log needed): OpenCover of the book already open
-  only hides the library (the book is not read again), so OpenPage and
-  its AutoPlay never ran. Now that branch queues AutoPlay(FBookFile) too
-  - from where it was (FSeekClip / the clip it was paused at: btnPlayClick
-  resumes), nothing when it still plays.
-- TO SEE (iPad): a book playing, Menu -> Library, its cover opened: back
-  on the page and playing at once; the log "open: playing at once ...".
+demos/common/uVersion.pas (476), CLAUDE.md.
+- Owner 19:39: "Change the way books react to long and short taps. Tap =
+  open book, Hold = open menu for book (this is true for Andoid as
+  well)"; 19:40 "Only library screen".
+- LibScrollMouseUp (the touch library - iPhone / iPad, Android phones
+  and tablets, a TV box by touch): under LONG_PRESS_MS (250 ms, the
+  owner's 0.25 s of zip 447) = CoverChosen (opened, as before a hold
+  did); held = CoverMenu: SelectCover, then ShowPadMenu (the library's
+  menu with the book's rows first). The D-pad / keys and a desktop's
+  click unchanged; the book's page unchanged.
+- TO SEE (iPad, Pixel): a tap on a cover - the book opens (and plays); a
+  hold - the frame round it and its menu (Open book, Download book,
+  Remove the copy ...). Not known until it runs: the menu opens when the
+  finger is lifted, not while it is still down; whether 0.25 s is the
+  right hold now that it opens a menu.
 
-- 20:25 461 built ("looks OK"); 21:02: "Make the default reading mode for
-  new installs Highlight = Sentence + Highlight Type = All + Highlight
-  Word = On. Do this across all platforms" - zip 462 (ReaderTVOS-27).
-
-## Zip 462 (on top of zip 461): a new install highlights the sentence
+## Zip 477 (on top of zip 476): the link panel closes by itself when a paired BookManager comes
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
 demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (462), CLAUDE.md.
-- FormCreate (before LoadSettings): FHighUnit := huSentence, FHighTrailing
-  := False, FHighWord := True (it was huWord - Default). LoadSettings
-  takes EpubReader.json's "highlight" over it, and SaveSettings always
-  writes it, so an install that has a settings file keeps its own
-  choice (also one never changed: written as "word"); only a new
-  install (no file, or a file without the key) starts with Sentence /
-  All / On.
-- TO SEE: a fresh install (Android: the app's data cleared; iOS: the app
-  deleted; desktop: EpubReader.json moved away) - a book read with its
-  sentence lit pale and the word over it; the menu Highlight Sentence,
-  type All, word On.
+demos/common/uVersion.pas (477), CLAUDE.md.
+- Owner 19:48: "Switching from Public to Bookmanager with bookmanager
+  closed triggered a link session. BookManager automatically connected
+  after a while but the link dialog stayed open. It should automatically
+  close when a link is established". Cause (the code): the panel closed
+  by itself only after a PAIRING (LinkPairedHere -> tmLinkClose, zip
+  432); an iPad already paired never pairs again, so nothing closed it.
+- FLinkAwaitsManager: set by StartLink (the link not running yet) when
+  the reader streams (FStreams) and no paired BookManager is up
+  (BookManagerUp). LinkCloseWhenUp (called at the top of
+  StreamListChanged - a list come, or a BookManager up / gone): waiting,
+  the link running and BookManagerUp = the status "BookManager is on the
+  network ...", the panel shown again, StartLinkAutoClose (tmLinkClose
+  1.5 s -> LinkAutoClose -> LinkDone; the timer's making moved out of
+  LinkPairedHere into StartLinkAutoClose). A panel opened with one up
+  already stays open. Android phones (no FStreams) unchanged.
+- TO SEE (iPad): BookManager closed, Public shown; Select library >
+  BookManager: the link panel; start BookManager: within its first list
+  (2 - 20 s) the line, then the panel closes and the library shows
+  BookManager's books; the log "link: a paired BookManager is on the
+  network now - the panel closes by itself".
 
-- 21:18 - 21:22 (the Apple TV, ReaderTVOS-29: Play in the background, Off
-  by default): "you can't see the highlight out of app - which is it's
-  big selling point ... minimal attraction to target market"; asked
-  whether the iPad / Android get the same row: "OK" - zip 463.
+- 19:53 the owner: "OK everythings good - it now wants to be archived to
+  Apple Connect along with the TVOS version"; 19:54 "It needs icons from
+  TVOS". The repository is still c9a81fb (zips 471 - 477 not pushed): the
+  .dproj below is made on c9a81fb's - no zip since touched it.
 
-## Zip 463 (on top of zip 462): Play in the background - a menu row, Off at first (phone, tablet, TV)
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uMain.pas, src/uReaderSettings.pas,
-demos/EpubReader/README.md, demos/common/uVersion.pas (463), CLAUDE.md.
-- MENU_BACKGROUND = 20 (MENU_LAST 20; "Play in the background" last in
-  both TEXTS): on a TouchBuild only - the page's rows after
-  MENU_HIGH_WORD, the library's after MENU_SPEED (MainMenuIds); value
-  ON_OFF[FPlayBackground]; a choice / Left / Right toggles it
-  (SetPlayBackground: kept, logged, SaveSettings).
-- TReaderSettings.PlayBackground, EpubReader.json "playInBackground"
-  (False when not there - a new install and every install so far).
-- AppEvent, the app left (Android: WillBecomeInactive / EnteredBackground;
-  iOS: EnteredBackground only - its inactive is a system question or
-  Control Centre): FPlaying and not FPlayBackground = StopPlaying (paused:
-  Play goes on from the word), logged "app: left - the book paused (Play
-  in the background is Off)". iOS locking = EnteredBackground: the book
-  pauses; the lock screen's player shows it paused and can play it.
-- UIBackgroundModes=audio stays in the iOS VerInfo_Keys (On needs it).
-- TO SEE (iPad, Pixel, Shield): a book playing, Home / the lock button -
-  paused; back - paused at the word, Play goes on; the row On - the voice
-  goes on as before. Desktops: no row, nothing changed.
+## Zip 478 (on top of zip 477): the iOS app ready for App Store Connect - icons, name, version, privacy manifest
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP:
+demos/EpubReader/EpubReader.dproj (made on the pushed c9a81fb's; its
+Platform / Config lines untouched). Files: that, NEW
+demos/EpubReader/ios/ (14 icon PNGs, PrivacyInfo.xcprivacy), NEW
+tools/make_ios_icons.py, demos/EpubReader/README.md,
+demos/common/uVersion.pas (478), CLAUDE.md.
+- ICONS: tools/make_ios_icons.py draws ReaderTVOS's tools/make_tvos_icons.py
+  design (navy ground lighter at the top, the open book, the amber word,
+  the play badge; art in the middle 80 %) as one opaque square per icon
+  class - iOS_AppStore1024 (RGB, no alpha), iPhone_AppIcon120 / 180,
+  Spotlight 80 / 120, Setting 58 / 87, Notification 40 / 60, iPad_AppIcon
+  152 / 167, SpotLight80, Setting58, Notification40 - written as
+  ios\<class>.png; the .dproj's iOSDevice64 and iOSSimARM64 properties and
+  the Debug DeployFile entries name them (were $(BDS)'s FM_ icons).
+- VerInfo_Keys (iOSDevice64, iOSSimARM64): CFBundleDisplayName=epubunum
+  (the Home screen's name, as the Apple TV's - owner 2026-11-28 19:47);
+  CFBundleShortVersionString=0.0.478, CFBundleVersion=478 (the Apple
+  TV's form 0.0.N / N; each upload needs a higher build); Delphi's unused
+  usage strings OUT (location x3, contacts, photo library x2, camera,
+  Face ID, microphone, Siri, Bluetooth x2, calendars, reminders, motion,
+  speech recognition); kept: UIBackgroundModes=audio, file sharing,
+  open in place, NSLocalNetworkUsageDescription (now "epubunum finds
+  BookManager ..."), ITSAppUsesNonExemptEncryption=false (HTTPS by the
+  system: exempt). NSBonjourServices stays in info.plist.TemplateiOS.xml.
+- PRIVACY MANIFEST: ios\PrivacyInfo.xcprivacy (no tracking, no data
+  collected; required-reason APIs: UserDefaults CA92.1, disk space E174.1,
+  file timestamps C617.1, system boot time 35F9.1 - TStopwatch /
+  GetTickCount64), deployed to the bundle's root (DeployFile Class File,
+  RemoteDir .\, every configuration).
+- NOT DONE: the launch image is still Delphi's FM_LaunchImage (shown while
+  the app starts); UIRequiredDeviceCapabilities (an array - VerInfo_Keys
+  writes strings; not needed for an arm64-only app).
+- THE OWNER'S STEPS: the App Store profile for iOS (developer.apple.com >
+  Profiles > + > App Store Connect, App ID com.epubunum.reader, the Apple
+  Distribution certificate the Apple TV upload used); Delphi: iOS Device
+  64-bit, Release, build type Application Store, Provisioning = that
+  certificate and profile; Project Options > Version Info shows 0.0.478 /
+  478; Project > Deployment lists the ios\ icons and PrivacyInfo.xcprivacy
+  for Release; Build + Deploy = the .ipa; Transporter on the Mac delivers
+  it; App Store Connect > the app > Add Platform > iOS (the same record
+  as the Apple TV's - Universal Purchase).
+- NOT KNOWN UNTIL IT RUNS: whether the IDE rewrites CFBundleVersion /
+  ShortVersion from its Version Info page; whether Release deploys the
+  icons without its own DeployFile entries (the IDE adds them from the
+  properties); whether Delphi 13 adds a PrivacyInfo.xcprivacy of its own
+  (two would clash - say if the deploy warns).
 
-## Zip 464 (on top of zip 463): notes only - session 20's handover
+- 20:09 - 20:44 the upload: the .ipa only from Release + Application
+  Store (the Projects window), signed with a manual iOS App Store profile
+  (the Xcode-managed tvOS one refused) - "Got my ipa"; 20:48 Transporter.
+  21:46 "OK - write session handover - Android next".
+
+## Zip 479 (on top of zip 478): notes only - session 22's handover
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
-archive/CLAUDE.002, demos/common/uVersion.pas (464).
-- Owner 21:27: "do the handovers and we'll check them for completeness.
-  Learn to read is outstanding but that's less important than a properly
-  functioning application".
-- "Where it stands" and "Next" written again; the Apple TV reader's
-  repository in the map; the iOS link paragraph (Bonjour, no UDP); the
-  rules of zips 432 / 440 / 458 copied to the rules; the sections of zips
-  431 - 457 moved to archive/CLAUDE.002 (CLAUDE.md was 79 KB).
+archive/CLAUDE.002, demos/common/uVersion.pas (479).
+- "Where it stands" and "Next" written again (Android next; the iOS
+  upload's steps; what is open on iOS); session 20's line and zips 458 -
+  470 moved to archive/CLAUDE.002; the link paragraphs say the iPad has
+  Select library.
 
-- 21:33 "pull + check both": the push 928c1b9 = zips to 463; 464 not in
-  it - zip 465.
-
-## Zip 465 (on top of the push 928c1b9): the handover again (464 was not pushed)
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
-archive/CLAUDE.002, demos/common/uVersion.pas (465).
-- Zip 464's notes (the handover; zips 431 - 457 moved to the archive)
-  with "Where it stands" saying the pushes (Epubunum 928c1b9, ReaderTVOS
-  e61a738) and the owner's "make UIs act same - more work needed" as an
-  open question.
-
-## Zip 466 (on top of the push c4487c2): notes only - the public library's test bucket
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
-demos/common/uVersion.pas (466).
-- 2026-11-29 10:15 - 10:40: R2's costs for 100 books; both reference
-  read-along books uploaded to the R2 bucket librivox-library, public at
-  its r2.dev address, byte ranges confirmed by the owner's curl (Next,
-  item 3); "Where it stands" names the push c4487c2. The Apple TV reader
-  had zip 32 meanwhile (ReaderTVOS: a new chapter shown from its top).
-
-## Zip 467 (on top of the push 2b467d0): notes only - the library's domain, public.libunum.com
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
-demos/common/uVersion.pas (467).
-- Owner 11:04: the public library belongs to "a properly working app";
-  libunum.com registered at Cloudflare ($11.17 a year); 11:12 the
-  subdomain "public" (the books are open). Connected as the bucket
-  librivox-library's custom domain (R2 > the bucket > Settings > Custom
-  Domains > Add - R2 makes the DNS record itself; Continue stays grey
-  until the page is reloaded after the domain turns Active), minimum
-  TLS 1.2 (Apple's apps need 1.2; 1.3 would shut out Windows 10's
-  WinHTTP and Fire OS on Android 9). 11:24 the curl: 206 from
-  public.libunum.com. Next, item 3 written again.
-- cf-cache-status DYNAMIC: Cloudflare does not cache .epub by default -
-  every read goes to R2 (10 M reads a month free). A Cache Rule for
-  public.libunum.com can come later if the reads grow.
-
-## Zip 468 (on top of zip 467): notes only - r2.dev disabled; no unzip commands
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
-demos/common/uVersion.pas (468).
-- Owner 11:31: "I know how to unzip" (a standing rule now, "Working with
-  the owner"); "I've already disabled the r2.dev" - Next, item 3 says so.
-
-## Zip 469 (on top of zip 468): notes only - what the Apple TV's session 21 owed these notes
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
-notes/Link-protocol.md, demos/common/uVersion.pas (469).
-- Owner 13:55: "That's the end of TVOS for now" - the notes ReaderTVOS's
-  CLAUDE.md listed as owed: notes/Link-protocol.md section 10 (web
-  libraries - the directory, Select Library and its default, library.json,
-  ranges, the audio, a book's identity; "Open" is section 11 now); here
-  the rule "one repository's zips at a time", the Apple TV's public
-  library, Next item 3 (library.epubunum.com, the Delphi readers' side,
-  the identity), the free app, session 21.
-
-## Zip 470 (on top of zip 469): notes only - the handover for the iOS reader
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
-demos/common/uVersion.pas (470).
-- Owner 14:24 - 14:27: the Apple TV reader uploaded to App Store Connect
-  (build 43); the pushes checked (ReaderTVOS 8871974 = its zips to 43;
-  Epubunum b4ed02d = zip 467 - 468 / 469 not in it); "iOS next I guess -
-  needs to match or surpass TVOS functionality. I'll do that in another
-  session so write a handover": Next item 1 (what the Apple TV has that
-  the iOS reader does not, the audio's two ways, the store), the other
-  items one down.
-
-Last number used: 470
+Last number used: 479

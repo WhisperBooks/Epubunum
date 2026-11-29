@@ -223,10 +223,12 @@ cover or Esc goes back to it. File > Library shows it at any time. A
 book that is no longer there is shown faint (a click takes it off the
 list).
 
-**On a phone, a tablet (and by touch on a TV box) a tap SELECTS a cover**
-- the frame goes round it - **and a press (held a quarter of a second)
-opens it** (owner 2026-11-28, zips 445 / 447). The D-pad selects the same
-way; OK opens. A desktop's click still opens.
+**On a phone, a tablet (and by touch on a TV box) a tap OPENS a cover's
+book, and a hold (a quarter of a second) SELECTS it - the frame goes
+round it - and opens the library's menu for it** (owner 2026-11-29 19:39,
+zip 476: "Tap = open book, Hold = open menu for book", the library only;
+it was the other way round since zips 445 / 447). The D-pad selects as
+before; OK opens. A desktop's click still opens.
 
 **The library's menu** (zip 447) shows only what can be done there - no
 faded rows. With no book selected: Get books from BookManager (where
@@ -380,7 +382,12 @@ Android 17). What differs from a desktop:
   has happened (paired, BookManager in touch, a book received) - ends it
   and shows the library. A TV, an iPhone or iPad (they stream
   BookManager's books, nothing is sent to them) needs no Done: the panel
-  closes by itself 1.5 s after pairing, and the library shows the books.
+  closes by itself 1.5 s after pairing, and the library shows the books -
+  and since zip 477 also when it was opened with no paired BookManager on
+  the network (Select library > BookManager with BookManager closed) and
+  a paired one comes ("link: a paired BookManager is on the network now -
+  the panel closes by itself"). Opened while one is there already, it
+  stays open (pairing another, or sending books).
   A phone keeps it open - its books come through it. Leaving the app ends
   it too. EPUBs only; 500 MB of the phone are always left
   free. Uninstalling the reader deletes that folder and its books. The
@@ -721,8 +728,77 @@ Objective-C class made at run time. The book's cover is shown there too
 (zip 440: the library's own cover PNG, through MPMediaItemArtwork's
 request handler - a block made by hand, as Delphi makes none).
 
+**Select library: BookManager or Public (zip 471).** On an iPhone / iPad
+the menu's **Select library** replaces Get books from BookManager (the
+main menu - its value names the library shown - and the empty library's
+box): rows BookManager, Public, Back. **The device's own books (the
+Files app) are always in the library** (owner 2026-11-29); the library
+chosen adds its books beside them - BookManager's, or Public's - and the
+title names it ("Public - 2 books available"). None chosen yet:
+BookManager when the reader is paired with one, else Public (a new
+install - and App Review - sees Public's books at once). BookManager
+chosen with none paired on the network (or chosen while it is shown
+already): the link panel, as Get books from BookManager. The choice is
+kept ("library" in EpubReader.json). The Public library is
+https://public.libunum.com/library.json (notes/Link-protocol.md section
+10): its list is asked for only while it is the library shown - at the
+start, then every minute until it answers; its books are
+`library://public/<name>`, read by HTTPS byte ranges (512 KB blocks,
+System.Net.HttpClient), faint until the list has come this run. A book
+of the other library with the same file name: one library entry, read
+from the library shown (its place goes with it). THE AUDIO (zip 472):
+played at once through the reader's OWN /slice - an HTTP server on
+127.0.0.1 (port 47840 on; a key made each run in its address) that
+answers the player's byte ranges with ranges of the book on the web,
+shifted by the audio's offset in it (as BookManager's /slice does from
+its file; started again when iOS has taken its socket away). The first
+Play also keeps a whole copy in the cache, as for BookManager's books
+("cache: keeping a copy of ..."): from then on the audio plays from it,
+also offline. The log: "slice: the web libraries' audio is played
+through 127.0.0.1:47840 ...", "clip N: streaming ... from Public library
+(...)". The log:
+"library: Select library - ... shown", "library: Public chosen", "stream:
+the Public library's list asked for - https://...", "stream: the Public
+library has 2 book(s) - its books can be read (N s)". WHAT A BOOK
+ALLOWS (zip 473): each book of BookManager's /books and of library.json
+says `downloadable` ("always" / "never"; one not known yet = never) and
+`streamable` (true / false); not given = always / true. Not streamable:
+not shown at all (owner 19:07; "stream: ... left out - not
+streamable"). DOWNLOAD BOOK (zip 474; a phone, tablet or TV - the Apple
+TV not yet): a menu row - on the page after Book storage, in the library
+after Open book with a streamed book selected - for a book of
+BookManager or Public whose list says downloadable, its value the
+book's size ("downloading" while it is). The room is checked first: when
+it would leave less than 1 GB free, a note says so and nothing is
+fetched; else "Downloading" says it goes on in the background and the
+book is fetched whole into the Books folder (from the copy in the cache
+if there is one - no second fetch). Once it is in, the library reads it
+from that file (its place, index and cover go with it), also offline;
+Remove the copy on this device takes it away again. A failure is said
+in a note when no menu is open. Since zip 475 its cover in the library
+says "Downloaded" in a small label at the top-left - dark, with a white
+border inside a black one, so that it shows on any cover - for every
+book read from the device's own file that came from BookManager or a web
+library (a book taken from an offer too). The log: "download: <book> (N MB) from
+... into ...", "download: <book> is on this device (N s)", "... not
+downloaded - <why>". A book not downloadable is never kept in the cache (a copy
+kept before is dropped). The other readers
+(Android, the desktops) do not have it yet.
+
 The Apple TV is not this program: Delphi has no tvOS target - a separate
 Swift app, in a repository of its own (owner, 2026-11-27).
+
+**The App Store (zip 478).** The iPhone / iPad app goes to the same App
+Store Connect record as the Apple TV's (bundle com.epubunum.reader,
+free). Its icons are the Apple TV's design as one square
+(tools/make_ios_icons.py writes `ios/<class>.png`, the .dproj names them),
+its Home screen name is "epubunum", its version 0.0.N / build N (zip 478:
+0.0.478 / 478 - every upload needs a higher build), Delphi's unused
+privacy strings are gone and `ios/PrivacyInfo.xcprivacy` (Apple's privacy
+manifest: no tracking, no data collected, the reasons for the file-date,
+disk-space, user-defaults and boot-time calls) is deployed to the
+bundle's root. Built as iOS Device 64-bit, Release, Application Store;
+the .ipa delivered with Transporter.
 
 ### One book, two places: the device's own copy first (zip 399)
 
