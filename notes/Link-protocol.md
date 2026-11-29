@@ -274,7 +274,53 @@ TV can do that, and take books through offers only.
 - The token in every call (header, or `&token=` for the player) and
   X-Link-Client = the TV's name.
 
-## 10. Open, not in the protocol yet
+## 10. Web libraries (Public) - beside BookManager
+
+Not BookManager's link: a library of read-along books on the web, read
+by HTTPS byte ranges with nothing set up - no pairing, no token, no
+account. The Apple TV reads it since ReaderTVOS zip 37 (Libraries,
+LibraryChooser, StreamLibrary, RemoteFile, RangeAudio there); the Delphi
+readers do not yet (uStreamBook / uReaderStreams would).
+
+- THE DIRECTORY: the libraries a reader offers. Built in today, one
+  entry - Public: id `public`, a name, a description, its list's
+  address. Later read from the web (publishers' own libraries, some
+  asking for protection - the lending library's open policy question).
+- SELECT LIBRARY replaces "Get books from BookManager": BookManager or a
+  web library; the choice kept. None chosen yet: BookManager when the
+  reader is paired with one, else Public (a new install - and App
+  Review - sees Public's books at once). BookManager chosen with no
+  paired BookManager on the network opens the link panel.
+- THE LIST, `library.json` (testing: https://public.libunum.com/library.json
+  in the R2 bucket librivox-library; for real it will come from
+  library.epubunum.com - owner 2026-11-29 13:54):
+  `{"library":1,"name":"Public","books":[{"path":"a-scandal-in-bohemia.epub"},...]}`.
+  `path` is a name beside the list or an https address of its own;
+  `size` (bytes) is optional - a book without one is asked
+  `Range: bytes=0-0` once and its size read from `Content-Range`
+  (`bytes 0-0/27390464`). Title, author and cover come from the book
+  itself, as for BookManager's. A web library is asked for its list only
+  while it is the library shown (nothing goes to the web for a user who
+  never chooses it), again every minute until it answers; the list is
+  kept between runs, its books faint until it has answered this run.
+- A BOOK's name: `library://public/PATH` (PATH URL-encoded), beside
+  BookManager's `bookmanager://ID/PATH`.
+- READING: the same 512 KiB blocks as /book, as `GET` with
+  `Range: bytes=a-b` - 206 and exactly those bytes (R2 serves them;
+  Cloudflare does not cache .epub by default - every read is an R2
+  read, 10 M a month free).
+- THE AUDIO: there is no /slice; the player is given an address of the
+  app's own and a loader answers its byte requests with ranges of the
+  book shifted by the stored audio entry's offset (on the Apple TV an
+  AVAssetResourceLoaderDelegate, 512 KiB pieces - one R2 read each).
+- A BOOK'S IDENTITY is its package's dc:identifier (ReaderTVOS zip 41):
+  the reading place and the Recent time are kept under "id:" + it, so
+  the same book in BookManager's library and Public's is one book. The
+  Delphi readers still key by file name (RecentIndexOf, the index's and
+  covers' MD5 of the name).
+- HTTPS only (Apple's ATS allows plain http on the local network only).
+
+## 11. Open, not in the protocol yet
 
 - No version check beyond `"link":1`: a change that breaks a reader raises
   LINK_VERSION, and both sides should then say "update BookManager" /
