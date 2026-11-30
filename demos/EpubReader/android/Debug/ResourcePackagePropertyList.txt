@@ -1,1 +1,0 @@
-PlatformFile=C:\Users\Public\Documents\Embarcadero\Studio\37.0\CatalogRepository\AndroidSDK-37.0.60952.8797\platforms\android-36.1\android.jar
