@@ -141,6 +141,14 @@ By the network instead (Amazon's "Configure VDA over TCP/IP" page):
       vega device install-app --packagePath <the .vpkg>
       vega device launch-app --appName <component id>
 
+- OFF, ASLEEP, RESTARTED (owner's question 2026-11-30 22:43; as on Fire
+  OS, not yet checked on Amazon's Vega pages): a stick has no off - hold
+  Home ~3 s > Sleep (or Settings > Sleep); OFF = its power unplugged;
+  Settings > My Fire TV > Restart (or Select + Play / Pause held ~5 s).
+  Developer Mode should stay on; after a restart or an unplug run
+  `vega exec vda connect 192.168.1.225:5555` again (its address from
+  About > Network if the router gave it another).
+
 ## 8. What a Vega reader needs - TO READ in Amazon's docs before its first zip
 
 The Apple TV reader (ReaderTVOS) is the model: what it does, a Vega
