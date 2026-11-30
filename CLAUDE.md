@@ -7,7 +7,7 @@ owner, same conventions); where this file is silent, theirs apply.
 THE HISTORY IS IN `archive/CLAUDE.001`: every zip's section from 01 to
 411 (the owner's words, what was measured, what went wrong), the
 handovers of sessions 7 - 18 and the plans parked on the way; zips 412 -
-457 are in `archive/CLAUDE.002`. It is
+489 are in `archive/CLAUDE.002`. It is
 about 850 KB: never read it whole. Search it (`grep -n "## Zip 392"
 archive/CLAUDE.001`, or a word) and read only the part needed. This file
 holds what every session needs: the rules, the map, where things stand,
@@ -206,7 +206,12 @@ reading and writing for Delphi FMX, and the programs built on it.
 Started 2026-11-15. Product line (owner): the END-USER READER is the
 main application; EpubBuilder (paid DLC on Steam, planned) makes
 read-along books from an EPUB + its audiobook with Whisper; BookManager
-moves books between machines and streams them.
+moves books between machines and streams them. THE BUILDER'S PUBLIC NAME
+IS "Creator" (owner 2026-11-30 07:31: "new title for Builder -
+interchangable except when displayed in apps"): what users read says
+Creator; the program, folders and identifiers stay EpubBuilder; the
+texts that name it are changed when the owner says ("No rush over the
+title, just a note").
 
 Related repositories (each with its own CLAUDE.md): WhisperBooks/ReaderTVOS
 (the Apple TV reader, Swift - session 20), WhisperBooks/TWhisper
@@ -280,7 +285,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   --skip-rocm, --skip-cuda, --media-only), redist.sh / redist.bat,
   postbuild.bat, buildstamp.bat, steam_stage.py, make_icons.py,
   make_ios_icons.py (zip 478: the iPhone / iPad icons in the Apple TV's
-  design, demos/EpubReader/ios/<class>.png),
+  design, demos/EpubReader/ios/<class>.png), render_remote.py (zip 502:
+  run BY BLENDER - a TV remote's model, one PNG per button pressed),
   test_leaderboard.py, test_link.py. (make_bookmanager_icon.py is
   replaced by make_icons.py: to delete.)
 - `notes/Building-distributions.md` (how every library and file of a
@@ -288,6 +294,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   `notes/Link-protocol.md` (zip 458: BookManager's link as the readers
   speak it - the tvOS reader's reference; KEEP IN STEP with uLink,
   uBonjour, uStreamBook, uReaderStreams, uReaderLink).
+- `art/remotes/` - the TV remotes' 3D models (the owner's, CC0; its
+  README has each model's buttons and coordinates).
 - `media/` - the reference texts (A Scandal in Bohemia = calibration and
   the Short benchmark, A Christmas Carol = Long; the .m4b git-ignored).
 - `web/` - www, leaderboard, link (see above).
@@ -324,6 +332,27 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   target SDK is below 37 today; at 37 ACCESS_LOCAL_NETWORK must be asked
   for or the link stops. The .dproj asks for permissions the reader does
   not use (location, camera, phone): trim before a store release.
+- FIRE TV (owner 2026-11-30 10:50): a Fire TV Stick 4K (Fire OS)
+  ordered, and an Amazon Ember 32" 2-Series TV with Fire TV (newest -
+  Fire OS) at hand. Fire OS 8 = Android 11 (as the Shield), Fire OS 7 =
+  Android 9. Set up: Settings > My Fire TV > About - click the name 7
+  times; Developer options > ADB debugging; adb connect <IP>:5555. Its
+  remote has a real Menu button (the Shield's is Settings) - the first
+  log's "tv: remote key" lines; Your Apps shows the app (LEANBACK
+  entry); the TV's small storage tests the 1 GiB kept free. FIRE OS IS
+  32-BIT: the 2-Series TV's ro.product.cpu.abilist = "armeabi-v7a,
+  armeabi" (2026-11-30 11:32; the 64-bit .apk: "does not support the
+  selected target platform architecture") - every Fire TV needs the
+  ANDROID 32-BIT build: EpubUnum and EpubUnumFMX built for Android
+  32-bit, then EpubReader (Base_Android = Base_Android64's icons and
+  splash, the TV banner deployed for both - zip 495). No TWhisper or
+  FFmpegAPI on Android (uPlayer takes uPlayerAndroid). For the Play
+  Store: the Android 64-bit target can generate both ABIs into one
+  bundle (item 1d). THE LOG ON A FIRE TV: adb pull and run-as cat of
+  Android/data are both "Permission denied" - since zip 496 every log
+  line goes to logcat too (tag epubunum):
+    cmd /c "adb -s <IP>:5555 logcat -d -v raw -s epubunum > C:\video\EpubReader-debug-ember32.log"
+  (the 2-Series TV is 192.168.1.190).
 - ANDROID TV (NVIDIA Shield P2897, Android 11): the Shield's "menu"
   button is its Settings button (Android keeps it): OK on the page opens
   the menu, Up from the library's top row too, OK held in the library.
@@ -392,8 +421,9 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   iPad's streaming; paired and read on the owner's Apple TV 4K. Since
   its zip 37 it also reads the PUBLIC LIBRARY (notes/Link-protocol.md
   section 10): Select Library (BookManager / Public) replaces Get books
-  from BookManager there; the iPhone / iPad reader has it since zip 471
-  (Android not yet).
+  from BookManager there; the iPhone / iPad reader has it since zip 471,
+  Android (phone, tablet, TV) since zip 480 - and an Android PHONE
+  streams BookManager's books since zip 480 too.
 - Finding each other: usually 1 - 3 s; ~60 s on the first run of a
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
@@ -482,7 +512,9 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    books), the "Downloaded" label (475), tap / hold in the library (476 -
    the owner 19:39: "this is true for Android as well"). Then, one small
    zip each, the Android build after each:
-   a. SELECT LIBRARY + THE PUBLIC LIBRARY ON ANDROID: today iOS only -
+   a. DONE IN ZIP 480 (owner 21:50: a phone streams "like the iPad";
+      Select library replaces Get books from BookManager only - Books
+      folders stays). Was: SELECT LIBRARY + THE PUBLIC LIBRARY ON ANDROID: iOS only -
       the {$IFDEF IOS} gates in uMain: ShownLibrary (BookManager
       elsewhere), the iOS TEXTS' "Select library", PadMenuValue's
       MENU_LINK, the MENU_LINK choice (ShowLibraryChooser), the iOS start
@@ -538,6 +570,45 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   8 last; the reader free + EpubBuilder a paid DLC on Steam.
 - Later: BookManager's index sent ahead of a stream; family / local
   users; place sync through BookManager; a Storyteller interop test.
+- AN IDEA (owner 2026-11-30 07:31): a BookManager on a Shield with
+  storage, or on a RASPBERRY PI through FPC (wiki.freepascal.org/Skia:
+  skia4delphi 6.1.0's sk4d for Win64 / macOS / Linux64 only, FPC 3.3.1,
+  LCL controls - no aarch64 build, no FMX). Told: the Pi fits a HEADLESS
+  BookManager (no Skia, no window; lib/ compiles with FPC already; uLink
+  is the port - System.JSON and Indy -> fpjson and Indy for FPC or
+  fphttpserver); a Pi READER needs an sk4d built for aarch64 and an LCL
+  view and UI in place of fmx/ and uMain - a project of its own. A
+  Shield as BookManager: the reader's link server exists on Android,
+  but serving needs a foreground service.
+- VEGA OS (owner 2026-11-30 10:56: "Make a note about vega os for
+  future"): Amazon's Linux-based OS, first on the Fire TV Stick 4K
+  SELECT (2025-10; the other Fire TVs - Stick 4K / 4K Plus / 4K Max, the
+  2 / 4 Series and Omni TVs - stay Fire OS = Android). NOT ANDROID: no
+  .apk, no sideloading; apps are React Native for Vega (TypeScript,
+  React Native 0.72 - 0.83 by SDK 0.24) or web apps, native code only as
+  C++ Turbo Modules; the Vega SDK + Vega Studio (a VS Code extension)
+  run an app on a Vega stick in developer mode; the Amazon Appstore
+  publishes. USB drives mount but are not usable for media yet. So the
+  Delphi reader cannot run there: A VEGA READER = A NEW APP, as
+  ReaderTVOS is - written from notes/Link-protocol.md, streaming
+  (BookManager, Public) like the Apple TV's. lib/ through FPC as an
+  aarch64 .so behind a C++ Turbo Module is possible in principle but
+  saves only the EPUB parsing (the view is FMX + Skia). Decided: Fire OS
+  first; Vega only if Amazon moves more devices to it.
+- 3D REMOTES (owner 2026-11-30 10:56: 3D models of the Fire TV, Shield
+  and Siri remotes "would make for a nicer control display"): told -
+  Android and FMX do 3D (TViewport3D / TModel3D load .obj, .dae, .ase;
+  OpenGL ES), tvOS has SceneKit; advised PRE-RENDERED images instead
+  (Blender: one picture per remote, the button lit per action) - the
+  same look on every reader (Vega too), no 3D cost on a TV stick's small
+  memory and GPU; the models' licences and the makers' trademark rules
+  to check (Apple gives its remote's artwork in its design resources).
+  STARTED IN ZIP 502: the owner's models (commissioned, CC0 - "This and
+  the ones following are mine"), art/remotes/ and tools/render_remote.py
+  (Blender: a PNG per button; all 13 right at zip 505; rendered on
+  demand, not tracked - zip 506). Next: where the readers show them (the
+  owner's to say); the Shield's and the Siri remote's models when they
+  come (each its own button layout in the script).
 - LATER, BUT DESIGN FOR IT NOW - A LENDING LIBRARY (owner 2026-11-28
   12:41): a book's identity is not its file name (a title id and a copy
   id); BookManager the lending desk (rights, copies, loans in /books -
@@ -612,291 +683,459 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   the iOS handover (470): their sections are in `archive/CLAUDE.002`
   (moved in zip 479; `grep -n "## Zip 460" archive/CLAUDE.002`).
 
-## Session 22 (2026-11-29 18:11 -) - the iOS reader to the Apple TV's
-- 18:11 the owner: "Reader needs to have access to public server". The
-  repository at c9a81fb "TV Sync" (version 470: zips to 470 in). Asked
-  (the handover's open questions), answered: the iPad first; THE DEVICE'S
-  OWN BOOKS ALWAYS SHOWN beside the library chosen; the audio by A LOCAL
-  /slice (the reader serves http://127.0.0.1:PORT/slice, fetching the
-  ranges from R2 - one way for every player).
+## Session 22 (2026-11-29 18:11 - 21:46) - the iOS reader to the Apple TV's
+- Select library and the Public library (471), its audio by the reader's
+  own /slice (472), "downloadable" / "streamable" (473), Download book
+  (474), the "Downloaded" label (475), tap / hold in the library (476),
+  the link panel closing itself (477), the App Store build (478), the
+  handover (479): their sections are in `archive/CLAUDE.002` (moved in
+  zip 492; `grep -n "## Zip 474" archive/CLAUDE.002`).
 
-## Zip 471 (on top of the push c9a81fb): Select library and the Public library on the iPad
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uStreamBook.pas, src/uMain.pas, src/uReaderSettings.pas,
-src/uReaderUtil.pas, demos/EpubReader/README.md, notes/Link-protocol.md,
-demos/common/uVersion.pas (471), CLAUDE.md.
-- uStreamBook: web libraries beside BookManager (notes/Link-protocol.md
-  section 10). WEB_LIBRARIES (built in: Public,
-  https://public.libunum.com/library.json - the Apple TV's words),
-  WEB_SCHEME library://, LIBRARY_BOOKMANAGER / LIBRARY_PUBLIC; IsStreamName
-  is true of library:// too, so the books folders, the faint covers, the
-  preparation and the copies kept carry over; IsWebName, WebTree,
-  StreamLibraryOf, WebLibraryInfo, WebListed. StreamRefresh of a web tree
-  = WebRefresh (a thread: library.json by THTTPClient, a book's address
-  beside the list or its own, https only, no size = a 1-byte range's
-  Content-Range); StreamBooks / StreamReachable (the list came this run,
-  the book has a size; or its copy) / OpenStreamBook
-  (TStreamBookStream.CreateWeb: 512 KiB Range blocks, 206 required) /
-  StreamCachedCopy / StreamCacheBook (WebDownload: .part resumed by a
-  Range, renamed when whole). StreamAudioUrl gives '' for them (472).
-  System.Net.HttpClient: the system's TLS - first use in the reader.
-- uMain (iOS): FLibraryChoice ("library" in EpubReader.json); ShownLibrary
-  (chosen, else BookManager when paired, else Public); LibraryHides (a
-  streamed book of the library not shown - the device's own always shown):
-  ShowLibrary leaves them out (the title "Public - N books available",
-  LibraryTitle takes the name), RehomeBooks' Here takes them for away (one
-  entry per file name moves to the library shown, its place with it),
-  BookThere keeps a hidden web book, ListBooksFolders does not ask a web
-  library not shown; OfferBooksIfEmpty / LinkCancel count ShownBookCount.
-  Select library (MODE_LIBRARIES, ShowLibraryChooser / LibraryChosen /
-  LibraryChooserBack) replaces Get books from BookManager in the iOS main
-  menu (value: the library shown) and the empty library's box: BookManager
-  (shown; the link panel when none paired is up, or when it was shown
-  already), Public (WebLook(True): its tree into FBooksTrees, the list
-  asked), Back. WebLook: at the start (after StartStreaming) and at every
-  stream look (2 s), asking every WEB_LOOK_MS until the list comes; the
-  list's arrival = StreamUpChanged (prepared, shown). A web book opened
-  before its list came: "Not reachable now", asked again. Play before the
-  copy is in: "its audio plays once the book is kept on this device".
-- Not on Android / desktops: ShownLibrary is BookManager there, no web
-  tree is ever made - nothing changes.
-- TO SEE (iPad): paired with BookManager - nothing changes until Select
-  library > Public: the title "Public - ...", the two books (A Christmas
-  Carol, A Scandal in Bohemia) after "Adding books"; the iPad's own books
-  still there, BookManager's gone; a book opened reads (text, highlights);
-  Play: the copy is fetched ("cache: keeping a copy ... kept here (N s)"),
-  then Play plays from it. Select library > BookManager: its books back,
-  Public's gone. A fresh install (not paired): Public's books at once.
-  NOT KNOWN UNTIL IT RUNS: THTTPClient on iOS in these threads; the
-  covers / "Adding books" over the internet (each book's header, OPF and
-  cover by blocks - seconds); the preparation reading Public's books in
-  the background.
+## Session 23 (2026-11-29 21:50 -) - Android to the iPad's
+- 21:50 the owner: "Android Phone + TV need the new stuff on iOS now";
+  "Reader". The repository at 228b2fa "iOS Store Submitted" (version
+  479: zips to 479 in). Asked, answered: (1) a phone STREAMS BookManager's
+  books as the iPad does; (2) Select library replaces only Get books from
+  BookManager (Books folders stays); (3) the Pixel / Shield not built
+  with 459 - 479 yet - write the zip anyway.
 
-## Zip 472 (on top of zip 471): a web library's audio at once - the reader's own /slice
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uStreamBook.pas, src/uMain.pas,
-demos/EpubReader/README.md, notes/Link-protocol.md,
-demos/common/uVersion.pas (472), CLAUDE.md.
-- Owner 18:11 chose the LOCAL /slice. uStreamBook: TWebSliceServer (Indy
-  TIdHTTPServer on 127.0.0.1, the first free port of WEB_SLICE_PORT =
-  47840 - 47849, a key made each run, KeepAlive off) answers
-  /slice?book=&offset=&length=&type=&key= as BookManager's /slice does
-  (SliceRange = uLink's ParseByteRange, private there - copied, not
-  shared, so uLink is untouched): 206 + Content-Range, the body a
-  TWebWindowStream (a window of TStreamBookStream.CreateWeb - 512 KiB
-  Range blocks fetched while Indy sends). WebSlice makes it at the first
-  web audio, under its own SliceLock (not ServersLock: its calls take
-  ServersLock and stopping it waits for them), and makes it again when it
-  had no port or no longer answers a connection (SliceAnswers - iOS may
-  take a listening socket away in the background). StreamAudioUrl gives
-  its address for a library:// book. uMain: the log / message name the
-  library ("streaming ... from Public library").
-- The whole copy is still kept at the first Play (StreamCacheBook): two
-  fetches from R2 then, the slice's and the copy's.
-- TO SEE (iPad): Select library > Public, a book opened: the voice at
-  once (autoplay), the sentence lit; the log "slice: the web libraries'
-  audio is played through 127.0.0.1:47840", "clip N: streaming ... from
-  Public library", then "cache: ... kept here". A seek (a sentence far
-  ahead): plays from there. Home and back (Play in the background Off):
-  Play again plays (a "no longer answers - started again" line if iOS
-  took the socket). NOT KNOWN UNTIL IT RUNS: AVPlayer with Indy on
-  127.0.0.1 (ATS: an IP address, as BookManager's /slice by IP); how
-  long the first sound takes (a 512 KiB block per read from R2).
+## Zips 480 - 489 (2026-11-29 21:50 - 2026-11-30 06:10)
+- Select library, Public and streaming on Android (480), the
+  "Downloaded" label (481 - 482), the Downloaded library (483), the
+  desktops' Select library, Public, pairing and streaming (484 - 489):
+  their sections are in `archive/CLAUDE.002` (moved in zip 501; `grep -n
+  "## Zip 483" archive/CLAUDE.002`).
 
-- 19:04 the owner: 471 - 472 "all checks out". "Download Book" - only
-  when there is room (checked before, refused if not); not for the Apple
-  TV yet ("I need a bigger Apple TV"); library.json and BookManager's
-  list get "downloadable" = always / never (more options later), every
-  LibriVox book always, BookManager always by default; and "streamable",
-  a boolean, true by default. "I'll alter public's json now" - told the
-  fields' form (each book: "downloadable":"always","streamable":true).
-  OWED TO ReaderTVOS (its zips when the TV work comes back): read the two
-  fields (StreamLibrary: leave out a book not streamable - owner 19:07
-  "if streamable is false hide the book"; downloadable for when the TV
-  can download).
+- 06:12 - 06:25 the owner: "Are we set up for multiple BookManagers on
+  local network?" - told: each pairs and streams (a tree per BookManager
+  id, tokens per name), but all show as ONE "BookManager" library and a
+  file name in two of them is one entry. The owner: "fine for now" -
+  "Multiple BookManagers will have to wait as I'll need to build
+  libraries". Back to Android.
+- 06:28 THE PIXEL, 0.0.489 (Android 17): Public's list by HTTPS (item 1c
+  of Next - works; 14 s after asked, the same second BookManager was
+  first heard - Wi-Fi coming up); Carol played through 127.0.0.1:47840 by
+  MediaPlayer (item 1b - works; open 1.3 s), its 87 MB copy kept in 2.1 s.
+  The debugger's signal at closing (Exception Object Address 0x0) came
+  after "app: left - place and settings saved" - Android ending the
+  process; harmless.
+- 06:40 THE SHIELD, 0.0.489 (adb over the network, 192.168.1.60:5555):
+  "none chosen yet ... Downloaded shown" (its 30 books on the memory card
+  720D-25F6 kept in view); BookManager heard in 2 s, 12 books; OK held =
+  the menu; Select library > Public: list in 0.7 s, both books, covers,
+  prepared; > BookManager: EMPTY, the "No books yet" box stayed - the
+  owner 06:44: "Yes, books are duplicated. After selecting BookManager
+  though and it finding nothing new it just stayed open on the Library
+  selection dialog". He is putting books on new SD cards and spreading
+  them over machines for tests. Not tried on the Shield yet: a Public
+  book played, Download book, a BookManager book played.
 
-## Zip 473 (on top of zip 472): "downloadable" and "streamable" in the lists
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/common/uLink.pas, demos/EpubReader/src/uStreamBook.pas,
-demos/BookManager/README.md, demos/EpubReader/README.md,
-notes/Link-protocol.md, demos/common/uVersion.pas (473), CLAUDE.md.
-- uLink TLinkServer.BooksJson: every book "downloadable":"always",
-  "streamable":true (BookManager's books; a phone's own /books too -
-  BookManager ignores them). BookManager must be BUILT for it to send
-  them; the readers take not given as always / true, so an older
-  BookManager works as before.
-- uStreamBook: TStreamListed / TWebListed .Downloadable / .Streamable;
-  BookRights (downloadable "always" or not given = yes, any other value -
-  "never" or one not known yet - no; streamable a JSON bool, not given
-  true; NOT STREAMABLE = THE BOOK LEFT OUT, logged - owner 19:07 "if
-  streamable is false hide the book"); a list counts as changed
-  when they change; StreamRights(AName) for the reader; StreamCacheBook
-  keeps no copy of a book not downloadable, StreamCachedCopy drops one.
-- TO SEE: nothing changes with every book always / true. BookManager
-  built: /books in a browser (with the token) shows the two fields.
-
-- 19:07 the owner: "if streamable is false hide the book" - zip 473
-  changed before it went (a book not streamable left out of the lists).
-
-## Zip 474 (on top of zip 473): Download book
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uStreamBook.pas, src/uMain.pas,
-demos/EpubReader/README.md, notes/Link-protocol.md,
-demos/common/uVersion.pas (474), CLAUDE.md.
-- Owner 19:04: "Download Book. This only works if space is available so
-  check space before download then proceed if OK or refuse if storage
-  issue"; not the Apple TV yet.
-- uStreamBook: StreamBookSize, StreamDownloading (the Downloading list),
-  StreamDownloadBook(AName, AFolder, AOnDone) - refused when not
-  downloadable, the size not known, or the room would go below
-  STREAM_KEEP_FREE (checked before and again in the thread); a file of the
-  name and size there = done; another = " (2)"; the source: the cache's
-  copy (copied), else WebDownload / TLinkClient.Download; DownloadTell
-  queues the answer (a unit routine - an anonymous method cannot call a
-  nested one).
-- uMain: MENU_DOWNLOAD = 21 (MENU_LAST 21; "Download book" last in both
-  TEXTS); TouchBuild only - the page after MENU_STORE, the library after
-  MENU_OPEN_BOOK; MayDownload (a streamed book, downloadable, size known,
-  BookAvailable, not downloading); value: the size / "downloading" / "on
-  this <device>"; DownloadBook: the room note "No room for this book"
-  (nothing fetched) or StreamDownloadBook + the note "Downloading";
-  BookDownloaded: StreamOfferArrived (the library moves the entry to the
-  file, as an offer taken) or "Not downloaded" when no menu shows.
-- TO SEE (iPad): Public shown, a book selected in the library (or open):
-  the menu's Download book with its size; chosen: "Downloading"; the log
-  "download: ... is on this device"; the library (shown again) reads it
-  from the file - with the network off it still opens and plays. Remove
-  the copy on this device: back to Public's. No room: an iPad with less
-  than 1 GB + the book free - the note, nothing fetched. The Shield gets
-  the row too (BookManager's books).
-
-## Zip 475 (on top of zip 474): "Downloaded" on a downloaded book's cover
+## Zip 490 (on top of zip 489): the empty box says the library's books are in Downloaded (phone, tablet, TV)
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
 demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (475), CLAUDE.md.
-- Owner 19:32: "If a book is downloaded add a small marker to the
-  top-left of the book saying "Downloaded". As the book cover may be any
-  colour make sure it's visible with a 2 colour border".
-- MarkDownloaded(Img) (as MarkUnavailable): a black TRectangle at (4, 4)
-  of the cover, a dark one inside it 2 px in with a white 2 px stroke, a
-  bold white "Downloaded" (11 pt; 17 on a TV), HitTest off. ShowLibrary
-  marks every entry read from a file (not IsStreamName) whose
-  TRecentBook.Stream is set - it came from BookManager or Public (Download
-  book, or an offer taken of a book streamed before); the iPad's own books
-  are not marked; Remove the copy takes it back to the stream - unmarked.
-- TO SEE (iPad): a book downloaded (474), the library shown again: the
-  label at its cover's top-left, readable on a dark and on a light cover.
-  Not known until it runs: the size beside the cover's (11 pt is small on
-  the iPad's big covers - say if it should be bigger).
+demos/common/uVersion.pas (490), CLAUDE.md.
+- LibraryListedCount(ALibrary) (new, after miSelectLibraryClick): the
+  books FFolderBooks lists for a library (0 for Downloaded); zip 488's
+  desktop text uses it.
+- ShowStartMenu (iOS and Android): when the library shown lists books
+  but shows none (all the device's own - Downloaded), the title "No new
+  books in <library>", the text "All N of <library>'s books are on this
+  <device> already, so they are in the Downloaded library: Select
+  library > Downloaded to read them.", Select library chosen first; the
+  rows unchanged (START_LINK / START_FOLDER / START_EXIT, iOS's Look
+  again). The log "library: empty - all N of BookManager's books are this
+  TV's own, in Downloaded".
+- TO SEE (Shield): Select library > BookManager: the box "No new books in
+  BookManager" with the line; Select library > Downloaded: the 30 books.
 
-## Zip 476 (on top of zip 475): the library - a tap opens, a hold opens the book's menu
+- 06:48 the owner: the Shield on 0.0.489 again (490 not built yet), two
+  tests. THE LOG: BookManager still the library chosen (kept), so the
+  empty box at the start (490 says why). Select library > Public: list in
+  0.6 s; Carol opened from its index (prepared before) and PLAYED at once
+  - ONE /slice call (0 - 90871927, from the web), MediaPlayer open 1.0 s,
+  the copy kept in 1.9 s; Download book (Scandal, 26 MB): on the Shield in
+  0.8 s, the library reads it from Books/ - out of Public's view;
+  Downloaded chosen: shown (no "empty"). One wrong line: "is here now
+  (BookManager sent it while streaming)" of the book downloaded from
+  Public - BookDownloaded went through StreamOfferArrived.
+
+## Zip 491 (on top of zip 490): a download's log line no longer says BookManager sent it
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (476), CLAUDE.md.
-- Owner 19:39: "Change the way books react to long and short taps. Tap =
-  open book, Hold = open menu for book (this is true for Andoid as
-  well)"; 19:40 "Only library screen".
-- LibScrollMouseUp (the touch library - iPhone / iPad, Android phones
-  and tablets, a TV box by touch): under LONG_PRESS_MS (250 ms, the
-  owner's 0.25 s of zip 447) = CoverChosen (opened, as before a hold
-  did); held = CoverMenu: SelectCover, then ShowPadMenu (the library's
-  menu with the book's rows first). The D-pad / keys and a desktop's
-  click unchanged; the book's page unchanged.
-- TO SEE (iPad, Pixel): a tap on a cover - the book opens (and plays); a
-  hold - the frame round it and its menu (Open book, Download book,
-  Remove the copy ...). Not known until it runs: the menu opens when the
-  finger is lifted, not while it is still down; whether 0.25 s is the
-  right hold now that it opens a menu.
+demos/EpubReader/src/uMain.pas, demos/common/uVersion.pas (491), CLAUDE.md.
+- BookDownloaded shows the library again itself (LibraryShowing and not
+  FOpening) instead of calling StreamOfferArrived - whose line "is here
+  now (BookManager sent it while streaming)" is now an offer's only. The
+  "download: <title> is on this device - the library reads it from ..."
+  line stays. No behaviour change.
 
-## Zip 477 (on top of zip 476): the link panel closes by itself when a paired BookManager comes
+- 07:31 - 07:42 the owner: the badge was there (Download book passes on
+  the Shield); Creator (above); the Pi / Shield idea (Next, AN IDEA).
+  THE SHIELD'S LOG (0.0.489, the app resumed at 07:36 after the memory
+  card 720D-25F6 was taken out and an empty 8 GB USB drive put in):
+  (1) THE CARD'S 30 BOOKS WERE TAKEN OFF THE LIBRARY, their places with
+  them - "0 book(s) in 720D-25F6" with no error (the SAF query of a tree
+  whose volume is gone answers nil - DocumentsProvider returns null on
+  FileNotFoundException), so DropMissingBooks took them for gone; zip
+  399's "Not there now" was meant to keep them. The Books folders menu
+  still listed 720D-25F6 as if there ("it still lists the now-removed
+  old storage as seemingly valid"). (2) The 12 BookManager books, no
+  longer the Shield's own, came in streamed (Adding books 7 s); Download
+  book of Foundation (489 MB) from BookManager in 6.2 s - into the
+  BUILT-IN Books folder (the only place downloads go). The owner: "if
+  there are multiple storage locations available it would be wise to
+  ask which one to use" - asked how (below, zip 492's delivery).
+
+## Zip 492 (on top of zip 491): a books folder whose card or drive is taken out keeps its books
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (477), CLAUDE.md.
-- Owner 19:48: "Switching from Public to Bookmanager with bookmanager
-  closed triggered a link session. BookManager automatically connected
-  after a while but the link dialog stayed open. It should automatically
-  close when a link is established". Cause (the code): the panel closed
-  by itself only after a PAIRING (LinkPairedHere -> tmLinkClose, zip
-  432); an iPad already paired never pairs again, so nothing closed it.
-- FLinkAwaitsManager: set by StartLink (the link not running yet) when
-  the reader streams (FStreams) and no paired BookManager is up
-  (BookManagerUp). LinkCloseWhenUp (called at the top of
-  StreamListChanged - a list come, or a BookManager up / gone): waiting,
-  the link running and BookManagerUp = the status "BookManager is on the
-  network ...", the panel shown again, StartLinkAutoClose (tmLinkClose
-  1.5 s -> LinkAutoClose -> LinkDone; the timer's making moved out of
-  LinkPairedHere into StartLinkAutoClose). A panel opened with one up
-  already stays open. Android phones (no FStreams) unchanged.
-- TO SEE (iPad): BookManager closed, Public shown; Select library >
-  BookManager: the link panel; start BookManager: within its first list
-  (2 - 20 s) the line, then the panel closes and the library shows
-  BookManager's books; the log "link: a paired BookManager is on the
-  network now - the panel closes by itself".
+demos/EpubReader/src/uBookImport.pas, src/uMain.pas,
+demos/EpubReader/README.md, demos/common/uVersion.pas (492), CLAUDE.md,
+archive/CLAUDE.002 (session 22's line and zips 471 - 479 moved there).
+- uBookImport BookFolderBooks: the tree's own folder answering no cursor
+  = the note "its storage is not there now (a memory card or drive taken
+  out?)" (a folder inside it with none: skipped, as before).
+- uMain: FAwayTrees (new field, last) - the SAF trees that could not be
+  read at the last ListBooksFolders; a folder not read already set
+  FFolderBooksOK False, so DropMissingBooks / BookThere keep every book;
+  BookOnAwayVolume(AName) (new, last method): faint "Unavailable" in
+  ShowLibrary and not BookAvailable (the menu's "- unavailable"); opening
+  one says zip 399's "Not there now ... Put it back"; the Books folders
+  menu's row of such a folder has the value "not there".
+- The 30 books already taken off on the Shield come back when the card is
+  put in again, as new entries (their places were lost before this zip).
+- TO SEE (Shield): the card in - the books there; out (the app resumed
+  or started again) - "could not be read - its storage is not there
+  now", the books faint "Unavailable", Books folders: 720D-25F6 "not
+  there"; one opened: "Not there now"; the card back - the books normal.
 
-- 19:53 the owner: "OK everythings good - it now wants to be archived to
-  Apple Connect along with the TVOS version"; 19:54 "It needs icons from
-  TVOS". The repository is still c9a81fb (zips 471 - 477 not pushed): the
-  .dproj below is made on c9a81fb's - no zip since touched it.
+- 07:47 the owner: "can't you just grant read/write when choosing?" -
+  yes: the folder picker grants both; the reader kept (persisted) READ
+  only. Still to answer: ask at each download, or a "Download to"
+  setting.
 
-## Zip 478 (on top of zip 477): the iOS app ready for App Store Connect - icons, name, version, privacy manifest
-NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP:
-demos/EpubReader/EpubReader.dproj (made on the pushed c9a81fb's; its
-Platform / Config lines untouched). Files: that, NEW
-demos/EpubReader/ios/ (14 icon PNGs, PrivacyInfo.xcprivacy), NEW
-tools/make_ios_icons.py, demos/EpubReader/README.md,
-demos/common/uVersion.pas (478), CLAUDE.md.
-- ICONS: tools/make_ios_icons.py draws ReaderTVOS's tools/make_tvos_icons.py
-  design (navy ground lighter at the top, the open book, the amber word,
-  the play badge; art in the middle 80 %) as one opaque square per icon
-  class - iOS_AppStore1024 (RGB, no alpha), iPhone_AppIcon120 / 180,
-  Spotlight 80 / 120, Setting 58 / 87, Notification 40 / 60, iPad_AppIcon
-  152 / 167, SpotLight80, Setting58, Notification40 - written as
-  ios\<class>.png; the .dproj's iOSDevice64 and iOSSimARM64 properties and
-  the Debug DeployFile entries name them (were $(BDS)'s FM_ icons).
-- VerInfo_Keys (iOSDevice64, iOSSimARM64): CFBundleDisplayName=epubunum
-  (the Home screen's name, as the Apple TV's - owner 2026-11-28 19:47);
-  CFBundleShortVersionString=0.0.478, CFBundleVersion=478 (the Apple
-  TV's form 0.0.N / N; each upload needs a higher build); Delphi's unused
-  usage strings OUT (location x3, contacts, photo library x2, camera,
-  Face ID, microphone, Siri, Bluetooth x2, calendars, reminders, motion,
-  speech recognition); kept: UIBackgroundModes=audio, file sharing,
-  open in place, NSLocalNetworkUsageDescription (now "epubunum finds
-  BookManager ..."), ITSAppUsesNonExemptEncryption=false (HTTPS by the
-  system: exempt). NSBonjourServices stays in info.plist.TemplateiOS.xml.
-- PRIVACY MANIFEST: ios\PrivacyInfo.xcprivacy (no tracking, no data
-  collected; required-reason APIs: UserDefaults CA92.1, disk space E174.1,
-  file timestamps C617.1, system boot time 35F9.1 - TStopwatch /
-  GetTickCount64), deployed to the bundle's root (DeployFile Class File,
-  RemoteDir .\, every configuration).
-- NOT DONE: the launch image is still Delphi's FM_LaunchImage (shown while
-  the app starts); UIRequiredDeviceCapabilities (an array - VerInfo_Keys
-  writes strings; not needed for an arm64-only app).
-- THE OWNER'S STEPS: the App Store profile for iOS (developer.apple.com >
-  Profiles > + > App Store Connect, App ID com.epubunum.reader, the Apple
-  Distribution certificate the Apple TV upload used); Delphi: iOS Device
-  64-bit, Release, build type Application Store, Provisioning = that
-  certificate and profile; Project Options > Version Info shows 0.0.478 /
-  478; Project > Deployment lists the ios\ icons and PrivacyInfo.xcprivacy
-  for Release; Build + Deploy = the .ipa; Transporter on the Mac delivers
-  it; App Store Connect > the app > Add Platform > iOS (the same record
-  as the Apple TV's - Universal Purchase).
-- NOT KNOWN UNTIL IT RUNS: whether the IDE rewrites CFBundleVersion /
-  ShortVersion from its Version Info page; whether Release deploys the
-  icons without its own DeployFile entries (the IDE adds them from the
-  properties); whether Delphi 13 adds a PrivacyInfo.xcprivacy of its own
-  (two would clash - say if the deploy warns).
+## Zip 493 (on top of zip 492): a books folder chosen is kept writable too
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uBookImport.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (493), CLAUDE.md.
+- BookFolderChoose: the picker's intent asks FLAG_GRANT_WRITE too; the
+  result is persisted READ or WRITE (READ alone when that is refused);
+  BookFolderForget releases both (READ alone when that is refused).
+- A folder added before keeps READ only: added again (Menu > Books
+  folders > Add a folder, the same folder) for writing. Nothing writes
+  yet - Download book into a chosen folder is the next zip.
+- TO SEE (Shield): Add a folder > the USB drive - the picker as before
+  (Android TV's may say "Allow epubunum to access files in ..."); the log
+  "books folder: A090-7C7A ..." as before. Not known until it runs:
+  whether the Shield's picker grants writing on a USB drive.
 
-- 20:09 - 20:44 the upload: the .ipa only from Release + Application
-  Store (the Projects window), signed with a manual iOS App Store profile
-  (the Xcode-managed tvOS one refused) - "Got my ipa"; 20:48 Transporter.
-  21:46 "OK - write session handover - Android next".
+- 10:38 - 10:56 the owner: the Fire TV Stick 4K vs 4K Select (Vega OS),
+  "would vega os work?" (no - Next, VEGA OS), a Fire TV Stick 4K ordered
+  and the 2-Series TV (Platform notes, FIRE TV), 3D remotes (Next, 3D
+  REMOTES). Still unanswered: Download book's place - ask at each
+  download or a "Download to" setting.
 
-## Zip 479 (on top of zip 478): notes only - session 22's handover
+## Zip 494 (on top of zip 493): notes only - Vega OS, the Fire TVs, 3D remotes
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
-archive/CLAUDE.002, demos/common/uVersion.pas (479).
-- "Where it stands" and "Next" written again (Android next; the iOS
-  upload's steps; what is open on iOS); session 20's line and zips 458 -
-  470 moved to archive/CLAUDE.002; the link paragraphs say the iPad has
-  Select library.
+demos/common/uVersion.pas (494).
+- Next: VEGA OS and 3D REMOTES; Platform notes: FIRE TV.
 
-Last number used: 479
+- 11:30 - 11:35 the owner: the 2-Series Fire TV refused the 64-bit .apk;
+  abilist "armeabi-v7a,armeabi" (Fire OS is 32-bit); "What about TWhisper
+  and TFFMpeg?" - not used on Android; then the 32-bit build: "E8200
+  AndroidManifest-merged.xml:49: resource drawable/tv_banner not found" -
+  the banner's DeployFile entries (Class File, res\drawable-xhdpi) were
+  Android64's only.
+
+## Zip 495 (on top of zip 494): the Android 32-bit build for Fire TVs - the banner and the icons
+NOT COMPILED. NO PACKAGE REBUILD (but EpubUnum and EpubUnumFMX must be
+BUILT FOR ANDROID 32-BIT once). A .dproj IS IN THE ZIP:
+demos/EpubReader/EpubReader.dproj (made on 228b2fa's - the pushed one;
+its Platform / Config condition lines untouched). Files: that,
+demos/common/uVersion.pas (495), CLAUDE.md.
+- <Platform value="Android">True (the IDE's switch the owner made);
+  Base_Android's launcher icons, adaptive icon, vectorized splash and
+  notification settings = Base_Android64's (they were Delphi's FM_
+  defaults); android\TvBanner_320x180.png deployed for Android too
+  (Debug and Release, res\drawable-xhdpi\tv_banner.png).
+- TO SEE (the 2-Series TV): Android 32-bit active, Run: installed, in
+  Your Apps with the banner; the log's first line "Android" (no
+  "64-bit"); the start as the Shield's. NOT KNOWN UNTIL IT RUNS: Skia's
+  32-bit library deployed by the IDE; the SAF reader's pread64 on 32-bit
+  ARM (an Int64 offset); the Fire TV remote's keys.
+
+- 11:55 - 11:56 the owner: the 2-Series TV's log could not be pulled -
+  adb pull "failed to stat ... Permission denied", run-as ... cat
+  "Permission denied" (Fire OS keeps Android/data from adb and from
+  run-as).
+
+## Zip 496 (on top of zip 495): the debug log in logcat too (Android)
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/common/uDebugLog.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (496), CLAUDE.md.
+- uDebugLog (ANDROID only): WriteRaw also hands its text to logcat -
+  liblog's __android_log_write (declared here), priority INFO, tag
+  "epubunum", in pieces of 3000 characters; the file as before.
+- TO SEE (the 2-Series TV): the reader started, then
+  cmd /c "adb -s 192.168.1.190:5555 logcat -d -v raw -s epubunum > C:\video\EpubReader-debug-ember32.log"
+  - the same lines as the file (the header first). NOT KNOWN UNTIL IT
+  RUNS: liblog.so found by name on Fire OS (it is on every Android);
+  how much logcat keeps on the TV.
+
+- 11:57 - 12:10 the owner: "it worked anyway - doesn't seem to download
+  (could be slow?)"; logcat with 496 (12:06 - 12:08): logcat WORKS (tag
+  epubunum, persist.log.tag = I on Fire OS; the buffer had lost the
+  header). The TV: AFTCUD6595, Fire OS 8.1.8.6 (Android 11, SDK 30),
+  2 GB RAM, 1366 x 768, zygote32. Public's list 0.9 s; Carol from the
+  copy here (clip 74, the place kept); BookManager's Foundation and Empire
+  streamed at once (1.5 s), its 523 MB copy kept in 16.9 s; DOWNLOAD BOOK
+  WORKED - 17.9 s, copied from the cache's copy (eMMC ~30 MB/s) - so the
+  book was kept TWICE (cache + Books, 1 GB on a small TV); and it left
+  BookManager's view for Downloaded (the "nothing happened").
+
+## Zip 497 (on top of zip 496): a downloaded book's copy in the cache is dropped
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uStreamBook.pas, src/uMain.pas,
+demos/EpubReader/README.md, notes/Link-protocol.md,
+demos/common/uVersion.pas (497), CLAUDE.md.
+- uStreamBook: StreamDropCopy(AName) (new, after StreamCachedCopy): the
+  cache's copy deleted, logged "cache: <book> - its copy dropped, the book
+  is downloaded (N MB back)"; kept (logged) when it cannot be deleted.
+- uMain DownloadBook: the closure (Book, a local of its own) calls it
+  when the download came and the book is not the open one (FBookFile -
+  that one is read from the copy until it is opened again).
+- TO SEE (the TV): Download book of a streamed book played before (not
+  the open one): "download: ... is on this device", then "cache: ... its
+  copy dropped ... (523 MB back)". NOT KNOWN UNTIL IT RUNS: nothing new -
+  a file delete.
+
+- 12:17 the owner (497 not tried yet - the TV is upstairs): "the dpad
+  left/right/up/down moved page around a little but not word so it
+  immediately snapped back to current place again. Chapter change,
+  however, works. Check what TVOS does". The code: a TV's remote on the
+  page went to PadPress' pad actions - Up / Down View1.ScrollBy (3 lines),
+  Left / Right View1.Page - and the reading's follow pulled the page back.
+  ReaderTVOS (7f350e9, BookModel.move / sentence): Up / Down move the
+  cursor a BLOCK, playing the sound from its first clip (not restarted
+  when that is the clip lit - its zip 40), paused the place there; Left /
+  Right the sentence back / on (the other readers' sentence rules; past a
+  chapter's end the next chapter); nothing lit = the first clip at the
+  cursor.
+
+## Zip 498 (on top of zip 497): a TV remote on the page as the Apple TV's
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (498), CLAUDE.md.
+- PadPress (the page, FTV, a book with clips): Up / Down = TvMoveText(-1
+  / 1); Left / Right = btnPrevClipClick / btnNextClipClick (sentence back
+  / on - BACK_GRACE as before), TvMoveText(0) first when nothing is lit
+  (CurrentWord < 0). A book with no sound, a pad, the keys: unchanged.
+- TvMoveText(AStep) (new, last method): View1.ScrollBy(3 lines); the word
+  in the middle of the page (WordAt at the middle line, then lines below
+  and above, at 50 / 30 / 15 / 70 % across); its clip (ClipOfWord, else
+  the next - ClipFromWord); the clip lit already = nothing (Apple TV zip
+  40); else GoClip - playing, the sound from there; paused, lit, Play
+  starts there. Logged "tv: remote Up - the reading from clip N (word W,
+  the middle of the page)". A step is 3 lines, not the Apple TV's block
+  (TEpubView has no block step).
+- TO SEE (a TV): playing, Down - the text moves and the voice jumps to
+  the sentence now in the middle; Up - back; Left / Right - the sentence
+  before / after, the voice with it; paused, the same moves light the
+  sentence and Play starts there. NOT KNOWN UNTIL IT RUNS: whether 3
+  lines is too small a step on the TV (say - a bigger step is one number).
+
+- 12:24 - 12:32 the owner, the Shield on 0.0.498 (12:29): screenshots by
+  adb (screencap -p to /sdcard, then pull); "getting lots of these -
+  ignore?" - the debugger's first-chance Exception "its storage is not
+  there now ..." (zip 492's raise in BookFolderBooks: the old card
+  720D-25F6 is still a books folder, read at every library shown - the
+  log shows 4 - 6 showings in 30 s; the first one took 2 min with the
+  debugger stopping); "Select Library is much too wordy - no space to
+  actually see libraries" (the screenshot: the paragraph filled the box,
+  Public cut off) - "BookManager : Your Own Books / Public : Free Older
+  Books / Downloaded : Books you've copied here". The log also shows the
+  USB drive as storage 2 (/storage/A090-7C7A/Android/data/... 7.47 GB
+  free) - getExternalFilesDirs lists it: the reader has a folder of its
+  own on the USB drive (for "Download to").
+
+## Zip 499 (on top of zip 498): Select library's rows alone; a missing card without an exception
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, src/uStreamBook.pas, src/uBookImport.pas,
+demos/EpubReader/README.md, notes/Link-protocol.md,
+demos/common/uVersion.pas (499), CLAUDE.md.
+- ShowLibraryChooser: FPadMenu.Show (no text) - BookManager "Your own
+  books", each web library its About ("Free older books" - uStreamBook's
+  WEB_LIBRARIES About shortened, its comment says it is the row's
+  value), Downloaded "Books you've copied here", Back; the library shown
+  selected first (the "Shown" values gone). LibraryChosen unchanged (the
+  same rows).
+- uBookImport BookFolderBooks: the missing root folder is a flag
+  (Missing), its note set after Walk - no exception raised; "not a
+  folder's address" said without one too.
+- TO SEE (Shield): Menu > Select library: four rows with their words,
+  all on the screen; no first-chance stops for the missing card; the log
+  as before ("could not be read - its storage is not there now").
+
+- 12:35 the owner (the Shield, 498): "Left/Right seem OK but Up/Down are
+  erratic to say the least. Somtimes they end up half way thru a
+  sentence" - zip 498 took the clip of the word in the MIDDLE OF THE PAGE
+  after a 3-line scroll: mid-sentence, and where it landed depended on
+  the layout.
+
+## Zip 500 (on top of zip 499): Up / Down on a TV - a paragraph back / on, from its first sentence
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (500), CLAUDE.md.
+- TvMoveText: no scroll and no middle word while a word is lit; from
+  CurrentWord - Down: the next paragraph's start (UnitEndOf(W,
+  UNIT_PARAGRAPH) + 1, then ClipFromWord - past the document's end = the
+  next chapter); Up: the paragraph before this one, going back past
+  paragraphs with no clip of their own before the one being read (a
+  heading); GoClip (playing: the sound from there; paused: lit). Nothing
+  lit: the middle word as the start (Up / Down) or its sentence's start
+  (AStep 0 - Left / Right). Logged "tv: remote Down - the next
+  paragraph, from clip N".
+- TO SEE (Shield): playing, Down - the voice at the next paragraph's
+  first words, the page with it; Up - the paragraph before; never in the
+  middle of a sentence.
+
+- 12:38 the owner (500 on the Shield): "That's a lot better". 12:41
+  (asked: ask at each download, or a Download to setting?): "Remember
+  last download location and make that the default answer so there is
+  as little need for user interaction as possible".
+
+## Zip 501 (on top of zip 500): Download to - a memory card or USB drive, the last place first
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, src/uReaderSettings.pas,
+demos/EpubReader/README.md, demos/common/uVersion.pas (501), CLAUDE.md,
+archive/CLAUDE.002 (zips 480 - 489 moved there).
+- uReaderSettings: TReaderSettings.DownloadTo ("downloadTo", written when
+  set).
+- uMain: FDownloadTo / FDownloadBook / FDownloadPlaces (new fields, last);
+  MODE_DOWNLOAD_TO = 14. OwnBooksFolders (new): FBooksFolder + on Android
+  <volume app folder>/EpubUnum/Books of every other volume StorageFolders
+  lists (the Shield's USB drive: /storage/A090-7C7A/Android/data/...).
+  DownloadBook: one place - DownloadBookTo(FBooksFolder) as before; more -
+  Download to (FPadMenu.Show: "This TV" / "Drive <volume>", each "N GB
+  free", Back; the row of FDownloadTo selected first); DownloadToChosen
+  keeps the choice (SaveSettings) and calls DownloadBookTo (new - the old
+  DownloadBook's body, the folder a parameter; the No room note names the
+  place). The library: ScanTranscribed reads every own folder; the
+  "Downloaded" label and Remove the copy's "own" test use them all
+  (InOwnFolder, new). OnMissingVolume (new; Android /storage/<volume>/
+  not there): BookThere keeps such a file, BookOnAwayVolume makes it faint,
+  OpenRecent says "Not there now" - a drive taken out keeps its books.
+- TO SEE (Shield, the USB drive in): Download book of a streamed book -
+  Download to: This TV / Drive A090-7C7A with their free space, This TV
+  first; Drive chosen - "download: Download to Drive A090-7C7A", the book
+  on the drive, in Downloaded with the label; the next Download book -
+  Drive first. The drive out: its books faint, "Not there now". NOT KNOWN
+  UNTIL IT RUNS: the Shield writing to the drive's app folder (Android
+  makes it; LinkFreeSpace of it).
+
+## Zip 502 (on top of zip 501): the Fire TV remote's model and a Blender script that renders it a picture per button
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+tools/render_remote.py, art/remotes/firetv-remote.fbx,
+art/remotes/README.md, demos/common/uVersion.pas (502), CLAUDE.md.
+- The owner's Remote.fbx (an Amazon Fire TV voice remote, commissioned,
+  CC0 - the README says so, no names): one mesh, materials Black / Grey /
+  Logos, every button a loose part; the D-pad ring is hollow (no OK).
+- render_remote.py (Blender 4.x, --background): splits the loose parts,
+  puts each symbol with its button, names the buttons by place, adds the
+  OK disc, then renders idle + voice, ok, back, home, menu, rewind,
+  playpause, fastforward (pushed in 0.05, lit amber) and up / down / left
+  / right (the ring tilted 4 degrees, its quarter lit) - RGBA, transparent,
+  orthographic, 20 degrees from straight on; --height, --tilt, --blend.
+  The render folder is not tracked yet (art/remotes/render/ - to commit or
+  ignore when the pictures are kept).
+- NOT KNOWN UNTIL IT RUNS (written without Blender): the parts found
+  (the console's "render_remote: buttons ..." line and any "NOT FOUND"),
+  the light (LIGHT_KEY / LIGHT_FILL at the top - a first guess), the
+  press's depth and the ring's tilt (PRESS / RING_TILT), the FBX's axes
+  after import (the camera is built from the model's own +Z / +Y).
+
+- 13:04 - 13:07 the owner: PowerShell refused the command as given (a
+  quoted program path needs "&", and "--%" keeps its own parsing off the
+  arguments); with both, Blender 4.5.0 ran it: "buttons back (3 parts),
+  fastforward (3), home (3), menu (4), ok (1), playpause (4), rewind (3),
+  ring (1), voice (3)" - every button found, 13 PNGs in ~10 s. THE
+  PICTURES: only the pressed button (and the ring's quarter) showed,
+  cream-white - the body and every other button INVISIBLE: the FBX's
+  materials carry TransparentColor 1,1,1, which Blender's importer takes
+  as Alpha 0; the amber bleached by AgX and the glow. Placement and
+  camera right (voice at the top, the rows, the ring's quarter where
+  pressed).
+
+## Zip 503 (on top of zip 502): the remote's pictures - the body and buttons opaque, the amber as amber
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+tools/render_remote.py, art/remotes/README.md,
+demos/common/uVersion.pas (503), CLAUDE.md.
+- material(): Alpha 1 and blend OPAQUE on every material (any other
+  material name than Black / Grey / Logos made dark grey too); the view
+  transform Standard, look None (not AgX); the lit glow GLOW = 0.4 (was
+  1.5), a constant at the top beside LIGHT_KEY / LIGHT_FILL.
+- The docstring and the README give the PowerShell form (& ... --%).
+- TO SEE: the remote black with dark grey buttons and white symbols in
+  every picture, the pressed one amber and in; the ring tilted. NOT
+  KNOWN UNTIL IT RUNS: the brightness now that the body shows (LIGHT_KEY
+  / LIGHT_FILL), whether a 0.05 press and a 4 degree tilt read at the
+  size the readers show them.
+
+- 13:10 the owner: 503 run - the whole remote shows now, but its face
+  is a WHITE GLARE in every picture: the key area light (as big as the
+  remote) sat where the face mirrors it into the camera (light 23 degrees
+  above the normal, camera 20 below); the pressed button lost in it
+  (Back vanished in firetv-back), no amber anywhere. The ring's tilt and
+  the rows' places right.
+
+## Zip 504 (on top of zip 503): the remote's pictures - lit from where the face cannot mirror it
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+tools/render_remote.py, demos/common/uVersion.pas (504), CLAUDE.md.
+- The lights are SUN lights (strength independent of the FBX's units):
+  key from the top left in front (SUN_KEY 3), fill from the right
+  (SUN_FILL 1), a rim from behind the top (SUN_RIM 2 - outlines a black
+  remote on a dark screen), the world an even white AMBIENT 0.35; none
+  where the face reflects it at the camera. LIGHT_KEY / LIGHT_FILL gone.
+- Materials satin (roughness 0.6, specular level 0.2); the body 0.025,
+  the buttons 0.09 (a little lighter, to tell them from the body).
+- The Pressed material: near-black surface + amber EMISSION 1.0 (GLOW) -
+  amber whatever the light.
+- TO SEE: a dark remote, the buttons a shade lighter, white symbols, the
+  edges lit from behind; the pressed button amber and sunk. NOT KNOWN
+  UNTIL IT RUNS: the brightness (SUN_* / AMBIENT at the top).
+
+- 13:12 the owner: 504 run - THE PICTURES ARE RIGHT for voice, back,
+  home, menu, rewind, playpause, fastforward and idle (a dark remote,
+  lighter buttons, white symbols, the pressed one amber). Wrong: OK -
+  the disc pushed under the body's face (top 0.60 - 0.05 below the face
+  at 0.568), the ring's centre empty; up / down / left / right - the 4
+  degree tilt sank the quarter pressed and its band into the body (two
+  amber tips showing).
+
+## Zip 505 (on top of zip 504): the remote's OK and D-pad pictures
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+tools/render_remote.py, demos/common/uVersion.pas (505), CLAUDE.md.
+- A press never takes a button's top under the body's face: depth =
+  min(PRESS, its top - the body's top - PRESS_CLEAR 0.012); the body's
+  top measured from its parts and logged ("the body's face at 0.568").
+- The OK disc's top 0.62 (was 0.60 - level with the ring's top 0.605);
+  its press 0.04.
+- RING_TILT 1.5 degrees (was 4).
+- TO SEE: firetv-ok - the disc amber in the ring; up / down / left /
+  right - the ring whole, the quarter pressed amber.
+
+- 13:15 the owner: 505 run - ALL 13 PICTURES RIGHT (OK amber in the
+  ring, each direction its quarter, the ring whole; "the body's face at
+  0.568"). 13:17: "render on demand but keep the model, Remember to
+  gitignore .blend1 as well as .blend etc". Still the owner's: where the
+  pictures show in the readers (a Remote help page, or the picture
+  beside a button's hint when pressed).
+
+## Zip 506 (on top of zip 505): the remotes' pictures and Blender's files git-ignored
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: .gitignore,
+art/remotes/README.md, demos/common/uVersion.pas (506), CLAUDE.md.
+- .gitignore: art/remotes/render/, *.blend, *.blend[0-9]* (Blender's
+  numbered backups .blend1, .blend2 ...).
+- The README: the pictures are rendered on demand, only the models kept.
+- A reader that shows them will need them deployed (Android resources,
+  a copy for ReaderTVOS) - rendered as a build step then, not tracked.
+
+Last number used: 506

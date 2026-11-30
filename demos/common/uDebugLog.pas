@@ -81,11 +81,53 @@ var
   { The log file, '' when not started. }
   LogName: string;
 
+{$IFDEF ANDROID}
+{ Android's own log (logcat): bionic's liblog.
+  @param(APriority  ANDROID_LOG_INFO and so on)
+  @param(ATag  the tag the lines carry)
+  @param(AText  the text, UTF-8)
+  @returns(what liblog answers) }
+function android_log_write(APriority: Integer; ATag, AText: MarshaledAString): Integer; cdecl;
+  external 'liblog.so' name '__android_log_write';
+{$ENDIF}
+
 const
   { A log grows to this, then goes to .old and a new one starts (zip 397:
     a TV left playing all day wrote without end - never the device's last
     space): the log takes at most twice this. }
   LOG_MAX = Int64(8) * 1024 * 1024;
+  {$IFDEF ANDROID}
+  { Android's ANDROID_LOG_INFO. }
+  ANDROID_INFO = 4;
+  { The tag every line carries in logcat (zip 496): adb logcat -s epubunum. }
+  LOGCAT_TAG: MarshaledAString = 'epubunum';
+  { logcat keeps up to about 4 KB of a line: longer text in pieces. }
+  LOGCAT_PIECE = 3000;
+  {$ENDIF}
+
+{$IFDEF ANDROID}
+{ Every line in logcat too (zip 496): a Fire TV lets neither adb nor
+  run-as read the app's folder under Android/data, so the file cannot be
+  pulled there; adb logcat -d -v raw -s epubunum gives the same lines.
+  @param(AText  the text) }
+procedure WriteLogcat(const AText: string);
+var
+  T: string;
+  U: UTF8String;
+begin
+  T := TrimRight(AText);
+  while T <> '' do
+  begin
+    U := UTF8String(Copy(T, 1, LOGCAT_PIECE));
+    Delete(T, 1, LOGCAT_PIECE);
+    try
+      android_log_write(ANDROID_INFO, LOGCAT_TAG, MarshaledAString(U));
+    except
+      Exit;
+    end;
+  end;
+end;
+{$ENDIF}
 
 procedure WriteRaw(const AText: string);
 var
@@ -93,6 +135,9 @@ var
   B: TBytes;
   Size: Int64;
 begin
+  {$IFDEF ANDROID}
+  WriteLogcat(AText);
+  {$ENDIF}
   // open, append, close for every line: what is written is in the file
   // even when the next instruction kills the process
   B := TEncoding.UTF8.GetBytes(AText);

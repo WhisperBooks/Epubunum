@@ -110,6 +110,10 @@ type
       "public"; '' = none chosen yet - BookManager when paired, else
       Public). }
     ChosenLibrary: string;
+    { Android: the Books folder Download book last wrote to (zip 501 - the
+      answer chosen first the next time; '' = the built-in one). Settings
+      key "downloadTo". }
+    DownloadTo: string;
     { The store's size, MB (0: the device's default). }
     StoreMB: Integer;
     { Android: the books folders chosen. }
@@ -301,6 +305,7 @@ begin
       O.TryGetValue<string>('linkTokens', S.LinkTokens);
       O.TryGetValue<string>('managerHost', S.ManagerHost);
       O.TryGetValue<string>('library', S.ChosenLibrary);
+      O.TryGetValue<string>('downloadTo', S.DownloadTo);
       S.StoreMB := 0;
       O.TryGetValue<Integer>('storeMB', S.StoreMB);
       S.StreamSeen := nil;
@@ -421,6 +426,9 @@ begin
     // the library chosen (zip 471; none: not written)
     if S.ChosenLibrary <> '' then
       O.AddPair('library', S.ChosenLibrary);
+    // where Download book last wrote (zip 501; none: not written)
+    if S.DownloadTo <> '' then
+      O.AddPair('downloadTo', S.DownloadTo);
     A := TJSONArray.Create;
     O.AddPair('booksFolders', A);
     for I := 0 to High(S.BooksTrees) do

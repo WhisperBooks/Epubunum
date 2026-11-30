@@ -1,3 +1,8 @@
 *.m4a
 *.m4b
 *.epub
+*.fbx
+*.dae
+*.obj
+*.gltf
+*.glb

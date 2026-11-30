@@ -38,6 +38,11 @@ type
     destructor Destroy; override;
     { As TReaderPlayer. }
     procedure Open(const AFileName: string); override;
+    { As TReaderPlayer: FFmpeg opens the address itself (its http protocol -
+      a web library's audio through the reader's own /slice on 127.0.0.1,
+      zip 484; FFmpeg asks it for byte ranges when it seeks).
+      @raises(Exception when the address cannot be opened) }
+    function OpenUrl(const AUrl: string): Boolean; override;
     { As TReaderPlayer. }
     procedure Play(AFrom: Double); override;
     { As TReaderPlayer. }
@@ -94,6 +99,12 @@ end;
 procedure TFFmpegReaderPlayer.Open(const AFileName: string);
 begin
   FPlayer.Open(AFileName);
+end;
+
+function TFFmpegReaderPlayer.OpenUrl(const AUrl: string): Boolean;
+begin
+  FPlayer.Open(AUrl);
+  Result := True;
 end;
 
 procedure TFFmpegReaderPlayer.Play(AFrom: Double);

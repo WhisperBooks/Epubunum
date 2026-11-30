@@ -54,3 +54,10 @@ web/leaderboard/config.php
 web/**/leaderboard-config.php
 web/link/config.php
 web/**/link-config.php
+
+# The remotes' pictures are rendered on demand (tools/render_remote.py,
+# owner 2026-11-30 13:17: "render on demand but keep the model"); Blender's
+# scenes and their numbered backups (.blend1, .blend2 ...) are never kept
+art/remotes/render/
+*.blend
+*.blend[0-9]*

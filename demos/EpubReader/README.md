@@ -213,6 +213,15 @@ at once, with the time. When the reader stops responding or disappears,
 the last line says where. The previous run's log is kept as
 `EpubReader-debug.log.old`.
 
+On Android every line goes to logcat too, tagged `epubunum` (zip 496): a
+Fire TV lets neither adb nor run-as read the app's folder, so there the
+log comes from logcat (from cmd, or PowerShell through `cmd /c`):
+
+    adb -s <IP>:5555 logcat -d -v raw -s epubunum > EpubReader-debug.log
+
+(`-d` = what logcat holds now, then stop; logcat keeps the last few
+hundred KB, so take it soon after the run.)
+
 ## Library
 
 Started without a book on the command line, the reader shows the
@@ -360,11 +369,16 @@ Android 17). What differs from a desktop:
   nothing is copied, and the library looks again whenever it shows (a
   book put there later comes in, a book deleted goes). A folder can be
   taken off (Menu > Books folders > the folder: its books leave the
-  library and stay where they are). With no books yet, the library offers
+  library and stay where they are). Since zip 493 a folder is kept
+  READABLE AND WRITABLE (for Download book into it, to come); a folder
+  added before is readable only - add it again to let books be written
+  there. With no books yet, the library offers
   a folder, or a link to BookManager, in a box like the menu that a book
   is needed to leave.
 - **From BookManager** (zips 354 - 362): **Get books from BookManager**
-  (the Menu's third row, Menu > Books folders, or "No books yet") starts
+  (the Menu's third row, Menu > Books folders, or "No books yet"; since
+  zip 480 **Select library > BookManager** there, and a phone STREAMS
+  BookManager's books as the iPad does - see Select library) starts
   the link and shows its
   panel; nothing of it runs otherwise. While the panel is open the phone
   says where it is on the network, answers BookManager directly, keeps
@@ -388,7 +402,8 @@ Android 17). What differs from a desktop:
   a paired one comes ("link: a paired BookManager is on the network now -
   the panel closes by itself"). Opened while one is there already, it
   stays open (pairing another, or sending books).
-  A phone keeps it open - its books come through it. Leaving the app ends
+  Before zip 480 a phone kept it open (its books came through it); since
+  zip 480 it streams, and closes it as the TV does. Leaving the app ends
   it too. EPUBs only; 500 MB of the phone are always left
   free. Uninstalling the reader deletes that folder and its books. The
   pairings are kept in the settings ("linkId", "linkTokens"); every call
@@ -526,7 +541,12 @@ knows it is on a TV by the system's leanback feature and then:
   the app (the manifest's `configChanges` has `navigation`). Numpad
   Enter is OK too, as Android TV has it.
 - **The remote:** the **D-pad** moves in the menu, the library's covers
-  and on the page (up / down scroll, left / right a page); **OK** (the
+  and on the page - since zip 498 as the Apple TV's: **up / down** a
+  paragraph back / on, from its first sentence (zip 500; playing: the
+  sound from there; paused: it is lit and Play starts there - before
+  zip 498 the reading pulled the page straight back),
+  **left / right** the sentence back / on (a book with no sound: scroll
+  and a page as before); **OK** (the
   D-pad's middle) opens the menu on the page and chooses in the menu
   and the library; **Play / Pause** plays and pauses the book and does
   nothing over the menu or the library (zip 382); a remote with a Menu
@@ -728,13 +748,52 @@ Objective-C class made at run time. The book's cover is shown there too
 (zip 440: the library's own cover PNG, through MPMediaItemArtwork's
 request handler - a block made by hand, as Delphi makes none).
 
-**Select library: BookManager or Public (zip 471).** On an iPhone / iPad
+**THE DESKTOPS (zip 484): Select library** (File > Select library..., and
+the pad / Esc menu's row) offers Downloaded - this computer's books, the
+default - Public and, since zip 487, BookManager: the desktop reader
+pairs (Select library > BookManager opens the link panel; BookManager's
+Reader tab lists it by the computer's name) and streams BookManager's
+books as the iPad does - also with BookManager on the same computer (the
+finder shares UDP 47820). There, BookManager's books are this computer's
+own files (its Transcribed folder): one library entry per file name, the
+computer's copy first, so they are in Downloaded and BookManager's view
+is empty - since zip 488 it says so ("All 12 of BookManager's books are
+on this computer already - they are in Downloaded"). An empty desktop
+library always says why (Downloaded: File > Open / Select library;
+BookManager not paired or away; Public's list not come). A phone, tablet or TV
+since zip 490 too: its empty library's box (No books yet) is then "No new
+books in BookManager" - "All N of BookManager's books are on this TV
+already, so they are in the Downloaded library: Select library >
+Downloaded" (the Shield, its memory card holding the same books). Public's books are listed, read by HTTPS
+ranges and played through the reader's own /slice on 127.0.0.1, which
+FFmpeg opens as an http address (TFFmpegReaderPlayer.OpenUrl); the first
+Play keeps a whole copy in the cache (%LOCALAPPDATA% on Windows). Not yet
+on a desktop: Download book.
+
+**Select library: BookManager or Public (zip 471; Android zip 480).** On
+an iPhone / iPad - and since zip 480 on an Android phone, tablet or TV -
 the menu's **Select library** replaces Get books from BookManager (the
-main menu - its value names the library shown - and the empty library's
-box): rows BookManager, Public, Back. **The device's own books (the
-Files app) are always in the library** (owner 2026-11-29); the library
-chosen adds its books beside them - BookManager's, or Public's - and the
-title names it ("Public - 2 books available"). None chosen yet:
+main menu - its value names the library shown - the empty library's
+box, and on Android Menu > Books folders; Books folders itself stays):
+rows BookManager, Public, Downloaded, Back (to the menu it came from) -
+since zip 499 the rows alone, each with a few words ("Your own books",
+"Free older books", "Books you've copied here"), the library shown
+selected first; no paragraph above them. Since zip 480
+an Android PHONE streams BookManager's books as the iPad and the TV do
+(owner 2026-11-29 21:50: "Stream, like the iPad") - the streaming finder
+runs while the app is open, and books sent from BookManager's Reader tab
+with the phone's link off are offered (taken within 20 s). **THE DOWNLOADED LIBRARY (zip
+483, owner 2026-11-30 05:13)** is the third choice: every book read from
+a file on the device - downloaded (Download book, an offer), sent by
+BookManager through the link panel, a books folder's (Android), the Files
+app's (iOS) - and ONLY there: BookManager and Public show only their
+streamed books (a streamed book with a copy in the cache stays in its
+library). Before zip 483 the device's own books were shown in every
+library. The title names the library shown ("Public - 2 books
+available", "Downloaded - 5 books"). A reader with books of its own and
+no library chosen yet (one from before zip 483) is given Downloaded once
+at its start ("library: none chosen yet, books of this device's own -
+Downloaded shown"). None chosen yet:
 BookManager when the reader is paired with one, else Public (a new
 install - and App Review - sees Public's books at once). BookManager
 chosen with none paired on the network (or chosen while it is shown
@@ -754,7 +813,9 @@ shifted by the audio's offset in it (as BookManager's /slice does from
 its file; started again when iOS has taken its socket away). The first
 Play also keeps a whole copy in the cache, as for BookManager's books
 ("cache: keeping a copy of ..."): from then on the audio plays from it,
-also offline. The log: "slice: the web libraries' audio is played
+also offline - the /slice too answers from it once it is in (zip 486; a
+desktop's FFmpeg always plays through the /slice), and logs each call
+("slice: <book> bytes A-B (N) of the audio - from the copy here"). The log: "slice: the web libraries' audio is played
 through 127.0.0.1:47840 ...", "clip N: streaming ... from Public library
 (...)". The log:
 "library: Select library - ... shown", "library: Public chosen", "stream:
@@ -775,15 +836,37 @@ book is fetched whole into the Books folder (from the copy in the cache
 if there is one - no second fetch). Once it is in, the library reads it
 from that file (its place, index and cover go with it), also offline;
 Remove the copy on this device takes it away again. A failure is said
-in a note when no menu is open. Since zip 475 its cover in the library
+in a note when no menu is open. DOWNLOAD TO (zip 501, Android): with a memory card or
+USB drive in, Download book asks where - "This TV" / "Drive <volume>",
+each with its free space - the last place used chosen first (one OK;
+kept as "downloadTo" in EpubReader.json); with none, no question. A
+drive's Books folder is the reader's own folder on it
+(<drive>/Android/data/com.epubunum.reader/files/EpubUnum/Books - Android
+removes it with the app): its books are in Downloaded with the label,
+and a drive taken out leaves them in the library, faint ("Not there
+now" when opened), until it is back. Since zip 475 its cover in the library
 says "Downloaded" in a small label at the top-left - dark, with a white
 border inside a black one, so that it shows on any cover - for every
 book read from the device's own file that came from BookManager or a web
-library (a book taken from an offer too). The log: "download: <book> (N MB) from
+library (a book taken from an offer too). SINCE ZIP 481 A LOCAL COPY IS
+DOWNLOADED (owner 2026-11-30: "If a book has a local copy it is deemed
+downloaded"): the label is also (Android, and iOS since zip 482) on every
+book in the reader's own Books
+folder - Android/data/com.epubunum.reader/files/EpubUnum/Books, on an
+iPhone / iPad Documents/EpubUnum/Books (books BookManager sent through
+the link panel, also before the phone streamed, and books copied there
+over USB or with the Files app). A book of a folder the user chose, or
+put elsewhere in the iPad's Documents with the Files app, is the
+device's own: no label. (Zip 481 also labelled a streamed book with a
+whole copy in the cache; zip 483 took that back - it stays in its
+library, unlabelled: the system may empty the cache.) The log: "download: <book> (N MB) from
 ... into ...", "download: <book> is on this device (N s)", "... not
 downloaded - <why>". A book not downloadable is never kept in the cache (a copy
-kept before is dropped). The other readers
-(Android, the desktops) do not have it yet.
+kept before is dropped). A book downloaded no longer keeps its copy in the
+cache too (zip 497: "cache: <book> - its copy dropped, the book is
+downloaded (N MB back)") - except the book open at the time, which is read
+from that copy until it is opened again. Select library and the Public library: iOS
+(zip 471) and Android (zip 480); the desktops do not have them yet.
 
 The Apple TV is not this program: Delphi has no tvOS target - a separate
 Swift app, in a repository of its own (owner, 2026-11-27).
@@ -816,6 +899,12 @@ looked at each time the library is shown; opening a book whose copy has
 gone since (a drive taken out - "local storage may be swapped at any
 time") looks at the folders again first, and says when no copy is
 there. The book open at the time is left as it is.
+
+A books folder whose memory card or USB drive is taken out (zip 492)
+keeps its books in the library, faint ("Unavailable"), with their
+places; Menu > Books folders says "not there" beside it, and they are
+read again when the card or drive is back. (Before, Android answered the
+folder with no books and no error, and its books were taken off.)
 
 ### Book storage: held to a size, never the device's last space (zip 397)
 

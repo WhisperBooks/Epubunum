@@ -64,6 +64,12 @@ const
   LIBRARY_BOOKMANAGER = 'bookmanager';
   { The public library's id. }
   LIBRARY_PUBLIC = 'public';
+  { The Downloaded library's id (zip 483, owner 2026-11-30 05:13): the
+    device's own books - every book read from a file here (downloaded,
+    sent by BookManager, a books folder's, the Files app's) - and only
+    them; BookManager's and the web libraries' show only their streamed
+    books. }
+  LIBRARY_DOWNLOADED = 'downloaded';
   { The reader's own /slice for a web library's audio (zip 472) listens on
     127.0.0.1 at the first free port from this one (ten tried; the link's
     are 47821 - 47830). }
@@ -77,7 +83,9 @@ type
     Id: string;
     { Its name in Select Library and the library's title. }
     Name: string;
-    { What it is, under Select Library's rows. }
+    { What it is, in a few words: its row's value in Select library
+      (zip 499, owner 2026-11-30 12:32 - the paragraph before left no
+      room for the rows on a TV). }
     About: string;
     { Its list's address (library.json; https only). }
     ListUrl: string;
@@ -87,8 +95,7 @@ const
   { The directory (the Apple TV's Libraries.directory, the same words). }
   WEB_LIBRARIES: array[0..0] of TWebLibraryInfo = (
     (Id: LIBRARY_PUBLIC; Name: 'Public';
-    About: 'Free read-along books from epubunum''s public library: texts out of copyright with LibriVox''s ' +
-    'public domain recordings, streamed over the internet.';
+    About: 'Free older books';
     ListUrl: 'https://public.libunum.com/library.json'));
 
 var
@@ -263,6 +270,13 @@ function StreamCachedCopy(const AName: string): string;
   used dropped first to make room. Nothing when there is a copy, one is
   being made, or its BookManager is not on the network. }
 procedure StreamCacheBook(const AName: string);
+
+{ Drops the cache's copy of book AName (zip 497): the book has been
+  downloaded into the Books folder, so the copy would only take the room
+  twice (a 523 MB book on a Fire TV). Logged; kept when it cannot be
+  deleted (Windows: a file still open).
+  @param(AName  the book's address) }
+procedure StreamDropCopy(const AName: string);
 
 { The address a player streams ASize bytes at AOffset of a streamed book
   from (its BookManager's /slice; the token in it).
@@ -447,6 +461,9 @@ type
     FLength: Int64;
     { The position in the window. }
     FPos: Int64;
+    { The whole copy of the book kept in the cache, read instead of the
+      web when there is one (zip 486; owned; nil = the web). }
+    FFile: TFileStream;
   protected
     { The window's length. }
     function GetSize: Int64; override;
@@ -465,6 +482,14 @@ type
     function Write(const Buffer; Count: Longint): Longint; override;
     { Moves within the window. }
     function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+    { For the whole copy AFile of the book kept here: its window, read from
+      the device (zip 486 - the web's blocks took 11 s to the first sound on
+      a desktop with the copy already in).
+      @param(AFile  the copy)
+      @param(AStart  the window's first byte)
+      @param(ALength  its length)
+      @raises(EFOpenError when the copy cannot be opened) }
+    constructor CreateFile(const AFile: string; AStart, ALength: Int64);
   end;
 
   { The reader's own /slice (zip 472): the player on this device asks it
@@ -1524,6 +1549,27 @@ begin
   end;
 end;
 
+procedure StreamDropCopy(const AName: string);
+var
+  F: string;
+  Size: Int64;
+begin
+  if (StreamCacheFolder = '') or not IsStreamName(AName) then
+    Exit;
+  F := CopyFileOf(AName);
+  if not FileExists(F) then
+    Exit;
+  try
+    Size := TFile.GetSize(F);
+    TFile.Delete(F);
+    DebugLog(Format('cache: %s - its copy dropped, the book is downloaded (%d MB back)',
+      [StreamBookFileName(AName), Size div (1024 * 1024)]));
+  except
+    on E: Exception do
+      DebugLog('cache: ' + StreamBookFileName(AName) + ' - its copy kept: ' + E.Message);
+  end;
+end;
+
 { The copies kept, the least used first.
   @param(ATotal  their bytes together)
   @returns(the files) }
@@ -2159,8 +2205,17 @@ begin
   FLength := ALength;
 end;
 
+constructor TWebWindowStream.CreateFile(const AFile: string; AStart, ALength: Int64);
+begin
+  inherited Create;
+  FFile := TFileStream.Create(AFile, fmOpenRead or fmShareDenyNone);
+  FStart := AStart;
+  FLength := ALength;
+end;
+
 destructor TWebWindowStream.Destroy;
 begin
+  FFile.Free;
   FBook.Free;
   inherited;
 end;
@@ -2180,8 +2235,17 @@ begin
     Exit;
   if Count > Left then
     Count := Longint(Left);
-  FBook.Position := FStart + FPos;
-  Result := FBook.Read(Buffer, Count);
+  // the copy here (zip 486), else the web's blocks
+  if FFile <> nil then
+  begin
+    FFile.Position := FStart + FPos;
+    Result := FFile.Read(Buffer, Count);
+  end
+  else
+  begin
+    FBook.Position := FStart + FPos;
+    Result := FBook.Read(Buffer, Count);
+  end;
   if Result > 0 then
     Inc(FPos, Result);
 end;
@@ -2318,7 +2382,7 @@ end;
 procedure TWebSliceServer.CommandGet(AContext: TIdContext; ARequestInfo: TIdHTTPRequestInfo;
   AResponseInfo: TIdHTTPResponseInfo);
 var
-  Name, Url, Kind: string;
+  Name, Url, Kind, Kept: string;
   Offset, Len, Size, First, Last: Int64;
 begin
   AResponseInfo.ContentType := 'text/plain';
@@ -2351,20 +2415,41 @@ begin
   AResponseInfo.CustomHeaders.Values['Accept-Ranges'] := 'bytes';
   // the part asked for, read from the web as the player takes it (Indy
   // sends a stream to its end - the player closing the connection ends it)
+  // - from the whole copy in the cache once it is there (zip 486)
   if SliceRange(ARequestInfo.RawHeaders.Values['Range'], Len, First, Last) then
-  begin
-    AResponseInfo.ResponseNo := 206;
-    AResponseInfo.CustomHeaders.Values['Content-Range'] := Format('bytes %d-%d/%d', [First, Last, Len]);
-    AResponseInfo.ContentLength := Last - First + 1;
-    AResponseInfo.ContentStream := TWebWindowStream.Create(Url, Size, Offset + First, Last - First + 1);
-  end
+    AResponseInfo.ResponseNo := 206
   else
   begin
     AResponseInfo.ResponseNo := 200;
-    AResponseInfo.ContentLength := Len;
-    AResponseInfo.ContentStream := TWebWindowStream.Create(Url, Size, Offset, Len);
+    First := 0;
+    Last := Len - 1;
   end;
+  if AResponseInfo.ResponseNo = 206 then
+    AResponseInfo.CustomHeaders.Values['Content-Range'] := Format('bytes %d-%d/%d', [First, Last, Len]);
+  AResponseInfo.ContentLength := Last - First + 1;
+  Kept := '';
+  try
+    Kept := StreamCachedCopy(Name);
+    if Kept <> '' then
+      AResponseInfo.ContentStream := TWebWindowStream.CreateFile(Kept, Offset + First, Last - First + 1);
+  except
+    on E: Exception do
+    begin
+      DebugLog('slice: the copy of ' + StreamBookFileName(Name) + ' not read - ' + E.Message);
+      Kept := '';
+    end;
+  end;
+  if Kept = '' then
+    AResponseInfo.ContentStream := TWebWindowStream.Create(Url, Size, Offset + First, Last - First + 1);
   AResponseInfo.FreeContentStream := True;
+  // each call (zip 486: what the player asks for, and how often - the
+  // first sound took 11 - 16 s on a desktop)
+  if Kept <> '' then
+    Kind := 'the copy here'
+  else
+    Kind := 'the web';
+  DebugLog(Format('slice: %s bytes %d-%d (%d) of the audio - from %s', [StreamBookFileName(Name), First, Last,
+    Last - First + 1, Kind]));
 end;
 
 initialization

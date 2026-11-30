@@ -184,15 +184,16 @@ So the reader finds the token for a BookManager BY ITS NAME
 by its id. A BookManager renamed (another machine name) is not paired any
 more.
 
-A reader that only streams (a TV, the iPad) closes the panel by itself
-1.5 s after a pairing (zip 432) - after the confirm's answer has gone (the
-server is never freed inside its own event). An Android phone keeps it
-open: books are sent through it.
+A reader that only streams (a TV, the iPad; an Android phone since zip
+480) closes the panel by itself 1.5 s after a pairing (zip 432) - after
+the confirm's answer has gone (the server is never freed inside its own
+event). Before zip 480 an Android phone kept it open: books were sent
+through it (they still are while it is open - section 8).
 
 BookManager closing: POST /bye to the device chosen (if linking) and the
 UDP goodbye; the reader's panel closes.
 
-## 7. Streaming (a TV, the iPad - and the Apple TV)
+## 7. Streaming (a TV, the iPad, an Android phone since zip 480, the desktop reader since zip 487 - and the Apple TV)
 
 The reader keeps every BookManager it hears; one is "up" when it is
 heard (announcement or /info), the reader has a token for its name, and
@@ -221,7 +222,8 @@ its server's port is known.
   its copy in the cache when there is one, else `GET /book?path=P&offset=..`
   (BookManager) or HTTPS ranges (a web library) - as a .part renamed when
   whole; the library reads it from that file from then on (as a book taken
-  from an offer). Not given: `"always"` and true (a
+  from an offer); the cache's copy is then deleted (zip 497 - not the open
+  book's). Not given: `"always"` and true (a
   BookManager before zip 473). BookManager gives always / true for every
   book (the owner's own).
 - READING A BOOK: random access by `GET /book?path=P&offset=N&length=L`,
@@ -247,7 +249,9 @@ its server's port is known.
   make room. A copy is opened before the stream, kept as "used" by its
   file time, dropped when its size is no longer BookManager's listed size;
   a book with a copy is readable with BookManager away. The system may
-  empty the cache: nothing depends on a copy staying.
+  empty the cache: nothing depends on a copy staying - a book with a copy
+  stays in its library, not labelled "Downloaded" (zip 483; zip 481 had
+  labelled it).
 - OFFERS (zips 441 - 442): Send on BookManager's Reader tab to a reader
   that only streams puts the book in that reader's "offers" (/books).
   The reader takes each offer once (not while an earlier list's thread
@@ -300,15 +304,26 @@ LibraryChooser, StreamLibrary, RemoteFile, RangeAudio there); the Delphi
 reader on an iPhone / iPad since zip 471 (uStreamBook: WEB_LIBRARIES,
 library:// names, the list, the blocks, the copy kept; uMain: Select
 library, the library shown - the device's own books always shown beside
-it), its audio through its own /slice since zip 472. Android and the
-desktops do not yet.
+it), its audio through its own /slice since zip 472; Android phones,
+tablets and TVs since zip 480 (the same code - only uMain's gates
+opened); the desktop reader since zip 484 (Public and Downloaded; its
+audio through the same /slice, opened by FFmpeg); BookManager there too
+since zip 487 (the link, pairing and streaming; its name the computer's,
+COMPUTERNAME / HOSTNAME). Select library's rows (zip 499, owner 2026-11-30: the paragraph
+above them left no room on a TV): BookManager "Your own books", Public
+"Free older books", Downloaded "Books you've copied here" - the Apple TV's
+chooser may use the same words.
 
 - THE DIRECTORY: the libraries a reader offers. Built in today, one
   entry - Public: id `public`, a name, a description, its list's
   address. Later read from the web (publishers' own libraries, some
   asking for protection - the lending library's open policy question).
-- SELECT LIBRARY replaces "Get books from BookManager": BookManager or a
-  web library; the choice kept. None chosen yet: BookManager when the
+- SELECT LIBRARY replaces "Get books from BookManager": BookManager, a
+  web library, or (the Delphi reader, zip 483 - owner 2026-11-30 05:13)
+  DOWNLOADED: the device's own books, every one read from a file there
+  (downloaded, taken from an offer, sent by the link panel, its own
+  folders), and only there - BookManager and the web libraries then show
+  only their streamed books (id `downloaded`); the choice kept. None chosen yet: BookManager when the
   reader is paired with one, else Public (a new install - and App
   Review - sees Public's books at once). BookManager chosen with no
   paired BookManager on the network opens the link panel.
@@ -345,7 +360,10 @@ desktops do not yet.
   BookManager's /slice's answers (206 + Content-Range, Accept-Ranges),
   its bytes fetched as 512 KiB Range blocks while the player takes them -
   every player takes an http address (AVPlayer, Android's MediaPlayer,
-  FFmpeg).
+  FFmpeg). Since zip 486 a call is answered from the whole copy in the
+  cache when it is there (the web's blocks took 11 s to the first sound
+  on a desktop with the copy already in); each call logged ("slice:
+  <book> bytes A-B (N) of the audio - from the copy here / the web").
 - A BOOK'S IDENTITY is its package's dc:identifier (ReaderTVOS zip 41):
   the reading place and the Recent time are kept under "id:" + it, so
   the same book in BookManager's library and Public's is one book. The

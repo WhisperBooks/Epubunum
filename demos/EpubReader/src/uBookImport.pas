@@ -522,12 +522,19 @@ begin
         if (R.ResultCode = TJActivity.JavaClass.RESULT_OK) and (R.Value <> nil) and (R.Value.getData <> nil) then
         begin
           Uri := R.Value.getData;
-          // readable after this start too
+          // readable - and since zip 493 writable, for Download book into
+          // it - after this start too; a folder the picker gave reading
+          // only: kept for reading
           try
             TAndroidHelper.Context.getContentResolver.takePersistableUriPermission(Uri,
-              TJIntent.JavaClass.FLAG_GRANT_READ_URI_PERMISSION);
+              TJIntent.JavaClass.FLAG_GRANT_READ_URI_PERMISSION or TJIntent.JavaClass.FLAG_GRANT_WRITE_URI_PERMISSION);
           except
-            // kept for this start only: chosen again next time
+            try
+              TAndroidHelper.Context.getContentResolver.takePersistableUriPermission(Uri,
+                TJIntent.JavaClass.FLAG_GRANT_READ_URI_PERMISSION);
+            except
+              // kept for this start only: chosen again next time
+            end;
           end;
           Tree := JStringToString(Uri.toString);
         end;
@@ -536,13 +543,14 @@ begin
       end);
   Intent := TJIntent.JavaClass.init(TJIntent.JavaClass.ACTION_OPEN_DOCUMENT_TREE);
   Intent.addFlags(TJIntent.JavaClass.FLAG_GRANT_READ_URI_PERMISSION or
-    TJIntent.JavaClass.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+    TJIntent.JavaClass.FLAG_GRANT_WRITE_URI_PERMISSION or TJIntent.JavaClass.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
   TAndroidHelper.Activity.startActivityForResult(Intent, PICK_FOLDER);
 end;
 
 function BookFolderBooks(const ATree: string; out ANote: string): TArray<string>;
 var
   Found: TArray<string>;
+  Missing: Boolean;
 
   { The books of folder ADocId and its folders. }
   procedure Walk(const ADocId: string; ADepth: Integer);
@@ -566,8 +574,17 @@ var
     finally
       Cols.Free;
     end;
+    // the folder itself not answering: its memory card or USB drive is
+    // not there (zip 492 - a card taken out of the Shield listed no books
+    // and no error, and its 30 books were taken off the library with
+    // their places); a folder inside it: skipped. Said by a flag, not an
+    // exception (zip 499: the debugger stopped at every library shown)
     if Cursor = nil then
+    begin
+      if ADepth = 0 then
+        Missing := True;
       Exit;
+    end;
     Dirs := nil;
     try
       while Cursor.moveToNext do
@@ -593,14 +610,20 @@ begin
     Exit(StreamBooks(ATree, ANote));
   ANote := '';
   Found := nil;
+  Missing := False;
+  if TreeId(ATree) = '' then
+  begin
+    ANote := 'not a folder''s address';
+    Exit(nil);
+  end;
   try
-    if TreeId(ATree) = '' then
-      raise Exception.Create('not a folder''s address');
     Walk(TreeId(ATree), 0);
   except
     on E: Exception do
       ANote := E.Message;
   end;
+  if Missing then
+    ANote := 'its storage is not there now (a memory card or drive taken out?)';
   Result := Found;
 end;
 
@@ -617,11 +640,18 @@ begin
   // BookManager gave no permission to keep
   if IsStreamName(ATree) then
     Exit;
+  // reading and writing (a folder chosen since zip 493), else reading
   try
     TAndroidHelper.Context.getContentResolver.releasePersistableUriPermission(TJnet_Uri.JavaClass.parse(
-      StringToJString(ATree)), TJIntent.JavaClass.FLAG_GRANT_READ_URI_PERMISSION);
+      StringToJString(ATree)), TJIntent.JavaClass.FLAG_GRANT_READ_URI_PERMISSION or
+      TJIntent.JavaClass.FLAG_GRANT_WRITE_URI_PERMISSION);
   except
-    // not kept anyway
+    try
+      TAndroidHelper.Context.getContentResolver.releasePersistableUriPermission(TJnet_Uri.JavaClass.parse(
+        StringToJString(ATree)), TJIntent.JavaClass.FLAG_GRANT_READ_URI_PERMISSION);
+    except
+      // not kept anyway
+    end;
   end;
 end;
 

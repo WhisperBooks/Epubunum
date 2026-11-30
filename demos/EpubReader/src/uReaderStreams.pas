@@ -1,4 +1,4 @@
-(* @abstract(BookManager's books streamed (a TV, an iPhone / iPad): the
+(* @abstract(BookManager's books streamed (a TV, an iPhone / iPad, an Android phone since zip 480): the
   finder that hears the BookManagers all the time, the address typed
   watched (iOS), and the look through them - which are paired, which are
   on the network, their lists asked for.)

@@ -113,6 +113,12 @@ function BuilderOutputFolder: string;
 implementation
 
 uses
+  {$IFDEF MSWINDOWS}
+  // RenameFile's inline body expands only with it (H2443, owner's Win64
+  // build 2026-11-30, zip 485); first, so the units below win any name
+  // both have (DeleteFile is written System.SysUtils.DeleteFile here)
+  Winapi.Windows,
+  {$ENDIF}
   {$IFDEF POSIX}
   // System.SysUtils.DeleteFile's inline body expands only with it (H2443)
   Posix.Unistd,
