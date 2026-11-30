@@ -59,6 +59,15 @@ function IsTelevision: Boolean;
   @returns(the folders) }
 function StorageFolders: TArray<string>;
 
+{ The name the system gives the storage folder AFolder is on - what its
+  own Settings show: "SanDisk USB drive", "SD card" ... (Android 7 and
+  later: StorageManager.getStorageVolume, StorageVolume.getDescription;
+  zip 511, owner 2026-11-30 13:57: "Drive A090-7C7A" is "Not the most
+  human friendly way to describe a storage location").
+  @param(AFolder  a folder on the volume (need not be there yet))
+  @returns(the name; '' = none known) }
+function StorageName(const AFolder: string): string;
+
 { Keeps the screen on while AOn (Android: the window's
   FLAG_KEEP_SCREEN_ON - while BookManager sends books, a batch is not cut
   short by the screen going off; zip 357; iOS: UIApplication's
@@ -82,7 +91,8 @@ function WifiAwake(AOn: Boolean): string;
 procedure BookFolderChoose(AOnDone: TBookFolderChosen);
 
 { The EPUB books in folder ATree (a picker's address) and in its folders,
-  as addresses.
+  as addresses - those in the reader's own Android/data folder as their
+  paths, other apps' Android/data and Android/obb left out (zip 519).
   @param(ATree  the folder)
   @param(ANote  what went wrong, '' = nothing - the folder gone, its
     permission withdrawn)
@@ -502,6 +512,72 @@ begin
   end;
 end;
 
+type
+  { android.os.storage.StorageVolume (the RTL has no import). }
+  JStorageVolumeClass = interface(JObjectClass)
+    ['{6E2B1F4C-3A7D-4C55-9B0E-8F1D2C3B4A51}']
+  end;
+
+  { ... its object. }
+  [JavaSignature('android/os/storage/StorageVolume')]
+  JStorageVolume = interface(JObject)
+    ['{1C9A7E35-5D2B-4F86-A0C4-2B7E9D3F6A82}']
+    { The name Settings shows ("SanDisk USB drive"). }
+    function getDescription(context: JContext): JString; cdecl;
+    { A card or a drive that can be taken out. }
+    function isRemovable: Boolean; cdecl;
+  end;
+
+  { ... the import. }
+  TJStorageVolume = class(TJavaGenericImport<JStorageVolumeClass, JStorageVolume>)
+  end;
+
+  { android.os.storage.StorageManager (only what StorageName needs). }
+  JStorageManagerClass = interface(JObjectClass)
+    ['{8B4D2A60-7E1F-4B39-95C3-4A6F0E2D1B93}']
+  end;
+
+  { ... its object. }
+  [JavaSignature('android/os/storage/StorageManager')]
+  JStorageManager = interface(JObject)
+    ['{3F7C9B12-8A4E-4D21-B6F5-9C0D3E2A7B64}']
+    { The volume file_ is on (API 24; nil = none). }
+    function getStorageVolume(file_: JFile): JStorageVolume; cdecl;
+  end;
+
+  { ... the import. }
+  TJStorageManager = class(TJavaGenericImport<JStorageManagerClass, JStorageManager>)
+  end;
+
+function StorageName(const AFolder: string): string;
+var
+  Service: JObject;
+  Manager: JStorageManager;
+  Volume: JStorageVolume;
+  Folder: string;
+begin
+  Result := '';
+  try
+    // the folder may not be made yet (Download to's Books on a drive):
+    // the nearest one that is
+    Folder := ExcludeTrailingPathDelimiter(AFolder);
+    while (Folder <> '') and (Folder <> '/') and not DirectoryExists(Folder) do
+      Folder := ExtractFileDir(Folder);
+    if (Folder = '') or (Folder = '/') then
+      Exit;
+    Service := TAndroidHelper.Context.getSystemService(StringToJString('storage'));
+    if Service = nil then
+      Exit;
+    Manager := TJStorageManager.Wrap((Service as ILocalObject).GetObjectID);
+    Volume := Manager.getStorageVolume(TJFile.JavaClass.init(StringToJString(Folder)));
+    if Volume <> nil then
+      Result := Trim(JStringToString(Volume.getDescription(TAndroidHelper.Context)));
+  except
+    // below Android 7, or the system's own trouble: no name
+    Result := '';
+  end;
+end;
+
 procedure BookFolderChoose(AOnDone: TBookFolderChosen);
 var
   Intent: JIntent;
@@ -551,6 +627,42 @@ function BookFolderBooks(const ATree: string; out ANote: string): TArray<string>
 var
   Found: TArray<string>;
   Missing: Boolean;
+  Own: string;
+
+  { A document in a volume's Android folder (zip 519, the Shield's
+    Android 11): Android lists the reader's own Android/data folder through
+    a chosen folder's address but will not open a file there ("open
+    failed: ENOENT" - Foundation and Earth, 16:49; the owner 17:17: books
+    at the stick's root open fine). The reader's own files there: their
+    path (read as the Books folder's books are), '' when not there; any
+    other app's (Android/data, Android/obb): skipped.
+    @param(AId  the document's id, "<volume>:<path in it>")
+    @param(ASkip  not to be listed at all)
+    @returns(the path to list it by; '' = its address) }
+  function OwnPath(const AId: string; out ASkip: Boolean): string;
+  var
+    C: Integer;
+    Volume, Rel: string;
+  begin
+    Result := '';
+    ASkip := False;
+    C := Pos(':', AId);
+    if C = 0 then
+      Exit;
+    Volume := Copy(AId, 1, C - 1);
+    Rel := Copy(AId, C + 1, MaxInt);
+    if not (Rel.StartsWith('Android/data/', True) or Rel.StartsWith('Android/obb/', True)) then
+      Exit;
+    ASkip := True;
+    if (Own = '') or not Rel.StartsWith('Android/data/' + Own + '/', True) then
+      Exit;
+    if SameText(Volume, 'primary') then
+      Result := '/storage/emulated/0/' + Rel
+    else
+      Result := '/storage/' + Volume + '/' + Rel;
+    if not FileExists(Result) then
+      Result := '';
+  end;
 
   { The books of folder ADocId and its folders. }
   procedure Walk(const ADocId: string; ADepth: Integer);
@@ -558,7 +670,8 @@ var
     Children: Jnet_Uri;
     Cursor: JCursor;
     Cols: TJavaObjectArray<JString>;
-    Id, Name, Mime: string;
+    Id, Name, Mime, Path: string;
+    Skip: Boolean;
     Dirs: TArray<string>;
     D: string;
   begin
@@ -595,7 +708,14 @@ var
         if Mime = MIME_DIR then
           Dirs := Dirs + [Id]
         else if SameText(ExtractFileExt(Name), '.epub') then
-          Found := Found + [DocumentAddress(ATree, Id)];
+        begin
+          // the reader's own Android/data folder: by its path (zip 519)
+          Path := OwnPath(Id, Skip);
+          if Path <> '' then
+            Found := Found + [Path]
+          else if not Skip then
+            Found := Found + [DocumentAddress(ATree, Id)];
+        end;
       end;
     finally
       Cursor.close;
@@ -611,6 +731,11 @@ begin
   ANote := '';
   Found := nil;
   Missing := False;
+  try
+    Own := JStringToString(TAndroidHelper.Context.getPackageName);
+  except
+    Own := '';
+  end;
   if TreeId(ATree) = '' then
   begin
     ANote := 'not a folder''s address';
@@ -894,6 +1019,11 @@ begin
   {$ELSE}
   Result := nil;
   {$ENDIF}
+end;
+
+function StorageName(const AFolder: string): string;
+begin
+  Result := '';
 end;
 
 {$IFDEF IOS}

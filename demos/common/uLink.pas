@@ -734,6 +734,32 @@ type
     function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
   end;
 
+  { A download's file as Indy writes it (zip 516): never sized ahead.
+    Indy sets a stream's size to the whole answer's before it reads the
+    body; on a FAT memory card or USB drive (no sparse files) Android
+    fills that size with zeros first - 523 MB took 95 s on the Shield's
+    stick before the first byte, the bytes then written again. Writes,
+    reads and seeks go to the file; a size that would grow it is ignored
+    (the file grows as the bytes come), a smaller one is kept. }
+  TLinkGrowStream = class(TStream)
+  private
+    { The file (not owned). }
+    FFile: TStream;
+  protected
+    { A smaller size: the file's; a bigger one: ignored. }
+    procedure SetSize(const NewSize: Int64); override;
+  public
+    { For AFile.
+      @param(AFile  the file - freed by the caller) }
+    constructor Create(AFile: TStream);
+    { Read from the file. }
+    function Read(var Buffer; Count: Longint): Longint; override;
+    { Written to the file. }
+    function Write(const Buffer; Count: Longint): Longint; override;
+    { The file's position. }
+    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+  end;
+
   { Says where the builder is every two seconds. }
   TLinkAnnouncer = class(TThread)
   private
@@ -840,6 +866,33 @@ begin
   if FPos > FLength then
     FPos := FLength;
   Result := FPos;
+end;
+
+constructor TLinkGrowStream.Create(AFile: TStream);
+begin
+  inherited Create;
+  FFile := AFile;
+end;
+
+procedure TLinkGrowStream.SetSize(const NewSize: Int64);
+begin
+  if NewSize < FFile.Size then
+    FFile.Size := NewSize;
+end;
+
+function TLinkGrowStream.Read(var Buffer; Count: Longint): Longint;
+begin
+  Result := FFile.Read(Buffer, Count);
+end;
+
+function TLinkGrowStream.Write(const Buffer; Count: Longint): Longint;
+begin
+  Result := FFile.Write(Buffer, Count);
+end;
+
+function TLinkGrowStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
+begin
+  Result := FFile.Seek(Offset, Origin);
 end;
 
 { A Range header's "bytes=A-B" / "bytes=A-" / "bytes=-N" for a file of
@@ -3126,6 +3179,7 @@ procedure TLinkClient.Download(const APath, AFileName: string; const AProgress: 
 var
   H: TIdHTTP;
   F: TFileStream;
+  Grow: TLinkGrowStream;
   Part: string;
 begin
   CheckCancel;
@@ -3140,12 +3194,14 @@ begin
     FTotal := 0;
     FWorkMode := wmRead;
     FProgress := AProgress;
+    // written as it comes, never sized ahead (TLinkGrowStream, zip 516)
+    Grow := TLinkGrowStream.Create(F);
     H := NewHttp;
     try
       Running(H);
       try
         H.Get(Format('http://%s:%d/book?path=%s&offset=%d', [FHost, FPort, TNetEncoding.URL.Encode(APath),
-          FOffset]), F);
+          FOffset]), Grow);
         FTotal := StrToInt64Def(H.Response.RawHeaders.Values['X-Link-Size'], F.Size);
       except
         on E: Exception do
@@ -3154,6 +3210,7 @@ begin
     finally
       Running(nil);
       H.Free;
+      Grow.Free;
       FProgress := nil;
     end;
     if F.Size <> FTotal then

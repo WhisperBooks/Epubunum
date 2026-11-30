@@ -100,6 +100,9 @@ type
     { The book plays on when the app is left or the device locked (a
       phone, tablet, TV; Off by default - zip 463). }
     PlayBackground: Boolean;
+    { A TV: no remote picture at a press ("remotePresses": false; zip
+      509 - the picture shows unless turned off on the Remote page). }
+    RemotePressesOff: Boolean;
     { The link: who this reader is. }
     LinkId: string;
     { The link: the BookManagers paired. }
@@ -285,6 +288,7 @@ var
   Folder: string;
   Sort: TLibrarySort;
   High_: THighlightUnit;
+  On_: Boolean;
 begin
   Result := False;
   S.TextSizeRead := False;
@@ -336,6 +340,8 @@ begin
       O.TryGetValue<Boolean>('highlightTrailing', S.HighTrailing);
       O.TryGetValue<Boolean>('highlightWord', S.HighWord);
       O.TryGetValue<Boolean>('playInBackground', S.PlayBackground);
+      if O.TryGetValue<Boolean>('remotePresses', On_) then
+        S.RemotePressesOff := not On_;
       // another books folder, put in the settings by hand (not written)
       if O.TryGetValue<string>('booksFolder', Folder) and (Folder <> '') then
         S.BooksFolder := Folder;
@@ -415,6 +421,9 @@ begin
     O.AddPair('highlightTrailing', TJSONBool.Create(S.HighTrailing));
     O.AddPair('highlightWord', TJSONBool.Create(S.HighWord));
     O.AddPair('playInBackground', TJSONBool.Create(S.PlayBackground));
+    // written when turned off only
+    if S.RemotePressesOff then
+      O.AddPair('remotePresses', TJSONBool.Create(False));
     // the link (a phone): who this reader is, the BookManagers paired
     if S.LinkId <> '' then
       O.AddPair('linkId', S.LinkId);

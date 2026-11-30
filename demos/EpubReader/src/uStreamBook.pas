@@ -48,6 +48,8 @@ uses
 const
   { A streamed book's address begins so. }
   STREAM_SCHEME = 'bookmanager://';
+  { Why a download did not end with the book: it was cancelled (zip 514). }
+  DOWNLOAD_CANCELLED = 'cancelled';
   { A streamed book is read by blocks of this many bytes (one /book call
     each). }
   STREAM_BLOCK = 512 * 1024;
@@ -171,6 +173,25 @@ function StreamBookSize(const AName: string): Int64;
   @param(AName  the book)
   @returns(the answer) }
 function StreamDownloading(const AName: string): Boolean;
+
+{ How far the download of the streamed book AName has come (zip 512,
+  owner 2026-11-30 14:03: "a progress bar should be shown indicating the
+  download progress"): the bytes written, told by the download itself as
+  each block is written (zip 514, owner 14:16: "Needs a callback so
+  progress can be granular" - zip 512 read the .part's size, which a USB
+  drive's FUSE kept at 0 until it was closed: "0 or 100 - only options").
+  @param(AName  the book)
+  @param(ADone  the bytes there)
+  @param(ATotal  the book's size)
+  @returns(it is being downloaded) }
+function StreamDownloadProgress(const AName: string; out ADone, ATotal: Int64): Boolean;
+
+{ Stops the download of the streamed book AName (zip 514, owner 14:15:
+  "a Cancel button (and tidy up if pressed)"): its fetching ends (a
+  BookManager's connection is closed), its .part is deleted, and
+  StreamDownloadBook's AOnDone is told '' and DOWNLOAD_CANCELLED.
+  @param(AName  the book) }
+procedure StreamDownloadCancel(const AName: string);
 
 { Download book (zip 474, owner 2026-11-29 19:04): the streamed book AName
   kept whole in AFolder (the reader's own Books folder), in a thread - from
@@ -296,6 +317,14 @@ uses
   IdContext, IdCustomHTTPServer, IdHTTPServer, IdSocketHandle, IdTCPClient, uLink, uDebugLog;
 
 const
+  { A download from the cache's copy is copied this many bytes at a time,
+    each block told to its bar (zip 514). }
+  COPY_BLOCK = 1024 * 1024;
+  { A download whose count has not moved this long is logged, ms (zip 515). }
+  DOWNLOAD_STALL_MS = 15000;
+  { A download's progress is logged at least this many bytes apart (and
+    every tenth of the book). }
+  DOWNLOAD_LOG_STEP = 16 * 1024 * 1024;
   { A web library's calls wait this long to connect / for an answer, ms. }
   WEB_TIMEOUT_MS = 20000;
 
@@ -322,6 +351,59 @@ type
     Name: string;
     { Its size. }
     Size: Int64;
+  end;
+
+  { A download under way (zip 514; DownloadParts' objects, under
+    ServersLock). }
+  TDownState = class
+    { The book's size. }
+    Size: Int64;
+    { The bytes written so far. }
+    Done: Int64;
+    { Cancel pressed. }
+    Cancelled: Boolean;
+    { Its BookManager's client while it fetches (closed by a cancel). }
+    Client: TLinkClient;
+    { Running since the download began (zip 515: the log's times). }
+    Watch: TStopwatch;
+    { The count at which the next progress line is logged. }
+    NextLog: Int64;
+    { Watch's milliseconds when the count last moved. }
+    MovedMs: Int64;
+    { "no bytes for ..." logged (the next bytes say when they came). }
+    StallLogged: Boolean;
+    { Watch's milliseconds when Cancel was pressed (-1: not pressed). }
+    CancelMs: Int64;
+  end;
+
+  { A download cancelled (zip 514). }
+  EDownloadCancelled = class(Exception);
+
+  { A file being written, its bytes told as they come (zip 514 - a web
+    library's download). }
+  TCountingStream = class(TStream)
+  private
+    { The file. }
+    FInner: TStream;
+    { The bytes there (its size when wrapped + those written since). }
+    FCount: Int64;
+    { Told FCount after each write. }
+    FOnBytes: TProc<Int64>;
+  protected
+    { A smaller size: the file's; a bigger one ignored (zip 516). }
+    procedure SetSize(const NewSize: Int64); override;
+  public
+    { AInner wrapped, AStart bytes there already.
+      @param(AInner  the file)
+      @param(AStart  its bytes now)
+      @param(AOnBytes  told the count after each write) }
+    constructor Create(AInner: TStream; AStart: Int64; const AOnBytes: TProc<Int64>);
+    { Read from the file. }
+    function Read(var Buffer; Count: Longint): Longint; override;
+    { Written to the file, and told. }
+    function Write(const Buffer; Count: Longint): Longint; override;
+    { The file's position. }
+    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
   end;
 
   { A BookManager heard. }
@@ -535,6 +617,9 @@ var
   WebLibraries: TDictionary<string, TWebLib>;
   { The books being downloaded now (Download book; under ServersLock). }
   Downloading: TStringList;
+  { The downloads under way: the book, its TDownState (zip 514; owns
+    them; under ServersLock). }
+  DownloadParts: TStringList;
   { Guards SliceServer - not ServersLock: its calls take ServersLock, and
     stopping it waits for them. }
   SliceLock: TCriticalSection;
@@ -1505,6 +1590,183 @@ begin
   end;
 end;
 
+constructor TCountingStream.Create(AInner: TStream; AStart: Int64; const AOnBytes: TProc<Int64>);
+begin
+  inherited Create;
+  FInner := AInner;
+  FCount := AStart;
+  FOnBytes := AOnBytes;
+end;
+
+function TCountingStream.Read(var Buffer; Count: Longint): Longint;
+begin
+  Result := FInner.Read(Buffer, Count);
+end;
+
+function TCountingStream.Write(const Buffer; Count: Longint): Longint;
+begin
+  Result := FInner.Write(Buffer, Count);
+  Inc(FCount, Result);
+  if Assigned(FOnBytes) then
+    FOnBytes(FCount);
+end;
+
+function TCountingStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
+begin
+  Result := FInner.Seek(Offset, Origin);
+end;
+
+procedure TCountingStream.SetSize(const NewSize: Int64);
+begin
+  // never sized ahead (zip 516: a FAT card or drive fills a bigger size
+  // with zeros first) - the file grows as the bytes come
+  if NewSize < FInner.Size then
+    FInner.Size := NewSize;
+end;
+
+{ Book AName's download has ADone bytes written (its fetching thread):
+  kept for StreamDownloadProgress; cancelled - EDownloadCancelled, which
+  ends the fetching where it is.
+  @param(AName  the book)
+  @param(ADone  the bytes) }
+procedure DownloadBytes(const AName: string; ADone: Int64);
+const
+  MB = 1024 * 1024;
+var
+  I: Integer;
+  Stop: Boolean;
+  State: TDownState;
+  Ms: Int64;
+  Line: string;
+begin
+  Stop := False;
+  Line := '';
+  ServersLock.Enter;
+  try
+    I := DownloadParts.IndexOf(AName);
+    if I >= 0 then
+    begin
+      State := TDownState(DownloadParts.Objects[I]);
+      Ms := State.Watch.ElapsedMilliseconds;
+      if ADone <> State.Done then
+      begin
+        // bytes again after a stall that was logged: how long it lasted
+        if State.StallLogged then
+          Line := Format('bytes again after %.1f s, at %d MB', [(Ms - State.MovedMs) / 1000, ADone div MB]);
+        State.StallLogged := False;
+        State.MovedMs := Ms;
+      end;
+      State.Done := ADone;
+      // a line every tenth of the book (zip 515: the log says whether it
+      // moves, and how fast)
+      if (Line = '') and (ADone >= State.NextLog) then
+      begin
+        if Ms > 0 then
+          Line := Format('%d of %d MB after %.1f s (%.1f MB/s)', [ADone div MB, State.Size div MB, Ms / 1000,
+            ADone / MB / (Ms / 1000)])
+        else
+          Line := Format('%d of %d MB', [ADone div MB, State.Size div MB]);
+        State.NextLog := ADone + Max(State.Size div 10, Int64(DOWNLOAD_LOG_STEP));
+      end;
+      Stop := State.Cancelled;
+    end;
+  finally
+    ServersLock.Leave;
+  end;
+  if Line <> '' then
+    DebugLog('download: ' + StreamBookFileName(AName) + ' - ' + Line);
+  if Stop then
+    raise EDownloadCancelled.Create(DOWNLOAD_CANCELLED);
+end;
+
+{ How long ago book AName's download was cancelled (zip 515: the log
+  says how long its fetching took to stop).
+  @param(AName  the book)
+  @returns(milliseconds; -1 = not cancelled) }
+function DownloadCancelledFor(const AName: string): Int64;
+var
+  I: Integer;
+  State: TDownState;
+begin
+  Result := -1;
+  ServersLock.Enter;
+  try
+    I := DownloadParts.IndexOf(AName);
+    if I >= 0 then
+    begin
+      State := TDownState(DownloadParts.Objects[I]);
+      if State.Cancelled then
+        Result := State.Watch.ElapsedMilliseconds - State.CancelMs;
+    end;
+  finally
+    ServersLock.Leave;
+  end;
+end;
+
+function StreamDownloadProgress(const AName: string; out ADone, ATotal: Int64): Boolean;
+var
+  I: Integer;
+  State: TDownState;
+  Line: string;
+begin
+  ADone := 0;
+  ATotal := 0;
+  Line := '';
+  ServersLock.Enter;
+  try
+    Result := Downloading.IndexOf(AName) >= 0;
+    I := DownloadParts.IndexOf(AName);
+    if I >= 0 then
+    begin
+      State := TDownState(DownloadParts.Objects[I]);
+      ADone := State.Done;
+      ATotal := State.Size;
+      // the count still (zip 515, owner 16:23 "Looks stuck again"): said
+      // once, with where it stopped; DownloadBytes says when it goes on
+      if not State.Cancelled and not State.StallLogged and
+        (State.Watch.ElapsedMilliseconds - State.MovedMs >= DOWNLOAD_STALL_MS) then
+      begin
+        State.StallLogged := True;
+        Line := Format('no bytes for %d s, at %d of %d MB', [DOWNLOAD_STALL_MS div 1000, ADone div (1024 * 1024),
+          ATotal div (1024 * 1024)]);
+      end;
+    end;
+  finally
+    ServersLock.Leave;
+  end;
+  if Line <> '' then
+    DebugLog('download: ' + StreamBookFileName(AName) + ' - ' + Line);
+end;
+
+procedure StreamDownloadCancel(const AName: string);
+var
+  I: Integer;
+  State: TDownState;
+  Line: string;
+begin
+  Line := '';
+  ServersLock.Enter;
+  try
+    I := DownloadParts.IndexOf(AName);
+    if I < 0 then
+      Exit;
+    State := TDownState(DownloadParts.Objects[I]);
+    if State.Cancelled then
+      Exit;
+    State.Cancelled := True;
+    State.CancelMs := State.Watch.ElapsedMilliseconds;
+    Line := Format(' - cancel asked for at %d of %d MB', [State.Done div (1024 * 1024), State.Size div (1024 * 1024)]);
+    // a BookManager's fetch blocked in a read: its connection closed (the
+    // thread takes the client off under this lock before freeing it)
+    if State.Client <> nil then
+      State.Client.Cancel;
+  finally
+    ServersLock.Leave;
+  end;
+  if Line <> '' then
+    DebugLog('download: ' + StreamBookFileName(AName) + Line);
+end;
+
 function StreamCachedCopy(const AName: string): string;
 var
   S: TStreamServer;
@@ -1600,13 +1862,14 @@ end;
   @param(ATarget  the file)
   @param(ASize  its size)
   @raises(Exception when the fetch fails or the size is not ASize) }
-procedure WebDownload(const AUrl, ATarget: string; ASize: Int64);
+procedure WebDownload(const AUrl, ATarget: string; ASize: Int64; const AOnBytes: TProc<Int64> = nil);
 var
   Part: string;
   Have: Int64;
   Client: THTTPClient;
   Resp: IHTTPResponse;
   F: TFileStream;
+  Counted: TCountingStream;
 begin
   Part := ATarget + '.part';
   Have := 0;
@@ -1627,16 +1890,19 @@ begin
     end
     else
       F := TFileStream.Create(Part, fmCreate);
+    // its bytes told as they are written (zip 514: a download's bar)
+    Counted := TCountingStream.Create(F, Have, AOnBytes);
     try
       Client := NewWebClient;
       try
-        Resp := Client.Get(AUrl, F, [TNetHeader.Create('Range', Format('bytes=%d-%d', [Have, ASize - 1]))]);
+        Resp := Client.Get(AUrl, Counted, [TNetHeader.Create('Range', Format('bytes=%d-%d', [Have, ASize - 1]))]);
         if Resp.StatusCode <> 206 then
           raise Exception.CreateFmt('HTTP %d (not the bytes from %d)', [Resp.StatusCode, Have]);
       finally
         Client.Free;
       end;
     finally
+      Counted.Free;
       F.Free;
     end;
   end;
@@ -1791,6 +2057,7 @@ var
   Book, Folder, FileName, Why: string;
   Down, Stream: Boolean;
   Size, Room: Int64;
+  State: TDownState;
 begin
   Done := AOnDone;
   Book := AName;
@@ -1826,7 +2093,15 @@ begin
       if Downloading.IndexOf(Book) >= 0 then
         Why := 'it is being downloaded already'
       else
+      begin
         Downloading.Add(Book);
+        // its progress and its cancel (zip 514)
+        State := TDownState.Create;
+        State.Size := Size;
+        State.Watch := TStopwatch.StartNew;
+        State.CancelMs := -1;
+        DownloadParts.AddObject(Book, State);
+      end;
     finally
       ServersLock.Leave;
     end;
@@ -1843,14 +2118,19 @@ begin
     procedure
     var
       Target, Kept, Url, Path, Bad: string;
-      K: Integer;
+      K, N: Integer;
       S: TStreamServer;
       Listed, Free_: Int64;
       Client: TLinkClient;
       Watch: TStopwatch;
+      Src, Dst: TFileStream;
+      Buf: TBytes;
+      Made: Boolean;
+      Since: Int64;
     begin
       Target := '';
       Bad := '';
+      Made := False;
       Watch := TStopwatch.StartNew;
       try
         try
@@ -1873,15 +2153,38 @@ begin
             Kept := StreamCachedCopy(Book);
             if Kept <> '' then
             begin
-              // the copy in the cache: copied, not fetched again
-              TFile.Copy(Kept, Target + '.part', True);
+              // the copy in the cache: copied (a block at a time, each
+              // told - zip 514), not fetched again
+              Src := TFileStream.Create(Kept, fmOpenRead or fmShareDenyWrite);
+              try
+                Dst := TFileStream.Create(Target + '.part', fmCreate);
+                try
+                  SetLength(Buf, COPY_BLOCK);
+                  repeat
+                    N := Src.Read(Buf[0], COPY_BLOCK);
+                    if N > 0 then
+                    begin
+                      Dst.WriteBuffer(Buf[0], N);
+                      DownloadBytes(Book, Dst.Position);
+                    end;
+                  until N <= 0;
+                finally
+                  Dst.Free;
+                end;
+              finally
+                Src.Free;
+              end;
               TFile.Move(Target + '.part', Target);
             end
             else if IsWebName(Book) then
             begin
               if not FindWebBook(Book, Url, Listed) then
                 raise Exception.Create(StreamFolderName(Book) + ' has not answered');
-              WebDownload(Url, Target, Size);
+              WebDownload(Url, Target, Size,
+                procedure(ABytes: Int64)
+                begin
+                  DownloadBytes(Book, ABytes);
+                end);
             end
             else
             begin
@@ -1889,11 +2192,37 @@ begin
                 raise Exception.Create('its BookManager is not on the network now');
               Client := TLinkClient.Create(S.Host, S.Port, StreamClientName, S.Token);
               try
-                Client.Download(Path, Target, nil);
+                // a cancel closes its connection (StreamDownloadCancel)
+                ServersLock.Enter;
+                try
+                  K := DownloadParts.IndexOf(Book);
+                  if K >= 0 then
+                    TDownState(DownloadParts.Objects[K]).Client := Client;
+                finally
+                  ServersLock.Leave;
+                end;
+                Client.Download(Path, Target,
+                  procedure(ADone, ATotal: Int64)
+                  begin
+                    DownloadBytes(Book, ADone);
+                  end);
               finally
+                ServersLock.Enter;
+                try
+                  K := DownloadParts.IndexOf(Book);
+                  if K >= 0 then
+                    TDownState(DownloadParts.Objects[K]).Client := nil;
+                finally
+                  ServersLock.Leave;
+                end;
                 Client.Free;
               end;
             end;
+            Made := True;
+            // cancelled, yet the fetching ended whole (nothing came between
+            // Cancel and its end): not kept either (zip 515)
+            if DownloadCancelledFor(Book) >= 0 then
+              raise EDownloadCancelled.Create(DOWNLOAD_CANCELLED);
           end;
           DebugLog(Format('download: %s is on this device (%.1f s) - %s', [FileName, Watch.Elapsed.TotalSeconds,
             Target]));
@@ -1901,7 +2230,27 @@ begin
           on E: Exception do
           begin
             Bad := E.Message;
-            DebugLog('download: ' + FileName + ' not downloaded - ' + Bad);
+            // cancelled (however the fetching ended): its .part goes (owner
+            // 14:15: "tidy up if pressed"), and the book if this download
+            // made it
+            Since := DownloadCancelledFor(Book);
+            if Since >= 0 then
+            begin
+              Bad := DOWNLOAD_CANCELLED;
+              try
+                if (Target <> '') and FileExists(Target + '.part') then
+                  TFile.Delete(Target + '.part');
+                if Made and (Target <> '') and FileExists(Target) then
+                  TFile.Delete(Target);
+              except
+                on E2: Exception do
+                  DebugLog('download: ' + FileName + ' - its .part could not be deleted: ' + E2.Message);
+              end;
+              DebugLog(Format('download: %s not downloaded - cancelled (the fetching stopped %.1f s after Cancel)',
+                [FileName, Since / 1000]));
+            end
+            else
+              DebugLog('download: ' + FileName + ' not downloaded - ' + Bad);
           end;
         end;
       finally
@@ -1910,6 +2259,9 @@ begin
           K := Downloading.IndexOf(Book);
           if K >= 0 then
             Downloading.Delete(K);
+          K := DownloadParts.IndexOf(Book);
+          if K >= 0 then
+            DownloadParts.Delete(K);
         finally
           ServersLock.Leave;
         end;
@@ -2458,6 +2810,8 @@ initialization
   Taking := TStringList.Create;
   Taking.CaseSensitive := False;
   Downloading := TStringList.Create;
+  DownloadParts := TStringList.Create;
+  DownloadParts.OwnsObjects := True;
   Downloading.CaseSensitive := False;
 
 finalization
@@ -2467,6 +2821,7 @@ finalization
   WebLibraries.Free;
   Taking.Free;
   Downloading.Free;
+  DownloadParts.Free;
   ServersLock.Free;
 
 end.

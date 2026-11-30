@@ -608,7 +608,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   the ones following are mine"), art/remotes/ and tools/render_remote.py
   (Blender: a PNG per button; all 13 right at zip 505; rendered on
   demand, not tracked - zip 506). Shown at each press on a TV (zip 507)
-  and on a Remote help page (508) - the Fire TV's on every TV for now;
+  and on the Remote page, a TV's Controls (509) - the Fire TV's on every TV for now;
   the Shield's and the Siri remote's models when they come (each its
   own button layout in the script; ReaderTVOS needs its own copy).
 - LATER, BUT DESIGN FOR IT NOW - A LENDING LIBRARY (owner 2026-11-28
@@ -732,474 +732,507 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   them over machines for tests. Not tried on the Shield yet: a Public
   book played, Download book, a BookManager book played.
 
-## Zip 490 (on top of zip 489): the empty box says the library's books are in Downloaded (phone, tablet, TV)
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (490), CLAUDE.md.
-- LibraryListedCount(ALibrary) (new, after miSelectLibraryClick): the
-  books FFolderBooks lists for a library (0 for Downloaded); zip 488's
-  desktop text uses it.
-- ShowStartMenu (iOS and Android): when the library shown lists books
-  but shows none (all the device's own - Downloaded), the title "No new
-  books in <library>", the text "All N of <library>'s books are on this
-  <device> already, so they are in the Downloaded library: Select
-  library > Downloaded to read them.", Select library chosen first; the
-  rows unchanged (START_LINK / START_FOLDER / START_EXIT, iOS's Look
-  again). The log "library: empty - all N of BookManager's books are this
-  TV's own, in Downloaded".
-- TO SEE (Shield): Select library > BookManager: the box "No new books in
-  BookManager" with the line; Select library > Downloaded: the 30 books.
+## Zips 490 - 501 (2026-11-30 06:48 - 12:41)
+- The empty library's box (490), a download's log line (491), a card or
+  drive taken out keeps its books (492), books folders kept writable
+  (493), notes - Vega OS, Fire TVs, 3D remotes (494), the Android 32-bit
+  build for Fire TVs (495), the log in logcat (496), a downloaded book's
+  cache copy dropped (497), a TV remote on the page as the Apple TV's
+  (498 - 500: Up / Down a paragraph), Select library's rows alone (499),
+  Download to (501): their sections are in `archive/CLAUDE.002` (moved in
+  zip 512; `grep -n "## Zip 498" archive/CLAUDE.002`).
 
-- 06:48 the owner: the Shield on 0.0.489 again (490 not built yet), two
-  tests. THE LOG: BookManager still the library chosen (kept), so the
-  empty box at the start (490 says why). Select library > Public: list in
-  0.6 s; Carol opened from its index (prepared before) and PLAYED at once
-  - ONE /slice call (0 - 90871927, from the web), MediaPlayer open 1.0 s,
-  the copy kept in 1.9 s; Download book (Scandal, 26 MB): on the Shield in
-  0.8 s, the library reads it from Books/ - out of Public's view;
-  Downloaded chosen: shown (no "empty"). One wrong line: "is here now
-  (BookManager sent it while streaming)" of the book downloaded from
-  Public - BookDownloaded went through StreamOfferArrived.
+## Zips 502 - 511 (2026-11-30 12:41 - 14:05)
+- The Fire TV remote's model and render_remote.py (502 - 505: all 13
+  pictures right), the pictures git-ignored (506), a TV shows the
+  remote's picture at each press (507 - 508: the .dproj's deployment,
+  Android 32-bit output ignored), the Remote page (509 - 510), Download to
+  names a card or drive as Android does (511): their sections are in
+  `archive/CLAUDE.002` (moved in zip 518; `grep -n "## Zip 507"
+  archive/CLAUDE.002`).
 
-## Zip 491 (on top of zip 490): a download's log line no longer says BookManager sent it
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uMain.pas, demos/common/uVersion.pas (491), CLAUDE.md.
-- BookDownloaded shows the library again itself (LibraryShowing and not
-  FOpening) instead of calling StreamOfferArrived - whose line "is here
-  now (BookManager sent it while streaming)" is now an offer's only. The
-  "download: <title> is on this device - the library reads it from ..."
-  line stays. No behaviour change.
-
-- 07:31 - 07:42 the owner: the badge was there (Download book passes on
-  the Shield); Creator (above); the Pi / Shield idea (Next, AN IDEA).
-  THE SHIELD'S LOG (0.0.489, the app resumed at 07:36 after the memory
-  card 720D-25F6 was taken out and an empty 8 GB USB drive put in):
-  (1) THE CARD'S 30 BOOKS WERE TAKEN OFF THE LIBRARY, their places with
-  them - "0 book(s) in 720D-25F6" with no error (the SAF query of a tree
-  whose volume is gone answers nil - DocumentsProvider returns null on
-  FileNotFoundException), so DropMissingBooks took them for gone; zip
-  399's "Not there now" was meant to keep them. The Books folders menu
-  still listed 720D-25F6 as if there ("it still lists the now-removed
-  old storage as seemingly valid"). (2) The 12 BookManager books, no
-  longer the Shield's own, came in streamed (Adding books 7 s); Download
-  book of Foundation (489 MB) from BookManager in 6.2 s - into the
-  BUILT-IN Books folder (the only place downloads go). The owner: "if
-  there are multiple storage locations available it would be wise to
-  ask which one to use" - asked how (below, zip 492's delivery).
-
-## Zip 492 (on top of zip 491): a books folder whose card or drive is taken out keeps its books
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uBookImport.pas, src/uMain.pas,
-demos/EpubReader/README.md, demos/common/uVersion.pas (492), CLAUDE.md,
-archive/CLAUDE.002 (session 22's line and zips 471 - 479 moved there).
-- uBookImport BookFolderBooks: the tree's own folder answering no cursor
-  = the note "its storage is not there now (a memory card or drive taken
-  out?)" (a folder inside it with none: skipped, as before).
-- uMain: FAwayTrees (new field, last) - the SAF trees that could not be
-  read at the last ListBooksFolders; a folder not read already set
-  FFolderBooksOK False, so DropMissingBooks / BookThere keep every book;
-  BookOnAwayVolume(AName) (new, last method): faint "Unavailable" in
-  ShowLibrary and not BookAvailable (the menu's "- unavailable"); opening
-  one says zip 399's "Not there now ... Put it back"; the Books folders
-  menu's row of such a folder has the value "not there".
-- The 30 books already taken off on the Shield come back when the card is
-  put in again, as new entries (their places were lost before this zip).
-- TO SEE (Shield): the card in - the books there; out (the app resumed
-  or started again) - "could not be read - its storage is not there
-  now", the books faint "Unavailable", Books folders: 720D-25F6 "not
-  there"; one opened: "Not there now"; the card back - the books normal.
-
-- 07:47 the owner: "can't you just grant read/write when choosing?" -
-  yes: the folder picker grants both; the reader kept (persisted) READ
-  only. Still to answer: ask at each download, or a "Download to"
-  setting.
-
-## Zip 493 (on top of zip 492): a books folder chosen is kept writable too
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uBookImport.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (493), CLAUDE.md.
-- BookFolderChoose: the picker's intent asks FLAG_GRANT_WRITE too; the
-  result is persisted READ or WRITE (READ alone when that is refused);
-  BookFolderForget releases both (READ alone when that is refused).
-- A folder added before keeps READ only: added again (Menu > Books
-  folders > Add a folder, the same folder) for writing. Nothing writes
-  yet - Download book into a chosen folder is the next zip.
-- TO SEE (Shield): Add a folder > the USB drive - the picker as before
-  (Android TV's may say "Allow epubunum to access files in ..."); the log
-  "books folder: A090-7C7A ..." as before. Not known until it runs:
-  whether the Shield's picker grants writing on a USB drive.
-
-- 10:38 - 10:56 the owner: the Fire TV Stick 4K vs 4K Select (Vega OS),
-  "would vega os work?" (no - Next, VEGA OS), a Fire TV Stick 4K ordered
-  and the 2-Series TV (Platform notes, FIRE TV), 3D remotes (Next, 3D
-  REMOTES). Still unanswered: Download book's place - ask at each
-  download or a "Download to" setting.
-
-## Zip 494 (on top of zip 493): notes only - Vega OS, the Fire TVs, 3D remotes
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
-demos/common/uVersion.pas (494).
-- Next: VEGA OS and 3D REMOTES; Platform notes: FIRE TV.
-
-- 11:30 - 11:35 the owner: the 2-Series Fire TV refused the 64-bit .apk;
-  abilist "armeabi-v7a,armeabi" (Fire OS is 32-bit); "What about TWhisper
-  and TFFMpeg?" - not used on Android; then the 32-bit build: "E8200
-  AndroidManifest-merged.xml:49: resource drawable/tv_banner not found" -
-  the banner's DeployFile entries (Class File, res\drawable-xhdpi) were
-  Android64's only.
-
-## Zip 495 (on top of zip 494): the Android 32-bit build for Fire TVs - the banner and the icons
-NOT COMPILED. NO PACKAGE REBUILD (but EpubUnum and EpubUnumFMX must be
-BUILT FOR ANDROID 32-BIT once). A .dproj IS IN THE ZIP:
-demos/EpubReader/EpubReader.dproj (made on 228b2fa's - the pushed one;
-its Platform / Config condition lines untouched). Files: that,
-demos/common/uVersion.pas (495), CLAUDE.md.
-- <Platform value="Android">True (the IDE's switch the owner made);
-  Base_Android's launcher icons, adaptive icon, vectorized splash and
-  notification settings = Base_Android64's (they were Delphi's FM_
-  defaults); android\TvBanner_320x180.png deployed for Android too
-  (Debug and Release, res\drawable-xhdpi\tv_banner.png).
-- TO SEE (the 2-Series TV): Android 32-bit active, Run: installed, in
-  Your Apps with the banner; the log's first line "Android" (no
-  "64-bit"); the start as the Shield's. NOT KNOWN UNTIL IT RUNS: Skia's
-  32-bit library deployed by the IDE; the SAF reader's pread64 on 32-bit
-  ARM (an Int64 offset); the Fire TV remote's keys.
-
-- 11:55 - 11:56 the owner: the 2-Series TV's log could not be pulled -
-  adb pull "failed to stat ... Permission denied", run-as ... cat
-  "Permission denied" (Fire OS keeps Android/data from adb and from
-  run-as).
-
-## Zip 496 (on top of zip 495): the debug log in logcat too (Android)
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/common/uDebugLog.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (496), CLAUDE.md.
-- uDebugLog (ANDROID only): WriteRaw also hands its text to logcat -
-  liblog's __android_log_write (declared here), priority INFO, tag
-  "epubunum", in pieces of 3000 characters; the file as before.
-- TO SEE (the 2-Series TV): the reader started, then
-  cmd /c "adb -s 192.168.1.190:5555 logcat -d -v raw -s epubunum > C:\video\EpubReader-debug-ember32.log"
-  - the same lines as the file (the header first). NOT KNOWN UNTIL IT
-  RUNS: liblog.so found by name on Fire OS (it is on every Android);
-  how much logcat keeps on the TV.
-
-- 11:57 - 12:10 the owner: "it worked anyway - doesn't seem to download
-  (could be slow?)"; logcat with 496 (12:06 - 12:08): logcat WORKS (tag
-  epubunum, persist.log.tag = I on Fire OS; the buffer had lost the
-  header). The TV: AFTCUD6595, Fire OS 8.1.8.6 (Android 11, SDK 30),
-  2 GB RAM, 1366 x 768, zygote32. Public's list 0.9 s; Carol from the
-  copy here (clip 74, the place kept); BookManager's Foundation and Empire
-  streamed at once (1.5 s), its 523 MB copy kept in 16.9 s; DOWNLOAD BOOK
-  WORKED - 17.9 s, copied from the cache's copy (eMMC ~30 MB/s) - so the
-  book was kept TWICE (cache + Books, 1 GB on a small TV); and it left
-  BookManager's view for Downloaded (the "nothing happened").
-
-## Zip 497 (on top of zip 496): a downloaded book's copy in the cache is dropped
+## Zip 512 (on top of zip 511): a download closes the menu and shows a progress bar
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
 demos/EpubReader/src/uStreamBook.pas, src/uMain.pas,
 demos/EpubReader/README.md, notes/Link-protocol.md,
-demos/common/uVersion.pas (497), CLAUDE.md.
-- uStreamBook: StreamDropCopy(AName) (new, after StreamCachedCopy): the
-  cache's copy deleted, logged "cache: <book> - its copy dropped, the book
-  is downloaded (N MB back)"; kept (logged) when it cannot be deleted.
-- uMain DownloadBook: the closure (Book, a local of its own) calls it
-  when the download came and the book is not the open one (FBookFile -
-  that one is read from the copy until it is opened again).
-- TO SEE (the TV): Download book of a streamed book played before (not
-  the open one): "download: ... is on this device", then "cache: ... its
-  copy dropped ... (523 MB back)". NOT KNOWN UNTIL IT RUNS: nothing new -
-  a file delete.
+demos/common/uVersion.pas (512), CLAUDE.md.
+- uStreamBook: DownloadParts (new var: "<book>#1<.part>#1<size>", under
+  ServersLock; made / freed beside Downloading) - StreamDownloadBook's
+  thread adds the book's .part once Target is chosen, takes it off where
+  it takes the book off Downloading; DownloadPartIndex (implementation);
+  StreamDownloadProgress(AName, out ADone, ATotal) (new, after
+  StreamDownloading): the .part's size (the file whole: the size) - the
+  cache's copy, /book and the web's ranges all write the .part.
+- uMain: FDownBox / FDownText / FDownTrack / FDownFill / FDownTimer /
+  FDownBooks / FDownTitles / FDownPlaces (new fields, last);
+  DOWNLOAD_TICK_MS 500; DownloadWatch, DownloadUnwatch, DownTimerTimer
+  (new, last methods). DownloadBookTo: no "Downloading" note - the menu
+  hidden, DownloadWatch(book, title, DownloadPlaceName); the closure
+  calls DownloadUnwatch before BookDownloaded (which shows the library
+  again: the book leaves BookManager's view for Downloaded). The bar: the
+  window's foot, 70 % wide, a line a book ("Downloading "<title>" to
+  <place> - N of M MB (P%)"), the amber fill = all the bytes done / all
+  sizes; hidden when nothing is downloading. Logged "download: <title> -
+  the bar at the foot shows it (N downloading)".
+- TO SEE (Shield): Download book > Download to > the drive - the box
+  closes at once, the bar at the foot fills; at the end the bar goes, the
+  book leaves BookManager's library and is in Downloaded. NOT KNOWN UNTIL
+  IT RUNS: the size Android reports of a .part still open for writing
+  (it should grow); the bar over an open menu at the foot.
 
-- 12:17 the owner (497 not tried yet - the TV is upstairs): "the dpad
-  left/right/up/down moved page around a little but not word so it
-  immediately snapped back to current place again. Chapter change,
-  however, works. Check what TVOS does". The code: a TV's remote on the
-  page went to PadPress' pad actions - Up / Down View1.ScrollBy (3 lines),
-  Left / Right View1.Page - and the reading's follow pulled the page back.
-  ReaderTVOS (7f350e9, BookModel.move / sentence): Up / Down move the
-  cursor a BLOCK, playing the sound from its first clip (not restarted
-  when that is the clip lit - its zip 40), paused the place there; Left /
-  Right the sentence back / on (the other readers' sentence rules; past a
-  chapter's end the next chapter); nothing lit = the first clip at the
-  cursor.
+- 14:07 the owner: "The in-book menu's first option shuold be
+  Play/Pause with the text being the relevant one (so Pause if playing)".
 
-## Zip 498 (on top of zip 497): a TV remote on the page as the Apple TV's
+## Zip 513 (on top of zip 512): the page's menu opens on Play / Pause
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
 demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (498), CLAUDE.md.
-- PadPress (the page, FTV, a book with clips): Up / Down = TvMoveText(-1
-  / 1); Left / Right = btnPrevClipClick / btnNextClipClick (sentence back
-  / on - BACK_GRACE as before), TvMoveText(0) first when nothing is lit
-  (CurrentWord < 0). A book with no sound, a pad, the keys: unchanged.
-- TvMoveText(AStep) (new, last method): View1.ScrollBy(3 lines); the word
-  in the middle of the page (WordAt at the middle line, then lines below
-  and above, at 50 / 30 / 15 / 70 % across); its clip (ClipOfWord, else
-  the next - ClipFromWord); the clip lit already = nothing (Apple TV zip
-  40); else GoClip - playing, the sound from there; paused, lit, Play
-  starts there. Logged "tv: remote Up - the reading from clip N (word W,
-  the middle of the page)". A step is 3 lines, not the Apple TV's block
-  (TEpubView has no block step).
-- TO SEE (a TV): playing, Down - the text moves and the voice jumps to
-  the sentence now in the middle; Up - back; Left / Right - the sentence
-  before / after, the voice with it; paused, the same moves light the
-  sentence and Play starts there. NOT KNOWN UNTIL IT RUNS: whether 3
-  lines is too small a step on the TV (say - a bigger step is one number).
+demos/common/uVersion.pas (513), CLAUDE.md.
+- MENU_PLAY = 22 (MENU_LAST 22; 'Play' at the end of both TEXTS);
+  MainMenuIds adds it first on the page (not the library); ShowPadMenu
+  names it "Pause" while FPlaying (not in Learn to read, where Play says
+  it again); MenuRowOff: no book, no clips or the library; PadMenuChoose:
+  the menu hidden, btnPlayClick. Every reader's pad / touch menu (a
+  phone's, a TV's, Big Picture's) - not the desktop's menu bar.
+- TO SEE: Menu on the page while it plays - "Pause" first and selected;
+  OK - the menu gone, paused; Menu again - "Play"; OK - playing.
 
-- 12:24 - 12:32 the owner, the Shield on 0.0.498 (12:29): screenshots by
-  adb (screencap -p to /sdcard, then pull); "getting lots of these -
-  ignore?" - the debugger's first-chance Exception "its storage is not
-  there now ..." (zip 492's raise in BookFolderBooks: the old card
-  720D-25F6 is still a books folder, read at every library shown - the
-  log shows 4 - 6 showings in 30 s; the first one took 2 min with the
-  debugger stopping); "Select Library is much too wordy - no space to
-  actually see libraries" (the screenshot: the paragraph filled the box,
-  Public cut off) - "BookManager : Your Own Books / Public : Free Older
-  Books / Downloaded : Books you've copied here". The log also shows the
-  USB drive as storage 2 (/storage/A090-7C7A/Android/data/... 7.47 GB
-  free) - getExternalFilesDirs lists it: the reader has a folder of its
-  own on the USB drive (for "Download to").
+- 14:11 - 14:18 the owner (the Shield, 0.0.513; screenshot and logs):
+  the drive's name EBOOKS (511 works); Foundation's Edge "on this device
+  (0.2 s)" - whole from the try before; Foundation and Earth 966 MB from
+  BookManager to EBOOKS - zip 512's bar "0 of 966 MB (0%)" for minutes
+  ("0 or 100 - only options it seems": the drive's FUSE kept the open
+  .part's size at 0); "A Dialog would be nicer with progress bar (sure
+  we've done this before). This way it could also have a Cancel button
+  (and tidy up if pressed)"; "Needs a callback so progress can be
+  granular". The download ended at 14:17:57 (368.6 s), the library shown
+  at 14:17:58 - THEN "it's unresponsive to remote and screen still shows
+  progress 100": the log has NOTHING after 14:17:58.277 ("library:
+  layout"). Not proved; suspected: the window's thread blocked on the USB
+  drive (the library reads the new book's cover / list from it while the
+  drive writes out the 966 MB Android had buffered - its list took
+  1234 ms during the download). Asked: did it come back, and the log.
 
-## Zip 499 (on top of zip 498): Select library's rows alone; a missing card without an exception
+## Zip 514 (on top of zip 513): a download's dialog - a bar counted as the bytes are written, and Cancel
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uMain.pas, src/uStreamBook.pas, src/uBookImport.pas,
+demos/common/uProgressFrame.pas, demos/EpubReader/src/uStreamBook.pas,
+src/uMain.pas, demos/EpubReader/README.md, notes/Link-protocol.md,
+demos/common/uVersion.pas (514), CLAUDE.md.
+- uProgressFrame (the reader's only; demos/common): FCancelBox /
+  FCancelText / FHint / FOnCancel (new fields, last); CancelClick
+  (private); ShowCancel(AText, AHint, AOnCancel) and Cancel (public) -
+  a button under the bar at the right (the bar's colour, as a selected
+  row: OK presses it), the hint at its left, 44 px more frame; Start
+  hides them, Finish forgets the handler; CANCEL_ROOM / CANCEL_WIDTH /
+  CANCEL_HEIGHT. Resize places only once the button exists.
+- uStreamBook: DOWNLOAD_CANCELLED = 'cancelled' (interface);
+  StreamDownloadCancel(AName) (new); StreamDownloadProgress now reads
+  TDownState.Done. TDownState (Size, Done, Cancelled, Client), DownloadParts
+  = book -> TDownState (OwnsObjects; added beside Downloading.Add, taken
+  off with it); EDownloadCancelled; TCountingStream (a file whose writes
+  are told); DownloadBytes(AName, ADone) - kept, and raises when
+  cancelled; DownloadWasCancelled; COPY_BLOCK 1 MiB. The three fetches
+  tell their bytes: the cache's copy a block at a time (no TFile.Copy),
+  BookManager's TLinkClient.Download with its progress callback (was nil;
+  the client kept in the state so a cancel closes its connection), a web
+  library's WebDownload through TCountingStream (new parameter AOnBytes,
+  default nil). Cancelled: the .part deleted, AOnDone('', 'cancelled').
+- uMain: FDownFrame / FDownFrameBook (new fields, last); DownFrameCancel
+  (new, last method). DownloadWatch starts the dialog ("Downloading",
+  "<title> - to <place>", Cancel, "Back: go on in the background");
+  DownTimerTimer steps it ("N of M MB") and leaves that book out of the
+  foot bar (hidden when the dialog has them all); DownloadUnwatch
+  finishes it. FormKeyDown (after TvKeyIgnored - a held OK's repeats do
+  not cancel): while the dialog shows, OK = Cancel, Back = hide it (the
+  bar at the foot goes on), every other key stops there. BookDownloaded:
+  a cancel shows no note.
+- TO SEE (Shield): Download book > Download to > EBOOKS - the dialog,
+  the bar moving with "N of M MB"; OK - "Cancelling", the dialog gone,
+  the log "download: ... not downloaded - cancelled", no .part left on
+  the drive; again, Back - the dialog gone, the bar at the foot moving,
+  at the end the book in Downloaded. NOT KNOWN UNTIL IT RUNS: Indy's
+  OnWork count from the start of the body (ADone = the offset + the
+  work); the freeze after a big download to the drive (above).
+
+- 16:23 the owner (the Shield, 0.0.514, log): "Looks stuck again".
+  Prelude to Foundation 873 MB from BookManager to EBOOKS at 16:19:59;
+  Cancel pressed at 16:20:35 and 13 more times to 16:20:46 - every one
+  "cancel asked for", the dialog stayed (it waited for the thread), and
+  the thread NEVER ended in the log (to 16:21:48: no "not downloaded",
+  no "is on this device") - its fetching neither came back to the
+  progress callback (which raises at a cancel) nor out of the read the
+  disconnect closes. Where it waits not known (the log had no progress
+  lines). The window's thread was fine this time (Sword of Shannara
+  opened and played); but each cover from the BUILT-IN storage took 216 -
+  661 ms ("SLOW - loading that cover's picture") while the stick was
+  written - Android's one FUSE service serves /storage/emulated and the
+  stick alike (what froze the window at 14:17 - suspected, not proved).
+
+## Zip 515 (on top of zip 514): Cancel closes the dialog at once; a download's progress and stalls logged
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uStreamBook.pas, src/uMain.pas,
 demos/EpubReader/README.md, notes/Link-protocol.md,
-demos/common/uVersion.pas (499), CLAUDE.md.
-- ShowLibraryChooser: FPadMenu.Show (no text) - BookManager "Your own
-  books", each web library its About ("Free older books" - uStreamBook's
-  WEB_LIBRARIES About shortened, its comment says it is the row's
-  value), Downloaded "Books you've copied here", Back; the library shown
-  selected first (the "Shown" values gone). LibraryChosen unchanged (the
-  same rows).
-- uBookImport BookFolderBooks: the missing root folder is a flag
-  (Missing), its note set after Walk - no exception raised; "not a
-  folder's address" said without one too.
-- TO SEE (Shield): Menu > Select library: four rows with their words,
-  all on the screen; no first-chance stops for the missing card; the log
-  as before ("could not be read - its storage is not there now").
+demos/common/uVersion.pas (515), CLAUDE.md.
+- uStreamBook: TDownState gains Watch, NextLog, MovedMs, StallLogged,
+  CancelMs; DOWNLOAD_STALL_MS 15000, DOWNLOAD_LOG_STEP 16 MB.
+  DownloadBytes logs "N of M MB after T s (R MB/s)" every tenth of the
+  book (the first at the first bytes) and "bytes again after N s, at X
+  MB" after a logged stall; StreamDownloadProgress (the window's timer,
+  every 500 ms) logs "no bytes for 15 s, at X of Y MB" once per stall;
+  StreamDownloadCancel logs "cancel asked for at X of Y MB" (once - a
+  second press does nothing); DownloadWasCancelled -> DownloadCancelledFor
+  (ms since Cancel, -1); the thread's end "not downloaded - cancelled
+  (the fetching stopped N s after Cancel)"; a fetching that ends whole
+  after Cancel is not kept (the book deleted, Made). The stray "{ A
+  BookManager heard. }" put back over TStreamServer.
+- uMain: DownFrameCancel calls DownloadUnwatch after the cancel - the
+  dialog and the bar's line go at once.
+- TO SEE (Shield, a big book to EBOOKS): the log's progress lines and
+  their MB/s; whether "no bytes for 15 s" comes and how long the stalls
+  are; Cancel - the dialog gone at once, then (when it comes) "the
+  fetching stopped N s after Cancel" and no .part left. BookManager's
+  log for the same minutes says whether it was sending. NOT KNOWN
+  UNTIL IT RUNS: where the fetching waits - the next fix (fewer bytes
+  held in Android's cache: the file flushed every few MB; covers out of
+  /storage) waits for these lines.
 
-- 12:35 the owner (the Shield, 498): "Left/Right seem OK but Up/Down are
-  erratic to say the least. Somtimes they end up half way thru a
-  sentence" - zip 498 took the clip of the word in the MIDDLE OF THE PAGE
-  after a 3-line scroll: mid-sentence, and where it landed depended on
-  the layout.
+- 16:40 the owner (the Shield, 0.0.515, log): "1m 35s to get byte 1
+  !!!" - Foundation and Empire 523 MB to EBOOKS: asked 16:36:02, "no
+  bytes for 15 s, at 0" 16:36:17, the first bytes 16:37:37 (95.0 s),
+  then 53 MB every 10 - 15 s (~4 - 5 MB/s), in at 16:39:22 (200.6 s); the
+  window fine throughout. 16:41: "trying another after a transfer (not
+  looking good)". THE CAUSE (from the numbers): Indy's ReadStream sizes
+  the target stream to the whole answer before the body
+  (AdjustStreamSize); FAT on the stick has no sparse files, so Android
+  wrote 523 MB of zeros first - 95 s at the stick's ~5.5 MB/s, the same
+  rate the bytes came at after. It fits every earlier run: zip 512's "0
+  or 100" (the .part 0 while zero-filled, then the whole size), 513's
+  966 MB in 368 s (~175 s of zeros + ~190 s of bytes), 514's Cancel that
+  never landed (the thread inside the ftruncate - 873 MB of zeros, ~160
+  s), and the slow covers / 14:17 freeze (Android's FUSE busy writing
+  zeros).
 
-## Zip 500 (on top of zip 499): Up / Down on a TV - a paragraph back / on, from its first sentence
+## Zip 516 (on top of zip 515): a download's file is never sized ahead
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/common/uLink.pas, demos/EpubReader/src/uStreamBook.pas,
+demos/EpubReader/README.md, notes/Link-protocol.md,
+demos/common/uVersion.pas (516), CLAUDE.md.
+- uLink: TLinkGrowStream (implementation, after TLinkWindowStream) - a
+  file whose SetSize ignores growing (a smaller size is kept); reads,
+  writes and seeks to the file. TLinkClient.Download hands Indy that,
+  not the .part's TFileStream (BookManager's downloads from the builder
+  go the same way - nothing changes for them on NTFS).
+- uStreamBook: TCountingStream.SetSize the same (a web library's
+  download).
+- TO SEE (Shield, a big book to EBOOKS): the first bytes within a second
+  or two (no "no bytes for 15 s"), about half the old time in all (523
+  MB: ~100 s, was 200.6 s), Cancel ending in a second ("the fetching
+  stopped N s after Cancel"), covers not slow during it. NOT KNOWN UNTIL
+  IT RUNS: that Indy's size is the whole of the wait (a "no bytes for 15
+  s" again would say not).
+
+- 16:45 the owner (0.0.515 log): the second download, Second Foundation
+  500 MB - 67.8 s before the first byte, then ~5 MB/s, in at 165.4 s
+  (the zeros again).
+- 16:47 - 16:56 the owner (the Shield, 0.0.516, log): "This is better -
+  at least so far" - Foundation 489 MB: the first bytes in 0.2 s, in at
+  75.8 s (was 165 - 200 s for that size); Forward the Foundation 846 MB in
+  143.5 s; "Starts OK, seems to get slower": the first 100 - 170 MB at 50 -
+  160 MB/s (Android's memory takes them), then the stick's own ~5.3 MB/s
+  steady to the end (49 MB / 9 s, 85 MB / 16 s) - the average falls
+  toward it, the rate itself does not. Prelude to Foundation "on this
+  device (0.2 s)" - 514's thread had finished it in the background. And:
+  "When showing Downloaded can you actually check the files are there
+  rather than rely on some list of what's SUPPOSED to be there (cos it
+  doesn't look like 4 are missing)" - 16:49:49 Foundation and Earth
+  opened from the stick: "open failed: ENOENT" after 20 s (the
+  first-chance EJNIException he saw at 16:47 while deleting books). THE
+  CAUSE: BookThere took NO book for gone while ANY books folder could not
+  be read (zip 492's FFolderBooksOK) - and the card 720D-25F6 is out in
+  every listing ("its storage is not there now"), so no deleted book of
+  the stick ever left the library.
+
+## Zip 517 (on top of zip 516): a books folder away keeps only its own books
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
 demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-demos/common/uVersion.pas (500), CLAUDE.md.
-- TvMoveText: no scroll and no middle word while a word is lit; from
-  CurrentWord - Down: the next paragraph's start (UnitEndOf(W,
-  UNIT_PARAGRAPH) + 1, then ClipFromWord - past the document's end = the
-  next chapter); Up: the paragraph before this one, going back past
-  paragraphs with no clip of their own before the one being read (a
-  heading); GoClip (playing: the sound from there; paused: lit). Nothing
-  lit: the middle word as the start (Up / Down) or its sentence's start
-  (AStep 0 - Left / Right). Logged "tv: remote Down - the next
-  paragraph, from clip N".
-- TO SEE (Shield): playing, Down - the voice at the next paragraph's
-  first words, the page with it; Up - the paragraph before; never in the
-  middle of a sentence.
+demos/common/uVersion.pas (517), CLAUDE.md.
+- uMain: FUnreadTrees (new field, last) - every tree ListBooksFolders
+  could not read (books folders, BookManager, web libraries); BookThere
+  keeps a book only when it is in one of them (BookInFolder), else asks
+  the listing (FFolderBookSet). DropMissingBooks then takes the stick's
+  deleted books off (their entries, places) at the next ShowLibrary.
+- TO SEE (Shield): the library / Downloaded - "library: <file> is gone -
+  taken off" for each book deleted from the stick, those covers gone; the
+  card 720D-25F6's books still faint "Unavailable". NOT KNOWN UNTIL IT
+  RUNS: none expected.
 
-- 12:38 the owner (500 on the Shield): "That's a lot better". 12:41
-  (asked: ask at each download, or a Download to setting?): "Remember
-  last download location and make that the default answer so there is
-  as little need for user interaction as possible".
+- 17:00 the owner: "Checking things are where you think they are should
+  be common sense ... there's nothing to stop someone deleting files
+  other ways". Told: the library lists every folder's files each time it
+  is shown (and at "app: in front again"), Open checks first - zip 492's
+  one flag switched that off for all; 517 mends it.
+- 17:05 the owner (screenshot, build not said - Downloaded, 7 books):
+  Android's "java.io.FileNotFoundException: open failed: ENOENT (No such
+  file or directory)" in a system box with OK - "Then why am I getting
+  this super-friendly message?". EpubUnum1OpenFailed ended in
+  ShowMessage(AMessage). Note: at 16:49:49 (516) Foundation and Earth
+  passed OpenRecent's BookExists (the SAF query found the document) yet
+  open failed ENOENT after 20 s - listed but not openable (a damaged
+  entry on the stick? the 966 MB written at 14:17 before the freeze) -
+  asked for the build, the book and the log.
 
-## Zip 501 (on top of zip 500): Download to - a memory card or USB drive, the last place first
+## Zip 518 (on top of zip 517): a book that cannot be opened is said in words; a missing one taken off
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-demos/EpubReader/src/uMain.pas, src/uReaderSettings.pas,
-demos/EpubReader/README.md, demos/common/uVersion.pas (501), CLAUDE.md,
-archive/CLAUDE.002 (zips 480 - 489 moved there).
-- uReaderSettings: TReaderSettings.DownloadTo ("downloadTo", written when
-  set).
-- uMain: FDownloadTo / FDownloadBook / FDownloadPlaces (new fields, last);
-  MODE_DOWNLOAD_TO = 14. OwnBooksFolders (new): FBooksFolder + on Android
-  <volume app folder>/EpubUnum/Books of every other volume StorageFolders
-  lists (the Shield's USB drive: /storage/A090-7C7A/Android/data/...).
-  DownloadBook: one place - DownloadBookTo(FBooksFolder) as before; more -
-  Download to (FPadMenu.Show: "This TV" / "Drive <volume>", each "N GB
-  free", Back; the row of FDownloadTo selected first); DownloadToChosen
-  keeps the choice (SaveSettings) and calls DownloadBookTo (new - the old
-  DownloadBook's body, the folder a parameter; the No room note names the
-  place). The library: ScanTranscribed reads every own folder; the
-  "Downloaded" label and Remove the copy's "own" test use them all
-  (InOwnFolder, new). OnMissingVolume (new; Android /storage/<volume>/
-  not there): BookThere keeps such a file, BookOnAwayVolume makes it faint,
-  OpenRecent says "Not there now" - a drive taken out keeps its books.
-- TO SEE (Shield, the USB drive in): Download book of a streamed book -
-  Download to: This TV / Drive A090-7C7A with their free space, This TV
-  first; Drive chosen - "download: Download to Drive A090-7C7A", the book
-  on the drive, in Downloaded with the label; the next Download book -
-  Drive first. The drive out: its books faint, "Not there now". NOT KNOWN
-  UNTIL IT RUNS: the Shield writing to the drive's app folder (Android
-  makes it; LinkFreeSpace of it).
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (518), CLAUDE.md.
+- uMain: OpenFailedClear (EpubUnum1OpenFailed's clearing), OpenFailedSay
+  (a note "Not opened" - '"<title>" could not be opened.' and why, Java's
+  class names cut - on a phone / TV; the box on a desktop),
+  BookOpenFailed(AFileName, AMessage) (new, last methods): ENOENT /
+  FileNotFound / "No such file" / BookExists false (not a streamed book)
+  = gone: its FRecent entries off, saved, the library shown, a note "Not
+  there any more" - '"<title>" was not found on this TV - deleted, moved
+  or its file damaged. It has been taken off the library.'; else the
+  library and OpenFailedSay. Both open failures (BookOpenPath's except,
+  OpenDone with no book) call it. OpenRecent: BookThere false says the
+  same in a note (was ShowMessage with the address); after the zip 399
+  re-list a book not in a folder that WAS read goes the same way (was
+  "which is not there now (a drive taken out?)" of a stick that was in).
+- TO SEE (Shield): open a book whose file is gone - the note, the cover
+  gone from Downloaded, "open: ... taken off the library" in the log. NOT
+  KNOWN UNTIL IT RUNS: a file the stick LISTS but cannot open comes back
+  at the next listing (the scan reads it as a new book) - if so the stick
+  needs checking on a PC (chkdsk) and the reader a list of files it could
+  not open.
 
-## Zip 502 (on top of zip 501): the Fire TV remote's model and a Blender script that renders it a picture per button
+- 17:08 - 17:17 the owner: the stick in Windows - all 7 books in
+  Android/data/com.epubunum.reader/files/EpubUnum/Books (LOST.DIR,
+  NVIDIA_SHIELD beside it); Windows offered a repair (pulled without
+  unmount - "users do this so I will too"). "If I stick a load of books on
+  a stick in the root everything works fine but then Android creates a
+  file-system as well like the one above". So: books at the root open
+  through the stick's tree, books in Android/data do not - the stick's
+  ROOT is also a chosen books folder (A090-7C7A:), its tree lists the
+  downloads, RehomeBooks moved each download's entry (bookmanager://) to
+  that tree's content:// address, and the Shield's Android 11 will not
+  open the app's Android/data through ExternalStorageProvider (ENOENT
+  after 20 s), though it lists it. 518 held back by the owner's choice
+  until this was known (it would take such a book off as gone).
+
+## Zip 519 (on top of zip 518): the reader's own Android/data files read by path, not through a chosen folder
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-tools/render_remote.py, art/remotes/firetv-remote.fbx,
-art/remotes/README.md, demos/common/uVersion.pas (502), CLAUDE.md.
-- The owner's Remote.fbx (an Amazon Fire TV voice remote, commissioned,
-  CC0 - the README says so, no names): one mesh, materials Black / Grey /
-  Logos, every button a loose part; the D-pad ring is hollow (no OK).
-- render_remote.py (Blender 4.x, --background): splits the loose parts,
-  puts each symbol with its button, names the buttons by place, adds the
-  OK disc, then renders idle + voice, ok, back, home, menu, rewind,
-  playpause, fastforward (pushed in 0.05, lit amber) and up / down / left
-  / right (the ring tilted 4 degrees, its quarter lit) - RGBA, transparent,
-  orthographic, 20 degrees from straight on; --height, --tilt, --blend.
-  The render folder is not tracked yet (art/remotes/render/ - to commit or
-  ignore when the pictures are kept).
-- NOT KNOWN UNTIL IT RUNS (written without Blender): the parts found
-  (the console's "render_remote: buttons ..." line and any "NOT FOUND"),
-  the light (LIGHT_KEY / LIGHT_FILL at the top - a first guess), the
-  press's depth and the ring's tilt (PRESS / RING_TILT), the FBX's axes
-  after import (the camera is built from the model's own +Z / +Y).
+demos/EpubReader/src/uBookImport.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (519), CLAUDE.md.
+- uBookImport: BookFolderBooks' OwnPath (nested): a document id
+  "<volume>:Android/data/<the reader's package>/..." is listed as its path
+  (/storage/emulated/0/... for "primary", /storage/<volume>/... else; only
+  when FileExists); any other Android/data or Android/obb document is
+  left out. The package from Context.getPackageName (Own).
+- What follows in uMain without a change: RehomeBooks moves each entry on
+  such a content:// address to the path (it is not in the listing any
+  more; the path is) - "library: N book(s) now read from another copy" -
+  places, indexes and covers kept; 518's "taken off" cannot hit them.
+- TO SEE (Shield, the stick's root still a books folder): at the first
+  library, "N book(s) now read from another copy"; Foundation and Earth
+  and the rest open. NOT KNOWN UNTIL IT RUNS: the document ids' form on
+  the Shield (assumed "<volume>:<path>", as the 16:49 address shows).
 
-- 13:04 - 13:07 the owner: PowerShell refused the command as given (a
-  quoted program path needs "&", and "--%" keeps its own parsing off the
-  arguments); with both, Blender 4.5.0 ran it: "buttons back (3 parts),
-  fastforward (3), home (3), menu (4), ok (1), playpause (4), rewind (3),
-  ring (1), voice (3)" - every button found, 13 PNGs in ~10 s. THE
-  PICTURES: only the pressed button (and the ring's quarter) showed,
-  cream-white - the body and every other button INVISIBLE: the FBX's
-  materials carry TransparentColor 1,1,1, which Blender's importer takes
-  as Alpha 0; the amber bleached by AgX and the glow. Placement and
-  camera right (voice at the top, the rows, the ring's quarter where
-  pressed).
+- 17:29 - 17:34 the owner: a new stick, formatted by the Shield as DEVICE
+  storage first (gone from the reader - adopted storage is the TV's
+  own), then as removable: "USB Drive" (no label; Android's word).
+- 17:39 - 17:40 the owner (0.0.519, log + screenshot): two books
+  downloaded to the USB drive (6090-6759, its root chosen as a books
+  folder again) - each "1 book(s) now read from another copy - 1 from a
+  books folder here" (519: by path), 489 MB in 41.9 s, 523 MB in 49.9 s;
+  the 7 books of the old stick back to BookManager's ("7 from
+  BookManager"); both removed (Remove the copy) - Downloaded empty: the
+  first start's "No books yet" box, and behind it the selection frame,
+  empty, where the last book had been. "You fixed one empty library but
+  left this one - why do they not share a subroutine?" - they did
+  (ShowStartMenu), but only zip 490's case had words of its own; "why is
+  it still there?" - ShowLibrary set FCoverSel := -1 without hiding
+  recCoverSel (ShowCoverSelection not called when no cover is chosen).
 
-## Zip 503 (on top of zip 502): the remote's pictures - the body and buttons opaque, the amber as amber
+## Zip 520 (on top of zip 519): every empty library worded by one routine; the selection frame goes with the covers
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-tools/render_remote.py, art/remotes/README.md,
-demos/common/uVersion.pas (503), CLAUDE.md.
-- material(): Alpha 1 and blend OPAQUE on every material (any other
-  material name than Black / Grey / Logos made dark grey too); the view
-  transform Standard, look None (not AgX); the lit glow GLOW = 0.4 (was
-  1.5), a constant at the top beside LIGHT_KEY / LIGHT_FILL.
-- The docstring and the README give the PowerShell form (& ... --%).
-- TO SEE: the remote black with dark grey buttons and white symbols in
-  every picture, the pressed one amber and in; the ring tilted. NOT
-  KNOWN UNTIL IT RUNS: the brightness now that the body shows (LIGHT_KEY
-  / LIGHT_FILL), whether a 0.05 press and a 4 degree tilt read at the
-  size the readers show them.
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (520), CLAUDE.md.
+- uMain: EmptyLibraryWords(AShown, out ATitle, AWhy): Boolean (new, last
+  method): Downloaded empty - "Nothing downloaded" (iOS: the Files app in
+  place of a books folder); zip 490's "No new books in X"; BookManager
+  not heard (BookManagerUp) - "BookManager is not here", or "No books in
+  BookManager"; a web library in FUnreadTrees (StreamLibraryOf) - "No
+  books from Public", else "No books in Public". Result True = Select
+  library chosen first. ShowStartMenu takes its words from it (the old
+  first-start texts kept for Why = '').
+- ShowLibrary: recCoverSel hidden where FCoverSel := -1.
+- TO SEE (Shield): Remove the copy of the last downloaded book - the box
+  "Nothing downloaded", no frame behind it; Select library > BookManager
+  with BookManager closed - "BookManager is not here".
 
-- 13:10 the owner: 503 run - the whole remote shows now, but its face
-  is a WHITE GLARE in every picture: the key area light (as big as the
-  remote) sat where the face mirrors it into the camera (light 23 degrees
-  above the normal, camera 20 below); the pressed button lost in it
-  (Back vanished in firetv-back), no amber anywhere. The ring's tilt and
-  the rows' places right.
+- 17:42 the owner: "This makes me feel that there is a LOT of redundant
+  code". Told yes: uMain 11,347 lines / 395 KB / 289 methods; several
+  "is this book here?" answers (BookThere, BookExists, BookOnAwayVolume,
+  OpenRecent's re-check, DropMissingBooks, RehomeBooks), ShowMessage /
+  ShowNote pairs, iOS / Android texts side by side, three fetch paths in
+  uStreamBook. Offered: an AUDIT first (a report, no code), then one
+  merge per zip, no behaviour change, with uMain's split stage 4.
+  The owner 17:49: "In a minute" - the audit is next.
+- 17:49 the owner (screenshots): after a download the frame stayed on the
+  cover's old place - Foundation's Edge, moved into it, looked chosen,
+  but OK held gave the menu with no book (Select library first, no Open
+  book); Left then Right chose it really. The same as 520's frame: ShowLibrary
+  set FCoverSel := -1 and left recCoverSel where it was.
 
-## Zip 504 (on top of zip 503): the remote's pictures - lit from where the face cannot mirror it
+## Zip 521 (on top of zip 520): the cover chosen stays chosen when the library is shown again
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-tools/render_remote.py, demos/common/uVersion.pas (504), CLAUDE.md.
-- The lights are SUN lights (strength independent of the FBX's units):
-  key from the top left in front (SUN_KEY 3), fill from the right
-  (SUN_FILL 1), a rim from behind the top (SUN_RIM 2 - outlines a black
-  remote on a dark screen), the world an even white AMBIENT 0.35; none
-  where the face reflects it at the camera. LIGHT_KEY / LIGHT_FILL gone.
-- Materials satin (roughness 0.6, specular level 0.2); the body 0.025,
-  the buttons 0.09 (a little lighter, to tell them from the body).
-- The Pressed material: near-black surface + amber EMISSION 1.0 (GLOW) -
-  amber whatever the light.
-- TO SEE: a dark remote, the buttons a shade lighter, white symbols, the
-  edges lit from behind; the pressed button amber and sunk. NOT KNOWN
-  UNTIL IT RUNS: the brightness (SUN_* / AMBIENT at the top).
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (521), CLAUDE.md.
+- uMain ShowLibrary: WasSel / WasName (locals) - the cover chosen and its
+  book's file name, taken at the start when the library is showing; after
+  LayoutLibrary the choice goes back on that book (by BookFileName), else
+  on the cover now in its place (Min(WasSel, last)), and
+  ShowCoverSelection draws the frame. Nothing chosen before, or no
+  covers: none (520's hidden frame).
+- TO SEE (Shield): a cover chosen, Download book - the next book in its
+  place framed AND chosen (OK held: its own menu, Open book first); Remove
+  the copy in Downloaded - the same; the last book removed - no frame.
 
-- 13:12 the owner: 504 run - THE PICTURES ARE RIGHT for voice, back,
-  home, menu, rewind, playpause, fastforward and idle (a dark remote,
-  lighter buttons, white symbols, the pressed one amber). Wrong: OK -
-  the disc pushed under the body's face (top 0.60 - 0.05 below the face
-  at 0.568), the ring's centre empty; up / down / left / right - the 4
-  degree tilt sank the quarter pressed and its band into the body (two
-  amber tips showing).
+- 17:54 the owner: "right - go audit before I find more problems".
 
-## Zip 505 (on top of zip 504): the remote's OK and D-pad pictures
+## Zip 522 (on top of zip 521): the code audit - notes only
+NO PACKAGE REBUILD; no .dproj; NO CODE CHANGED. Files:
+notes/Code-audit.md (new), demos/common/uVersion.pas (522), CLAUDE.md.
+- notes/Code-audit.md: no dead methods in uMain (all 289 called); the
+  redundancy is repeated logic, in six groups - (1) "can this book be
+  read now?" in seven places (BookThere, BookExists, BookOnAwayVolume,
+  StreamReachable, BookAvailable, RehomeBooks' Here, OpenRecent) -> one
+  BookState; (2) ShowLibrary lists AND draws, 33 callers, all in the
+  window's thread -> RefreshBooks + drawing (= split stage 4); (3)
+  ShowMessage / ShowNote chosen by hand (ShowCoverChoice, in the TV's
+  menu, still shows system boxes; 518's "not found" note written twice)
+  -> one Say; (4) three whole-book fetches in uStreamBook (TakeOne,
+  StreamCacheBook, StreamDownloadBook), four TLinkClient.Creates, two
+  wrapper streams -> FetchWhole; (5) keys mapped in four places (the
+  Steam Input rule, zip 217) -> one action dispatch, last; (6) small
+  ones. Suggested order: 3, 1, 4, 2, 6, 5 - one zip each, no behaviour
+  change except the TV's cover chooser.
+- The owner chooses what is done (the audit's last section).
+
+- 17:58 the owner: "go" - the audit's order, group 3 first.
+
+## Zip 523 (on top of zip 522): one Say for every message (the audit's group 3)
 NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
-tools/render_remote.py, demos/common/uVersion.pas (505), CLAUDE.md.
-- A press never takes a button's top under the body's face: depth =
-  min(PRESS, its top - the body's top - PRESS_CLEAR 0.012); the body's
-  top measured from its parts and logged ("the body's face at 0.568").
-- The OK disc's top 0.62 (was 0.60 - level with the ring's top 0.605);
-  its press 0.04.
-- RING_TILT 1.5 degrees (was 4).
-- TO SEE: firetv-ok - the disc amber in the ring; up / down / left /
-  right - the ring whole, the quarter pressed amber.
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+notes/Code-audit.md, demos/common/uVersion.pas (523), CLAUDE.md.
+- uMain: Say(ATitle, AText) (new, last method): logged "said: <title> -
+  <text>"; MenuLayout (phone, tablet, TV, Big Picture) - ShowNote, else
+  ShowMessage(AText). Every ShowMessage (ShowCoverChoice's four - in a
+  TV's menu -, miGpuClick's two, OpenFailedSay's, BookOpenFailed's,
+  OpenRecent's) and every ShowNote call (6) now Say. OpenRecent's "no
+  longer there" = BookOpenFailed(copy of the name, 'No such file') - the
+  words once. BookOpenFailed no longer clears the page itself: its two
+  open-failure callers call OpenFailedClear first (OpenRecent's case
+  leaves the book open behind the library as it was).
+- BEHAVIOUR: a desktop's notes that were the pad box (No room, Not
+  downloaded ...) are the system box; Big Picture's boxes are notes.
+- TO SEE (Shield): Cover of this book on a book with no pictures - the
+  reader's note "No pictures", not Android's box; a gone book opened -
+  "Not there any more" once; the log's "said:" lines.
 
-- 13:15 the owner: 505 run - ALL 13 PICTURES RIGHT (OK amber in the
-  ring, each direction its quarter, the ring whole; "the body's face at
-  0.568"). 13:17: "render on demand but keep the model, Remember to
-  gitignore .blend1 as well as .blend etc". Still the owner's: where the
-  pictures show in the readers (a Remote help page, or the picture
-  beside a button's hint when pressed).
+- 18:29 the owner (the Shield, screenshots of "Nothing downloaded" and
+  Select library): "We got rid of all that text and replaced it with
+  this ... Which is the Select Library link in the previous screen. The
+  other two options are rather pointless"; Downloaded with no downloads
+  "just loops you - it should be disabled"; "The Cover Of This Book has
+  no Back Option"; "Not found - hopefully I never see this again".
 
-## Zip 506 (on top of zip 505): the remotes' pictures and Blender's files git-ignored
-NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: .gitignore,
-art/remotes/README.md, demos/common/uVersion.pas (506), CLAUDE.md.
-- .gitignore: art/remotes/render/, *.blend, *.blend[0-9]* (Blender's
-  numbered backups .blend1, .blend2 ...).
-- The README: the pictures are rendered on demand, only the models kept.
-- A reader that shows them will need them deployed (Android resources,
-  a copy for ReaderTVOS) - rendered as a build step then, not tracked.
+## Zip 524 (on top of zip 523): the empty library's box is Select library; Downloaded faded when empty; the cover chooser's Back
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubBuilder/src/uCoverPick.pas,
+demos/EpubReader/README.md, demos/common/uVersion.pas (524), CLAUDE.md.
+- uMain: LibraryRows(AShown, ABack, out ASel) and DownloadedCount (new,
+  last methods) - Select library's rows, Downloaded Dim when it has no
+  books (then BookManager chosen first); ShowLibraryChooser uses them
+  (with Back). ShowStartMenu = the same rows (no Back) under
+  EmptyLibraryTitle(AShown) (was EmptyLibraryWords: the title only, the
+  paragraphs gone; "No books from Public" is "No answer from Public");
+  iOS the same (its Look again and Files-app words gone). START_LINK /
+  START_FOLDER / START_EXIT gone; MODE_START's choice = LibraryChosen
+  (FLibraryFrom MODE_START); LibraryChosen: Downloaded with no books
+  does nothing (logged). PAD_MENU in MODE_START opens the main menu
+  (Books folders, Exit ...); Back there as before. Android's Back closes
+  the cover chooser first (with no book a TV's Back did nothing there;
+  with one it went to the page behind it).
+- uCoverPick (the builder's too): Show's ABackCaption (default '') - a
+  last tile of words, CHOICE_BACK, Choose closes without a choice;
+  ShowCoverChoice passes 'Back'.
+- TO SEE (Shield): Downloaded empty - the box "Nothing downloaded" with
+  BookManager / Public / Downloaded (faded, BookManager chosen); OK on
+  Downloaded - nothing; Cover of this book - a Back tile last, OK on it
+  and the remote's Back both close it. NOT KNOWN UNTIL IT RUNS: none
+  expected. (The empty box's missing Books folders: zip 525.)
 
-- 13:19 the owner: "As we're still testing use the amazon remote to
-  represent the Shield (less walking up+down stairs) - tonight the Fire
-  Stick arrives" (plugged into one of his monitors). Asked where the
-  pictures show: "try both to start - I can always change my mind" -
-  the picture at each press (507) and a Remote help page (508).
+- 18:43 the owner: "Simply make the last option on Select Library
+  dialog "Choose Books Folder"".
 
-## Zip 507 (on top of zip 506): a TV shows the remote's picture at each press
-NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP:
-demos/EpubReader/EpubReader.dproj (on 228b2fa's + zip 495 - nothing
-pushed since; its Platform / Config condition lines untouched). Files:
-that, demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
-art/remotes/README.md, demos/common/uVersion.pas (507), CLAUDE.md.
-- .dproj: the 13 firetv-*.png from ..\..\art\remotes\render\firetv\ deployed
-  (Class File, Android and Android64, Debug and Release) to
-  assets\internal\remote\ - System.StartUpCopy (in the .dpr) puts them in
-  TPath.GetDocumentsPath/remote. THEY ARE NOT TRACKED: rendered before
-  an Android build (zip 506), or the deployment cannot find them.
-- uMain: FRemoteBox / FRemoteImage / FRemoteText / FRemoteTimer /
-  FRemoteShown / FRemoteLogged / FTvWhat (new fields, last); REMOTE_PRESS_MS
-  1500, REMOTE_MODEL 'firetv', REMOTE_FOLDER 'remote' (after
-  TV_OK_HOLD_MS); RemotePressed(AKey), ShowRemotePress(AName, ACaption),
-  RemoteTimerTimer (new, last methods). TvKey keeps its words in
-  FTvWhat; FormKeyDown calls RemotePressed after TvKey took a key, and
-  for Back. The box: the window's bottom right, 45 % of its height, the
-  picture fitted, the words under it ("OK: Menu", "Up", "OK - the book
-  when it comes up, the menu when held" ...), 1.5 s, over everything.
-  Logged once: "remote: the press pictures from <folder> (the first, up:
-  504 x 1200, N ms)" or "remote: no picture <file> - rendered ... and
-  deployed?".
-- TO SEE (Shield / Fire TV): each D-pad, OK, Play / Pause, Back, Menu
-  press - the remote, that button amber, its words; gone after 1.5 s.
-  NOT KNOWN UNTIL IT RUNS: the IDE deploying files from outside the
-  project's folder (..\..\art); whether System.StartUpCopy overwrites a
-  picture already in the files folder (re-rendered pictures may need the
-  app's data cleared or an uninstall); the load time of a 504 x 1200 PNG
-  on the TV (logged - a smaller --height if slow); rewind / fast forward,
-  Home and voice have no key here (no picture at their press).
+## Zip 525 (on top of zip 524): Choose a books folder is Select library's last row
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (525), CLAUDE.md.
+- uMain LibraryRows: "Choose a books folder" ("EPUB books on this TV")
+  after Downloaded where BookFolderSupported (Android) - the empty box's
+  last row, the chooser's before Back; LibraryChosen: index
+  Length(WEB_LIBRARIES) + 2 = ChooseBooksFolder. ChooseBooksFolder's
+  callback: a folder chosen switches the library shown to Downloaded
+  (its books are in no other) - from Books folders too; Cancel changes
+  nothing.
+- TO SEE (Shield): the empty box and Select library end with Choose a
+  books folder; a folder chosen - Downloaded with its books; Cancel in
+  the picker - back to the box. NOT KNOWN UNTIL IT RUNS: none expected.
 
-- 13:25 the owner pushed 023645f "Remotes" = zips to 506 (507 came
-  after). The push carries (1) his .dproj as the IDE keeps it - Config
-  condition Debug, TargetedPlatforms 169106, the IDE's own entries -
-  which 507's .dproj (made on 228b2fa's + 495) would have overwritten
-  (his Config back to Release: zip 275 again); (2) the Android 32-bit
-  build's output, demos/EpubReader/android/Debug and Release (196 files,
-  80 MB: EpubReader.apk 24 MB each, classes.dex ...) - Delphi's
-  Android\<config> output folder is the reader's own android\ icons folder
-  on Windows, and .gitignore had Android64/ only.
+- 18:50 the owner: "next fix" - the audit's next group (1).
 
-## Zip 508 (on top of zip 507): 507's .dproj made again on the pushed one; Android 32-bit output ignored
-NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP:
-demos/EpubReader/EpubReader.dproj - 023645f's (the push) + zip 507's 26
-DeployFile entries, nothing else (its Platform / Config condition lines
-as pushed). Files: that, .gitignore, demos/common/uVersion.pas (508),
-CLAUDE.md.
-- APPLY 507 AND 508 TOGETHER: 507's .dproj alone resets the Config.
-- .gitignore: **/[Aa]ndroid/Debug/ and **/[Aa]ndroid/Release/. The files
-  already pushed stay tracked until the owner untracks them (his commit):
-  git rm -r --cached demos/EpubReader/android/Debug demos/EpubReader/android/Release
-  (the 80 MB stay in the history).
-- LEARNT: a .dproj zip is made on the LAST PUSH's file - fetch first
-  even when "nothing was pushed" an hour ago.
+## Zip 526 (on top of zip 525): one BookState for "can this book be read now?" (the audit's group 1)
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+notes/Code-audit.md, demos/common/uVersion.pas (526), CLAUDE.md.
+- uMain: TBookState = (bsHere, bsAway, bsUnreachable, bsGone) (the
+  interface's type block, before TfrmMain); BookState(AName) and
+  SayNotReadable(AName, AState) (new, last methods). BookThere's rules =
+  BookState's "gone" (word for word); then BookOnAwayVolume = away; a
+  streamed book not StreamReachable = unreachable. BookThere and
+  BookAvailable (declarations and bodies) gone; their callers ask
+  BookState (ShowLibrary's faint test, DropMissingBooks, the metadata
+  pass, MenuRowOff's MENU_COVER / MENU_OPEN_BOOK, the "- unavailable"
+  title, MayDownload, RehomeBooks' Here - which keeps its hidden-library
+  and listed-this-time tests). OpenRecent: the re-check as before (its
+  away case through SayNotReadable), then one case: gone -
+  BookOpenFailed, away - SayNotReadable on a phone / TV (a desktop
+  opens it, as before), unreachable - SayNotReadable (web: WebLook and
+  "Not reachable now"; BookManager: "Not on the network"), here - open.
+- BEHAVIOUR: none meant; the notes' words are the same.
+- TO SEE (Shield): the library as before - faint covers for the card
+  720D-25F6's books and with BookManager closed; Open on one of them -
+  the same notes ("Not there now", "Not on the network"); a book deleted
+  from the stick - "is gone - taken off". NOT KNOWN UNTIL IT RUNS: none
+  expected.
 
-Last number used: 508
+- 19:06 the owner: "With zero books on device I get offered "Remove the
+  copy on this device" - that can only happen on the Downloaded library"
+  - MenuRowOff(MENU_REMOVE) asked DeviceCopyFile only, which counts a
+  streamed book's cache copy (zip 443).
+
+## Zip 527 (on top of zip 526): Remove the copy in Downloaded only
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (527), CLAUDE.md.
+- uMain MenuRowOff(MENU_REMOVE): off also for a streamed book and
+  whenever the library shown is not Downloaded (the library's menu is
+  its only caller - MainMenuIds' library rows, PadMenuChoose). A
+  streamed book's cache copy is no longer removable from the menu (the
+  storage budget keeps the cache).
+- TO SEE (Shield): BookManager's library, a book played (its cache copy
+  kept) - its menu has no Remove the copy; Downloaded - a book's menu
+  has it. NOT KNOWN UNTIL IT RUNS: none expected.
+
+Last number used: 527

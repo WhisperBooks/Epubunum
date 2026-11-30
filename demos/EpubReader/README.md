@@ -157,7 +157,9 @@ this is needed only when the controls change.
 | Start / Menu | the menu | the menu | close |
 | Select / View | the library | back to the book | the library |
 
-The menu: Back to the book, Open a book, Get books from BookManager (a
+The menu: (on a book's page, since zip 513, first **Play** - or **Pause** while the book
+plays: the menu closes and the book plays or pauses; faded for a book
+with no sound) Back to the book, Open a book, Get books from BookManager (a
 phone; faded elsewhere), Library, Library order, Contents, Text size,
 Speed, Dark mode, Highlight, Highlight type, Highlight word, Learn to read, Controls, Exit (not on iOS: an iOS app does not quit itself), About (the version and
 the copyright, and Licences: the outside components of that build - Skia,
@@ -279,7 +281,9 @@ pad and press Play. Other books' pictures and the folder's path are not
 shown (zip 398; owner: "should not show path to cover or all other
 books"). The one chosen becomes the book's picture in the library; the
 book file is not changed (other readers still show its own). "The
-book's own" puts it back.
+book's own" puts it back. Its last tile is Back (zip 524), and the
+remote's Back closes it too (with no book open a TV's Back did nothing
+there; with one it went to the page behind it).
 
 ## Chapters from the audiobook
 
@@ -571,6 +575,15 @@ knows it is on a TV by the system's leanback feature and then:
   command); the .dproj deploys the 13 PNGs to `assets\internal\remote`
   (System.StartUpCopy puts them in the app's files folder). Missing:
   no picture, and the log says so once.
+- **The Remote page** (zip 509): on a TV the menu's Controls row is
+  **Remote** - first **Picture at each press** On / Off (OK, Left or
+  Right turns it over; kept as "remotePresses": false in EpubReader.json
+  when Off; zip 510 put it first), then each button of the remote and
+  what it does in a word or two (Home, Rewind, Fast forward and Voice
+  faded: the reader gets no key for them), then Back. The remote's
+  picture is on the left with the selected row's button lit; the menu
+  leaves it room (since zip 510 - TPadMenu.NextLeftRoom).
+  While the page shows, a press shows no picture of its own.
 - **The library scrolls with the selection:** moving the frame with
   the D-pad past the covers in view brings that row in (zip 387).
 - **The library's menu:** OK on a cover opens the book when it comes up;
@@ -775,7 +788,30 @@ BookManager not paired or away; Public's list not come). A phone, tablet or TV
 since zip 490 too: its empty library's box (No books yet) is then "No new
 books in BookManager" - "All N of BookManager's books are on this TV
 already, so they are in the Downloaded library: Select library >
-Downloaded" (the Shield, its memory card holding the same books). Public's books are listed, read by HTTPS
+Downloaded" (the Shield, its memory card holding the same books). Since
+zip 520 one routine (EmptyLibraryWords) words every library's empty box:
+Downloaded with nothing in it ("Nothing downloaded" - what goes in it and
+how), all of a library's books here already (above), BookManager not heard
+("BookManager is not here") or listing none, a web library not answered
+("No books from Public") or listing none - Select library chosen first;
+the first start's "No books yet" only when none of these says why. Since
+zip 524 the box is Select library itself (owner: "We got rid of all that
+text and replaced it with this"): its title says why (Nothing
+downloaded, No new books in BookManager, BookManager is not here, No
+answer from Public ...) and its rows are the libraries - no paragraph,
+no Choose a books folder or Exit rows (both in the menu, which Menu
+opens from the box - a Fire TV's remote, a keyboard). Downloaded is faded in Select
+library while it has no books (it used to show the empty box again).
+Since zip 525 Select library's last library row on Android (phone,
+tablet, TV) is Choose a books folder - in the empty box too, so a books
+folder is always one step away; a folder chosen (from there or from
+Books folders) shows Downloaded, where its books are. The
+cover's selection frame goes with the covers (it stayed, an empty square,
+where the last book removed had been). A library shown again (after a
+download, Remove the copy, a book arriving) keeps the cover chosen on its
+book, or on the book that comes to its place when it left the view (zip
+521 - the frame used to stay put while nothing was chosen: OK held gave
+the menu of no book). Public's books are listed, read by HTTPS
 ranges and played through the reader's own /slice on 127.0.0.1, which
 FFmpeg opens as an http address (TFFmpegReaderPlayer.OpenUrl); the first
 Play keeps a whole copy in the cache (%LOCALAPPDATA% on Windows). Not yet
@@ -842,14 +878,29 @@ after Open book with a streamed book selected - for a book of
 BookManager or Public whose list says downloadable, its value the
 book's size ("downloading" while it is). The room is checked first: when
 it would leave less than 1 GB free, a note says so and nothing is
-fetched; else "Downloading" says it goes on in the background and the
-book is fetched whole into the Books folder (from the copy in the cache
+fetched; else the menu closes at once (no note to answer - zip 512,
+owner 2026-11-30) and the "Downloading" dialog shows it (zip 514): the
+title and where it goes, a bar with "312 of 924 MB", and **Cancel** (OK
+or a tap: the dialog goes at once, the download stops and its part is
+deleted when its fetching ends - zip 515); **Back** hides
+the dialog and the download goes on, a bar at the window's foot showing
+it ("Downloading "<title>" to <place> - 312 of 924 MB (34%)", a line a
+book). The count is the bytes the download writes, told as it writes
+them; the log has a line every tenth of the book (MB and MB/s), "no
+bytes for 15 s" when the count stands still and "bytes again after N s"
+when it moves again (zip 515); the file grows as the bytes come, never
+sized to the whole book first (zip 516 - a memory card or USB drive
+filled that size with zeros before the first byte) - while the book is fetched whole into the Books folder (from the copy in the cache
 if there is one - no second fetch). Once it is in, the library reads it
 from that file (its place, index and cover go with it), also offline;
 Remove the copy on this device takes it away again. A failure is said
 in a note when no menu is open. DOWNLOAD TO (zip 501, Android): with a memory card or
-USB drive in, Download book asks where - "This TV" / "Drive <volume>",
-each with its free space - the last place used chosen first (one OK;
+USB drive in, Download book asks where - "This TV" and each card or
+drive by the name Android's Settings give it ("SanDisk USB drive", "SD
+card"; zip 511 - "Drive <volume id>" only when the system names none),
+each with its free space (a drive's measured on the nearest folder that
+is there - its Books is made at the first download; zip 501 showed
+none) - the last place used chosen first (one OK;
 kept as "downloadTo" in EpubReader.json); with none, no question. A
 drive's Books folder is the reader's own folder on it
 (<drive>/Android/data/com.epubunum.reader/files/EpubUnum/Books - Android
@@ -915,7 +966,44 @@ A books folder whose memory card or USB drive is taken out (zip 492)
 keeps its books in the library, faint ("Unavailable"), with their
 places; Menu > Books folders says "not there" beside it, and they are
 read again when the card or drive is back. (Before, Android answered the
-folder with no books and no error, and its books were taken off.)
+folder with no books and no error, and its books were taken off.) Only
+THAT folder's books are kept so (zip 517): a book of a folder that was
+read and no longer has it - deleted, by the reader or by another app -
+leaves the library (Downloaded too) the next time it is shown. Before,
+one card out kept every folder's missing books in view.
+
+A book that cannot be opened because its file is not there (deleted,
+moved, or the file damaged - Android answers ENOENT) is taken off the
+library with a note in the reader's own words: '"<title>" was not found
+on this TV - deleted, moved or its file damaged' (zip 518). Any other
+failure to open says '"<title>" could not be opened' and why, in a note
+on a phone or TV - never Android's own exception text in a system box.
+Since zip 523 EVERY message goes through one routine (Say): the
+reader's own note wherever its menus are the pad / touch ones (phone,
+tablet, TV, Big Picture), the system's box on a desktop - the cover
+chooser (Cover of this book, in a TV's menu too) no longer shows system
+boxes; each message is in the log ("said: <title> - <text>").
+Since zip 526 whether a book can be read is ONE answer (BookState):
+here, away (its card, drive or books folder not there - kept, faint),
+unreachable (its BookManager or web library not answering - kept, faint)
+or gone (its folder read and the book not in it - taken off). The
+library's faint covers, the menu's Open book and Cover, Download book,
+the books taken off and Open all ask it; the notes for away and
+unreachable are worded in one place.
+Remove the copy on this device is offered in the Downloaded library
+only, for the device's own books (zip 527): a BookManager book's
+streaming copy kept in the cache is not "a copy on this device" to the
+user - the storage budget looks after the cache.
+
+A books folder chosen at a card's or drive's top (or the device's own
+storage) also holds Android's folder for apps, where the reader's
+downloads to that drive go (`Android/data/com.epubunum.reader/files/
+EpubUnum/Books`). Android 11 lists those files through the chosen folder
+but will not open them that way ("open failed: ENOENT"), so the reader
+lists its own files there by their path and leaves every other app's
+`Android/data` and `Android/obb` out (zip 519). Android itself makes
+`Android/data/com.epubunum.reader` on every card or drive the reader is
+used with (and `LOST.DIR` on each one it mounts).
 
 ### Book storage: held to a size, never the device's last space (zip 397)
 

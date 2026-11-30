@@ -62,6 +62,14 @@ type
     FTimer: TTimer;
     { Shown (Start to Finish). }
     FActive: Boolean;
+    { The Cancel button (ShowCancel; hidden at Start - zip 514). }
+    FCancelBox: TRectangle;
+    { Its words. }
+    FCancelText: TLabel;
+    { A line beside it (what the other keys do). }
+    FHint: TLabel;
+    { Told when Cancel is pressed. }
+    FOnCancel: TNotifyEvent;
     { Creep's step. }
     procedure TimerTick(Sender: TObject);
     { The bar and the count from FPercent. }
@@ -73,6 +81,8 @@ type
       @param(ABold  bold)
       @returns(the label) }
     function MakeLabel(ASize: Single; ABold: Boolean): TLabel;
+    { The Cancel button tapped or clicked. }
+    procedure CancelClick(Sender: TObject);
   protected
     { The window's size changed: the frame placed again. }
     procedure Resize; override;
@@ -102,6 +112,16 @@ type
       @param(ATrack  the bar's track)
       @param(ABar  the bar) }
     procedure SetColours(ABack, AText, ATrack, ABar: TAlphaColor);
+    { A Cancel button under the bar, AHint beside it, until Finish (zip
+      514, owner 2026-11-30 14:15: a download's dialog "could also have a
+      Cancel button (and tidy up if pressed)"); a remote's OK is the
+      caller's to pass on (Cancel).
+      @param(AText  the button's words)
+      @param(AHint  the line beside it ('' = none))
+      @param(AOnCancel  told when it is pressed) }
+    procedure ShowCancel(const AText, AHint: string; const AOnCancel: TNotifyEvent);
+    { The Cancel button pressed (a key's; the frame stays until Finish). }
+    procedure Cancel;
     { Shown: Start to Finish. }
     property Active: Boolean read FActive;
     { The count, 0 - 100. }
@@ -121,6 +141,12 @@ const
   COUNT_WIDTH = 64;
   { Creep's timer (ms). }
   CREEP_MS = 50;
+  { The room the Cancel button adds under the bar (px; zip 514). }
+  CANCEL_ROOM = 44;
+  { The Cancel button's width (px). }
+  CANCEL_WIDTH = 120;
+  { ... and height. }
+  CANCEL_HEIGHT = 36;
 
 constructor TProgressFrame.Create(AOwner: TComponent);
 begin
@@ -158,6 +184,26 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := CREEP_MS;
   FTimer.OnTimer := TimerTick;
+  FHint := MakeLabel(13, False);
+  FHint.Visible := False;
+  FCancelBox := TRectangle.Create(Self);
+  FCancelBox.Parent := FPanel;
+  FCancelBox.HitTest := True;
+  FCancelBox.Cursor := crHandPoint;
+  FCancelBox.Stroke.Kind := TBrushKind.None;
+  FCancelBox.XRadius := 8;
+  FCancelBox.YRadius := 8;
+  FCancelBox.OnClick := CancelClick;
+  FCancelBox.Visible := False;
+  FCancelText := TLabel.Create(Self);
+  FCancelText.Parent := FCancelBox;
+  FCancelText.Align := TAlignLayout.Client;
+  FCancelText.HitTest := False;
+  FCancelText.StyledSettings := FCancelText.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size,
+    TStyledSetting.Style];
+  FCancelText.TextSettings.Font.Size := 15;
+  FCancelText.TextSettings.Font.Style := [TFontStyle.fsBold];
+  FCancelText.TextSettings.HorzAlign := TTextAlign.Center;
   SetColours($FF23262E, $FFE8E8E8, $FF34405A, $FF62A0EA);
 end;
 
@@ -184,15 +230,25 @@ begin
   FCount.TextSettings.FontColor := AText;
   FTrack.Fill.Color := ATrack;
   FBar.Fill.Color := ABar;
+  // the button as the selected row of a menu: OK presses it
+  FHint.TextSettings.FontColor := AText;
+  FCancelBox.Fill.Color := ABar;
+  FCancelText.TextSettings.FontColor := ABack;
 end;
 
 procedure TProgressFrame.Place;
 var
-  W, Inner: Single;
+  W, H, Inner: Single;
 begin
   W := Min(FRAME_WIDTH, Max(160, Width - 32));
-  FPanel.SetBounds(Round((Width - W) / 2), Round((Height - FRAME_HEIGHT) / 2), W, FRAME_HEIGHT);
+  H := FRAME_HEIGHT;
+  if FCancelBox.Visible then
+    H := FRAME_HEIGHT + CANCEL_ROOM;
+  FPanel.SetBounds(Round((Width - W) / 2), Round((Height - H) / 2), W, H);
   Inner := W - 2 * FRAME_PAD;
+  // the button at the right under the bar, the hint at its left
+  FCancelBox.SetBounds(FRAME_PAD + Inner - CANCEL_WIDTH, FRAME_HEIGHT - 8, CANCEL_WIDTH, CANCEL_HEIGHT);
+  FHint.SetBounds(FRAME_PAD, FRAME_HEIGHT - 8, Max(10, Inner - CANCEL_WIDTH - 10), CANCEL_HEIGHT);
   FTitle.SetBounds(FRAME_PAD, 14, Inner, 30);
   FDetail.SetBounds(FRAME_PAD, 46, Inner, 24);
   FStage.SetBounds(FRAME_PAD, 72, Inner, 22);
@@ -204,7 +260,8 @@ end;
 procedure TProgressFrame.Resize;
 begin
   inherited;
-  if FPanel <> nil then
+  // (the button is made last in Create)
+  if (FPanel <> nil) and (FCancelBox <> nil) then
     Place;
 end;
 
@@ -228,6 +285,10 @@ begin
   FPercent := 0;
   FGoal := 0;
   FTimer.Enabled := False;
+  // no Cancel unless ShowCancel asks for it
+  FOnCancel := nil;
+  FCancelBox.Visible := False;
+  FHint.Visible := False;
   FActive := True;
   Visible := True;
   Place;
@@ -285,6 +346,31 @@ begin
   ShowPercent;
   FActive := False;
   Visible := False;
+  FOnCancel := nil;
+end;
+
+procedure TProgressFrame.ShowCancel(const AText, AHint: string; const AOnCancel: TNotifyEvent);
+begin
+  FOnCancel := AOnCancel;
+  FCancelText.Text := AText;
+  FHint.Text := AHint;
+  FHint.Visible := AHint <> '';
+  FCancelBox.Visible := True;
+  Place;
+end;
+
+procedure TProgressFrame.Cancel;
+var
+  Told: TNotifyEvent;
+begin
+  Told := FOnCancel;
+  if FActive and Assigned(Told) then
+    Told(Self);
+end;
+
+procedure TProgressFrame.CancelClick(Sender: TObject);
+begin
+  Cancel;
 end;
 
 end.

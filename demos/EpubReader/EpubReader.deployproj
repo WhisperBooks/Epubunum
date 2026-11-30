@@ -4,7 +4,7 @@
         <ProjectFileVersion>12</ProjectFileVersion>
     </ProjectExtensions>
     <PropertyGroup>
-        <DeviceId Condition="'$(Platform)'=='Android'">192.168.1.190:5555</DeviceId>
+        <DeviceId Condition="'$(Platform)'=='Android'">192.168.1.60:5555</DeviceId>
         <DeviceId Condition="'$(Platform)'=='Android64'">192.168.1.60:5555</DeviceId>
         <DeviceId Condition="'$(Platform)'=='iOSDevice64'"/>
         <DeviceId Condition="'$(Platform)'=='iOSSimARM64'"/>
@@ -131,6 +131,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-left.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-left.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="Android64\Debug\styles-v31.xml" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\values-v31\</RemoteDir>
             <RemoteName>styles.xml</RemoteName>
@@ -149,19 +158,19 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="android\LauncherIcon_72.png" Condition="'$(Config)'=='Debug'">
-            <RemoteDir>EpubReader\res\drawable-hdpi\</RemoteDir>
-            <RemoteName>ic_launcher.png</RemoteName>
-            <DeployClass>Android_LauncherIcon72</DeployClass>
+        <DeployFile Include="$(BDS)\lib\android\debug\mips\libnative-activity.so" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\library\lib\mips\</RemoteDir>
+            <RemoteName>libEpubReader.so</RemoteName>
+            <DeployClass>AndroidLibnativeMipsFile</DeployClass>
             <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="$(BDS)\lib\android\debug\mips\libnative-activity.so" Condition="'$(Config)'=='Debug'">
-            <RemoteDir>EpubReader\library\lib\mips\</RemoteDir>
-            <RemoteName>libEpubReader.so</RemoteName>
-            <DeployClass>AndroidLibnativeMipsFile</DeployClass>
+        <DeployFile Include="android\LauncherIcon_72.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\res\drawable-hdpi\</RemoteDir>
+            <RemoteName>ic_launcher.png</RemoteName>
+            <DeployClass>Android_LauncherIcon72</DeployClass>
             <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
@@ -206,6 +215,15 @@
         <DeployFile Include="android\TvBanner_320x180.png" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable-xhdpi\</RemoteDir>
             <RemoteName>tv_banner.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-down.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-down.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -294,6 +312,15 @@
             <Overwrite>True</Overwrite>
             <Required>True</Required>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-home.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-home.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="android\LauncherIcon_144.png" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable-xxhdpi\</RemoteDir>
             <RemoteName>ic_launcher.png</RemoteName>
@@ -357,11 +384,38 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-up.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-rewind.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-rewind.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="android\Splash.xml" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable\</RemoteDir>
             <RemoteName>splash_vector.xml</RemoteName>
             <DeployClass>Android_VectorizedSplash</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-idle.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-idle.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -375,6 +429,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-ok.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-ok.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="$(BDS)\bin\Artwork\Android\FM_VectorizedNotificationIcon.xml" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable-anydpi-v24\</RemoteDir>
             <RemoteName>ic_notification.xml</RemoteName>
@@ -384,11 +447,38 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-right.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-right.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="android\LauncherIcon_48.png" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable-mdpi\</RemoteDir>
             <RemoteName>ic_launcher.png</RemoteName>
             <DeployClass>Android_LauncherIcon48</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-voice.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-voice.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-back.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-back.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -483,6 +573,33 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-menu.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-menu.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-playpause.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-playpause.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-fastforward.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-fastforward.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="Android64\Release\splash_image_def.xml" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable\</RemoteDir>
             <RemoteName>splash_image_def.xml</RemoteName>
@@ -497,6 +614,15 @@
             <RemoteName>splash_image.png</RemoteName>
             <DeployClass>Android_SplashImage640</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-left.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-left.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -573,6 +699,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-down.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-down.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="Android64\Debug\ic_launcher-v33.xml" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable-anydpi-v33\</RemoteDir>
             <RemoteName>ic_launcher.xml</RemoteName>
@@ -632,6 +767,15 @@
             <RemoteName>colors.xml</RemoteName>
             <DeployClass>Android_Colors</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-home.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-home.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -718,11 +862,47 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-up.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-rewind.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-rewind.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="android\Splash.xml" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable\</RemoteDir>
             <RemoteName>splash_vector.xml</RemoteName>
             <DeployClass>Android_VectorizedSplash</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-idle.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-idle.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-ok.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-ok.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -736,11 +916,38 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-right.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-right.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="android\LauncherIcon_48.png" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable-mdpi\</RemoteDir>
             <RemoteName>ic_launcher.png</RemoteName>
             <DeployClass>Android_LauncherIcon48</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-voice.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-voice.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-back.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-back.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -835,6 +1042,33 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-menu.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-menu.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-playpause.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-playpause.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-fastforward.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-fastforward.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
     </ItemGroup>
     <ItemGroup Condition="'$(Platform)'=='Android'">
         <DeployFile Include="Android\Debug\splash_image_def-v21.xml" Condition="'$(Config)'=='Debug'">
@@ -873,6 +1107,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-left.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-left.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="Android\Release\ic_launcher-v33.xml" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable-anydpi-v33\</RemoteDir>
             <RemoteName>ic_launcher.xml</RemoteName>
@@ -894,6 +1137,15 @@
         <DeployFile Include="android\TvBanner_320x180.png" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable-xhdpi\</RemoteDir>
             <RemoteName>tv_banner.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-down.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-down.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -972,11 +1224,11 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="$(BDS)\lib\android\debug\mips\libnative-activity.so" Condition="'$(Config)'=='Debug'">
-            <RemoteDir>EpubReader\library\lib\mips\</RemoteDir>
-            <RemoteName>libEpubReader.so</RemoteName>
-            <DeployClass>AndroidLibnativeMipsFile</DeployClass>
-            <Operation>1</Operation>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-home.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-home.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -985,6 +1237,15 @@
             <RemoteDir>EpubReader\res\drawable-mdpi\</RemoteDir>
             <RemoteName>ic_notification.png</RemoteName>
             <DeployClass>Android_NotificationIcon24</DeployClass>
+            <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="$(BDS)\lib\android\debug\mips\libnative-activity.so" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\library\lib\mips\</RemoteDir>
+            <RemoteName>libEpubReader.so</RemoteName>
+            <DeployClass>AndroidLibnativeMipsFile</DeployClass>
             <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
@@ -1062,11 +1323,38 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-up.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-rewind.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-rewind.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="$(BDS)\bin\Artwork\Android\FM_NotificationIcon_48x48.png" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable-xhdpi\</RemoteDir>
             <RemoteName>ic_notification.png</RemoteName>
             <DeployClass>Android_NotificationIcon48</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-idle.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-idle.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -1080,11 +1368,29 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-ok.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-ok.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="$(BDS)\bin\Artwork\Android\FM_NotificationIcon_36x36.png" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable-hdpi\</RemoteDir>
             <RemoteName>ic_notification.png</RemoteName>
             <DeployClass>Android_NotificationIcon36</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-right.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-right.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -1134,11 +1440,29 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-voice.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-voice.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="android\LauncherIcon_144.png" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable-xxhdpi\</RemoteDir>
             <RemoteName>ic_launcher.png</RemoteName>
             <DeployClass>Android_LauncherIcon144</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-back.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-back.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -1189,6 +1513,33 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-menu.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-menu.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-playpause.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-playpause.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-fastforward.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-fastforward.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="android\SplashV31Dark.xml" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable-night-anydpi-v31\</RemoteDir>
             <RemoteName>splash_vector.xml</RemoteName>
@@ -1221,6 +1572,15 @@
             <RemoteName>ic_launcher.png</RemoteName>
             <DeployClass>Android_LauncherIcon72</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-left.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-left.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -1264,6 +1624,15 @@
         <DeployFile Include="android\TvBanner_320x180.png" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable-xhdpi\</RemoteDir>
             <RemoteName>tv_banner.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-down.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-down.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -1342,11 +1711,11 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="$(BDS)\lib\android\debug\mips\libnative-activity.so" Condition="'$(Config)'=='Release'">
-            <RemoteDir>EpubReader\library\lib\mips\</RemoteDir>
-            <RemoteName>libEpubReader.so</RemoteName>
-            <DeployClass>AndroidLibnativeMipsFile</DeployClass>
-            <Operation>1</Operation>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-home.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-home.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -1355,6 +1724,15 @@
             <RemoteDir>EpubReader\res\drawable-mdpi\</RemoteDir>
             <RemoteName>ic_notification.png</RemoteName>
             <DeployClass>Android_NotificationIcon24</DeployClass>
+            <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="$(BDS)\lib\android\debug\mips\libnative-activity.so" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\library\lib\mips\</RemoteDir>
+            <RemoteName>libEpubReader.so</RemoteName>
+            <DeployClass>AndroidLibnativeMipsFile</DeployClass>
             <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
@@ -1423,6 +1801,24 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-up.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-rewind.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-rewind.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="$(BDS)\bin\Artwork\Android\FM_NotificationIcon_48x48.png" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable-xhdpi\</RemoteDir>
             <RemoteName>ic_notification.png</RemoteName>
@@ -1437,6 +1833,15 @@
             <RemoteName>styles.xml</RemoteName>
             <DeployClass>AndroidSplashStylesV21</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-idle.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-idle.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -1459,11 +1864,29 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-ok.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-ok.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="$(BDS)\bin\Artwork\Android\FM_NotificationIcon_36x36.png" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable-hdpi\</RemoteDir>
             <RemoteName>ic_notification.png</RemoteName>
             <DeployClass>Android_NotificationIcon36</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-right.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-right.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -1495,6 +1918,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-voice.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-voice.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="android\LauncherIcon_144.png" Condition="'$(Config)'=='Release'">
             <RemoteDir>EpubReader\res\drawable-xxhdpi\</RemoteDir>
             <RemoteName>ic_launcher.png</RemoteName>
@@ -1504,11 +1936,11 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="android\LauncherIcon_96.png" Condition="'$(Config)'=='Debug'">
-            <RemoteDir>EpubReader\res\drawable-xhdpi\</RemoteDir>
-            <RemoteName>ic_launcher.png</RemoteName>
-            <DeployClass>Android_LauncherIcon96</DeployClass>
-            <Operation>1</Operation>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-back.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-back.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -1522,6 +1954,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
             <Required>True</Required>
+        </DeployFile>
+        <DeployFile Include="android\LauncherIcon_96.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\res\drawable-xhdpi\</RemoteDir>
+            <RemoteName>ic_launcher.png</RemoteName>
+            <DeployClass>Android_LauncherIcon96</DeployClass>
+            <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
         </DeployFile>
         <DeployFile Include="android\AdaptiveIcon_Background.xml" Condition="'$(Config)'=='Debug'">
             <RemoteDir>EpubReader\res\drawable\</RemoteDir>
@@ -1537,6 +1978,33 @@
             <RemoteName>ic_launcher_monochrome.xml</RemoteName>
             <DeployClass>Android_AdaptiveIconMonochrome</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-menu.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-menu.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-playpause.png" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-playpause.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\remotes\render\firetv\firetv-fastforward.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\assets\internal\remote\</RemoteDir>
+            <RemoteName>firetv-fastforward.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -2264,6 +2732,15 @@
     <ItemGroup Condition="'$(Platform)'=='iOSSimARM64'"/>
     <ItemGroup Condition="'$(Platform)'=='Win64x'"/>
     <ItemGroup Condition="'$(Platform)'=='Linux64'">
+        <DeployFile Include="..\..\redistributable_bin\Linux64\libswscale.so.9">
+            <RemoteDir>EpubReader\</RemoteDir>
+            <RemoteName>libswscale.so.9</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\licences\FreeType-copyright.txt">
             <RemoteDir>EpubReader\licences\</RemoteDir>
             <RemoteName>FreeType-copyright.txt</RemoteName>
@@ -2700,15 +3177,6 @@
         <DeployFile Include="..\..\redistributable_bin\Linux64\libswscale.so">
             <RemoteDir>EpubReader\</RemoteDir>
             <RemoteName>libswscale.so</RemoteName>
-            <DeployClass>File</DeployClass>
-            <Operation>0</Operation>
-            <LocalCommand/>
-            <RemoteCommand/>
-            <Overwrite>True</Overwrite>
-        </DeployFile>
-        <DeployFile Include="..\..\redistributable_bin\Linux64\libswscale.so.9">
-            <RemoteDir>EpubReader\</RemoteDir>
-            <RemoteName>libswscale.so.9</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>

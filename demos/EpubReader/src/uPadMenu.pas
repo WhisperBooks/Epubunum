@@ -165,6 +165,8 @@ type
     FDownAt, FUpAt: TPointF;
     { RowMouseUp came for the press (FUpAt is its). }
     FUpSet: Boolean;
+    { See NextLeftRoom. }
+    FNextLeftRoom: Single;
     { The rows drawn as selected or not. }
     procedure Paint;
     { Takes the foot's hints away (its text shows again). }
@@ -381,6 +383,12 @@ type
       back (U+2039) - the program steps the value down, not up (zip 421).
       @false for a key, a pad's button, a tap anywhere else. }
     property TapBack: Boolean read FTapBack;
+    { The next Show (or ShowText) leaves this much of the window's left
+      free and centres the box in the rest (EpubReader's Remote page,
+      zip 510: the remote's picture on the left - the box over it
+      before); back to 0 after it. NextWidthShare is still a share of
+      the whole window. }
+    property NextLeftRoom: Single read FNextLeftRoom write FNextLeftRoom;
   end;
 
 implementation
@@ -891,6 +899,10 @@ begin
     Need := MaxW;
   end;
   FNextShare := 0;
+  // NextLeftRoom: the box centred in what is left of the window (the
+  // shade's padding), for this Show only
+  FShade.Padding.Left := FNextLeftRoom;
+  FNextLeftRoom := 0;
   W := Max(Need, FMinWidth);
   // a text, a table: the widest box the window allows
   if (Body <> '') or Table then

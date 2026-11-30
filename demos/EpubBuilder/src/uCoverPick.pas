@@ -53,9 +53,10 @@ type
     constructor Create(AParent: TFmxObject; AScale: Single);
     { Shows AOptions after a first tile AAutoCaption (choice ''; none when
       AAutoCaption is ''), the tile of ACurrent framed; AOnChosen gets the
-      choice. }
+      choice. ABackCaption: a last tile of words that closes it without a
+      choice (none when ''; the reader's Back, zip 524). }
     procedure Show(const ATitle, AAutoCaption: string; const AOptions: TCoverOptionArray; const ACurrent: string;
-      const AOnChosen: TCoverChosen);
+      const AOnChosen: TCoverChosen; const ABackCaption: string = '');
     { Hides it (no choice). }
     procedure Hide;
     { Moves the frame by ADelta tiles (the pad). }
@@ -69,6 +70,8 @@ type
 implementation
 
 const
+  { The Back tile's choice (never a file's path: a path has a folder). }
+  CHOICE_BACK = '<back>';
   { A tile's picture box, units (times the scale). }
   TILE_W = 180;
   { A tile's height, units: the picture and two lines. }
@@ -115,7 +118,7 @@ begin
 end;
 
 procedure TCoverPicker.Show(const ATitle, AAutoCaption: string; const AOptions: TCoverOptionArray;
-  const ACurrent: string; const AOnChosen: TCoverChosen);
+  const ACurrent: string; const AOnChosen: TCoverChosen; const ABackCaption: string);
 
   procedure AddTile(const AChoice, ACaption: string; const AData: TBytes);
   var
@@ -194,6 +197,8 @@ begin
     AddTile('', AAutoCaption, nil);
   for O in AOptions do
     AddTile(O.Choice, O.Caption, O.Data);
+  if ABackCaption <> '' then
+    AddTile(CHOICE_BACK, ABackCaption, nil);
   FSelected := 0;
   for I := 0 to High(FChoices) do
     if SameText(FChoices[I], ACurrent) then
@@ -251,6 +256,9 @@ begin
   P := FOnChosen;
   C := FChoices[FSelected];
   Hide;
+  // the Back tile: closed, no choice
+  if C = CHOICE_BACK then
+    Exit;
   if Assigned(P) then
     P(C);
 end;

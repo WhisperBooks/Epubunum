@@ -223,7 +223,17 @@ its server's port is known.
   (BookManager) or HTTPS ranges (a web library) - as a .part renamed when
   whole; the library reads it from that file from then on (as a book taken
   from an offer); the cache's copy is then deleted (zip 497 - not the open
-  book's). Not given: `"always"` and true (a
+  book's). Its progress (zip 514) is the bytes the download has written,
+  counted as it writes them (zip 512's .part size stayed 0 on a USB drive
+  until the file was closed) against the book's size from /books - a
+  dialog with a bar and Cancel (the .part deleted - and the book, should
+  the fetching end whole after Cancel; the dialog goes at once, not when
+  the fetching has stopped - zip 515), Back = on in the background with a
+  bar at the foot. The file is written as the bytes come and NEVER SIZED
+  AHEAD (zip 516: Indy set the .part to the whole size first, which a FAT
+  card or USB drive on Android fills with zeros - 95 s before the first
+  byte of 523 MB on the Shield, then every byte written twice). A reader of its own (the Apple TV's,
+  when it downloads) counts its own bytes the same way. Not given: `"always"` and true (a
   BookManager before zip 473). BookManager gives always / true for every
   book (the owner's own).
 - READING A BOOK: random access by `GET /book?path=P&offset=N&length=L`,
