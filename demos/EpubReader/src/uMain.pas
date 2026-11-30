@@ -91,6 +91,17 @@ type
     not in it, or its file is not there (taken off). }
   TBookState = (bsHere, bsAway, bsUnreachable, bsGone);
 
+  { A download the window shows (zip 536 - the audit's group 6: the dialog
+    and the bar at the foot read one list; three lists of strings before). }
+  TDownWatch = record
+    { The book (bookmanager://... or library://...). }
+    Book: string;
+    { Its title. }
+    Title: string;
+    { Where it goes ("USB drive", "this TV" ...). }
+    Place: string;
+  end;
+
   { The reader's main form. }
   TfrmMain = class(TForm)
     { The book. }
@@ -788,13 +799,9 @@ type
     FDownFill: TRectangle;
     { Asks how far the downloads have come (DOWNLOAD_TICK_MS). }
     FDownTimer: TTimer;
-    { The books being downloaded, and their titles and places, shown in
-      the bar. }
-    FDownBooks: TArray<string>;
-    { ... }
-    FDownTitles: TArray<string>;
-    { ... }
-    FDownPlaces: TArray<string>;
+    { The downloads being shown - in the dialog (FDownFrameBook's) and
+      the bar at the foot (the others). }
+    FDownWatches: TArray<TDownWatch>;
     { The download's dialog: the progress frame with Cancel (zip 514, owner
       14:15: "A Dialog would be nicer with progress bar ... it could also
       have a Cancel button (and tidy up if pressed)"); Back hides it - the
@@ -808,6 +815,10 @@ type
       book of every folder while any one was away (a memory card taken out
       long ago kept deleted books in Downloaded). }
     FUnreadTrees: TArray<string>;
+    { TThread.GetTickCount of the last RefreshBooks (zip 535; 0 = none):
+      the app coming back in front within LIBRARY_FRESH_MS of it lists
+      nothing again. }
+    FLibraryRefreshed: Cardinal;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1188,9 +1199,29 @@ type
     procedure OpenRecent(AIndex: Integer);
     { Makes the library (hidden). }
     procedure BuildLibrary;
-    { Shows the library: a cover per recent book (made and cached when
-      missing), the current one large. }
+    { Shows the library: the open book remembered, the books listed again
+      (RefreshBooks), then drawn (DrawLibrary) - the cover chosen kept on
+      its book. }
     procedure ShowLibrary;
+    { The library's books brought up to date (zip 534 - the audit's group
+      2, its first half: ShowLibrary's listing part, unchanged): doubles
+      out, the books folders listed, a book in two places read from the
+      one there now and the missing dropped (a phone / TV), the web
+      library asked (a desktop), EpubBuilder's new books taken in, the
+      details an order needs read. Draws nothing. }
+    procedure RefreshBooks;
+    { The library drawn from FRecent as it is (zip 534: ShowLibrary's
+      drawing part, unchanged): a cover per book of the library shown,
+      faint when it cannot be read now, "Downloaded" on the device's
+      copies, the title and the empty library's words, the layout, the
+      cover chosen put back.
+      @param(AWasSel  the cover chosen before (-1: none))
+      @param(AWasName  its book's file name ('' : none)) }
+    procedure DrawLibrary(AWasSel: Integer; const AWasName: string);
+    { The library drawn again from FRecent as it is - nothing listed anew
+      (zip 535: a new order, a book that was not opened after all): the
+      cover chosen kept, the details an order needs read. }
+    procedure RedrawLibrary;
     { Hides it (the page shows again). }
     procedure HideLibrary;
     { The library is showing. }
@@ -1619,6 +1650,11 @@ type
       (zip 514); the dialog and its line in the bar go at once, not when
       the fetching has stopped (zip 515). }
     procedure DownFrameCancel(Sender: TObject);
+    { The download's dialog put away (the download goes on in the bar at
+      the foot when it has not ended) - Back, or its download ended (zip
+      536: one place where two did it).
+      @param(AWhy  logged when not '' ) }
+    procedure DownDialogHide(const AWhy: string);
     { The page, contents and title cleared after an open that failed (zip
       518: EpubUnum1OpenFailed's first half). }
     procedure OpenFailedClear;
@@ -2012,6 +2048,14 @@ const
   BACK_GRACE = 1.5;
   { Library: space between tiles and round the grid, px. }
   COVER_GAP = 16;
+  { Library: the app back in front this soon after the books were listed
+    (the start's own BecameActive, 0.65 s after the first showing on the
+    Shield) lists nothing again, ms (zip 535). }
+  LIBRARY_FRESH_MS = 3000;
+  { Library: the frame round the chosen cover - yellow in light and dark
+    (owner 2026-11-30 20:18: the text colour it was "often clashes with
+    the books border"). }
+  COVER_SEL_COLOR = $FFFFD400;
   { Dark mode: page. }
   DARK_PAGE = $FF1E1E1E;
   { Dark mode: text. }
@@ -2948,8 +2992,15 @@ begin
   if AAppEvent = TApplicationEvent.BecameActive then
   begin
     DebugLog('app: in front again');
+    // listed again - not when the books were listed a moment ago (zip
+    // 535: the start's own BecameActive listed them a second time)
     if LibraryShowing and not tmLibrary.Enabled and not FOpening then
-      ShowLibrary;
+    begin
+      if (FLibraryRefreshed <> 0) and (TThread.GetTickCount - FLibraryRefreshed < LIBRARY_FRESH_MS) then
+        DebugLog(Format('library: listed %d ms ago - not again', [TThread.GetTickCount - FLibraryRefreshed]))
+      else
+        ShowLibrary;
+    end;
   end
   else if AAppEvent in [TApplicationEvent.WillBecomeInactive, TApplicationEvent.EnteredBackground] then
   begin
@@ -2998,28 +3049,11 @@ end;
 
 procedure TfrmMain.ShowLibrary;
 var
-  I, K: Integer;
-  Img: TImage;
-  F: string;
-  Tick: Cardinal;
-  Order: TArray<Integer>;
-  Here, Away: Integer;
-  AwayNames: string;
-  {$IF Defined(ANDROID) or Defined(IOS)}
-  OwnF: string;
-  {$ENDIF}
-  OwnList: TArray<string>;
-  {$IF not (Defined(ANDROID) or Defined(IOS))}
-  { (zip 488: why the library is empty, on a desktop) }
-  Listed: Integer;
-  Shown, Empty: string;
-  {$ENDIF}
   { The cover chosen before (zip 521): its place and its book. }
   WasSel: Integer;
   WasName: string;
 begin
   DebugLog('library: showing');
-  AwayNames := '';
   // the cover chosen (the pad's, a TV's): kept on its book after the
   // library is laid out again - or on the book that comes to its place
   // (zip 521, owner 17:49: after a download the frame stayed where the
@@ -3040,6 +3074,13 @@ begin
   Splitter1.Visible := False;
   // the open book first, with where it is
   RememberBook;
+  RefreshBooks;
+  DrawLibrary(WasSel, WasName);
+end;
+
+procedure TfrmMain.RefreshBooks;
+begin
+  FLibraryRefreshed := TThread.GetTickCount;
   DropDoubleBooks;
   if TouchBuild then
   begin
@@ -3060,13 +3101,56 @@ begin
   end;
   // EpubBuilder's books not seen before: into the library
   ScanTranscribed;
-  for I := 0 to High(FCoverImages) do
-    FCoverImages[I].Free;
-  FCoverImages := nil;
   // in the chosen order (the book read last first); the covers' Tag is
   // still the index in FRecent
   if FLibrarySort <> lsRecent then
     EnsureLibraryMeta;
+end;
+
+procedure TfrmMain.RedrawLibrary;
+var
+  WasSel: Integer;
+  WasName: string;
+begin
+  DebugLog('library: drawn again (nothing listed anew)');
+  WasSel := -1;
+  WasName := '';
+  if LibraryShowing and (FCoverSel >= 0) and (FCoverSel <= High(FCoverImages)) then
+  begin
+    WasSel := FCoverSel;
+    if (FCoverImages[FCoverSel].Tag >= 0) and (FCoverImages[FCoverSel].Tag <= High(FRecent)) then
+      WasName := BookFileName(FRecent[FCoverImages[FCoverSel].Tag].FileName);
+  end;
+  if FLibrarySort <> lsRecent then
+    EnsureLibraryMeta;
+  DrawLibrary(WasSel, WasName);
+end;
+
+procedure TfrmMain.DrawLibrary(AWasSel: Integer; const AWasName: string);
+var
+  I, K: Integer;
+  Img: TImage;
+  F: string;
+  Tick: Cardinal;
+  Order: TArray<Integer>;
+  Here, Away: Integer;
+  AwayNames: string;
+  {$IF Defined(ANDROID) or Defined(IOS)}
+  OwnF: string;
+  {$ENDIF}
+  OwnList: TArray<string>;
+  {$IF not (Defined(ANDROID) or Defined(IOS))}
+  { (zip 488: why the library is empty, on a desktop) }
+  Listed: Integer;
+  Shown, Empty: string;
+  {$ENDIF}
+begin
+  AwayNames := '';
+  for I := 0 to High(FCoverImages) do
+    FCoverImages[I].Free;
+  FCoverImages := nil;
+  // in the chosen order (the book read last first); the covers' Tag is
+  // still the index in FRecent (the details an order needs: RefreshBooks)
   Order := LibraryOrder;
   Here := 0;
   Away := 0;
@@ -3231,13 +3315,13 @@ begin
   LayoutLibrary;
   // the choice back (zip 521): its book where it is now, else the book in
   // its place (the last when the library is shorter); none on an empty one
-  if (WasSel >= 0) and (Length(FCoverImages) > 0) then
+  if (AWasSel >= 0) and (Length(FCoverImages) > 0) then
   begin
-    FCoverSel := Min(WasSel, High(FCoverImages));
-    if WasName <> '' then
+    FCoverSel := Min(AWasSel, High(FCoverImages));
+    if AWasName <> '' then
       for I := 0 to High(FCoverImages) do
         if (FCoverImages[I].Tag >= 0) and (FCoverImages[I].Tag <= High(FRecent)) and
-          SameText(BookFileName(FRecent[FCoverImages[I].Tag].FileName), WasName) then
+          SameText(BookFileName(FRecent[FCoverImages[I].Tag].FileName), AWasName) then
         begin
           FCoverSel := I;
           Break;
@@ -3490,8 +3574,9 @@ begin
   tmLibrary.Enabled := False;
   OpenRecent(FLibraryOpen);
   // not opened and not being opened (the library still shows): as it was
+  // - drawn again, nothing listed anew (zip 535)
   if TouchBuild and LibraryShowing and not FOpening then
-    ShowLibrary;
+    RedrawLibrary;
 end;
 
 procedure TfrmMain.LibraryNote(const AText: string);
@@ -3596,9 +3681,10 @@ begin
     if miSort[Sort] <> nil then
       miSort[Sort].IsChecked := Sort = FLibrarySort;
   SaveSettings;
-  // shown again in the new order (not while a book is being opened)
+  // shown again in the new order (not while a book is being opened) -
+  // drawn, nothing listed anew (zip 535)
   if LibraryShowing and not FOpening then
-    ShowLibrary;
+    RedrawLibrary;
 end;
 
 procedure TfrmMain.miSortClick(Sender: TObject);
@@ -3737,7 +3823,8 @@ begin
   N := 0;
   for I := High(FRecent) downto 1 do
     for J := 0 to I - 1 do
-      if SameFileName(BookFileName(FRecent[J].FileName), BookFileName(FRecent[I].FileName)) then
+      // one entry per book (zip 533: by its identity - BookKey)
+      if SameBookKey(FRecent[J].FileName, FRecent[I].FileName) then
       begin
         Delete(FRecent, I, 1);
         Inc(N);
@@ -4485,6 +4572,10 @@ begin
   R.FileName := FBookFile;
   R.Title := EpubUnum1.Book.Title;
   SetBookMeta(R, EpubUnum1.Book);
+  // its identity learnt now (zip 531 - a book opened from before): its
+  // page layouts kept by it from here on, as its renamed files
+  if EpubUnum1.Book.LayoutCache <> '' then
+    EpubUnum1.Book.LayoutCache := ChangeFileExt(BookIndexFile(BookStableName(EpubUnum1.FileName)), '');
   R.Word := ReadingWord;
   R.Doc := -1;
   R.DocWord := -1;
@@ -4572,6 +4663,7 @@ procedure TfrmMain.LoadSettings;
 var
   S: TReaderSettings;
   Sort: TLibrarySort;
+  I: Integer;
 begin
   FBooksFolder := BooksFolderDefault;
   // On until turned off (zip 509) - also with no settings file yet
@@ -4604,6 +4696,9 @@ begin
     tbSpeed.Value := EnsureRange(S.Speed, SPEED_MIN, SPEED_MAX);
   FSeen := S.Seen;
   FRecent := S.Recent;
+  // the identities kept (zip 531): BookKey knows them from the start
+  for I := 0 to High(FRecent) do
+    LearnBookId(FRecent[I].FileName, FRecent[I].Id, False);
   ApplyTheme;
   miDark.IsChecked := FDark;
   for Sort := Low(TLibrarySort) to High(TLibrarySort) do
@@ -5855,8 +5950,7 @@ var
       // chosen and BookManager's lists, not a file in the Books folder).
       // Not the open book: it is read from where it is
       if IsStreamName(FRecent[K].FileName) and not IsBookAddress(AFile) and
-        not ((EpubUnum1.Book <> nil) and (FBookFile <> '') and SameFileName(BookFileName(FRecent[K].FileName),
-        BookFileName(FBookFile))) then
+        not ((EpubUnum1.Book <> nil) and (FBookFile <> '') and SameBookKey(FRecent[K].FileName, FBookFile)) then
       begin
         DebugLog('library: ' + BookFileName(AFile) + ' read from this device''s copy from now on - ' + AFile);
         // where it came from, for when the copy is removed (zip 453)
@@ -6152,13 +6246,15 @@ begin
     Exit;
   Best := TDictionary<string, string>.Create;
   try
-    // each file name's copy to read: one that is there now, the device's
+    // each book's copy to read (by its identity since zip 533, its file
+    // name before): one that is there now, the device's
     // own before a streamed one
     for A in FFolderBooks do
     begin
       if not Here(A) then
         Continue;
-      Key := LowerCase(BookFileName(A));
+      // by the book's identity (zip 533: BookKey)
+      Key := BookKey(A);
       if not Best.TryGetValue(Key, Was) then
         Best.Add(Key, A)
       else if IsStreamName(Was) and not IsStreamName(A) then
@@ -6171,10 +6267,9 @@ begin
     begin
       F := FRecent[I].FileName;
       // the open book: as it is (it is being read from where it is)
-      if (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameFileName(BookFileName(F), BookFileName(FBookFile))
-      then
+      if (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameBookKey(F, FBookFile) then
         Continue;
-      if not Best.TryGetValue(LowerCase(BookFileName(F)), Now_) or SameText(Now_, F) then
+      if not Best.TryGetValue(BookKey(F), Now_) or SameText(Now_, F) then
         Continue;
       // to the copy there now; from BookManager's to the device's own
       if not Here(F) or (IsStreamName(F) and not IsStreamName(Now_)) then
@@ -6865,7 +6960,7 @@ begin
   for T in FBooksTrees do
     if IsStreamName(T) then
       for N in StreamBooks(T, Note) do
-        if SameText(BookFileName(N), BookFileName(ABook)) then
+        if SameBookKey(N, ABook) then
           Exit(N);
 end;
 
@@ -6966,8 +7061,7 @@ begin
     Twin := TwinFor(Book);
   // the open book, when it is this one, closed first (it may be read from
   // that very file); its place kept for when it is opened from BookManager
-  if (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameText(BookFileName(FBookFile),
-    BookFileName(FRemoveBook)) then
+  if (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameBookKey(FBookFile, FRemoveBook) then
   begin
     StopPlaying;
     RememberBook;
@@ -7597,8 +7691,19 @@ begin
 end;
 
 procedure TfrmMain.StreamUpChanged;
+var
+  T: string;
 begin
   PrepList;
+  // a BookManager just heard: its list is being asked for - the library
+  // is shown when it comes (zip 537: it was shown twice, 0.5 s apart -
+  // "its books not listed yet", then the list)
+  for T in FBooksTrees do
+    if IsStreamName(T) and StreamListing(T) then
+    begin
+      DebugLog('library: ' + BookFolderName(T) + ' heard - shown when its list comes');
+      Exit;
+    end;
   StreamListChanged;
 end;
 
@@ -8234,7 +8339,7 @@ begin
   end;
   R := FCoverImages[FCoverSel].BoundsRect;
   R.Inflate(4, 4);
-  recCoverSel.Stroke.Color := View1.TextColor;
+  recCoverSel.Stroke.Color := COVER_SEL_COLOR;
   recCoverSel.BoundsRect := R;
   recCoverSel.Visible := True;
   recCoverSel.BringToFront;
@@ -8324,12 +8429,7 @@ begin
     if (Key = vkReturn) or (KeyChar = ' ') then
       FDownFrame.Cancel
     else if (Key = vkHardwareBack) or (Key = vkEscape) then
-    begin
-      DebugLog('download: its dialog hidden - the bar at the foot shows it');
-      FDownFrame.Finish;
-      FDownFrameBook := '';
-      DownTimerTimer(nil);
-    end;
+      DownDialogHide('its dialog hidden - the bar at the foot shows it');
     Key := 0;
     KeyChar := #0;
     Exit;
@@ -11003,6 +11103,8 @@ end;
 procedure TfrmMain.DownloadWatch(const ABook, ATitle, APlace: string);
 const
   PAD = 12;
+var
+  W: TDownWatch;
 begin
   if FDownBox = nil then
   begin
@@ -11046,9 +11148,11 @@ begin
     FDownTimer.Interval := DOWNLOAD_TICK_MS;
     FDownTimer.OnTimer := DownTimerTimer;
   end;
-  FDownBooks := FDownBooks + [ABook];
-  FDownTitles := FDownTitles + [ATitle];
-  FDownPlaces := FDownPlaces + [APlace];
+  W := Default(TDownWatch);
+  W.Book := ABook;
+  W.Title := ATitle;
+  W.Place := APlace;
+  FDownWatches := FDownWatches + [W];
   // the dialog: the title, where it goes, the bar, Cancel (zip 514)
   if FDownFrame = nil then
   begin
@@ -11059,7 +11163,7 @@ begin
   FDownFrame.Start('Downloading', ATitle + ' - to ' + APlace);
   FDownFrame.ShowCancel('Cancel', 'Back: go on in the background', DownFrameCancel);
   FDownFrameBook := ABook;
-  DebugLog(Format('download: %s - the bar at the foot shows it (%d downloading)', [ATitle, Length(FDownBooks)]));
+  DebugLog(Format('download: %s - the bar at the foot shows it (%d downloading)', [ATitle, Length(FDownWatches)]));
   FDownTimer.Enabled := True;
   DownTimerTimer(nil);
 end;
@@ -11068,19 +11172,23 @@ procedure TfrmMain.DownloadUnwatch(const ABook: string);
 var
   I: Integer;
 begin
-  for I := High(FDownBooks) downto 0 do
-    if SameText(FDownBooks[I], ABook) then
-    begin
-      Delete(FDownBooks, I, 1);
-      Delete(FDownTitles, I, 1);
-      Delete(FDownPlaces, I, 1);
-    end;
+  for I := High(FDownWatches) downto 0 do
+    if SameText(FDownWatches[I].Book, ABook) then
+      Delete(FDownWatches, I, 1);
   // its dialog gone (in, failed or cancelled)
-  if (FDownFrame <> nil) and SameText(ABook, FDownFrameBook) then
-  begin
+  if SameText(ABook, FDownFrameBook) then
+    DownDialogHide('')
+  else
+    DownTimerTimer(nil);
+end;
+
+procedure TfrmMain.DownDialogHide(const AWhy: string);
+begin
+  if AWhy <> '' then
+    DebugLog('download: ' + AWhy);
+  if FDownFrame <> nil then
     FDownFrame.Finish;
-    FDownFrameBook := '';
-  end;
+  FDownFrameBook := '';
   DownTimerTimer(nil);
 end;
 
@@ -11097,7 +11205,7 @@ var
 begin
   if FDownBox = nil then
     Exit;
-  if Length(FDownBooks) = 0 then
+  if Length(FDownWatches) = 0 then
   begin
     FDownTimer.Enabled := False;
     FDownBox.Visible := False;
@@ -11109,10 +11217,10 @@ begin
   AllDone := 0;
   AllTotal := 0;
   Shown := 0;
-  for I := 0 to High(FDownBooks) do
+  for I := 0 to High(FDownWatches) do
   begin
-    StreamDownloadProgress(FDownBooks[I], Done, Total);
-    if (FDownFrame <> nil) and FDownFrame.Active and SameText(FDownBooks[I], FDownFrameBook) then
+    StreamDownloadProgress(FDownWatches[I].Book, Done, Total);
+    if (FDownFrame <> nil) and FDownFrame.Active and SameText(FDownWatches[I].Book, FDownFrameBook) then
     begin
       if Total > 0 then
         FDownFrame.Step(Done * 100 / Total, Format('%d of %d MB', [Done div MB, Total div MB]));
@@ -11122,10 +11230,10 @@ begin
     if Lines <> '' then
       Lines := Lines + sLineBreak;
     if Total > 0 then
-      Lines := Lines + Format('Downloading "%s" to %s - %d of %d MB (%d%%)', [FDownTitles[I], FDownPlaces[I],
-        Done div MB, Total div MB, Done * 100 div Total])
+      Lines := Lines + Format('Downloading "%s" to %s - %d of %d MB (%d%%)', [FDownWatches[I].Title,
+        FDownWatches[I].Place, Done div MB, Total div MB, Done * 100 div Total])
     else
-      Lines := Lines + Format('Downloading "%s" to %s', [FDownTitles[I], FDownPlaces[I]]);
+      Lines := Lines + Format('Downloading "%s" to %s', [FDownWatches[I].Title, FDownWatches[I].Place]);
     Inc(AllDone, Done);
     Inc(AllTotal, Total);
   end;

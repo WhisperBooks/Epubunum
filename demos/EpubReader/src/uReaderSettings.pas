@@ -71,6 +71,11 @@ type
       453): removing that copy goes back to it even while BookManager is
       away, whose list is not known then. Settings key "stream". }
     Stream: string;
+    { Its identity (zip 531: BookIdOf - dc:identifier and title; '' = not
+      read yet, or it has no identifier): learnt where its package is read
+      (SetBookMeta), kept so that BookKey knows it from the start. Settings
+      key "id". }
+    Id: string;
   end;
 
   { What EpubReader.json keeps (LoadSettings / SaveSettings): the form's
@@ -143,8 +148,9 @@ const
     names are uMain's HIGHLIGHT_NAMES). }
   HIGHLIGHT_KEYS: array[THighlightUnit] of string = ('word', 'phrase', 'sentence');
 
-{ Fills R's Author, AuthorSort, Year and Genre from ABook (open, or its
-  package only).
+{ Fills R's Author, AuthorSort, Year, Genre and Id from ABook (open, or
+  its package only); the identity learnt for R.FileName (LearnBookId -
+  set R.FileName first).
   @param(R  the library's entry)
   @param(ABook  the book) }
 procedure SetBookMeta(var R: TRecentBook; ABook: TEpubBook);
@@ -157,8 +163,9 @@ procedure SetBookMeta(var R: TRecentBook; ABook: TEpubBook);
   @returns(the indexes) }
 function LibraryOrderOf(const ARecent: TArray<TRecentBook>; ASort: TLibrarySort): TArray<Integer>;
 
-{ Index in ARecent of the book with file name AFileName (the name without
-  folder decides, for now: owner), -1 when none.
+{ Index in ARecent of the book AFileName - the same book by its identity
+  (zip 533: SameBookKey - its dc:identifier once known, else the file
+  name without folder, as before), -1 when none.
   @param(ARecent  the library)
   @param(AFileName  the book)
   @returns(the index) }
@@ -209,6 +216,9 @@ begin
   else
     R.Genre := '';
   R.Meta := True;
+  // its identity (zip 531): its files kept by it from now on
+  R.Id := BookIdOf(ABook.Identifier, ABook.Title);
+  LearnBookId(R.FileName, R.Id);
 end;
 
 function LibraryOrderOf(const ARecent: TArray<TRecentBook>; ASort: TLibrarySort): TArray<Integer>;
@@ -272,7 +282,9 @@ var
   I: Integer;
 begin
   for I := 0 to High(ARecent) do
-    if SameFileName(BookFileName(ARecent[I].FileName), BookFileName(AFileName)) then
+    // by the book's identity (zip 533: BookKey - its file name until its
+    // dc:identifier is known)
+    if SameBookKey(ARecent[I].FileName, AFileName) then
       Exit(I);
   Result := -1;
 end;
@@ -390,6 +402,7 @@ begin
             if E.TryGetValue<Double>('lastOpen', When) then
               R.LastOpen := When;
             E.TryGetValue<string>('stream', R.Stream);
+            E.TryGetValue<string>('id', R.Id);
             if R.FileName <> '' then
               S.Recent := S.Recent + [R];
           end;
@@ -474,6 +487,8 @@ begin
         E.AddPair('lastOpen', TJSONNumber.Create(Double(S.Recent[I].LastOpen)));
       if S.Recent[I].Stream <> '' then
         E.AddPair('stream', S.Recent[I].Stream);
+      if S.Recent[I].Id <> '' then
+        E.AddPair('id', S.Recent[I].Id);
       A.AddElement(E);
     end;
     A := TJSONArray.Create;

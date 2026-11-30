@@ -39,10 +39,50 @@ function SettingsFile: string;
 
 { The index of book ABookFile (TEpubBook.SaveIndex: its words and clips
   ready to read, so that it is not parsed again at every opening):
-  index\<MD5 of the file name>.euix beside the settings file. By the file
-  NAME, as the covers; the index itself knows whether it is still this
-  book's. }
+  index\<MD5 of BookKey>.euix beside the settings file - by the book's
+  identity, as the covers; the index itself knows whether it is still
+  this book's. }
 function BookIndexFile(const ABookFile: string): string;
+
+{ A book's identity (zip 531, owner 2026-11-30 20:27: dc:identifier):
+  'id:' + its identifier and title (BookIdOf) once they are known for its
+  file name (LearnBookId), else its file name in lower case (as before
+  531 - a book with no dc:identifier, or one not opened or read since).
+  Its index, chapters, page layouts and cover are kept by it. Any
+  thread's.
+  @param(AName  the book (a path, a content:// address, bookmanager://...))
+  @returns(the key) }
+function BookKey(const AName: string): string;
+
+{ A and B are the same book (zip 533): the same BookKey - one identity
+  once both are known (copies under other file names too), else the same
+  file name, as before. Any thread's.
+  @param(A  a book)
+  @param(B  another)
+  @returns(the same book) }
+function SameBookKey(const A, B: string): Boolean;
+
+{ The identity a book's package gives: its dc:identifier and title, in
+  lower case ('' when it has no identifier). The title goes with it: some
+  books carry a made-up identifier another book has too.
+  @param(AIdentifier  its dc:identifier)
+  @param(ATitle  its title)
+  @returns(what TRecentBook.Id keeps) }
+function BookIdOf(const AIdentifier, ATitle: string): string;
+
+{ Book AName's identity AId is known (its package was read): BookKey
+  gives it from now on. AMove: the files kept by its file name until now
+  (index, chapters, page layouts, cover) are renamed to the identity's
+  once - one already there by the identity is kept and the old one left
+  for the store to drop. Nothing when AId is '' or known already. Any
+  thread's.
+  @param(AName  the book)
+  @param(AId  BookIdOf's)
+  @param(AMove  rename the files (False: the settings' ids at a start)) }
+procedure LearnBookId(const AName, AId: string; AMove: Boolean = True);
+
+{ The covers' folder: covers beside the settings file. }
+function CoversFolder: string;
 
 { A temporary name beside AFile, this thread's own (two threads writing
   the same file never share one).
@@ -125,7 +165,15 @@ uses
   // and RenameFile's (H2443, owner's build 2026-11-27)
   Posix.Stdio,
   {$ENDIF}
-  System.IOUtils, System.Hash, System.IniFiles, uBookImport, uBookStore, uEpubUnum;
+  System.IOUtils, System.Hash, System.IniFiles, System.SyncObjs, System.Generics.Collections, uBookImport,
+  uBookStore, uEpubUnum, uDebugLog;
+
+var
+  { The identities learnt (LearnBookId): a file name in lower case ->
+    BookIdOf's (under BookIdsLock; made at the first). }
+  BookIds: TDictionary<string, string>;
+  { Guards BookIds. }
+  BookIdsLock: TCriticalSection;
 
 const
   { Longest extension kept for an extracted audio file, the dot included. }
@@ -161,10 +209,112 @@ begin
   Result := System.IOUtils.TPath.Combine(EpubUnumConfigFolder, 'EpubReader.json');
 end;
 
+{ The indexes' folder: index beside the settings file. }
+function IndexFolder: string;
+begin
+  Result := System.IOUtils.TPath.Combine(ExtractFilePath(SettingsFile), 'index');
+end;
+
+function CoversFolder: string;
+begin
+  Result := System.IOUtils.TPath.Combine(ExtractFilePath(SettingsFile), 'covers');
+end;
+
+function BookKey(const AName: string): string;
+var
+  Name, Id: string;
+begin
+  Name := LowerCase(BookFileName(AName));
+  Result := Name;
+  BookIdsLock.Enter;
+  try
+    if (BookIds <> nil) and BookIds.TryGetValue(Name, Id) then
+      Result := 'id:' + Id;
+  finally
+    BookIdsLock.Leave;
+  end;
+end;
+
+function SameBookKey(const A, B: string): Boolean;
+begin
+  Result := (A <> '') and (B <> '') and (BookKey(A) = BookKey(B));
+end;
+
+function BookIdOf(const AIdentifier, ATitle: string): string;
+begin
+  if Trim(AIdentifier) = '' then
+    Result := ''
+  else
+    Result := LowerCase(Trim(AIdentifier)) + '|' + LowerCase(Trim(ATitle));
+end;
+
+{ The files AFolder\AOld.* renamed AFolder\ANew.* (one there already, and
+  a temporary file being written, left as they are).
+  @param(AFolder  the folder)
+  @param(AOld  the old key's MD5)
+  @param(ANew  the new key's MD5)
+  @returns(how many were renamed) }
+function RenameKeyed(const AFolder, AOld, ANew: string): Integer;
+var
+  F, Target: string;
+begin
+  Result := 0;
+  if not TDirectory.Exists(AFolder) then
+    Exit;
+  for F in TDirectory.GetFiles(AFolder, AOld + '.*') do
+  begin
+    if SameText(ExtractFileExt(F), '.tmp') then
+      Continue;
+    Target := System.IOUtils.TPath.Combine(AFolder, ANew + Copy(ExtractFileName(F), Length(AOld) + 1, MaxInt));
+    if FileExists(Target) then
+      Continue;
+    if RenameFile(F, Target) then
+      Inc(Result);
+  end;
+end;
+
+procedure LearnBookId(const AName, AId: string; AMove: Boolean);
+var
+  Name, Was, OldHash, NewHash: string;
+  Known: Boolean;
+  N: Integer;
+begin
+  if AId = '' then
+    Exit;
+  Name := LowerCase(BookFileName(AName));
+  if Name = '' then
+    Exit;
+  BookIdsLock.Enter;
+  try
+    if BookIds = nil then
+      BookIds := TDictionary<string, string>.Create;
+    Known := BookIds.TryGetValue(Name, Was);
+    if Known and (Was = AId) then
+      Exit;
+    BookIds.AddOrSetValue(Name, AId);
+  finally
+    BookIdsLock.Leave;
+  end;
+  // only from the file name's files: a book whose identity changed (made
+  // again) has an index that no longer fits anyway
+  if not AMove or Known then
+    Exit;
+  OldHash := THashMD5.GetHashString(Name);
+  NewHash := THashMD5.GetHashString('id:' + AId);
+  try
+    N := RenameKeyed(IndexFolder, OldHash, NewHash) + RenameKeyed(CoversFolder, OldHash, NewHash);
+    if N > 0 then
+      DebugLog(Format('library: %s - kept by its identifier now (%d file(s) renamed: index, chapters, page ' +
+        'layouts, cover)', [BookFileName(AName), N]));
+  except
+    on E: Exception do
+      DebugLog('library: ' + BookFileName(AName) + ' - its files not renamed to its identifier: ' + E.Message);
+  end;
+end;
+
 function BookIndexFile(const ABookFile: string): string;
 begin
-  Result := System.IOUtils.TPath.Combine(System.IOUtils.TPath.Combine(ExtractFilePath(SettingsFile), 'index'),
-    THashMD5.GetHashString(LowerCase(BookFileName(ABookFile))) + '.euix');
+  Result := System.IOUtils.TPath.Combine(IndexFolder, THashMD5.GetHashString(BookKey(ABookFile)) + '.euix');
 end;
 
 function TempNameFor(const AFile: string): string;
@@ -375,5 +525,12 @@ begin
     Result := '';
   end;
 end;
+
+initialization
+  BookIdsLock := TCriticalSection.Create;
+
+finalization
+  BookIds.Free;
+  BookIdsLock.Free;
 
 end.

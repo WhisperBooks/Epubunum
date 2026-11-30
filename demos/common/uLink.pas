@@ -462,6 +462,41 @@ type
     property OnBye: TLinkRequestEvent read FOnBye write FOnBye;
   end;
 
+  { A download's file as it is written (zip 516; Indy's and the reader's
+    web downloads): never sized ahead. Indy and THTTPClient set a
+    stream's size to the whole answer's before they read the body; on a
+    FAT memory card or USB drive (no sparse files) Android fills that
+    size with zeros first - 523 MB took 95 s on the Shield's stick before
+    the first byte, the bytes then written again. Writes, reads and seeks
+    go to the file; a size that would grow it is ignored (the file grows
+    as the bytes come), a smaller one is kept. The bytes written are
+    counted and told (zip 529 - one stream for every whole-book fetch;
+    uStreamBook's TCountingStream went into it). }
+  TLinkGrowStream = class(TStream)
+  private
+    { The file (not owned). }
+    FFile: TStream;
+    { The bytes there: the file's when wrapped + those written since. }
+    FCount: Int64;
+    { Told FCount after each write (nil: nobody). }
+    FOnBytes: TProc<Int64>;
+  protected
+    { A smaller size: the file's; a bigger one: ignored. }
+    procedure SetSize(const NewSize: Int64); override;
+  public
+    { For AFile.
+      @param(AFile  the file - freed by the caller)
+      @param(AStart  the bytes in it already (the count's start))
+      @param(AOnBytes  told the count after each write (nil: nobody)) }
+    constructor Create(AFile: TStream; AStart: Int64 = 0; const AOnBytes: TProc<Int64> = nil);
+    { Read from the file. }
+    function Read(var Buffer; Count: Longint): Longint; override;
+    { Written to the file, counted and told. }
+    function Write(const Buffer; Count: Longint): Longint; override;
+    { The file's position. }
+    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+  end;
+
   { Called with the bytes done and the whole (0 = not known). }
   TLinkProgress = reference to procedure(ADone, ATotal: Int64);
 
@@ -734,32 +769,6 @@ type
     function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
   end;
 
-  { A download's file as Indy writes it (zip 516): never sized ahead.
-    Indy sets a stream's size to the whole answer's before it reads the
-    body; on a FAT memory card or USB drive (no sparse files) Android
-    fills that size with zeros first - 523 MB took 95 s on the Shield's
-    stick before the first byte, the bytes then written again. Writes,
-    reads and seeks go to the file; a size that would grow it is ignored
-    (the file grows as the bytes come), a smaller one is kept. }
-  TLinkGrowStream = class(TStream)
-  private
-    { The file (not owned). }
-    FFile: TStream;
-  protected
-    { A smaller size: the file's; a bigger one: ignored. }
-    procedure SetSize(const NewSize: Int64); override;
-  public
-    { For AFile.
-      @param(AFile  the file - freed by the caller) }
-    constructor Create(AFile: TStream);
-    { Read from the file. }
-    function Read(var Buffer; Count: Longint): Longint; override;
-    { Written to the file. }
-    function Write(const Buffer; Count: Longint): Longint; override;
-    { The file's position. }
-    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
-  end;
-
   { Says where the builder is every two seconds. }
   TLinkAnnouncer = class(TThread)
   private
@@ -868,10 +877,12 @@ begin
   Result := FPos;
 end;
 
-constructor TLinkGrowStream.Create(AFile: TStream);
+constructor TLinkGrowStream.Create(AFile: TStream; AStart: Int64; const AOnBytes: TProc<Int64>);
 begin
   inherited Create;
   FFile := AFile;
+  FCount := AStart;
+  FOnBytes := AOnBytes;
 end;
 
 procedure TLinkGrowStream.SetSize(const NewSize: Int64);
@@ -888,6 +899,9 @@ end;
 function TLinkGrowStream.Write(const Buffer; Count: Longint): Longint;
 begin
   Result := FFile.Write(Buffer, Count);
+  Inc(FCount, Result);
+  if Assigned(FOnBytes) then
+    FOnBytes(FCount);
 end;
 
 function TLinkGrowStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
@@ -3195,7 +3209,7 @@ begin
     FWorkMode := wmRead;
     FProgress := AProgress;
     // written as it comes, never sized ahead (TLinkGrowStream, zip 516)
-    Grow := TLinkGrowStream.Create(F);
+    Grow := TLinkGrowStream.Create(F, F.Size);
     H := NewHttp;
     try
       Running(H);

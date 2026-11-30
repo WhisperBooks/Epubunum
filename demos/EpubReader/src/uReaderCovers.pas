@@ -67,8 +67,9 @@ const
 
 function CoverFile(const ABookFile: string): string;
 begin
-  Result := System.IOUtils.TPath.Combine(System.IOUtils.TPath.Combine(ExtractFilePath(SettingsFile), 'covers'),
-    THashMD5.GetHashString(LowerCase(BookFileName(ABookFile))) + '.png');
+  // by the book's identity (zip 531: BookKey - its file name until its
+  // dc:identifier is known)
+  Result := System.IOUtils.TPath.Combine(CoversFolder, THashMD5.GetHashString(BookKey(ABookFile)) + '.png');
 end;
 
 procedure SaveTextCover(const AFile, ATitle, AAuthor: string);

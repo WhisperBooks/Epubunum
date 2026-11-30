@@ -275,6 +275,17 @@ its server's port is known.
   book (it cannot be asked what the reader has).
   A book taken is read from the device's copy from then on (its
   library entry moves to the file, `"stream"` keeps the old name).
+- ONE WHOLE-BOOK FETCH (the Delphi reader, zip 529): Download book, a
+  copy in the cache and an offer taken all go through uStreamBook's
+  FetchWhole - the cache's copy when there is one (an offer too, since
+  529), else HTTPS ranges (a web library) or `GET /book?path=P&offset=..`
+  (BookManager), into a .part never sized ahead, renamed when whole; each
+  logged every tenth of the book ("download:", "cache:", "stream:"). No
+  change on the wire.
+- A BOOKMANAGER JUST HEARD (the Delphi reader, zip 537): its /books is
+  asked for at once, and the library is drawn when that answer comes -
+  not also at the announcement (its books could not be read before the
+  answer anyway). No change on the wire.
 
 ## 8. Books sent to a linking reader (Android phones)
 

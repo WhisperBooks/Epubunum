@@ -155,6 +155,10 @@ Input work, not before.
   RehomeBooks, DropDoubleBooks and RecentIndexOf (Next item 3c, and the
   lending library's need of a title id / copy id) - not a duplicate,
   but the rule every group above leans on; settle it before group 2.
+  SETTLED (owner 2026-11-30 20:27): dc:identifier. Zip 531: BookKey
+  (uReaderFiles) keys the index, chapters, page layouts and cover by
+  it; zip 533: RehomeBooks, DropDoubleBooks, RecentIndexOf, the
+  stream twin and the open-book tests (SameBookKey).
 
 ## Done
 
@@ -172,6 +176,40 @@ Input work, not before.
   worded in SayNotReadable, gone in BookOpenFailed. Left as they are:
   StreamReachable of a folder (BookManagerUp, the twin's) and the
   preparation list's skip (it does not ask gone).
+- Group 2, first half, in zip 534: ShowLibrary = the choice taken,
+  StopPlaying, RememberBook, RefreshBooks (the listing: doubles,
+  folders, re-homing, missing, the web library, EpubBuilder's books, the
+  details an order needs) and DrawLibrary(AWasSel, AWasName) (the
+  covers, the title, the layout, the choice put back) - no change. Not a
+  unit of its own (TLibraryView): the drawing uses sixteen of the form's
+  fields and controls and a dozen of its methods; moving it would be a .dproj change for no gain
+  now. Zip 535: RedrawLibrary (the choice kept, DrawLibrary, nothing
+  listed) for a new order and a book not opened after all; the app back
+  in front within LIBRARY_FRESH_MS (3 s) of a listing lists nothing
+  (the start's second showing). The 21 other callers are real events
+  (a folder, a library chosen, a download in, a list come, a book
+  failed ...) and keep ShowLibrary. Left: the listing off the window's
+  thread.
+- Group 6 in zip 536: the download's dialog and the bar at the foot
+  read one list (TDownWatch records - book, title, place - in place of
+  three string lists kept in step by hand), and the dialog is put away
+  in one place (DownDialogHide: Back, or its download ended). Not a
+  class of its own: the dialog is TProgressFrame already and the bar is
+  four controls DownTimerTimer lays out - a "download view" object
+  would wrap them for no gain. The identity note: settled (531, 533).
+- Group 4 in zip 529: FetchWhole(ABook, ATarget, AKey) in uStreamBook -
+  the cache's copy, a web library's ranges or BookManager's /book -
+  used by TakeOffers' TakeOne, StreamCacheBook and StreamDownloadBook;
+  each fetch has a TDownState in DownloadParts (Download book's keyed by
+  the book, a cache copy's by CACHE_KEY + the book, an offer's by
+  OFFER_KEY + the book), so all three log "N of M MB after T s" every
+  tenth of the book ("download:", "cache:", "stream:"). uLink's
+  TLinkGrowStream (now in the interface) counts and tells its bytes;
+  uStreamBook's TCountingStream is gone. ServerClient(AServer) is the
+  one place a BookManager client is made (StreamRefresh, TakeOffers,
+  FetchWhole). Left: a cache copy has no Cancel in the window (none was
+  asked for) and no stall line (that line comes from the download
+  bar's polling).
 
 ## Suggested order (one zip each, the owner's build after each)
 

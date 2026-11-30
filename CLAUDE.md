@@ -294,7 +294,11 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   distribution is made - keep in step), `notes/Windows-on-Arm.md`,
   `notes/Link-protocol.md` (zip 458: BookManager's link as the readers
   speak it - the tvOS reader's reference; KEEP IN STEP with uLink,
-  uBonjour, uStreamBook, uReaderStreams, uReaderLink).
+  uBonjour, uStreamBook, uReaderStreams, uReaderLink),
+  `notes/Vega.md` (zip 532: Vega OS - the devices, the decision, the SDK
+  on the Mac, Developer Mode, the stick by TCP/IP, what a Vega reader
+  needs read in Amazon's docs first). OWED (owner 21:34 "I really should
+  have a TVOS one too"): notes/tvOS.md - the Apple TV reader's notes.
 - `art/remotes/` - the TV remotes' 3D models (the owner's, CC0; its
   README has each model's buttons and coordinates).
 - `media/` - the reference texts (A Scandal in Bohemia = calibration and
@@ -429,7 +433,19 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-11-30 19:15, session 23 - NEXT: THE FIXUPS)
+## Where it stands (2026-11-30 20:50, session 24 - THE FIXUPS: 1b first half in zip 531)
+
+- 20:27 the owner: a book's identity = dc:identifier. Zip 531 keys its
+  FILES by it (BookKey); zip 533 the library's matching (SameBookKey);
+  532 = notes/Vega.md. NEXT: 1c, group 2 (the library) - after the
+  Shield's log of 529 - 533. 21:34 the owner: "We've got Android to finish
+  first" - Vega waits; ReaderVega's repository to be made by him.
+
+- SESSION 24 (2026-11-30 19:23): the repository at 3196494 "Fixing
+  Android UI" = zips to 528. Zip 529 = fixup 1a (FetchWhole) - built and
+  LOGGED on the Shield (0.0.529, 20:14): right. Zip 530 = the library's
+  cover frame yellow. 1b (a book's identity) ASKED at 20:25 - group 2
+  waits for the answer.
 
 - THE REPOSITORY: b5f420a "Fixing Android UI" = ZIPS TO 527, checked
   file by file at 19:14 ("sync + validate"): every file as the zips made
@@ -489,7 +505,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 1. THE FIXUPS - notes/Code-audit.md's groups, in its order, ONE ZIP EACH,
    no behaviour change unless said, the owner's Shield build (and its
    log) after each:
-   a. GROUP 4 - ONE WHOLE-BOOK FETCH (uStreamBook): FetchWhole(ABook,
+   a. DONE IN ZIP 529 (to build and log on the Shield) - GROUP 4 - ONE
+      WHOLE-BOOK FETCH (uStreamBook): FetchWhole(ABook,
       ATarget, AOnBytes) from the cache's copy, BookManager's /book or a
       web library's ranges, used by TakeOffers' TakeOne, StreamCacheBook
       ("cache: keeping a copy" - so a big book's cache copy gets
@@ -498,13 +515,30 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
       gains the count; uStreamBook's TCountingStream goes); ONE "a client
       for this book's BookManager" in place of four TLinkClient.Creates.
       notes/Link-protocol.md: only the routine's name. Risk medium.
-   b. A BOOK'S IDENTITY - the owner's decision BEFORE group 2 (the
+   b. DONE IN ZIPS 531 (files) AND 533 (matching) - to build and log.
+      ANSWERED 20:27 - dc:identifier (the file name when a book has
+      none; the indexes and covers on devices re-keyed once). The catch:
+      the index is opened BEFORE the book is read (OpenBookIndexed), so
+      the id must be known from the file name first - TRecentBook keeps
+      it (learnt at the first open / preparation), BookIndexFile /
+      CoverFile take the id when known, the old MD5-of-name files moved
+      over once; streamed books learn it from their first open (or later
+      from /books - a protocol change, ReaderTVOS too). Two zips: the
+      keys, then RehomeBooks / DropDoubleBooks / RecentIndexOf by id.
+      WAS: A BOOK'S IDENTITY - the owner's decision BEFORE group 2 (the
       audit's group 6, = item 4c below, the lending library's need):
       today the FILE NAME keys the index, the covers' MD5, RehomeBooks,
       DropDoubleBooks and RecentIndexOf; the alternative is dc:identifier
       (with the file name when a book has none). Ask; write nothing
       until answered.
-   c. GROUP 2 - THE LIBRARY: first uMain's split stage 4 (TLibraryView,
+   c. FIRST HALF DONE IN ZIP 534 (ShowLibrary = RefreshBooks +
+      DrawLibrary, no change, NO new unit - see notes/Code-audit.md);
+      ZIP 535: RedrawLibrary (order, a book not opened) and no second
+      listing when the app comes back in front within 3 s of one.
+      LEFT OF GROUP 2: RefreshBooks' slow parts (ListBooksFolders' SAF
+      queries, EnsureCover) off the window's thread - after the
+      Shield's log of 534 - 535 shows where the time goes.
+      WAS: GROUP 2 - THE LIBRARY: first uMain's split stage 4 (TLibraryView,
       a new unit - in the .dpr AND the .dproj: PULL FIRST, the IDE's
       Platform / Config lines as they are), NO change; then RefreshBooks
       (listing, re-homing, dropping - once per event: a start, a folder
@@ -514,7 +548,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
       start" (Known, not done) and the slow covers during a download.
       Built for Android64, Android 32, iOS, Win64 and a Steam build.
       Risk higher: two zips.
-   d. GROUP 6 - the small ones left: one "download view" for the dialog
+   d. DONE IN ZIP 536 (TDownWatch list, DownDialogHide).
+      WAS: GROUP 6 - the small ones left: one "download view" for the dialog
       (514) and the bar at the foot (512) (ShowStartMenu's old texts:
       done in 524).
    e. GROUP 5 - LAST, with the Steam Input work: keys turned into
@@ -557,8 +592,9 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    archive/CLAUDE.002, zips 466 - 468, and ReaderTVOS's CLAUDE.md.
 6. A BUILD OF EVERY OTHER READER and BookManager with today's zips (Win64
    desktop, a Steam build; the Mac when used) - the log first.
-- Then the plan's order: a headless BookManager -> Fire TVs -> Kindle Fire
-  8 last; the reader free + EpubBuilder a paid DLC on Steam.
+- Then the plan's order (owner 21:04): Android finished -> A VEGA
+  READER (Fire TV Sticks) -> a headless BookManager -> Fire OS TVs ->
+  Kindle Fire 8 last; the reader free + EpubBuilder a paid DLC on Steam.
 - Later: BookManager's index sent ahead of a stream; family / local
   users; place sync through BookManager; a Storyteller interop test.
 - AN IDEA (owner 2026-11-30 07:31): a BookManager on a Shield with
@@ -571,7 +607,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   view and UI in place of fmx/ and uMain - a project of its own. A
   Shield as BookManager: the reader's link server exists on Android,
   but serving needs a foreground service.
-- VEGA OS (owner 2026-11-30 10:56: "Make a note about vega os for
+- VEGA OS - FULL NOTES IN notes/Vega.md (zip 532; keep both in step).
+  (owner 2026-11-30 10:56: "Make a note about vega os for
   future"): Amazon's Linux-based OS, first on the Fire TV Stick 4K
   SELECT (2025-10; the other Fire TVs - Stick 4K / 4K Plus / 4K Max, the
   2 / 4 Series and Omni TVs - stay Fire OS = Android). NOT ANDROID: no
@@ -586,6 +623,46 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   aarch64 .so behind a C++ Turbo Module is possible in principle but
   saves only the EPUB parsing (the view is FMX + Skia). Decided: Fire OS
   first; Vega only if Amazon moves more devices to it.
+  UPDATE 2026-11-30 20:44 (the owner: "Aargh - FireTV Stick is a Vega
+  OS"): the Fire TV Stick 4K ordered is the 3rd gen (2026, AFTCR001,
+  Vega OS 2.0) - Amazon: every Fire TV Stick from the 4K Select on runs
+  Vega; the Stick HD (2026) too. FIRE OS STILL SOLD: Fire TV Stick 4K
+  Max (2nd gen), Fire TV Cube, and the TVs with Fire TV built in (the
+  Ember 32" 2-Series = Fire OS 8, our Fire OS test). Settings > My Fire
+  TV > About: an OS version starting 1 or 2 = Vega. Told: return it for
+  a 4K Max or a Cube; a Vega reader is a new app.
+  DECIDED 2026-11-30 21:04 (owner: "This means after Android it'll be
+  Vega"): A VEGA READER IS THE NEXT PLATFORM AFTER ANDROID - a new app
+  and repository (as ReaderTVOS), written from notes/Link-protocol.md,
+  streaming BookManager and Public as the Apple TV's does; the Vega
+  stick he has is its test device (keep it). Before starting: read
+  Amazon's Vega SDK docs (React Native for Vega, the media player for
+  the book's audio by /slice, text layout and the word highlight,
+  developer mode on the stick) - nothing assumed from memory.
+  21:07 the owner: an OLDER Fire Stick (Fire OS - a second Fire OS test,
+  likely 32-bit) is somewhere too; "limited Vega apps so a smaller pond
+  to play in"; installing the Vega SDK on the Mac. Asked: SDK version,
+  Vega Studio, the stick seen in developer mode, the repository's name
+  (WhisperBooks/ReaderVega suggested).
+  21:20 THE VEGA SDK on the Mac mini: Vega CLI 1.4.9, SDK 2.0.15159
+  (main channel; components on the SN770 volume, vega/sdk), the Vega
+  Virtual Device with it; VS Code not installed (Vega Studio skipped -
+  the CLI is enough). The owner sets up WhisperBooks/ReaderVega after
+  the stick is connected. DEVELOPER MODE (Amazon's Vega 2.0 page): on the
+  stick Settings > My Fire TV > About > the device's name, centre button
+  x7, Back, Developer options > Developer Mode > Continue (a 6-character
+  code); on the Mac `vega devmode login` (browser, Allow), `vega devmode
+  enable-device --code <code>`, the stick reboots; `vega device list`,
+  `vega device shell`. Not listed: `adb kill-server` (an adb server
+  conflicts), or by network `vega exec vda connect <IP>:5555` and
+  `vega exec vda devices`.
+  21:32 THE VEGA STICK CONNECTED by TCP/IP (Developer Options >
+  Connection Mode > TCP/IP, port 5555): 192.168.1.225:5555 -
+    vega exec vda connect 192.168.1.225:5555
+    vega device list     (then vega device shell)
+  (no adb on the Mac). Next: the owner makes WhisperBooks/ReaderVega;
+  read the Vega docs (audio by URL with seeking, text + word highlight,
+  the remote's keys) and give a plan before its first zip.
 - 3D REMOTES (owner 2026-11-30 10:56: 3D models of the Fire TV, Shield
   and Siri remotes "would make for a nicer control display"): told -
   Android and FMX do 3D (TViewport3D / TModel3D load .obj, .dae, .ase;
@@ -644,7 +721,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   in a row on the desktop.
 - Compressed audio inside a book is copied out in the window's thread
   (phones).
-- The library is shown twice at every start and twice per book received.
+- The library is shown twice per book received (the start's second
+  showing: gone in zip 535).
 - gen_projects.py writes no Android64 group.
 - EpubBuilder still calls EpubUnumMove.
 - The calibration log says "no graphics card here could run it" when
@@ -763,4 +841,252 @@ archive/CLAUDE.002, demos/common/uVersion.pas (528).
   devices; the old 2 - 5 now 3 - 6; the old 6 - uMain's split stage 4 -
   is 1c); zip sections 512 - 527 moved to archive/CLAUDE.002.
 
-Last number used: 528
+## Session 24 (2026-11-30 19:23 - )
+- 19:23 the owner: "continue" - Next 1a.
+
+## Zip 529 (on top of zip 528): ONE WHOLE-BOOK FETCH (the audit's group 4)
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubReader/src/uStreamBook.pas,
+demos/common/uLink.pas, demos/common/uVersion.pas (529),
+notes/Link-protocol.md, notes/Code-audit.md, CLAUDE.md.
+- uStreamBook: FetchWhole(ABook, ATarget, AKey) - the cache's copy, a
+  web library's ranges or BookManager's /book into a .part, put in place
+  when whole - used by TakeOffers' TakeOne, StreamCacheBook and
+  StreamDownloadBook (their three copies of it gone). Every fetch has a
+  TDownState in DownloadParts (Title = its log lines' start; keys: the
+  book / CACHE_KEY + book / OFFER_KEY + book; NewDownState, FetchBegin,
+  FetchEnd), so DownloadBytes logs all three. ServerClient(AServer): the
+  one TLinkClient.Create of the reader's (StreamRefresh, TakeOffers,
+  FetchWhole); TakeOffers lost its client-name parameter.
+- uLink: TLinkGrowStream moved to the interface, counts its bytes and
+  tells them (AStart, AOnBytes); uStreamBook's TCountingStream gone
+  (WebDownload uses TLinkGrowStream). BookManager and EpubBuilder
+  compile uLink: unchanged for them (Download passes F.Size as the start).
+- BEHAVIOUR, NEW: "cache: Carol.epub - N of M MB after T s (X MB/s)"
+  lines while a cache copy is fetched (none before), "stream: <file> -
+  ..." while an offer is taken; an OFFER with a copy in the cache is
+  copied from it, not fetched again; an offer whose BookManager has gone
+  from the list meanwhile fails "its BookManager is not on the network
+  now" (was: tried at its old address); a reader with no name yet calls
+  itself "EpubReader" for a cache copy / download too (was '').
+- TO SEE on the Shield (the log): Download book from BookManager and
+  from Public as at 516 (progress lines, Cancel, the .part gone);
+  Play a BookManager book not yet copied: "cache: keeping a copy",
+  then "cache: <file> - N of M MB" lines and "kept here"; Send from
+  BookManager's Reader tab to the Shield: "stream: <file> - ..." and
+  "taken in".
+
+- 20:18 THE SHIELD, 0.0.529 (built 20:13): Download book from
+  BookManager (Foundation, 489 MB, to the USB stick: 38.6 s, a line
+  every ~49 MB, 61 MB/s falling to 15 MB/s - the stick's speed) and from
+  Public (Carol, 87 MB: 0.5 s - its cache copy dropped after); an OFFER
+  (Foundation and Empire, 523 MB, to the built-in storage) logged
+  "stream: ... - N of 523 MB" and was taken in 9.5 s. Not tried: Cancel,
+  a cache copy (a BookManager book played with no copy yet) - still TO
+  SEE. The library is still listed 2 - 3 times per event (group 2).
+- 20:18 the owner: "While doing the next one change the Highlight colour
+  to Yellow - it often clashes with the books border ATM".
+
+## Zip 530 (on top of zip 529): the chosen cover's frame yellow
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubReader/src/uMain.pas,
+demos/common/uVersion.pas (530), CLAUDE.md.
+- uMain: COVER_SEL_COLOR = $FFFFD400 (yellow) for recCoverSel's stroke
+  in ShowCoverSelection - it was View1.TextColor (white in dark mode,
+  black in light), the colour of many covers' own borders. Light and dark
+  the same. The page's word / unit highlights are not changed.
+- TO SEE: the library on the Shield (dark and light) - the frame yellow
+  round the chosen cover, moving with Left / Right / Up / Down.
+
+- 20:24 the owner: "next" - 1b, its first zip.
+
+## Zip 531 (on top of zip 530): a book's files kept by its identity (1b, first half)
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubReader/src/uReaderFiles.pas,
+uReaderCovers.pas, uReaderSettings.pas, uMain.pas,
+demos/common/uVersion.pas (531), notes/Code-audit.md, CLAUDE.md.
+- uReaderFiles: BookKey(AName) = 'id:' + BookIdOf (dc:identifier + '|'
+  + title, lower case - the title because some books share a made-up
+  identifier) once LearnBookId has been told it for the FILE NAME, else
+  the file name in lower case (as before). BookIndexFile (and so the
+  chapters and page layouts beside it) and CoverFile (uReaderCovers) are
+  MD5(BookKey) - unchanged for a book whose id is not known. The
+  identities: a dictionary under a lock (the preparation and the scan
+  threads ask too). LearnBookId(AName, AId, AMove) renames the file
+  name's files (index\<md5>.* - .euix, .chapters.json, .N.eul - and
+  covers\<md5>.png) to the identity's ONCE (a .tmp, or one there by the
+  identity already, left), logging "library: <file> - kept by its
+  identifier now (N file(s) renamed ...)"; IndexFolder / CoversFolder.
+- uReaderSettings: TRecentBook.Id (settings key "id"); SetBookMeta sets
+  it and calls LearnBookId - so it is learnt wherever a package is read:
+  a book added (AddScanned, ScanRead's thread), the details pass, an
+  open (RememberBook). uMain: LoadSettings tells LearnBookId the kept
+  ids without renaming; RememberBook points the open book's
+  LayoutCache at the new key (its index / chapters were read by the old
+  one just before).
+- A book on the device from before learns its id the FIRST TIME IT IS
+  OPENED (or added again); until then it is kept by its file name, as
+  before. No pass reads every book's package for it (the details pass
+  runs only for a library in another order) - zip 532 or group 2 may add
+  one off the window's thread.
+- Not changed yet (zip 532): RehomeBooks, DropDoubleBooks, RecentIndexOf
+  and uMain 5842 still match by file name; uStreamBook's cache copies
+  stay by address.
+- TO SEE on the Shield: open a book read before - "library: <file> -
+  kept by its identifier now (N file(s) renamed ...)" once (not at its
+  next open), opened "from its index" both times, its chapters and
+  cover kept; a new book from BookManager / Public: no rename line (its
+  files are made by the identity); the store line at a start counts the
+  same books.
+
+- 20:44 - 21:32 the owner: the Fire TV Stick is Vega; Vega after
+  Android; the Vega SDK installed on the Mac; the stick in Developer
+  Mode and connected by TCP/IP (the VEGA OS item above).
+- 21:34 the owner: "make full notes in notes/Vega.md (I really should
+  have a TVOS one too) We've got Android to finish first".
+
+## Zip 532 (on top of zip 531): notes/Vega.md
+NO PACKAGE REBUILD; no .dproj; NO CODE CHANGED. Files: notes/Vega.md
+(new), demos/common/uVersion.pas (532), CLAUDE.md.
+- notes/Vega.md: what Vega is; which Fire TVs run it (every stick from
+  the 4K Select on) and which stay Fire OS; the owner's devices; the
+  decision (Vega after Android, ReaderVega a new app from
+  notes/Link-protocol.md); the SDK on the Mac (CLI 1.4.9, SDK 2.0.15159
+  on the SN770, the Virtual Device, telemetry); Developer Mode; the
+  stick by TCP/IP (192.168.1.225:5555); NINE THINGS TO READ in Amazon's
+  Vega 2.0 docs before ReaderVega's first zip (the app, cleartext HTTP
+  to the LAN, finding BookManager, a ZIP over ranges, the audio by URL,
+  the page and the highlight, the remote, storage, the store); sources.
+- CLAUDE.md: notes/Vega.md in the layout; the Vega item points at it;
+  notes/tvOS.md owed; the next code zip (identity matching) is 533.
+
+- 21:39 the owner: "Next" - 1b's second zip.
+
+## Zip 533 (on top of zip 532): the library matches a book by its identity (1b, second half)
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubReader/src/uReaderFiles.pas,
+uReaderSettings.pas, uMain.pas, demos/common/uVersion.pas (533),
+notes/Code-audit.md, CLAUDE.md.
+- uReaderFiles: SameBookKey(A, B) = BookKey(A) = BookKey(B) (the
+  identity once known for each file name, else the file name).
+- Now by it: RecentIndexOf (uReaderSettings - so RecentIndex, AddScanned's
+  "never twice", the scan batch's insert, Consider's "already in the
+  library"), DropDoubleBooks, RehomeBooks (Best keyed by BookKey; its
+  open-book test), Consider's open-book test, StreamTwinOf, Remove the
+  copy's open-book test.
+- Left BY FILE NAME on purpose: FSeen (the books taken off - kept in the
+  settings by name), the scan queue's checks (a file under another name
+  must still be read once to learn its identity), the cover chosen kept
+  across a re-show (WasName), uStreamBook's cache copies (by address).
+- BEHAVIOUR, NEW: two FILES of one book (the same dc:identifier and
+  title) under different names are ONE library entry once both have been
+  read (a copy in Books and one on the card, "Foundation (2).epub" ...):
+  the second is not added, or DropDoubleBooks takes the later entry out
+  ("library: N double(s) taken out"); RehomeBooks moves an entry to the
+  other file as it did for the same name. Before an identity is known
+  (a book not opened / added since 531) it is matched by name, as before.
+- TO SEE on the Shield: the 531 lines (rename once, "from its index");
+  a book copied under ANOTHER NAME into a books folder shows once, not
+  twice; Download book from BookManager / Public still moves the entry
+  to the device's copy ("now read from another copy"); Remove the copy
+  goes back to BookManager's.
+
+- 21:47 the owner: "next (didn't crash)" - 533 built and run.
+
+## Zip 534 (on top of zip 533): ShowLibrary split into RefreshBooks and DrawLibrary (group 2, first half)
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubReader/src/uMain.pas,
+demos/common/uVersion.pas (534), notes/Code-audit.md, CLAUDE.md.
+- uMain: ShowLibrary keeps its start (the "library: showing" line, the
+  cover chosen and its book's name taken, StopPlaying, the contents
+  panel hidden, RememberBook) and calls RefreshBooks (DropDoubleBooks;
+  a phone / TV: ListBooksFolders, RehomeBooks, DropMissingBooks; a
+  desktop: WebLook, ListBooksFolders; ScanTranscribed; EnsureLibraryMeta
+  for an order other than Recent) then DrawLibrary(WasSel, WasName)
+  (everything after, as it was). The only move: EnsureLibraryMeta now
+  runs before the old covers are freed instead of after - it reads
+  packages, not covers.
+- NO new unit: TLibraryView (uMain's split stage 4) would take the
+  drawing's sixteen form fields / controls and a dozen
+  form methods with it - a .dproj change
+  for nothing the owner sees. Kept in uMain.
+- NO BEHAVIOUR CHANGE; the log reads as before.
+- TO SEE on the Shield: the library as before (start, Select library,
+  a download in, a book opened and Back).
+
+- 21:54 the owner: "Next".
+
+## Zip 535 (on top of zip 534): the library drawn without listing where nothing changed
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubReader/src/uMain.pas,
+demos/common/uVersion.pas (535), notes/Code-audit.md, CLAUDE.md.
+- uMain: RedrawLibrary - the cover chosen taken, EnsureLibraryMeta for
+  an order other than Recent, DrawLibrary; no StopPlaying, no
+  RememberBook, nothing listed; logs "library: drawn again (nothing
+  listed anew)". Used by SetLibrarySort (a new order) and tmLibraryTimer
+  (a touched book not opened after all - its covers' 0.25 fade undone).
+- FLibraryRefreshed (RefreshBooks' tick) and LIBRARY_FRESH_MS = 3000:
+  AppEvent's BecameActive lists the books again only when the last
+  listing is older than that - "library: listed N ms ago - not again"
+  (the Shield's start: "window ready" showing at 11.844, the second at
+  12.497 after "app: in front again").
+- The other ShowLibrary calls are left - each is an event that changes
+  the books (a folder chosen / taken off, a library chosen, a download
+  in, an offer taken, BookManager's list, a book failed, the start).
+- TO SEE on the Shield: at a start ONE "library: showing" before
+  BookManager is heard, then "app: in front again" + "listed N ms ago -
+  not again"; leaving the app (Home) and coming back after 3 s lists
+  again; a change of order (Desktop / phone menu) = "drawn again".
+
+- 22:03 the owner: "next" (no log of 534 - 535 yet: group 2's last
+  part waits for it) - group 6.
+
+## Zip 536 (on top of zip 535): the download's dialog and bar from one list (group 6)
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubReader/src/uMain.pas,
+demos/common/uVersion.pas (536), notes/Code-audit.md, CLAUDE.md.
+- uMain: TDownWatch (Book, Title, Place) and FDownWatches in place of
+  FDownBooks / FDownTitles / FDownPlaces (three lists kept in step by
+  hand in DownloadWatch / DownloadUnwatch / DownTimerTimer);
+  DownDialogHide(AWhy) - Finish, FDownFrameBook cleared, the bar brought
+  up to date - used by FormKeyDown's Back on the dialog and by
+  DownloadUnwatch when the dialog's own download ends.
+- NO BEHAVIOUR CHANGE; the log lines the same.
+- TO SEE on the Shield: Download book - the dialog, Back (the bar at the
+  foot), a second download, Cancel in the dialog, both ending.
+
+- 22:08 THE SHIELD, 0.0.536 (built 22:05): ONE "library: showing" at
+  the start, then "app: in front again" + "listed 506 ms ago - not again"
+  (535 right). Where the time goes in a showing: the USB drive's folder
+  listed in 150 - 183 ms, the covers drawn in ~290 ms (19.203 -> 19.496)
+  - about 0.5 s on the window's thread per showing; BookManager heard
+  (20.698 "its books not listed yet") and its list (21.231) = TWO
+  showings 0.5 s apart. Download book x2 to the USB drive (Forward the
+  Foundation 846 MB in 80.3 s; The Dark Forest 632 MB alongside),
+  Back on the dialog -> the bar, Cancel -> "cancel asked for at 65 of
+  632 MB", "not downloaded - cancelled" (536 right). The "18.7 s after
+  Cancel" was the IDE stopped on EDownloadCancelled (the owner: "got an
+  IDE exception for Cancel which I hadn't set to ignore") - not the
+  fetching. Not tried: a book from before opened (531's rename line), a
+  new order ("drawn again").
+- Told: moving the listing off the window's thread would save ~0.15 s a
+  showing - not worth the risk now; better: BookManager's "heard, not
+  listed yet" showing skipped when its list is asked for at once (one
+  showing in place of two) - offered as zip 537. Add EDownloadCancelled
+  (and ELinkCancelled) to the IDE's ignored exceptions.
+
+- 22:11 the owner: "continue" - zip 537.
+
+## Zip 537 (on top of zip 536): one library showing when BookManager is heard
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubReader/src/uStreamBook.pas,
+uMain.pas, demos/common/uVersion.pas (537), notes/Link-protocol.md,
+CLAUDE.md.
+- uStreamBook: StreamListing(ATree) - the BookManager has been heard (a
+  port), has not answered since, and its list is being asked for (a
+  BookManager just come; not one gone with a call still out).
+- uMain StreamUpChanged: PrepList as before; then, when any BookManager
+  tree is StreamListing, no showing now - "library: <name> heard -
+  shown when its list comes"; the list's answer shows it
+  (StreamRefresh's first answer always tells, zip 431). Otherwise as
+  before (a BookManager gone: shown at once, its books faint).
+- Left: a BookManager heard whose list then FAILS shows nothing new -
+  its books stay faint, as they were (they could not be read anyway).
+- TO SEE on the Shield: at a start "stream: ... is on the network",
+  "library: BookManager on MONSTER heard - shown when its list comes",
+  "has 12 book(s)", ONE "library: showing" (was two 0.5 s apart);
+  BookManager closed - its books faint at once.
+
+Last number used: 537
