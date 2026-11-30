@@ -82,8 +82,9 @@ current one to archive/CLAUDE.001").
   lib/ and EpubConsole when lib/ changed and FPC is set up.
 
 ### Project files
-- PULL BEFORE CHANGING A .dproj, make the change on the repository's
-  file; its `<Platform Condition="'$(Platform)'==''">` and
+- PULL BEFORE CHANGING A .dproj (fetch again right before - zip 507's
+  was made on a file an hour old, zip 508), make the change on the
+  repository's file; its `<Platform Condition="'$(Platform)'==''">` and
   `<Config Condition=...>` lines are the owner's and go back as they
   came (zip 275: two zips reset his build to Linux64 and he tested the
   wrong program three times). Say in the delivery that a .dproj is in
@@ -606,9 +607,10 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   STARTED IN ZIP 502: the owner's models (commissioned, CC0 - "This and
   the ones following are mine"), art/remotes/ and tools/render_remote.py
   (Blender: a PNG per button; all 13 right at zip 505; rendered on
-  demand, not tracked - zip 506). Next: where the readers show them (the
-  owner's to say); the Shield's and the Siri remote's models when they
-  come (each its own button layout in the script).
+  demand, not tracked - zip 506). Shown at each press on a TV (zip 507)
+  and on a Remote help page (508) - the Fire TV's on every TV for now;
+  the Shield's and the Siri remote's models when they come (each its
+  own button layout in the script; ReaderTVOS needs its own copy).
 - LATER, BUT DESIGN FOR IT NOW - A LENDING LIBRARY (owner 2026-11-28
   12:41): a book's identity is not its file name (a title id and a copy
   id); BookManager the lending desk (rights, copies, loans in /books -
@@ -1138,4 +1140,66 @@ art/remotes/README.md, demos/common/uVersion.pas (506), CLAUDE.md.
 - A reader that shows them will need them deployed (Android resources,
   a copy for ReaderTVOS) - rendered as a build step then, not tracked.
 
-Last number used: 506
+- 13:19 the owner: "As we're still testing use the amazon remote to
+  represent the Shield (less walking up+down stairs) - tonight the Fire
+  Stick arrives" (plugged into one of his monitors). Asked where the
+  pictures show: "try both to start - I can always change my mind" -
+  the picture at each press (507) and a Remote help page (508).
+
+## Zip 507 (on top of zip 506): a TV shows the remote's picture at each press
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP:
+demos/EpubReader/EpubReader.dproj (on 228b2fa's + zip 495 - nothing
+pushed since; its Platform / Config condition lines untouched). Files:
+that, demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+art/remotes/README.md, demos/common/uVersion.pas (507), CLAUDE.md.
+- .dproj: the 13 firetv-*.png from ..\..\art\remotes\render\firetv\ deployed
+  (Class File, Android and Android64, Debug and Release) to
+  assets\internal\remote\ - System.StartUpCopy (in the .dpr) puts them in
+  TPath.GetDocumentsPath/remote. THEY ARE NOT TRACKED: rendered before
+  an Android build (zip 506), or the deployment cannot find them.
+- uMain: FRemoteBox / FRemoteImage / FRemoteText / FRemoteTimer /
+  FRemoteShown / FRemoteLogged / FTvWhat (new fields, last); REMOTE_PRESS_MS
+  1500, REMOTE_MODEL 'firetv', REMOTE_FOLDER 'remote' (after
+  TV_OK_HOLD_MS); RemotePressed(AKey), ShowRemotePress(AName, ACaption),
+  RemoteTimerTimer (new, last methods). TvKey keeps its words in
+  FTvWhat; FormKeyDown calls RemotePressed after TvKey took a key, and
+  for Back. The box: the window's bottom right, 45 % of its height, the
+  picture fitted, the words under it ("OK: Menu", "Up", "OK - the book
+  when it comes up, the menu when held" ...), 1.5 s, over everything.
+  Logged once: "remote: the press pictures from <folder> (the first, up:
+  504 x 1200, N ms)" or "remote: no picture <file> - rendered ... and
+  deployed?".
+- TO SEE (Shield / Fire TV): each D-pad, OK, Play / Pause, Back, Menu
+  press - the remote, that button amber, its words; gone after 1.5 s.
+  NOT KNOWN UNTIL IT RUNS: the IDE deploying files from outside the
+  project's folder (..\..\art); whether System.StartUpCopy overwrites a
+  picture already in the files folder (re-rendered pictures may need the
+  app's data cleared or an uninstall); the load time of a 504 x 1200 PNG
+  on the TV (logged - a smaller --height if slow); rewind / fast forward,
+  Home and voice have no key here (no picture at their press).
+
+- 13:25 the owner pushed 023645f "Remotes" = zips to 506 (507 came
+  after). The push carries (1) his .dproj as the IDE keeps it - Config
+  condition Debug, TargetedPlatforms 169106, the IDE's own entries -
+  which 507's .dproj (made on 228b2fa's + 495) would have overwritten
+  (his Config back to Release: zip 275 again); (2) the Android 32-bit
+  build's output, demos/EpubReader/android/Debug and Release (196 files,
+  80 MB: EpubReader.apk 24 MB each, classes.dex ...) - Delphi's
+  Android\<config> output folder is the reader's own android\ icons folder
+  on Windows, and .gitignore had Android64/ only.
+
+## Zip 508 (on top of zip 507): 507's .dproj made again on the pushed one; Android 32-bit output ignored
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP:
+demos/EpubReader/EpubReader.dproj - 023645f's (the push) + zip 507's 26
+DeployFile entries, nothing else (its Platform / Config condition lines
+as pushed). Files: that, .gitignore, demos/common/uVersion.pas (508),
+CLAUDE.md.
+- APPLY 507 AND 508 TOGETHER: 507's .dproj alone resets the Config.
+- .gitignore: **/[Aa]ndroid/Debug/ and **/[Aa]ndroid/Release/. The files
+  already pushed stay tracked until the owner untracks them (his commit):
+  git rm -r --cached demos/EpubReader/android/Debug demos/EpubReader/android/Release
+  (the 80 MB stay in the history).
+- LEARNT: a .dproj zip is made on the LAST PUSH's file - fetch first
+  even when "nothing was pushed" an hour ago.
+
+Last number used: 508

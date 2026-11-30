@@ -560,6 +560,17 @@ knows it is on a TV by the system's leanback feature and then:
   Menu by itself: the reader maps them (Android's DPAD_CENTER to Enter,
   MENU to FMX's Menu key, zip 382) and logs what it found. The menu is
   Big Picture's list (the remote's names at its foot: OK, Back).
+- **The remote's picture at a press** (zip 507): every press of the
+  D-pad, OK, Play / Pause, Back or Menu shows the remote in the window's
+  bottom right corner for 1.5 s, that button lit amber, with what it did
+  under it ("OK: Menu", "Up" ...). The pictures are the Fire TV
+  remote's on every TV for now (the Shield's too - owner 2026-11-30):
+  `art/remotes/firetv-remote.fbx` rendered by `tools/render_remote.py`
+  into `art/remotes/render/firetv/` - NOT tracked, so they must be
+  rendered BEFORE an Android build (art/remotes/README.md has the
+  command); the .dproj deploys the 13 PNGs to `assets\internal\remote`
+  (System.StartUpCopy puts them in the app's files folder). Missing:
+  no picture, and the log says so once.
 - **The library scrolls with the selection:** moving the frame with
   the D-pad past the covers in view brings that row in (zip 387).
 - **The library's menu:** OK on a cover opens the book when it comes up;

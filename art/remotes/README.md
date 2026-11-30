@@ -42,6 +42,10 @@ the pressed button pushed in and lit in the readers' amber. `--height`
 sets the size (default 1200 px), `--tilt` the view (default 20 degrees
 from straight on), `--blend FILE` saves the scene to look at in Blender.
 
+The reader's Android build deploys `render/firetv/*.png` (zip 507:
+EpubReader.dproj, `assets\internal\remote`) - render them before building
+for Android, or the deployment cannot find them.
+
 Only the models are kept in the repository: `art/remotes/render/`,
 `*.blend` and Blender's backups (`*.blend1` ...) are git-ignored. Render
 again after changing a model or the script.

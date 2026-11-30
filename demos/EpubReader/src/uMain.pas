@@ -741,6 +741,24 @@ type
     FDownloadBook: string;
     { Download to's rows: the Books folders it offers (zip 501). }
     FDownloadPlaces: TArray<string>;
+    { A TV: the remote's picture shown briefly at a press (zip 507, owner
+      2026-11-30 13:19: the Fire TV remote's pictures, art/remotes/, on
+      every TV for now) - its box, picture, words and timer; made at the
+      first press. }
+    FRemoteBox: TRectangle;
+    { ... }
+    FRemoteImage: TImage;
+    { ... }
+    FRemoteText: TLabel;
+    { ... }
+    FRemoteTimer: TTimer;
+    { The picture FRemoteImage holds (a button's name, '' = none yet). }
+    FRemoteShown: string;
+    { The first picture's load logged (or its being missing). }
+    FRemoteLogged: Boolean;
+    { What TvKey made of the last key (PAD_ACTIONS' name or its own
+      words) - the press picture's words. }
+    FTvWhat: string;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1523,6 +1541,19 @@ type
       @param(AFolders  the folders)
       @returns(the answer) }
     function InOwnFolder(const AName: string; const AFolders: TArray<string>): Boolean;
+    { A TV: remote key AKey was a press - the remote's picture with its
+      button lit, and what it did, for REMOTE_PRESS_MS (zip 507); keys
+      with no picture: nothing.
+      @param(AKey  the key) }
+    procedure RemotePressed(AKey: Word);
+    { Shows the remote's picture of button AName (art/remotes' names:
+      up, ok, back ...) with ACaption under it in the window's bottom
+      right corner, hidden again after REMOTE_PRESS_MS.
+      @param(AName  the button)
+      @param(ACaption  the words under it) }
+    procedure ShowRemotePress(const AName, ACaption: string);
+    { FRemoteTimer: the press picture's time is up. }
+    procedure RemoteTimerTimer(Sender: TObject);
   end;
 
 var
@@ -1728,6 +1759,15 @@ const
   { A TV, the library: OK held this long (ms) opens the menu; let go
     before, it opens the book (zip 396). }
   TV_OK_HOLD_MS = 700;
+  { A TV: how long the remote's picture shows at a press, ms (zip 507). }
+  REMOTE_PRESS_MS = 1500;
+  { The remote whose pictures a TV shows (tools/render_remote.py's
+    prefix: <REMOTE_MODEL>-<button>.png) - the Fire TV's on every TV for
+    now (owner 2026-11-30 13:19). }
+  REMOTE_MODEL = 'firetv';
+  { The pictures' folder in the app's own files (the .dproj deploys them
+    to assets\internal\remote; System.StartUpCopy copies them there). }
+  REMOTE_FOLDER = 'remote';
   { About's rows. }
   ABOUT_OK = 0;
   { ... }
@@ -5075,6 +5115,7 @@ begin
     What := PAD_ACTIONS[Button]
   else if What = '' then
     What := 'not used';
+  FTvWhat := What;
   // each key's first press into the log (zip 381's run: Up 38, Down 40,
   // Right 39, Play / Pause 179; OK and Menu never came)
   if TvKeyFirst(AKey, AKeyChar, False) then
@@ -8118,6 +8159,7 @@ begin
   if FTV and (Key <> vkHardwareBack) and not ((edFind <> nil) and edFind.IsFocused) and
     TvKey(Key, KeyChar) then
   begin
+    RemotePressed(Key);
     Key := 0;
     KeyChar := #0;
     Exit;
@@ -8147,6 +8189,8 @@ begin
   // open: the system then leaves the app, as Back does everywhere
   if Key = vkHardwareBack then
   begin
+    if FTV then
+      RemotePressed(Key);
     // "No books yet": Back leaves the app, as with an empty library - not
     // on a TV: its Exit does (below)
     if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_START) then
@@ -10509,6 +10553,153 @@ begin
   if FLearn then
     S := 'LEARN TO READ - ' + S;
   lblStatus.Text := S;
+end;
+
+procedure TfrmMain.RemotePressed(AKey: Word);
+var
+  Pic, Button, Words: string;
+begin
+  case AKey of
+    vkUp:
+      begin
+        Pic := 'up';
+        Button := 'Up';
+      end;
+    vkDown:
+      begin
+        Pic := 'down';
+        Button := 'Down';
+      end;
+    vkLeft:
+      begin
+        Pic := 'left';
+        Button := 'Left';
+      end;
+    vkRight:
+      begin
+        Pic := 'right';
+        Button := 'Right';
+      end;
+    vkReturn:
+      begin
+        Pic := 'ok';
+        Button := 'OK';
+      end;
+    vkMediaPlayPause, vkPlay:
+      begin
+        Pic := 'playpause';
+        Button := 'Play / Pause';
+      end;
+    vkHardwareBack:
+      begin
+        Pic := 'back';
+        Button := 'Back';
+      end;
+    vkApps, vkMenu:
+      begin
+        Pic := 'menu';
+        Button := 'Menu';
+      end;
+  else
+    Exit;
+  end;
+  // what it did: TvKey's words (Back is not TvKey's)
+  Words := Button;
+  if (AKey <> vkHardwareBack) and (FTvWhat <> '') then
+  begin
+    if FTvWhat.StartsWith(Button, True) then
+      Words := FTvWhat
+    else
+      Words := Button + ': ' + FTvWhat;
+  end;
+  ShowRemotePress(Pic, Words);
+end;
+
+procedure TfrmMain.ShowRemotePress(const AName, ACaption: string);
+const
+  EDGE = 24;
+  PAD = 12;
+var
+  FileName: string;
+  Tick: UInt64;
+  H, W, FontSize: Single;
+begin
+  if FRemoteBox = nil then
+  begin
+    FRemoteBox := TRectangle.Create(Self);
+    FRemoteBox.Parent := Self;
+    FRemoteBox.HitTest := False;
+    FRemoteBox.Stroke.Kind := TBrushKind.None;
+    FRemoteBox.Fill.Kind := TBrushKind.Solid;
+    FRemoteBox.Fill.Color := $E0101828;
+    FRemoteBox.XRadius := PAD;
+    FRemoteBox.YRadius := PAD;
+    FRemoteBox.Padding.Rect := RectF(PAD, PAD, PAD, PAD);
+    FRemoteBox.Visible := False;
+    FRemoteText := TLabel.Create(Self);
+    FRemoteText.Parent := FRemoteBox;
+    FRemoteText.Align := TAlignLayout.Bottom;
+    FRemoteText.HitTest := False;
+    FRemoteText.StyledSettings := FRemoteText.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
+    FRemoteText.TextSettings.FontColor := TAlphaColors.White;
+    FRemoteText.TextSettings.HorzAlign := TTextAlign.Center;
+    FRemoteText.TextSettings.VertAlign := TTextAlign.Leading;
+    FRemoteText.TextSettings.WordWrap := True;
+    FRemoteImage := TImage.Create(Self);
+    FRemoteImage.Parent := FRemoteBox;
+    FRemoteImage.Align := TAlignLayout.Client;
+    FRemoteImage.HitTest := False;
+    FRemoteImage.WrapMode := TImageWrapMode.Fit;
+    FRemoteTimer := TTimer.Create(Self);
+    FRemoteTimer.Enabled := False;
+    FRemoteTimer.Interval := REMOTE_PRESS_MS;
+    FRemoteTimer.OnTimer := RemoteTimerTimer;
+  end;
+  if AName <> FRemoteShown then
+  begin
+    FileName := System.IOUtils.TPath.Combine(System.IOUtils.TPath.Combine(System.IOUtils.TPath.GetDocumentsPath,
+      REMOTE_FOLDER), REMOTE_MODEL + '-' + AName + '.png');
+    if not FileExists(FileName) then
+    begin
+      // not rendered before the build (tools/render_remote.py), or not
+      // deployed: no picture - said once
+      if not FRemoteLogged then
+        DebugLog('remote: no picture ' + FileName + ' - rendered (art/remotes/README.md) and deployed?');
+      FRemoteLogged := True;
+      Exit;
+    end;
+    Tick := TThread.GetTickCount64;
+    FRemoteImage.Bitmap.LoadFromFile(FileName);
+    FRemoteShown := AName;
+    if not FRemoteLogged then
+      DebugLog(Format('remote: the press pictures from %s (the first, %s: %d x %d, %d ms)', [ExtractFilePath(FileName),
+        AName, FRemoteImage.Bitmap.Width, FRemoteImage.Bitmap.Height, TThread.GetTickCount64 - Tick]));
+    FRemoteLogged := True;
+  end;
+  // the bottom right corner, under half the window's height: the picture
+  // (about 0.42 as wide as high), its words under it
+  FontSize := ClientHeight / 40;
+  if FontSize < 14 then
+    FontSize := 14;
+  FRemoteText.TextSettings.Font.Size := FontSize;
+  FRemoteText.Height := FontSize * 3.4;
+  H := ClientHeight * 0.45;
+  W := (H - FRemoteText.Height - 2 * PAD) * 0.42 + 2 * PAD;
+  if W < FontSize * 12 then
+    W := FontSize * 12;
+  FRemoteBox.SetBounds(ClientWidth - W - EDGE, ClientHeight - H - EDGE, W, H);
+  FRemoteText.Text := ACaption;
+  FRemoteBox.Visible := True;
+  FRemoteBox.BringToFront;
+  FRemoteTimer.Enabled := False;
+  FRemoteTimer.Enabled := True;
+end;
+
+procedure TfrmMain.RemoteTimerTimer(Sender: TObject);
+begin
+  FRemoteTimer.Enabled := False;
+  if FRemoteBox <> nil then
+    FRemoteBox.Visible := False;
 end;
 
 end.

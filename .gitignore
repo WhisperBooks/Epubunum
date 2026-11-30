@@ -16,6 +16,12 @@ OSX64/
 OSXARM64/
 Linux64/
 Android64/
+# Android 32-bit (zip 495 on): Delphi's output folder Android\<config>
+# falls on the reader's own android\ folder of icons on Windows - its
+# Debug / Release went into the push of 2026-11-30 13:24 (80 MB, the
+# .apk and classes.dex among them)
+**/[Aa]ndroid/Debug/
+**/[Aa]ndroid/Release/
 # iOS build output (zip 408: the first iOS build's 72 MB app and 85 MB
 # dSYM were committed in b9fa953)
 iOSDevice64/
