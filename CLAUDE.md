@@ -438,7 +438,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 - 22:46 the owner: "write handover - next vega". The next session starts
   ReaderVega (Next 1). Android is not finished: its logs come in as the
   owner builds (the Pixel tonight, the Ember tomorrow) and are read
-  first whenever they arrive (Next 3).
+  first whenever they arrive (Next 5).
 - SESSION 24 (19:23 - 22:46), zips 529 - 537, pushed as c4140a1 "Audit
   complete" (checked file by file at 22:40: all 11 files as the zips
   made them, VERSION_BUILD 537, no .dproj, both checks 0). The audit's
@@ -489,7 +489,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
       only ReaderVega zips; what Epubunum owes (CLAUDE.md, notes/Vega.md,
       notes/Link-protocol.md if the protocol changes) is listed in
       ReaderVega's CLAUDE.md and goes in one EpubUnum zip at the end -
-      unless an Android log needs a fix (Next 3), which is an EpubUnum
+      unless an Android log needs a fix (Next 5), which is an EpubUnum
       zip as usual (539 on).
    c. BEFORE ITS FIRST ZIP: read Amazon's Vega 2.0 docs for the nine
       points in notes/Vega.md section 8 (the app and manifest, cleartext
@@ -506,7 +506,52 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
       /books listed, a book opened (OPF + one chapter) and its audio
       played from /slice - as the Apple TV reader's first zips.
 
-2. (WAS 1) THE FIXUPS - ALL DONE BUT e (group 5) - notes/Code-audit.md's
+2. THE ANDROID TV SHELF - the books being read on the TV's home screen,
+   as the Apple TV's Top Shelf ("Continue reading": ReaderTVOS's
+   TopShelf.swift and its TopShelf extension) - the owner 2026-12-01
+   11:31: the next Epubunum task, after the Vega work. Read 2026-12-01
+   (Amazon's and Android's pages - to be read again before the code):
+   - FIRE TV (Fire OS): no shelf of the app's own. Apps send
+     recommendations to ONE shared "Recommended By Your Apps" row
+     (Amazon's "Recommendations Overview (Fire TV)"); it shows only when
+     at least 5 recommendations exist from all apps together; Fire TV
+     orders it; not on the Fire TV Stick Basic Edition. The API by
+     version (Amazon's "Send Recommendations that Include Amazon
+     Extras"): before Android 14 the Android recommendations classes
+     (Fire OS 5 / 6 / 7 - notification-based, with Amazon's extras);
+     Android 14 and later the TV Provider library (channels).
+   - ANDROID TV / GOOGLE TV (the Shield): the TV Provider's channels -
+     the app's first ("default") channel is a row of its own on the
+     home screen (Android's "Recommend content on the home screen").
+   - EACH CARD: the cover, the title (and author), a deep link that
+     opens the book at its place - the Recent list, kept by the book's
+     identity (dc:identifier + '|' + title).
+   - NOT KNOWN: what Delphi's Androidapi units reach of these classes
+     (JNI imports of NotificationCompat / TvContractCompat, or a small
+     Java .jar), and where the cover's picture must live for the
+     launcher to read it (a content:// provider?). Ask before a zip
+     that needs Java.
+   - VEGA: NO HOME-SCREEN SHELF for a book app - Amazon's Vega 2.0 pages
+     have only Content Personalization (Continue Watching / Next Up for
+     movies and TV shows) and Live TV (channels, the Recent and On Now
+     rows) - recorded in ReaderVega's CLAUDE.md too.
+
+3. EVERY PAGE REACHABLE IN EVERY READER - the owner 2026-12-01 13:00
+   ("this needs to go in epubunum too"). The pages before a book's first
+   narrated chapter (title page, epigraph, preface - files with no media
+   overlay) cannot be reached on the Apple TV (owner 12:55, Death's End):
+   ReaderTVOS opens at the first file with an overlay and its Up / Down
+   stop at a file's ends; only Left at the very first sentence goes back.
+   ReaderVega zip 21 is the model: Up at a file's top = the file before,
+   at its last block; Down at its foot = the next file; Play on a file
+   without a voice = the next file with one, from its start; the waiting
+   line named by the contents, else the book's title. To do: ReaderTVOS
+   the same (a ReaderTVOS zip, its own session); check the Delphi readers
+   on a TV remote / game pad (EpubReader's chapters list and Prev / Next
+   go by FChapterWord - whether a TV's keys reach those files) and on the
+   phones; copy what is missing.
+
+4. (WAS 3) THE FIXUPS - ALL DONE BUT e (group 5) - notes/Code-audit.md's
    groups, in its order, ONE ZIP EACH,
    no behaviour change unless said, the owner's Shield build (and its
    log) after each:
@@ -562,7 +607,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
       (FormKeyDown, TvKey, PadPress, PadMenuChoose - zip 217's open rule).
    OFFERED, NOT ANSWERED (19:10): a "Clear the cache" row under Book
    storage (the streaming copies of 443 - the budget keeps them now).
-3. ANDROID - THE LOGS, READ FIRST WHENEVER THEY COME: the PIXEL with
+5. (WAS 4) ANDROID - THE LOGS, READ FIRST WHENEVER THEY COME: the PIXEL with
    537 (the owner building it at 22:40) and the EMBER 32" with the
    32-bit build of 537 (tomorrow; the logcat command under FIRE TV):
    streaming and Download to on a phone, one "library: showing" at a
@@ -583,7 +628,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    VerInfo_Keys Android64), the release key (an uninstall when
    switching), the unused permissions out (location, camera, phone),
    target SDK 37's ACCESS_LOCAL_NETWORK.
-4. iOS, OPEN: TestFlight's processing result (the privacy manifest -
+6. (WAS 5) iOS, OPEN: TestFlight's processing result (the privacy manifest -
    above); before App Review: NSAllowsArbitraryLoads out (BookManager by
    IP and 127.0.0.1 need no ATS exception - an
    NSAppTransportSecurity key the IDE writes: find where it comes from),
@@ -591,18 +636,18 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    launch logo on navy), the store page (screenshots, privacy policy URL
    on www.epubunum.com, the public books' rights - Carol is Project
    Gutenberg #46). "Open in" (CFBundleDocumentTypes) - ask.
-5. THE iOS READER vs THE APPLE TV'S, still to check (session 22 did a -
+7. (WAS 6) THE iOS READER vs THE APPLE TV'S, still to check (session 22 did a -
    b): c. a book's identity by dc:identifier (RecentIndexOf, the index's
    and covers' MD5 still key by FILE NAME - one entry per file name is how
    471's library and 474's download move a book between libraries); d. a
    re-made book (same name, another size) read again; e. a held Up / Down
    that does not move the sound does not restart it (ReaderTVOS zip 40).
-6. THE PUBLIC LIBRARY'S SITE: library.epubunum.com (web/, Plesk PHP:
+8. (WAS 7) THE PUBLIC LIBRARY'S SITE: library.epubunum.com (web/, Plesk PHP:
    library.json with "downloadable" / "streamable", counts by country
    only); WEB_LIBRARIES' ListUrl (uStreamBook) and the Apple TV's
    Libraries.directory change with it. The bucket and its address:
    archive/CLAUDE.002, zips 466 - 468, and ReaderTVOS's CLAUDE.md.
-7. A BUILD OF EVERY OTHER READER and BookManager with today's zips (Win64
+9. (WAS 8) A BUILD OF EVERY OTHER READER and BookManager with today's zips (Win64
    desktop, a Steam build; the Mac when used) - the log first.
 - Then the plan's order (owner 21:04; Vega moved up 22:46): Android
   finished (its logs, 3) -> A VEGA READER (1) (Fire TV Sticks) -> a headless BookManager -> Fire OS TVs ->
@@ -877,4 +922,65 @@ archive/CLAUDE.002, notes/Vega.md, demos/common/uVersion.pas (538).
 - notes/Vega.md: section 7 - the stick asleep, off and restarted, and
   connecting again after.
 
-Last number used: 538
+## Session 25 (2026-11-30 23:03 - ) - ReaderVega started
+- 23:03 the owner: "Read claude.md", ReaderVega's address, "Start it".
+  ReaderVega attached (pushes refused for this session - the owner
+  pushes); Amazon's Vega 2.0 pages read; ReaderVega zip 01 = its README
+  and CLAUDE.md (the rules, what the pages say, the plan).
+- 07:26 the owner: the helloWorld template generated into
+  /Volumes/SN770/src/ReaderVega, built (the .vpkg is under
+  build/private/kepler/@amazon-devices/readervega/0.1/vega/armv7/Release/),
+  installed and launched on the stick.
+- 07:31 the owner: pairing (b) - THE READER PAIRS ITSELF on BookManager's
+  server (no server in a Vega app): zip 539.
+- 08:28 - 11:23 ReaderVega zips 02 - 13 (its CLAUDE.md has each run): the
+  stick plays BookManager's http /slice (with a cleartext policy in the
+  manifest), seeks, speed works; pairing kept; a book's page with the
+  sentence and the word lit.
+- 11:27 - 11:31 the owner: can the Android and Vega readers do a Top
+  Shelf as tvOS does? Read: Fire TV = a shared recommendations row, Vega
+  = none for books. "stick a note in epubunum ... with android shelf as
+  next task": zip 540 (Next 2).
+- 11:35 - 12:57 ReaderVega zips 14 - 21: the word lit alone, places kept
+  by identity, a spinner, the player loaded at the open, the chapter's
+  name from the contents; zip 21 makes every page reachable (Up / Down
+  past a file's ends, Play on a page without a voice).
+- 13:00 the owner: every page reachable - "this needs to go in epubunum
+  too": zip 541 (Next 3).
+
+## Zip 539 (on top of zip 538): BookManager - a reader without a server pairs itself (the Vega reader)
+NO PACKAGE REBUILD; no .dproj. Files: demos/BookManager/src/uManager.pas,
+notes/Link-protocol.md (section 6a), CLAUDE.md,
+demos/common/uVersion.pas (539).
+- uManager: FServer's OnPairCode / OnPaired / OnPairEnded set
+  (StartServer). OnPairCode: the status line and, after the event
+  returns (ForceQueue), a box with the code - Cancel = RefusePair.
+  OnPaired: SetTokenFor(readerId, token) - kept as a pairing from here;
+  the name from X-Link-Client on its calls. uLink unchanged: TLinkServer
+  answered /pair and /pair/confirm already (the builder's pairing).
+- TO SEE (with ReaderVega's pairing zip, or by hand from the Mac:
+  curl -X POST "http://<BookManager's IP>:47821/pair?client=test-id"
+  then curl -X POST "http://<IP>:47821/pair/confirm?client=test-id&code=<code>"):
+  the box with the code, "Paired with a device", [Paired] test-id=<token>
+  in the settings; Cancel then confirm = 403 refused.
+
+## Zip 540 (on top of zip 539): a note - the Android TV shelf next
+NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md, demos/common/uVersion.pas
+(540). Notes only, no code.
+- Next 2 = THE ANDROID TV SHELF (the books being read on the home screen,
+  as the Apple TV's Top Shelf): what Fire TV and Android TV offer, what
+  is not known; Vega has no shelf for a book app. The items after it
+  renumbered (WAS n); "Next 3" (the Android logs) now Next 4.
+- Made while the work is in ReaderVega - the owner asked for it.
+
+## Zip 541 (on top of zip 540): a note - every page reachable in every reader
+NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md, demos/common/uVersion.pas
+(541). Notes only, no code.
+- Next 3 = EVERY PAGE REACHABLE: the Apple TV cannot reach the files
+  before the first narrated chapter; ReaderVega zip 21's moves are the
+  model; ReaderTVOS to copy them, the Delphi readers to be checked on a
+  TV's keys. The items after it renumbered (WAS n); the Android logs
+  now Next 5.
+- Made while the work is in ReaderVega - the owner asked for it.
+
+Last number used: 541

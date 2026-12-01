@@ -193,6 +193,29 @@ through it (they still are while it is open - section 8).
 BookManager closing: POST /bye to the device chosen (if linking) and the
 UDP goodbye; the reader's panel closes.
 
+### 6a. A reader without a server pairs itself (zip 539 - the Vega reader)
+
+A React Native for Vega app cannot listen, so BookManager cannot ask it.
+The reader asks BookManager instead, on BookManager's own server (found
+by a typed address and GET /info, section 4):
+
+1. The reader POSTs `/pair?client=<its reader id>` (header
+   `X-Link-Client: <its name>`). `client` MUST be the reader's id: it is
+   what BookManager keeps the token under.
+2. BookManager shows a box with a 6-digit code (5 minutes) and its status
+   line says so; Cancel in the box = RefusePair (the next confirm gets
+   403 "the connection was refused on BookManager").
+3. The user types the code ON THE DEVICE; the reader POSTs
+   `/pair/confirm?client=<its reader id>&code=NNNNNN` and gets
+   `{"ok":true,"token":"<32 hex>"}` (403s as in section 5).
+4. BookManager keeps `readerId=token` ([Paired]) exactly as for a pairing
+   made from its side; the reader's name is learnt from X-Link-Client on
+   its calls (ServerClient). The reader keeps the token for BookManager's
+   NAME (from /info), as every reader does.
+
+A code asked for again replaces the one before. Any device on the network
+can make the box appear; only the code typed on the device pairs it.
+
 ## 7. Streaming (a TV, the iPad, an Android phone since zip 480, the desktop reader since zip 487 - and the Apple TV)
 
 The reader keeps every BookManager it hears; one is "up" when it is

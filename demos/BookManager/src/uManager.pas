@@ -674,6 +674,19 @@ type
       heard on the network (an iPad, a TV) - each a line of cbPhone; sorted
       (zip 446). }
     function StreamingIds: TArray<string>;
+    { The server's OnPairCode: a reader that cannot be asked (it has no
+      server - the Vega reader) asked to pair itself: ACode is shown here,
+      to be typed on the device AId (zip 539). }
+    procedure ServerPairCode(const AId, ACode: string);
+    { The server's OnPaired: the reader AId typed the code - its token is
+      kept as a pairing made from here is (zip 539). }
+    procedure ServerPaired(const AId, AToken: string);
+    { The server's OnPairEnded: the code offered to AId ended without a
+      pairing (AWhy). }
+    procedure ServerPairEnded(const AId, AWhy: string);
+    { The box with the code of ServerPairCode, after the event has
+      returned; Cancel refuses the pairing. }
+    procedure ShowReaderPairCode(const ACode: string);
   end;
 
 var
@@ -1794,6 +1807,10 @@ begin
   FServer.OnRequest := ServerRequest;
   FServer.OnClient := ServerClient;
   FServer.OnTaken := ServerTaken;
+  // a reader without a server asks to pair itself (zip 539)
+  FServer.OnPairCode := ServerPairCode;
+  FServer.OnPaired := ServerPaired;
+  FServer.OnPairEnded := ServerPairEnded;
   ServeSettings;
   Said := FServer.Start;
   DebugLog('serve: ' + Said);
@@ -4499,6 +4516,60 @@ begin
   end;
   // the same order every time (the list is left alone when unchanged)
   TArray.Sort<string>(Result);
+end;
+
+procedure TfrmManager.ServerPairCode(const AId, ACode: string);
+var
+  Code: string;
+begin
+  if FClosing or GManagerGone then
+    Exit;
+  DebugLog(Format('pair: the device %s asks to pair itself - code shown here', [AId]));
+  SetStatus(Format('A device asks to pair with this BookManager: type the code %s on it (it works for 5 minutes).',
+    [ACode]));
+  // the box after this event has returned (the server's queued call)
+  Code := ACode;
+  TThread.ForceQueue(nil,
+    procedure
+    begin
+      if not GManagerGone then
+        ShowReaderPairCode(Code);
+    end);
+end;
+
+procedure TfrmManager.ShowReaderPairCode(const ACode: string);
+begin
+  if FClosing then
+    Exit;
+  if TDialogServiceSync.MessageDialog('A device asks to pair with this BookManager.' + sLineBreak + sLineBreak +
+    'Type this code on the device: ' + ACode + sLineBreak + sLineBreak +
+    'It works for 5 minutes. OK closes this box (the code still works); Cancel refuses the pairing.',
+    TMsgDlgType.mtInformation, [TMsgDlgBtn.mbOK, TMsgDlgBtn.mbCancel], TMsgDlgBtn.mbOK, 0) = mrCancel then
+  begin
+    if FServer <> nil then
+      FServer.RefusePair;
+    SetStatus('Pairing refused.');
+  end;
+end;
+
+procedure TfrmManager.ServerPaired(const AId, AToken: string);
+begin
+  if FClosing or GManagerGone or (AId = '') or (AToken = '') then
+    Exit;
+  DebugLog(Format('pair: the device %s paired itself', [AId]));
+  // kept as a pairing made from here (readerId=token); its name comes with
+  // its calls (X-Link-Client - ServerClient)
+  SetTokenFor(AId, AToken);
+  UpdatePaired;
+  SetStatus('Paired with a device: it can stream this BookManager''s books now (its name shows when it calls).');
+end;
+
+procedure TfrmManager.ServerPairEnded(const AId, AWhy: string);
+begin
+  if FClosing or GManagerGone then
+    Exit;
+  DebugLog(Format('pair: the code offered to %s ended - %s', [AId, AWhy]));
+  SetStatus('Not paired: ' + AWhy + ' - the device can ask again.');
 end;
 
 function TfrmManager.StreamingNow(const AId: string): Boolean;
