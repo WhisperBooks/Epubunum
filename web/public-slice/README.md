@@ -57,7 +57,10 @@ With Wrangler (Node.js needed), in `C:\src\epubunum\web\public-slice`:
     npx wrangler login
     npx wrangler deploy
 
+Run them on the Mac (it has Node.js; any folder holding these files).
 `login` opens the browser (the Cloudflare account that has the bucket).
+DEPLOYED 2026-12-01 20:05 (zip 544): https://epubunum-public-slice.libunum.workers.dev
+(the account's workers.dev subdomain: libunum).
 `deploy` prints where the Worker answers. If it refuses the route on
 `public.libunum.com`, delete the `routes` line in `wrangler.toml`, deploy
 again, and use the `workers.dev` address it prints.

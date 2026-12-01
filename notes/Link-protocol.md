@@ -413,8 +413,9 @@ chooser may use the same words.
   [&type=T]` as BookManager's /slice (section 5): P is the book's path in
   the list (its key in the bucket), a Range RELATIVE TO THE SLICE (206 +
   Content-Range), none = 200 and L bytes; no token; CORS allowed. Its
-  address: https://public.libunum.com/slice once deployed (or its
-  workers.dev address - the README). For readers whose player cannot be
+  address: https://epubunum-public-slice.libunum.workers.dev/slice
+  (deployed 2026-12-01), and https://public.libunum.com/slice once its
+  route is made (zip 545). For readers whose player cannot be
   given an address of the app's own: ReaderVega on Vega (no server in a
   React Native app without native code), a web reader on LG / Samsung
   TVs (notes/OtherPlatforms.md 6a). The Apple TV and the Delphi readers

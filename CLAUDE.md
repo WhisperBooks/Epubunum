@@ -1028,4 +1028,22 @@ demos/common/uVersion.pas (544).
   gives Public's books their sound. The two curl lines in the README
   try it.
 
-Last number used: 544
+- 20:05 THE OWNER DEPLOYED IT from the Mac (`npx wrangler deploy`,
+  wrangler 4.170.0; the workers.dev subdomain "libunum" registered):
+  https://epubunum-public-slice.libunum.workers.dev, env.LIBRARY =
+  librivox-library. Warning: "Unexpected fields found in r2_buckets[0]
+  field: routes" - zip 544's wrangler.toml had `routes` AFTER the
+  [[r2_buckets]] table (TOML put it in the table): no route made.
+
+## Zip 545 (on top of zip 544): the Worker's route
+NO PACKAGE REBUILD; no .dproj. Files: web/public-slice/wrangler.toml,
+web/public-slice/README.md, notes/Link-protocol.md (section 10: the
+deployed address), CLAUDE.md, demos/common/uVersion.pas (545).
+- wrangler.toml: `routes` before the [[r2_buckets]] table.
+- TO DO (the owner, on the Mac, in the folder with the files):
+  `npx wrangler deploy` again - it should list the route
+  public.libunum.com/slice*; then
+  `curl -I "https://public.libunum.com/slice?path=a-christmas-carol.epub&offset=0&length=1000"`
+  = HTTP 200, content-length 1000, accept-ranges bytes.
+
+Last number used: 545

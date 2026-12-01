@@ -3,13 +3,15 @@ name = "epubunum-public-slice"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+# /slice on the library's own address, beside library.json and the books.
+# (Top-level keys go BEFORE the [[r2_buckets]] table - after it, TOML makes
+# them the table's: zip 544's deploy warned "Unexpected fields found in
+# r2_buckets[0] field: routes" and made no route.) If Cloudflare will not put
+# a route on the bucket's custom domain, delete this line: the Worker still
+# answers at its workers.dev address, https://epubunum-public-slice.libunum.workers.dev
+routes = [{ pattern = "public.libunum.com/slice*", zone_name = "libunum.com" }]
+
 # the public library's bucket, read only
 [[r2_buckets]]
 binding = "LIBRARY"
 bucket_name = "librivox-library"
-
-# /slice on the library's own address, beside library.json and the books.
-# If Cloudflare will not put a route on the bucket's custom domain, delete
-# these two lines: the Worker is then reached at the workers.dev address the
-# deploy prints (tell the readers that address instead).
-routes = [{ pattern = "public.libunum.com/slice*", zone_name = "libunum.com" }]
