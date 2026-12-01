@@ -652,6 +652,10 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 - Then the plan's order (owner 21:04; Vega moved up 22:46): Android
   finished (its logs, 3) -> A VEGA READER (1) (Fire TV Sticks) -> a headless BookManager -> Fire OS TVs ->
   Kindle Fire 8 last; the reader free + EpubBuilder a paid DLC on Steam.
+- OTHER PLATFORMS after the Vega work (the owner 2026-12-01 17:32 -
+  17:43; notes/OtherPlatforms.md): BookManager's CORS, then ONE web
+  reader for LG webOS (the owner's TV and developer account) and Samsung
+  Tizen (a ~GBP 160 F6000 test set). The public library's /slice: zip 544.
 - Later: BookManager's index sent ahead of a stream; family / local
   users; place sync through BookManager; a Storyteller interop test.
 - AN IDEA (owner 2026-11-30 07:31): a BookManager on a Shield with
@@ -983,4 +987,45 @@ NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md, demos/common/uVersion.pas
   now Next 5.
 - Made while the work is in ReaderVega - the owner asked for it.
 
-Last number used: 541
+## Zip 542 (on top of zip 541): notes/OtherPlatforms.md
+NO PACKAGE REBUILD; no .dproj. Files: notes/OtherPlatforms.md (new).
+Notes only, no code. Made while the work is in ReaderVega - the owner
+asked (2026-12-01 17:32 "would a version for LG smart TVs work?"; 17:43
+"add notes/OtherPlatforms.md and detail this - I guess Vega is an Other
+actually"). The platforms the Delphi reader cannot reach: Vega
+(ReaderVega), LG webOS and Samsung Tizen (one web reader proposed), what
+each needs, the CORS BookManager and the bucket would need, the order
+(after the Vega work). This zip's CLAUDE.md and VERSION_BUILD lines were
+left for later (zips 539 - 541 were not pushed then): written in 544.
+
+## Zip 543 - NOT USED (made before 539 - 542 were pushed; zip 544 is it, complete)
+
+## Zip 544 (on top of a66cc91 "sync"): the public library's /slice - a Cloudflare Worker
+NO PACKAGE REBUILD; no .dproj. Files: web/public-slice/src/index.js,
+web/public-slice/wrangler.toml, web/public-slice/README.md (all new),
+notes/Link-protocol.md (section 10), CLAUDE.md,
+demos/common/uVersion.pas (544).
+- The owner 2026-12-01 18:35 - 18:42 (in ReaderVega's session): Public's
+  sound on Vega needs a /slice - a Worker beside the R2 bucket, not
+  native code. Costs read on Cloudflare's pages (the README): Workers
+  free plan 100,000 requests a day, 10 ms CPU each, no bill; R2 10 M
+  Class B reads a month free; egress through Workers free. Start on the
+  free plan; a budget alert for R2.
+- The Worker answers GET / HEAD /slice?path=P&offset=N&length=L[&type=T]
+  as BookManager's /slice: the slice as a file of its own, a Range
+  relative to it (206 + Content-Range; a-b, a-, -n), none = 200; 416 a
+  range it cannot give or a slice past the book (R2's "(10039)"); 400 a
+  path not an .epub / with ".." / a leading "/", offset or length not
+  whole (length 1 B - 1 GiB), a type not type/subtype; 404 no such book.
+  CORS: "*", the preflight answered (Range). One R2 read a request, the
+  body streamed through. Cache-Control public, a day.
+- Tested in ReaderVega's session against a stand-in bucket (17 cases:
+  the whole slice, the three range forms, past the end, bad paths,
+  HEAD, OPTIONS, CORS).
+- TO DO (the owner): `npx wrangler login`, `npx wrangler deploy` in
+  C:\src\epubunum\web\public-slice (the README; or the dashboard); then
+  tell ReaderVega's session the address it answers on - a ReaderVega zip
+  gives Public's books their sound. The two curl lines in the README
+  try it.
+
+Last number used: 544

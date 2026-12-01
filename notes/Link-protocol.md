@@ -408,6 +408,17 @@ chooser may use the same words.
   cache when it is there (the web's blocks took 11 s to the first sound
   on a desktop with the copy already in); each call logged ("slice:
   <book> bytes A-B (N) of the audio - from the copy here / the web").
+- THE WEB'S OWN /slice (EpubUnum zip 544): a Cloudflare Worker beside the
+  bucket (web/public-slice) answers `GET /slice?path=P&offset=N&length=L
+  [&type=T]` as BookManager's /slice (section 5): P is the book's path in
+  the list (its key in the bucket), a Range RELATIVE TO THE SLICE (206 +
+  Content-Range), none = 200 and L bytes; no token; CORS allowed. Its
+  address: https://public.libunum.com/slice once deployed (or its
+  workers.dev address - the README). For readers whose player cannot be
+  given an address of the app's own: ReaderVega on Vega (no server in a
+  React Native app without native code), a web reader on LG / Samsung
+  TVs (notes/OtherPlatforms.md 6a). The Apple TV and the Delphi readers
+  keep their own ways.
 - A BOOK'S IDENTITY is its package's dc:identifier (ReaderTVOS zip 41):
   the reading place and the Recent time are kept under "id:" + it, so
   the same book in BookManager's library and Public's is one book. The
