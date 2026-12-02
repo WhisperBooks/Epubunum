@@ -638,8 +638,11 @@ const
     read. 1 (zip 330) was fixed-size numbers and texts as they lie in
     memory, 107 bytes a word; 2 (zip 334) is the packed form below,
     25 bytes a word; 3 (zip 335) writes a clip's text id as the number of
-    that id in its document where it is one of them. }
-  INDEX_VERSION = 3;
+    that id in its document where it is one of them; 4 (zip 557) is 3
+    written from Epub.Xml's new tree (an unclosed p / li / td ends at the
+    next one, nothing deeper than 256 levels): an id of such an element
+    has other words than an older index says. }
+  INDEX_VERSION = 4;
   { No text in an index is longer than this (bytes): a larger length is a
     damaged file. }
   INDEX_MAX_TEXT = 1 shl 20;
@@ -2038,8 +2041,10 @@ const
   { A layout cache file starts with these four bytes: 'EULY'. }
   LAYOUT_MAGIC: array[0..3] of Byte = ($45, $55, $4C, $59);
   { Changed whenever what TEpubDocLayout.SaveToStream writes (or the
-    walker makes) changes: older files are not read. }
-  LAYOUT_CACHE_VERSION = 1;
+    walker makes) changes: older files are not read. 2 (zip 557): the
+    walker is given Epub.Xml's new tree (unclosed p / li / td ended at
+    the next one), so a badly written document has other blocks. }
+  LAYOUT_CACHE_VERSION = 2;
 
 function TEpubBook.LayoutCacheFile(ADoc: Integer): string;
 begin

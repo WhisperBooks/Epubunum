@@ -73,10 +73,38 @@ function lb_now(int $offsetSeconds = 0): string
     return gmdate('Y-m-d H:i:s', time() + $offsetSeconds);
 }
 
+/**
+ * The address a request came from. REMOTE_ADDR, unless that is one of
+ * the settings' 'trusted_proxies' (the addresses of the site's own proxy
+ * or CDN, when it has one): then the last address in X-Forwarded-For
+ * that is not such a proxy - what the proxy itself saw. Without the
+ * setting nothing a visitor sends is believed, as before; WITH a proxy
+ * and without the setting every visitor is one address, and the limits
+ * below count them all together.
+ */
+function lb_client(): string
+{
+    $address = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $proxies = lb_config()['trusted_proxies'] ?? [];
+    if (!is_array($proxies) || !in_array($address, $proxies, true)) {
+        return $address;
+    }
+    $hops = array_map('trim', explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')));
+    for ($i = count($hops) - 1; $i >= 0; $i--) {
+        if ($hops[$i] === '' || filter_var($hops[$i], FILTER_VALIDATE_IP) === false) {
+            break;
+        }
+        if (!in_array($hops[$i], $proxies, true)) {
+            return $hops[$i];
+        }
+    }
+    return $address;
+}
+
 /** Who is asking, as a salted hash: for rate limits, never shown, not an address. */
 function lb_sender(): string
 {
-    $address = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    $address = lb_client();
     return hash('sha256', lb_config()['salt'] . '|' . $address);
 }
 

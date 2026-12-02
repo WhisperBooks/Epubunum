@@ -6,6 +6,8 @@
 //                  name        the name to show (a Steam persona, or
 //                              chosen; "Anonymous" when left out)
 //                  steam_id    the SteamID64, when the build is Steam's
+//                              (not proven yet: it joins no other
+//                              machine's person - see below)
 //                  label       what the owner calls the machine (optional;
 //                              never the computer's own name)
 //                  os, cpu, memory_gb, machine_model, cores, perf_cores,
@@ -52,23 +54,25 @@ try {
     $now = lb_now();
 
     $db->beginTransaction();
-    // the person: the Steam account when there is one (its machines are
-    // then one person's), else a person of this machine's own
-    $playerId = 0;
+    // the person: always one of this machine's own. A steam_id is only
+    // what the program SAYS (no Steam ticket is checked yet, and a
+    // SteamID64 is public): a machine that names a Steam account already
+    // here is NOT made one of that person's - it could rename them, show
+    // its scores as theirs and take their ban. The first to name an
+    // account keeps the id on its row (the column is unique); a later
+    // one is kept without it. When tickets are checked (runs.verified),
+    // the machines of one proven account can be made one person's again.
+    $claimed = false;
     if ($steamId !== '') {
-        $q = $db->prepare('SELECT id FROM players WHERE steam_id = ?');
+        $q = $db->prepare('SELECT 1 FROM players WHERE steam_id = ?');
         $q->execute([$steamId]);
-        $playerId = (int) $q->fetchColumn();
-        if ($playerId > 0) {
-            $db->prepare('UPDATE players SET display_name = ? WHERE id = ?')->execute([$name, $playerId]);
-        }
+        $claimed = (bool) $q->fetchColumn();
     }
-    if ($playerId === 0) {
-        $db->prepare('INSERT INTO players (source, steam_id, display_name, banned, created_at)
-                      VALUES (?, ?, ?, 0, ?)')
-           ->execute([$steamId !== '' ? 'steam' : 'site', $steamId !== '' ? $steamId : null, $name, $now]);
-        $playerId = (int) $db->lastInsertId();
-    }
+    $db->prepare('INSERT INTO players (source, steam_id, display_name, banned, created_at)
+                  VALUES (?, ?, ?, 0, ?)')
+       ->execute([$steamId !== '' ? 'steam' : 'site', ($steamId !== '' && !$claimed) ? $steamId : null, $name,
+                  $now]);
+    $playerId = (int) $db->lastInsertId();
     $memory = lb_int($in['memory_gb'] ?? null);
     $db->prepare('INSERT INTO machines (player_id, install_id, key_hash, label, os, cpu, memory_gb, hidden,
                                         sender_hash, created_at, last_seen)

@@ -16,6 +16,47 @@ $installs = [];
 $newKey = '';      // a one-time key just made (shown once)
 $token = '';       // a sign-in link's token, to confirm
 $code = '';        // a code carried by the address (?code=)
+$pending = null;   // the installation a code typed belongs to, to be confirmed
+$mark = '';        // what the sign-in button must carry (this browser's own)
+
+/** The cookie that says which browser was shown a sign-in button. */
+const LN_CONFIRM_COOKIE = 'link_confirm';
+
+/** Sets or (with '') takes away the cookie of the sign-in button. */
+function confirm_cookie(string $value): void
+{
+    setcookie(LN_CONFIRM_COOKIE, $value, [
+        'expires' => $value === '' ? 1 : 0,
+        'path' => '/',
+        'secure' => ln_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+/**
+ * What the sign-in button of THIS browser carries: made from a cookie
+ * only this browser has (set now when it has none). A page of another
+ * site can post a sign-in link's token of its own, but not this - so it
+ * cannot sign a visitor in to an account that is not theirs.
+ */
+function confirm_mark(): string
+{
+    $value = $_COOKIE[LN_CONFIRM_COOKIE] ?? '';
+    if (!is_string($value) || !preg_match('/^[0-9a-f]{64}$/', $value)) {
+        $value = bin2hex(random_bytes(32));
+        confirm_cookie($value);
+    }
+    return ln_hash('confirm', $value);
+}
+
+/** The mark a posted sign-in button carried is this browser's. */
+function confirm_mark_ok($sent): bool
+{
+    $value = $_COOKIE[LN_CONFIRM_COOKIE] ?? '';
+    return is_string($sent) && is_string($value) && preg_match('/^[0-9a-f]{64}$/', $value)
+        && hash_equals(ln_hash('confirm', $value), $sent);
+}
 
 /** Sends the browser to the page itself (after a POST that changed who is signed in). */
 function go_home(): void
@@ -40,7 +81,7 @@ try {
     }
 
     // a signed-in form must carry the session's own mark
-    $signedActions = ['code', 'addkey', 'remove', 'signout', 'delete'];
+    $signedActions = ['code', 'claim', 'addkey', 'remove', 'signout', 'delete'];
     if (in_array($action, $signedActions, true)) {
         $sent = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
         if ($session === null || !hash_equals(ln_csrf($session), $sent)) {
@@ -83,7 +124,10 @@ try {
         // the button on the page the mailed link opens
         $token = is_string($_POST['t'] ?? null) ? $_POST['t'] : '';
         $row = false;
-        if (preg_match('/^[0-9a-f]{64}$/', $token)) {
+        // the button must be the one THIS browser was shown: a form of
+        // another site carries no mark of this browser's cookie
+        $own = confirm_mark_ok($_POST['mark'] ?? null);
+        if ($own && preg_match('/^[0-9a-f]{64}$/', $token)) {
             $q = $db->prepare('SELECT * FROM signins WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?');
             $q->execute([ln_hash('signin', $token), ln_now()]);
             $row = $q->fetch();
@@ -94,7 +138,15 @@ try {
             $q->execute([ln_now(), $row['id']]);
             $used = $q->rowCount() === 1;
         }
-        if (!$used) {
+        if (!$own) {
+            // nothing is used up: the button is shown again, with its mark
+            $error = 'That page was too old. Please press the button again.';
+            if (preg_match('/^[0-9a-f]{64}$/', $token)) {
+                $view = 'confirm';
+            } else {
+                $token = '';
+            }
+        } elseif (!$used) {
             $error = 'That sign-in link was used already or is too old. Ask for a new one.';
             $token = '';
         } else {
@@ -113,6 +165,7 @@ try {
                ->execute([$accountId, ln_hash('session', $sessionToken), ln_now(),
                           ln_now(LN_SESSION_DAYS * 86400)]);
             ln_cookie($sessionToken);
+            confirm_cookie('');
             header('Location: ./' . ($code !== '' ? '?code=' . ln_grouped($code) : ''), true, 303);
             exit;
         }
@@ -137,8 +190,12 @@ try {
             ln_cookie('');
             go_home();
         }
-    } elseif ($action === 'code') {
-        // the code an installation's screen shows
+    } elseif ($action === 'code' || $action === 'claim') {
+        // the code an installation's screen shows. Typed (or carried by
+        // the address), it only SHOWS which program it is; the program
+        // is added by the button under that ('claim'). A link with
+        // somebody else's code in it would else add their program to
+        // this account with one press of "Add it".
         $who = 'a' . $session['account_id'];
         if ($code === '') {
             $error = 'A code has eight letters and digits, as the screen shows them.';
@@ -152,6 +209,8 @@ try {
             if (!$row) {
                 ln_note('wrongcode', $who);
                 $error = 'That code is not known or is too old. Ask the program for a new one.';
+            } elseif ($action === 'code') {
+                $pending = $row;
             } else {
                 $db->beginTransaction();
                 $q = $db->prepare('UPDATE codes SET used_at = ? WHERE id = ? AND used_at IS NULL');
@@ -208,6 +267,9 @@ try {
         if (preg_match('/^[0-9a-f]{64}$/', $t)) {
             $token = $t;
             $view = 'confirm';
+        }
+        if ($view === 'confirm') {
+            $mark = confirm_mark();
         }
     }
 } catch (Throwable $e) {
@@ -336,6 +398,7 @@ header('X-Frame-Options: DENY');
     <form method="post" action="./">
       <input type="hidden" name="action" value="confirm">
       <input type="hidden" name="t" value="<?= ln_h($token) ?>">
+      <input type="hidden" name="mark" value="<?= ln_h($mark) ?>">
 <?php if ($code !== ''): ?>
       <input type="hidden" name="code" value="<?= ln_h(ln_grouped($code)) ?>">
 <?php endif; ?>
@@ -376,6 +439,26 @@ header('X-Frame-Options: DENY');
     <pre>BookServer --activate <?= ln_h($newKey) ?></pre>
     <p class="soft">Capitals and the dashes do not matter. When the program says it is activated, it is listed
        below.</p>
+  </section>
+<?php endif; ?>
+
+<?php if ($pending !== null): ?>
+  <section>
+    <h2>Add this program?</h2>
+    <p>That code belongs to:</p>
+    <p class="key"><?= ln_h($pending['label'] ?? $pending['app']) ?></p>
+    <p class="soft"><?= ln_h($pending['app']) ?><?= $pending['os'] !== null ? ', ' . ln_h($pending['os']) : '' ?></p>
+    <p>Add it only if the code <?= ln_h(ln_grouped($code)) ?> is on a screen in front of you now. A program you add
+       can connect to your other programs. If someone sent you the code or a link with it, do not add it.</p>
+    <form method="post" action="./">
+      <input type="hidden" name="action" value="claim">
+      <input type="hidden" name="csrf" value="<?= ln_h($csrf) ?>">
+      <input type="hidden" name="code" value="<?= ln_h(ln_grouped($code)) ?>">
+      <div class="row">
+        <button type="submit">Yes, add it</button>
+        <a href="./" style="align-self:center">No, it is not mine</a>
+      </div>
+    </form>
   </section>
 <?php endif; ?>
 

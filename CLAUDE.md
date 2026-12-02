@@ -139,6 +139,17 @@ current one to archive/CLAUDE.001").
   TV reader is written from it (zip 458).
 - No absolute paths, user names, machine names or e-mail addresses in
   tracked files (the archive has some from the past - do not add more).
+- WHAT A FILE OR A CALLER SAYS IS CHECKED BEFORE IT IS USED (zip 557,
+  notes/code-audit-20261202.md): two lengths from a file are never ADDED
+  before they are checked (range and overflow checks are off: write
+  `K <= Length - P`, not `P + K <= Length`); nothing is allocated by a
+  size a file gives before the size is checked against the file; a
+  search goes on in the text itself (`Pos(X, S, From)`), never in
+  `Copy(S, From, MaxInt)`; whatever needs no token (/pair) is limited
+  for everybody together, not per try.
+- A change to what Epub.Xml's tree or the walker makes raises
+  INDEX_VERSION and LAYOUT_CACHE_VERSION (Epub.Book): the saved indexes
+  and layouts are stamped by the ZIP's entries and do not notice.
 
 ### Product and content
 - THE READER needs no TWhisper, whisper.cpp, models or GPU (EpubUnum and,
@@ -196,6 +207,12 @@ current one to archive/CLAUDE.001").
 - A database change is an ALTER the owner runs BEFORE the PHP that needs
   it is uploaded; it goes in that site's README. The leaderboard's
   `benchmarks` table IS the list of boards - never emptied.
+- "From one place" (every limit) is PHP's REMOTE_ADDR; only behind a
+  proxy of the site's own is `trusted_proxies` set in the settings file
+  (zip 557). A `steam_id` proves nothing until Steam tickets are
+  checked: it joins no other machine's person. On the link site a
+  sign-in button and a code's "Yes, add it" are the two steps another
+  site must not be able to take for a visitor.
 - The boards can be read from a session: WebFetch
   https://leaderboard.epubunum.com/api/board.php?benchmark=benchmark_long_fast&whisper=1.9.6&rows=N
   (cached 15 min per address: change rows= to read again).
@@ -441,8 +458,30 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-12-02 00:35, session 26 ended - the builder's queue running)
+## Where it stands (2026-12-02 11:20, session 27 - a code review; the builder's queue as session 26 left it)
 
+- SESSION 27 (2026-12-02 09:10 - ), on df0c6a5 "differences + drag
+  folder queue": the owner asked for a code review, then for its first
+  eight findings mended - ZIP 557, ONE zip for all of it (the files went
+  to him as unnumbered zips on the way; 557 is all of them, the note,
+  this file and the version). NOTHING OF IT IS BUILT OR RUN: no Delphi,
+  no FPC, and the session was not allowed to run tools/test_link.py /
+  test_leaderboard.py (test_link.py was CHANGED - its new checks have
+  never run). What was found, what was changed, what it costs, what to
+  check and what was left: `notes/code-audit-20261202.md` - read it
+  before touching uLink's pairing, Epub.Xml's parser, Epub.Mobi,
+  Epub.Zip's ReadBytes or either site.
+- 557 RAISED INDEX_VERSION (4) AND LAYOUT_CACHE_VERSION (2): every book
+  is indexed and laid out again once (owner 11:13: "I'll rebuild all
+  books - makes for a good test"). The first thing to hear back: do the
+  three packages and the programs compile, do the two Python tests
+  pass, do well-made books give the same words (EpubConsole) - then
+  pairing on the devices and the link site in a browser (the note's
+  "To check before merging").
+- TO UPLOAD with 557 (no SQL): leaderboard lib.php, api/register.php,
+  api/submit.php; link index.php, lib.php.
+- The session's deliveries from here: the zip and the note's changes,
+  nothing else (owner 11:13).
 - 00:35 the owner: "I'm processing a big queue now so claude.md handover
   seems like a good idea" - zip 556. The queue was made by the drop box
   (546 - 555). The next session: read what the owner sends from it
@@ -981,5 +1020,64 @@ archive/CLAUDE.002, demos/common/uVersion.pas (556).
   10, Next 2 (the Vega reader) brought up to date; zip sections 538 -
   555 and session 25's notes moved to archive/CLAUDE.002.
 
+## Session 27 (2026-12-02 09:10 - ) - a code review, eight findings mended
+- 09:10 the owner: "code review" of the repository. Read: lib/'s ZIP,
+  XML and MOBI readers, uLink's server, both PHP sites, the Worker; the
+  three programs only skimmed (notes/Code-audit.md is the reader's).
+- 09:24 "y" to mending 1 - 4; 11:00 "5-8 next"; 11:13 "just give me the
+  zip and updates for code-audit-20261202.md from now on", "I'll rebuild
+  all books - makes for a good test", "update claude.md and set the
+  build number correctly" - zip 557.
+- The note was first written as code-audit-20260212.md (the owner's
+  typing of the date); renamed by him to code-audit-20261202.md.
 
-Last number used: 556
+## Zip 557 (on top of zip 556): the code review's eight fixes
+
+=====> PACKAGE REBUILD NEEDED <=====
+
+EpubUnum -> EpubUnumFMX -> dclEpubUnumFMX (lib/Epub.Zip, Epub.Mobi,
+Epub.Xml, Epub.Book changed - implementation only, no interface), then
+EpubReader, EpubBuilder, BookManager, EpubConsole. No .dproj. uLink
+(demos/common) is compiled by all three programs. NOTHING BUILT OR RUN.
+Files: demos/common/uLink.pas, demos/common/uVersion.pas (557),
+lib/Epub.Zip.pas, lib/Epub.Mobi.pas, lib/Epub.Xml.pas, lib/Epub.Book.pas,
+web/leaderboard/lib.php, api/register.php, api/submit.php,
+config.sample.php, README.md, web/link/index.php, lib.php,
+config.sample.php, README.md, tools/test_link.py,
+notes/Link-protocol.md, notes/code-audit-20261202.md (new), CLAUDE.md.
+1. uLink /pair: a code still good is not replaced (the same code shown
+   again, its wrong codes kept); after five wrong codes no new code for
+   30 s, doubled to an hour (429), until a pairing works; the code from
+   a GUID's bits, not Random. Was: ask again = five new guesses, without
+   end, from anywhere on the network.
+2. Leaderboard: a steam_id joins no existing person and renames nobody
+   (it is not proven); submit.php renames only a person of one machine.
+3. Epub.Mobi: the full name's and EXTH's lengths checked without a sum
+   that wraps; DecodeBytes never past its bytes; TextLen and the first
+   picture's record held against the file.
+4. Epub.Zip ReadBytes: stored sizes must agree; a deflated entry cannot
+   be over 1032 times its packed size - before anything is allocated.
+5. Link site: the Sign in button carries a mark of the browser it was
+   shown to (cookie link_confirm); a code first SHOWS the program
+   ("Add this program?"), the new action `claim` adds it.
+   tools/test_link.py follows (Browser.mark / confirm, new checks).
+6. Epub.Xml: comments and CDATA searched in place (Pos with a start;
+   FPC 3.2 on).
+7. Epub.Xml: in HTML mode a p / li / dt / dd / tr / td / th / option
+   straight inside an open one of its kind ends it; nothing entered
+   below 256 levels (XML_MAX_DEPTH). A document that closes its tags is
+   read as before. INDEX_VERSION 4, LAYOUT_CACHE_VERSION 2.
+8. Both sites: `trusted_proxies` (optional; without it nothing
+   changes); ln_https() no longer believes X-Forwarded-Proto from
+   anyone, and is true whenever `site` is https.
+- NOT KNOWN UNTIL IT RUNS: everything. Most likely to need a word from
+  the compiler: uLink's IncSecond / Min with Int64, Epub.Xml's
+  three-argument Pos under FPC, Epub.Mobi's Cardinal comparisons.
+- LEFT (the note's last section): /slice's `type` unchecked (Worker and
+  uLink), uploads not stopped at X-Link-Size, the registrations' races,
+  ExtractAll's '..' and no total, TEpubZipWriter.Destroy's Finish;
+  uBuilder.pas has no split plan; no tests for lib/; nothing builds on
+  a push.
+
+
+Last number used: 557

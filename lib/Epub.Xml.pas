@@ -549,9 +549,23 @@ begin
   Result := False;
 end;
 
+const
+  { Elements are nested this deep at most (a real document: a few tens).
+    What is deeper is kept beside, not inside. }
+  XML_MAX_DEPTH = 256;
+
+{ An HTML element that a new one of its own kind, straight inside it,
+  ends (its end tag may be left out). }
+function ClosesItsKind(const ALocal: string): Boolean;
+begin
+  Result := SameText(ALocal, 'p') or SameText(ALocal, 'li') or SameText(ALocal, 'dt') or
+    SameText(ALocal, 'dd') or SameText(ALocal, 'tr') or SameText(ALocal, 'td') or SameText(ALocal, 'th') or
+    SameText(ALocal, 'option');
+end;
+
 constructor TEpubXmlDoc.Create(const AText: string; AHtml: Boolean);
 var
-  N, I, J, K, Q, TagStart: Integer;
+  N, I, J, K, Q, TagStart, Depth: Integer;
   Cur, E, P: TEpubXmlNode;
   Tag, NameS, AName, AValue: string;
   SelfClose: Boolean;
@@ -579,6 +593,7 @@ begin
   FSource := AText;
   FRoot := TEpubXmlNode.Create(xnElement, '#document');
   Cur := FRoot;
+  Depth := 0;
   N := Length(AText);
   I := 1;
   while I <= N do
@@ -594,25 +609,28 @@ begin
       Continue;
     end;
     // comment, CDATA, doctype, processing instruction
+    // (searched from where it starts, in AText itself: a copy of the rest
+    // of the document for every comment was the whole document moved once
+    // per comment)
     if Copy(AText, I, 4) = '<!--' then
     begin
-      J := Pos('-->', Copy(AText, I + 4, MaxInt));
+      J := Pos('-->', AText, I + 4);
       if J = 0 then
         Break;
-      I := I + 4 + J + 2;
+      I := J + 3;
       Continue;
     end;
     if Copy(AText, I, 9) = '<![CDATA[' then
     begin
-      J := Pos(']]>', Copy(AText, I + 9, MaxInt));
+      J := Pos(']]>', AText, I + 9);
       if J = 0 then
-        J := N - I - 8 + 1;
-      E := TEpubXmlNode.Create(xnText, Copy(AText, I + 9, J - 1));
+        J := N + 1;   // not ended: all that is left
+      E := TEpubXmlNode.Create(xnText, Copy(AText, I + 9, J - (I + 9)));
       E.FSrcPos := I + 9;
-      E.FSrcLen := J - 1;
+      E.FSrcLen := J - (I + 9);
       E.FCData := True;
       Cur.AddChild(E);
-      I := I + 9 + J + 2;
+      I := J + 3;
       Continue;
     end;
     if (Copy(AText, I, 2) = '<!') or (Copy(AText, I, 2) = '<?') then
@@ -649,8 +667,12 @@ begin
       // end tag: close the nearest open element of that name
       NameS := LowerCase(Trim(Copy(Tag, 2, MaxInt)));
       P := Cur;
+      K := 1;   // the levels closed, were it found
       while (P <> FRoot) and (LowerCase(P.FName) <> NameS) do
+      begin
         P := P.FParent;
+        Inc(K);
+      end;
       if P = FRoot then
         Inc(FRepaired)   // stray end tag: ignored
       else
@@ -659,6 +681,7 @@ begin
           Inc(FRepaired);  // elements left open inside it are closed too
         P.FSrcEnd := I;
         Cur := P.FParent;
+        Dec(Depth, K);
       end;
       Continue;
     end;
@@ -717,11 +740,33 @@ begin
       E.FAttrs[High(E.FAttrs)].Name := AName;
       E.FAttrs[High(E.FAttrs)].Value := EpubXmlDecode(AValue);
     end;
+    // HTML habits: a <p> (li, dt, dd, tr, td, th, option) straight inside
+    // an open one of its own kind was never closed - the new one ends it.
+    // Left as written, every paragraph of a chapter was the child of the
+    // one before, as deep as the chapter is long. (Never so in a document
+    // that closes its tags: none of these may hold its own kind directly.)
+    if AHtml and (Cur <> FRoot) and ClosesItsKind(E.LocalName) and SameText(Cur.LocalName, E.LocalName) then
+    begin
+      Cur.FSrcEnd := TagStart;
+      Cur := Cur.FParent;
+      Dec(Depth);
+      Inc(FRepaired);
+    end;
     Cur.AddChild(E);
-    if not SelfClose and not (AHtml and IsVoid(E.LocalName)) then
-      Cur := E
+    if not SelfClose and not (AHtml and IsVoid(E.LocalName)) and (Depth < XML_MAX_DEPTH) then
+    begin
+      Cur := E;
+      Inc(Depth);
+    end
     else
+    begin
       E.FSrcEnd := I;
+      // deeper than any real document: kept as a leaf, what follows is
+      // beside it, not inside - the walkers that go down by calling
+      // themselves have a stack to stay within
+      if not SelfClose and not (AHtml and IsVoid(E.LocalName)) then
+        Inc(FRepaired);
+    end;
   end;
   if Cur <> FRoot then
     Inc(FRepaired);   // unclosed at the end

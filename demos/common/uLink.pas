@@ -73,6 +73,13 @@ const
   LINK_GONE_SECONDS = 10;
   { A pairing code works this long (minutes). }
   LINK_PAIR_MINUTES = 5;
+  { Wrong codes that end a pairing code. }
+  LINK_PAIR_TRIES = 5;
+  { After a code ended by wrong codes no new one is offered for this long
+    (s), doubled each time it happens again, up to LINK_PAIR_WAIT_MAX. }
+  LINK_PAIR_WAIT = 30;
+  { The longest such wait (s). }
+  LINK_PAIR_WAIT_MAX = 3600;
   { OnClient tells of each paired program at most this often (ms). }
   LINK_CLIENT_EVERY_MS = 5000;
   { The app name EpubBuilder announces (TLinkPeer.App). }
@@ -201,6 +208,10 @@ type
     FPairUntil: TDateTime;
     { Wrong codes sent for FPairCode. }
     FPairWrong: Integer;
+    { Codes ended by wrong codes since the last pairing that worked. }
+    FPairBurnt: Integer;
+    { No new code is offered before this (0 = no wait). }
+    FPairBlockedUntil: TDateTime;
     { The last code was refused on the builder (RefusePair): its program is
       told so. }
     FPairRefused: Boolean;
@@ -1195,6 +1206,14 @@ begin
     Result := '';
 end;
 
+{ A new 6-digit pairing code. From a GUID's random bits, as the tokens
+  are: Random is a small generator seeded with the time, which whoever
+  knows about when the program started can follow. }
+function NewPairCode: string;
+begin
+  Result := Format('%.6d', [Integer(TGUID.NewGuid.D1 mod 1000000)]);
+end;
+
 { A sub folder path made safe ('a/b' -> 'a' + delimiter + 'b'). }
 function SafeDir(const ADir: string): string;
 var
@@ -1993,16 +2012,35 @@ begin
       Client := Trim(QueryValue(ARequestInfo, 'client'));
       if Client = '' then
         Client := ARequestInfo.RemoteIP;
+      // /pair needs no token, so anyone on the network can call it: a new
+      // call never gives a fresh code (and five fresh guesses) while one
+      // is still good, and after a code was ended by wrong codes none is
+      // offered for a while - else the code is guessed by asking again
+      I := 0;
       FLock.Enter;
       try
-        FPairCode := Format('%.6d', [Random(1000000)]);
-        FPairClient := Client;
-        FPairUntil := IncMinute(Now, LINK_PAIR_MINUTES);
-        FPairWrong := 0;
-        FPairRefused := False;
+        Ended := Now < FPairBlockedUntil;
+        if Ended then
+          I := SecondsBetween(FPairBlockedUntil, Now) + 1
+        else if (FPairCode <> '') and (Now <= FPairUntil) then
+          // the code offered is still good: it stays, with its wrong codes
+          Client := FPairClient
+        else
+        begin
+          FPairCode := NewPairCode;
+          FPairClient := Client;
+          FPairUntil := IncMinute(Now, LINK_PAIR_MINUTES);
+          FPairWrong := 0;
+          FPairRefused := False;
+        end;
         Code := FPairCode;
       finally
         FLock.Leave;
+      end;
+      if Ended then
+      begin
+        SendError(AResponseInfo, 429, Format('too many wrong codes: ask again in %d s', [I]));
+        Exit;
       end;
       if Assigned(FOnPairCode) then
       begin
@@ -2037,10 +2075,15 @@ begin
         begin
           Inc(FPairWrong);
           Why := 'wrong code';
-          if FPairWrong >= 5 then
+          if FPairWrong >= LINK_PAIR_TRIES then
           begin
             FPairCode := '';
             Ended := True;
+            // the next code waits: 30 s, 1 min, 2 min ... an hour
+            if FPairBurnt < 16 then
+              Inc(FPairBurnt);
+            FPairBlockedUntil := IncSecond(Now,
+              Min(Int64(LINK_PAIR_WAIT) shl (FPairBurnt - 1), Int64(LINK_PAIR_WAIT_MAX)));
             Why := 'wrong code five times: ask again';
             if Client = '' then
               Client := FPairClient;
@@ -2050,6 +2093,7 @@ begin
         begin
           Why := '';
           FPairCode := '';
+          FPairBurnt := 0;
           Token := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').Replace('-', '').ToLower;
           if Client = '' then
             Client := FPairClient;

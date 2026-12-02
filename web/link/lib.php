@@ -107,10 +107,38 @@ function ln_hash(string $kind, string $value): string
     return hash_hmac('sha256', $kind . '|' . $value, (string) ln_config()['salt']);
 }
 
+/**
+ * The address a request came from. REMOTE_ADDR, unless that is one of
+ * the settings' 'trusted_proxies' (the addresses of the site's own proxy
+ * or CDN, when it has one): then the last address in X-Forwarded-For
+ * that is not such a proxy - what the proxy itself saw. Without the
+ * setting nothing a visitor sends is believed, as before; WITH a proxy
+ * and without the setting every visitor is one address, and the limits
+ * below count them all together.
+ */
+function ln_client(): string
+{
+    $address = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $proxies = ln_config()['trusted_proxies'] ?? [];
+    if (!is_array($proxies) || !in_array($address, $proxies, true)) {
+        return $address;
+    }
+    $hops = array_map('trim', explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')));
+    for ($i = count($hops) - 1; $i >= 0; $i--) {
+        if ($hops[$i] === '' || filter_var($hops[$i], FILTER_VALIDATE_IP) === false) {
+            break;
+        }
+        if (!in_array($hops[$i], $proxies, true)) {
+            return $hops[$i];
+        }
+    }
+    return $address;
+}
+
 /** Who is asking, as a salted hash: for rate limits, never shown, not an address. */
 function ln_sender(): string
 {
-    return ln_hash('sender', (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+    return ln_hash('sender', ln_client());
 }
 
 /** How often $who did $kind in the last $seconds. */
@@ -323,11 +351,23 @@ function ln_mail(string $to, string $subject, string $body): bool
     return mail($to, $subject, $body, $headers);
 }
 
-/** The request came by HTTPS (the session's cookie is then for HTTPS only). */
+/**
+ * The cookies are for HTTPS only: when the site's own address (the
+ * settings' 'site') is an https one, or the request came by HTTPS.
+ * X-Forwarded-Proto is believed from a trusted proxy only - any visitor
+ * can send it.
+ */
 function ln_https(): bool
 {
-    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    if (stripos((string) ln_config()['site'], 'https://') === 0) {
+        return true;
+    }
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    $proxies = ln_config()['trusted_proxies'] ?? [];
+    return is_array($proxies) && in_array((string) ($_SERVER['REMOTE_ADDR'] ?? ''), $proxies, true)
+        && strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
 }
 
 /** Sets or (with '') takes away the session's cookie. */

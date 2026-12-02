@@ -195,6 +195,9 @@ const
   ZIP_VERSION = 20;
   { The EPUB mimetype. }
   EPUB_MIMETYPE = 'application/epub+zip';
+  { Deflate cannot make data more than 1032 times smaller: an entry that
+    says it did is damaged (or made to take the memory). }
+  MAX_DEFLATE_RATIO = 1032;
 
 var
   { CRC-32 table, built on first use. }
@@ -501,6 +504,12 @@ begin
       [FFileName, E.Name]);
   if DataStart + E.CompressedSize > FStream.Size then
     raise EEpubError.CreateFmt('%s: entry %s is damaged (past the end of the file)', [FFileName, E.Name]);
+  // the sizes are the archive's own word: nothing is allocated on it
+  // before it is checked (a few bytes claiming 2 GB took the memory)
+  if (E.Method = METHOD_STORED) and (E.CompressedSize <> E.Size) then
+    raise EEpubError.CreateFmt('%s: entry %s is damaged (sizes)', [FFileName, E.Name]);
+  if (E.Method = METHOD_DEFLATED) and (E.Size > (E.CompressedSize + 1) * MAX_DEFLATE_RATIO) then
+    raise EEpubError.CreateFmt('%s: entry %s is damaged (its size cannot be true)', [FFileName, E.Name]);
   case E.Method of
     METHOD_STORED:
       Result := ReadAt(FStream, DataStart, E.Size);

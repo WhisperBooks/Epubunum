@@ -17,4 +17,13 @@ return [
     // that stands for a sender's address (rate limits). Changing it only
     // forgets who has sent how much in the last hour.
     'salt' => 'PUT-FORTY-OR-MORE-RANDOM-CHARACTERS-HERE',
+
+    // ONLY when the site is behind a proxy or CDN of its own: the
+    // addresses that proxy calls from (as PHP's REMOTE_ADDR shows them).
+    // The visitor's address is then taken from X-Forwarded-For, for the
+    // limits on how often one place may ask. Left out: REMOTE_ADDR is
+    // the visitor (right when visitors reach the server directly, or
+    // the server already puts the real address there). Never list an
+    // address a visitor could call from.
+    // 'trusted_proxies' => ['127.0.0.1'],
 ];

@@ -173,10 +173,18 @@ try {
         $db->prepare('UPDATE machines SET ' . $column . ' = ? WHERE id = ?')->execute([$value, $machineId]);
     }
 
-    // the name shown follows the latest one sent
+    // the name shown follows the latest one sent - of a person with this
+    // one machine. People made of several machines by an unproven
+    // steam_id (register.php did that until it was stopped) are not
+    // renamed by any one of them: one may not be theirs.
     $name = lb_text($in['name'] ?? '', LB_MAX_NAME);
     if ($name !== '') {
-        $db->prepare('UPDATE players SET display_name = ? WHERE id = ?')->execute([$name, $machine['player_id']]);
+        $q = $db->prepare('SELECT COUNT(*) FROM machines WHERE player_id = ?');
+        $q->execute([$machine['player_id']]);
+        if ((int) $q->fetchColumn() === 1) {
+            $db->prepare('UPDATE players SET display_name = ? WHERE id = ?')
+               ->execute([$name, $machine['player_id']]);
+        }
     }
 
     // the board - the benchmark under this whisper.cpp version - keeps

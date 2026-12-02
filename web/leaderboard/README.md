@@ -146,8 +146,9 @@ or wrong key, 409 already registered, 422 score not accepted, 429 too
 many, 500 the site's own trouble).
 
 `POST /api/register.php` - body: `install_id` (a UUID), and optionally
-`name`, `steam_id` (SteamID64: machines of one Steam account are one
-person's), `label` (what the owner calls the machine), `os`, `cpu`,
+`name`, `steam_id` (SteamID64 - kept, but until a Steam ticket is checked
+it joins no other machine's person: every machine is a person of its own),
+`label` (what the owner calls the machine), `os`, `cpu`,
 `memory_gb`. Answer: `key` - given once.
 
 `POST /api/submit.php` - body: `install_id`, `key`, `benchmark`

@@ -91,6 +91,15 @@ class Browser:
         data = urllib.parse.urlencode(fields).encode()
         return self.opener.open(self.base + "/", data=data, timeout=10).read().decode()
 
+    def mark(self, token):
+        """Opens a sign-in link; the mark its button carries ('' when no button is shown)."""
+        found = re.search(r'name="mark" value="([0-9a-f]{64})"', self.get("/?t=" + token))
+        return found.group(1) if found else ""
+
+    def confirm(self, token):
+        """Opens a sign-in link and presses its button."""
+        return self.post(action="confirm", t=token, mark=self.mark(token))
+
     def csrf(self):
         found = re.search(r'name="csrf" value="([0-9a-f]{64})"', self.get())
         return found.group(1) if found else ""
@@ -107,8 +116,7 @@ def sign_in(base, mail_file, address):
     b.post(action="signin", email=address)
     mail = last_mail(mail_file)
     token = re.search(r"\?t=([0-9a-f]{64})", mail["body"]).group(1)
-    b.get("/?t=" + token)
-    page = b.post(action="confirm", t=token)
+    page = b.confirm(token)
     return b, page, token, mail
 
 
@@ -192,14 +200,27 @@ def main():
         page = Browser(base).post(action="signin", email="not an address")
         check("what is not an address is refused, nothing mailed", "does not look like" in page and
               not os.path.exists(mail_file))
+        # a form of another site: the link's token, but not the mark of this browser's button
+        b = Browser(base)
+        b.post(action="signin", email="Alice@Example.org ")
+        t = re.search(r"\?t=([0-9a-f]{64})", last_mail(mail_file)["body"]).group(1)
+        page = Browser(base).post(action="confirm", t=t)
+        check("a sign-in posted without this browser's button signs nobody in", "too old" in page and
+              "Your installations" not in page and 'name="mark"' in page, page)
+        there = Browser(base)
+        stolen = there.mark(t)
+        page = Browser(base).post(action="confirm", t=t, mark=stolen)
+        check("... nor with another browser's mark", "too old" in page and "Your installations" not in page, page)
+        page = b.confirm(t)
+        check("... and the link is not used up by that", "Your installations" in page, page)
         alice, page, token, mail = sign_in(base, mail_file, "Alice@Example.org ")
         check("the mail goes to the address typed, with a link to this site", mail["to"] == "alice@example.org" and
               (base + "/?t=") in mail["body"], mail)
         check("the link's button signs the browser in", "Your installations" in page and "None yet" in page, page)
         other = Browser(base)
-        page = other.post(action="confirm", t=token)
+        page = other.confirm(token)
         check("a sign-in link works once", "used already" in page and "Your installations" not in page)
-        page = Browser(base).post(action="confirm", t="0" * 64)
+        page = Browser(base).confirm("0" * 64)
         check("an unknown sign-in link is refused", "used already" in page)
         con = sqlite3.connect(dbfile)
         kept = " ".join(str(v) for row in con.execute("SELECT * FROM accounts").fetchall() +
@@ -265,7 +286,15 @@ def main():
         page = Browser(base).get("/?code=" + code2)
         check("signed out, the code in the address is kept for after", code2 in page and 'name="email"' in page)
         page = alice.post(action="code", code=code2.lower(), csrf=alice.csrf())
-        check("the code typed on the site claims it", "is now one of your installations" in page, page)
+        check("the code typed on the site shows whose it is and asks", "Add this program?" in page and
+              "&lt;b&gt;Den&lt;/b&gt;" in page and "<b>Den</b>" not in page and 'value="claim"' in page and
+              "is now one of your installations" not in page, page)
+        st, a = call(base, "/api/status.php", {"install_id": tv, "key": tv_key})
+        check("... and claims nothing yet", a.get("claimed") is False, a)
+        page = alice.post(action="claim", code=code2, csrf="0" * 64)
+        check("... nor does its button without the session's mark", "too old" in page)
+        page = alice.post(action="claim", code=code2, csrf=alice.csrf())
+        check("its button claims it", "is now one of your installations" in page, page)
         check("a label is shown as text, never as markup", "<b>Den</b>" not in page and "&lt;b&gt;Den&lt;/b&gt;" in page)
         st, a = call(base, "/api/status.php", {"install_id": tv, "key": tv_key})
         check("the installation learns it, and of the other one", st == 200 and a.get("claimed") is True and
@@ -342,7 +371,7 @@ def main():
         con.execute("UPDATE signins SET expires_at = '2000-01-01 00:00:00' WHERE used_at IS NULL")
         con.commit()
         con.close()
-        check("a sign-in link too old is refused", "used already" in carol.post(action="confirm", t=old))
+        check("a sign-in link too old is refused", "used already" in carol.confirm(old))
         pages = [carol.post(action="signin", email="carol@example.org") for _ in range(3)]
         check("the 4th sign-in mail in an hour to one address is refused", "Look at your mail" in pages[1] and
               "Too many sign-in mails" in pages[2], [p[-900:-600] for p in pages])

@@ -223,6 +223,11 @@ var
   W: Word;
   Buf: TMobiBuf;
 begin
+  // never past the bytes there are, whatever the caller worked out
+  if (AP < 0) or (AP >= Length(AB)) then
+    Exit('');
+  if ACount > Length(AB) - AP then
+    ACount := Length(AB) - AP;
   if ACount <= 0 then
     Exit('');
   if AUtf8 then
@@ -1180,7 +1185,8 @@ begin
     // the full name
     P := Be32(R0, 84);
     K := Be32(R0, 88);
-    if (P > 0) and (K > 0) and (P + K <= Length(R0)) then
+    // (not P + K <= Length: the two are the file's, and their sum wraps)
+    if (P > 0) and (K > 0) and (P < Length(R0)) and (K <= Length(R0) - P) then
       Title := ExthString(P, K);
     FirstPic := Be32(R0, 108);
     ExthFlags := Be32(R0, 128);
@@ -1198,7 +1204,8 @@ begin
           Break;
         ExthType := Be32(R0, P);
         ExthLen := Be32(R0, P + 4);
-        if (ExthLen < 8) or (P + ExthLen > Length(R0)) then
+        // (not P + ExthLen > Length: the sum wraps)
+        if (ExthLen < 8) or (ExthLen > Length(R0) - P) then
           Break;
         case ExthType of
           100:
@@ -1239,6 +1246,12 @@ begin
   if Language = '' then
     Language := 'und';
   // the text
+  // the length is the file's own word: PalmDOC makes a record at most
+  // 8 times longer, so more than that of the whole file cannot be true
+  // (4 GB were allocated for a file of a few bytes); the text grows as
+  // it is unpacked anyway
+  if (Int64(TextLen) > Int64(Length(All)) * 8) or (Int64(TextLen) > Int64(MaxInt) - 4096) then
+    TextLen := 0;
   SetLength(Text, TextLen + 4096);
   TextUsed := 0;
   for I := 1 to Integer(TextRecs) do
@@ -1263,7 +1276,9 @@ begin
   SetLength(Text, TextUsed);
   // the pictures: records from the first picture on, while pictures
   Pictures := nil;
-  if (FirstPic <> $FFFFFFFF) and (FirstPic > 0) then
+  // (a first picture past the records is none: as an Integer it was
+  // negative, and the loop ran two thousand million times)
+  if (FirstPic <> $FFFFFFFF) and (FirstPic > 0) and (FirstPic < Cardinal(High(Off))) then
     for I := Integer(FirstPic) to High(Off) - 1 do
     begin
       Rec := RecordBytes(All, Off, I);

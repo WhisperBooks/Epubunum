@@ -25,4 +25,13 @@ return [
     // Who the sign-in mails come from: an address of this domain that
     // exists in Plesk (Mail), or the mails will be taken for spam.
     'mail_from' => 'epubunum <no-reply@epubunum.com>',
+
+    // ONLY when the site is behind a proxy or CDN of its own: the
+    // addresses that proxy calls from (as PHP's REMOTE_ADDR shows them).
+    // The visitor's address is then taken from X-Forwarded-For, for the
+    // limits on how often one place may ask. Left out: REMOTE_ADDR is
+    // the visitor (right when visitors reach the server directly, or
+    // the server already puts the real address there). Never list an
+    // address a visitor could call from.
+    // 'trusted_proxies' => ['127.0.0.1'],
 ];

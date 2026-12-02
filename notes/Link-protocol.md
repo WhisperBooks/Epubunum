@@ -125,7 +125,7 @@ panel opens and waits; "Address..." is a row on it.
   the header says, except /book and /slice. Errors:
   `{"ok":false,"error":"<text>"}` with 401 (not paired), 403 (pairing:
   wrong code, refused, none offered), 404 (no such book / call; no
-  tickets), 416 (/slice out of the book), 429 (tickets), 507 (an upload
+  tickets), 416 (/slice out of the book), 429 (tickets; /pair after wrong codes), 507 (an upload
   refused: no room, wrong kind), 500 (anything else: the exception's
   text). A client shows "error" as it is.
 - Query values are URL-encoded; paths are BookManager's own (Windows:
@@ -141,7 +141,7 @@ panel opens and waits; "Address..." is a row on it.
 | Call | Token | Answer |
 | --- | --- | --- |
 | GET /info | no | `{"link":1,"app":..,"name":..,"id":..,"paired":<the token sent is good>,"ticket":<takes link-site tickets>}` |
-| POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}` |
+| POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (shown again, its wrong codes kept); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works |
 | POST /pair/confirm?client=NAME&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}`; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
 | POST /pair/ticket?client=NAME&ticket=T | no | pairing by the link site (EpubBuilder only; 404 elsewhere) |
 | GET /space | yes | `{"books":{"folder":..,"free":<bytes>},"audio":{..},"reserve":<bytes>}` |

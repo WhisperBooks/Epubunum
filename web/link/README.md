@@ -84,7 +84,18 @@ that need it are uploaded.
   minutes) and tickets (two minutes) work once and are kept as hashes. A
   new code ends the one before.
 - A sign-in link alone signs nobody in: the page it opens has a button
-  (so a mail scanner that opens links uses nothing up).
+  (so a mail scanner that opens links uses nothing up). The button
+  carries a mark made from a cookie of the browser it was shown to
+  (`link_confirm`): a form on another site, posting a sign-in link of its
+  own, signs nobody in. The link may still be opened in another browser
+  than the one that asked for it.
+- A code typed (or carried by the address, `?code=`) first SHOWS which
+  program it belongs to; only the button under that adds it. A link with
+  somebody else's code cannot add their program with one press.
+- "From one place" is PHP's REMOTE_ADDR. Behind a proxy or CDN of the
+  site's own, list its addresses in the settings' `trusted_proxies`, or
+  every visitor is one place. The cookies are HTTPS-only whenever the
+  settings' `site` is an https address.
 - At most 3 sign-in mails an hour to an address and 10 asked from one
   place; 10 installations a day registered from one place; 10 wrong keys
   an hour from one place and 10 wrong codes an hour from an account; 10
