@@ -306,6 +306,22 @@ While the book is read aloud the line being read stays in the middle of
 the window and the text scrolls up smoothly under it, a line at a time
 (near the start and end of a chapter the text cannot move that far).
 
+## Differences (desktop)
+
+A book made by EpubBuilder since zip 551 carries the places where its
+text and its narration disagree (another edition, the wrong recording).
+**View > Differences...** (on when the book has any; desktop only for
+now - a first look, a proper part of the reader later) opens a window
+with two lists: **Narration not in the text** (shown first when there
+is any - the rarer and more interesting one) and **Text not read**, or
+both. Each row: the chapter, the location (how far into the book, and
+the time in its audio file), the length (words; for narration also how
+long it plays) and the words - what was heard (the recogniser's words,
+not printed text), or the first words of the text not read.
+Double-click a row to go there: narration not in the text puts you on
+the clip read just before it (playing goes on through it); text not
+read shows its first word, nothing playing (Play starts there).
+
 ## Open with
 
 At start-up the reader puts itself in the system's "Open with" list for

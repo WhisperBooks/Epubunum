@@ -32,6 +32,11 @@
   - Chapter marks of the narration (@link(TEpubWriter.AddAudioChapter)),
     when given, in the audio chapters file (EpubUnum's own XML, manifest
     id @link(EPUB_AUDIO_CHAPTERS_ID)).
+  - The places where the text and the narration disagree
+    (@link(TEpubWriter.AddDifference)), when given, in the differences
+    file (EpubUnum's own XML, manifest id @link(EPUB_DIFFERENCES_ID)) - as
+    the chapters file, outside the spine: other readers, and readers
+    before it, ignore it.
   A document's overlay is replaced as a whole: its clips are the timed
   words given for it. Documents without timed words are copied unchanged.
 
@@ -86,6 +91,23 @@ type
   { Chapter marks in narration order. }
   TEpubChapterMarkArray = array of TEpubChapterMark;
 
+  { A place where the text and the narration disagree, given to the
+    writer (@link(TEpubWriter.AddDifference)). }
+  TEpubDifferenceMark = record
+    { Which side has more. }
+    Kind: TEpubDifferenceKind;
+    { The audio file (index from AddAudioFile / AddBookAudio). }
+    Audio: Integer;
+    { The time in that file, s (as @link(TEpubDifference.Start)). }
+    Start: Double;
+    { Words of the side with more. }
+    Words: Integer;
+    { edkAudio: what was heard. }
+    Text: string;
+  end;
+  { The places in narration order. }
+  TEpubDifferenceMarkArray = array of TEpubDifferenceMark;
+
   { What the last @link(TEpubWriter.SaveToFile) did. }
   TEpubWriteReport = record
     { Documents given an overlay. }
@@ -124,6 +146,8 @@ type
     FAudioFiles: TStringList;
     { Chapter marks given (AddAudioChapter). }
     FChapters: TEpubChapterMarkArray;
+    { Places given (AddDifference). }
+    FDifferences: TEpubDifferenceMarkArray;
     { Backing field of @link(Level). }
     FLevel: TEpubOverlayLevel;
     { Backing field of @link(IdPrefix). }
@@ -174,6 +198,17 @@ type
     procedure AddAudioChapter(const ATitle: string; AAudio: Integer; AStart: Double);
     { Forgets the chapter marks. }
     procedure ClearAudioChapters;
+    { Adds a place where the text and the narration disagree: AKind has
+      more, at AStart seconds of audio file AAudio (as
+      @link(TEpubDifference.Start)), AWords words of it; ATextHeard what
+      was heard (edkAudio). Give them in narration order. Written to the
+      book's differences file (@link(EPUB_DIFFERENCES_ID), EpubUnum's own:
+      other readers ignore it), which @link(TEpubBook.Differences) reads;
+      it replaces the book's. With none given, the book's are kept. }
+    procedure AddDifference(AKind: TEpubDifferenceKind; AAudio: Integer; AStart: Double; AWords: Integer;
+      const ATextHeard: string);
+    { Forgets the places. }
+    procedure ClearDifferences;
     { Gives the book a new cover: the picture AData (AExt 'jpg', 'jpeg',
       'png', 'gif' or 'webp') becomes the manifest's cover-image item (and
       the EPUB 2 <meta name="cover">); the old item stays in the book, no
@@ -775,6 +810,32 @@ begin
   FChapters := nil;
 end;
 
+procedure TEpubWriter.AddDifference(AKind: TEpubDifferenceKind; AAudio: Integer; AStart: Double; AWords: Integer;
+  const ATextHeard: string);
+var
+  N: Integer;
+begin
+  if (AAudio < 0) or (AAudio >= FAudioPaths.Count) then
+    raise EEpubError.CreateFmt('Difference at %.2f s: there is no audio file %d', [AStart, AAudio]);
+  N := Length(FDifferences);
+  SetLength(FDifferences, N + 1);
+  FDifferences[N].Kind := AKind;
+  FDifferences[N].Audio := AAudio;
+  if AStart < 0 then
+    AStart := 0;
+  FDifferences[N].Start := AStart;
+  FDifferences[N].Words := AWords;
+  if AKind = edkAudio then
+    FDifferences[N].Text := ATextHeard
+  else
+    FDifferences[N].Text := '';
+end;
+
+procedure TEpubWriter.ClearDifferences;
+begin
+  FDifferences := nil;
+end;
+
 procedure TEpubWriter.SetCover(const AData: TBytes; const AExt: string);
 var
   E: string;
@@ -868,6 +929,10 @@ type
     ChaptersPath: string;
     { It is new: the manifest gets an item for it. }
     ChaptersNew: Boolean;
+    { The differences file written ('' = none). }
+    DiffPath: string;
+    { It is new: the manifest gets an item for it. }
+    DiffNew: Boolean;
     { The new cover's archive path ('' = the book's own kept). }
     CoverPath: string;
     { Per document: the overlay's SMIL path ('' = untouched). }
@@ -908,6 +973,10 @@ type
       file: the book's own when it has one, else a new one (ChaptersPath,
       ChaptersNew). }
     procedure WriteChapters;
+    { Writes the places given (W.FDifferences) into the differences file:
+      the book's own when it has one, else a new one (DiffPath,
+      DiffNew). }
+    procedure WriteDifferences;
     { Rewrites the package document. }
     procedure UpdatePackage(const ANavPath: string);
     { Writes the archive. }
@@ -1424,6 +1493,56 @@ begin
   end;
 end;
 
+procedure TSaveJob.WriteDifferences;
+const
+  KIND_NAMES: array[TEpubDifferenceKind] of string = ('audio', 'text');
+var
+  I: Integer;
+  SB: TStringList;
+  Line: string;
+begin
+  if Length(W.FDifferences) = 0 then
+    Exit;
+  // a book written before keeps its file (same path, same item)
+  DiffPath := '';
+  for I := 0 to High(Book.Items) do
+    if Book.Items[I].Id = EPUB_DIFFERENCES_ID then
+      DiffPath := Book.Items[I].Path;
+  if DiffPath = '' then
+  begin
+    if ItemIds.IndexOf(EPUB_DIFFERENCES_ID) >= 0 then
+    begin
+      // the id names something else of the book: the places are left out
+      Report.Warnings := Report.Warnings + Format('The book uses the id %s for something else: the %d ' +
+        'differences are not written'#10, [EPUB_DIFFERENCES_ID, Length(W.FDifferences)]);
+      Exit;
+    end;
+    DiffPath := FreePath(W.PackageFolder + 'epubunum-differences.xml');
+    ItemIds.Add(EPUB_DIFFERENCES_ID);
+    DiffNew := True;
+  end;
+  SB := TStringList.Create;
+  try
+    SB.Add('<?xml version="1.0" encoding="UTF-8"?>');
+    SB.Add('<differences xmlns="' + EPUB_DIFFERENCES_NS + '" version="1">');
+    for I := 0 to High(W.FDifferences) do
+    begin
+      Line := '  <place more="' + KIND_NAMES[W.FDifferences[I].Kind] + '" audio="' +
+        EpubXmlEscape(EpubRelativeHref(DiffPath, W.FAudioPaths[W.FDifferences[I].Audio])) + '" at="' +
+        EpubClockText(W.FDifferences[I].Start) + '" words="' + IntToStr(W.FDifferences[I].Words) + '"';
+      if W.FDifferences[I].Text = '' then
+        SB.Add(Line + '/>')
+      else
+        SB.Add(Line + '>' + EpubXmlEscape(W.FDifferences[I].Text) + '</place>');
+    end;
+    SB.Add('</differences>');
+    SB.LineBreak := #10;
+    PutFile(DiffPath, SB.Text);
+  finally
+    SB.Free;
+  end;
+end;
+
 { The media type of a cover type ('jpg', 'png', 'gif', 'webp'). }
 function CoverMediaType(const AExt: string): string;
 begin
@@ -1729,6 +1848,9 @@ begin
     if ChaptersNew then
       Items := Items + '<item id="' + EPUB_AUDIO_CHAPTERS_ID + '" href="' +
         EpubXmlEscape(EpubRelativeHref(Book.PackagePath, ChaptersPath)) + '" media-type="application/xml"/>'#10;
+    if DiffNew then
+      Items := Items + '<item id="' + EPUB_DIFFERENCES_ID + '" href="' +
+        EpubXmlEscape(EpubRelativeHref(Book.PackagePath, DiffPath)) + '" media-type="application/xml"/>'#10;
     if CoverPath <> '' then
       Items := Items + '<item id="' + EpubXmlEscape(CoverId) + '" href="' +
         EpubXmlEscape(EpubRelativeHref(Book.PackagePath, CoverPath)) + '" media-type="' +
@@ -1874,6 +1996,7 @@ begin
           NavPath := Job.MakeNav;
       end;
       Job.WriteChapters;
+      Job.WriteDifferences;
       Job.UpdatePackage(NavPath);
       for I := 0 to FAudioPaths.Count - 1 do
         if (AudioMediaType(FAudioPaths[I]) <> 'audio/mpeg') and (AudioMediaType(FAudioPaths[I]) <> 'audio/mp4') then

@@ -140,6 +140,14 @@ untouched, and no half written one.
   id `eu-audio-chapters`, epubunum's own format - other readers ignore
   it). They mark places in the audio, not the text, so they survive any
   re-alignment.
+- **Differences** (`AddDifference(Kind, Audio, Start, Words, Heard)`):
+  where the text and the narration disagree - text not read (`edkText`)
+  and narration not in the text (`edkAudio`, with what was heard) - in
+  `epubunum-differences.xml` (manifest id `eu-differences`, the same kind
+  of file: outside the spine, other readers and older ones ignore it).
+  Each place is an audio file and a time; `TEpubBook.Differences` reads
+  them and `DifferenceWords` gives each one's word (the word before the
+  extra narration, the first word of the text not read).
 - **EPUB 2 books become EPUB 3** (overlays are EPUB 3 only): version 3.0,
   a nav document made from the NCX, `opf:role` / `opf:file-as` turned into
   `refines` metadata, extra `dc:date` dropped, the HTML5 doctype with named

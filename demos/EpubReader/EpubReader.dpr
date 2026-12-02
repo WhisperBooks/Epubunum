@@ -77,6 +77,8 @@ uses
   uReaderLink in 'src\uReaderLink.pas',
   // the lock screen and Control Centre (iOS; zip 439)
   uNowPlaying in 'src\uNowPlaying.pas',
+  // the desktop's Differences window (zip 552)
+  uDifferences in 'src\uDifferences.pas',
   uMain in 'src\uMain.pas' {frmMain};
 
 {$R *.res}

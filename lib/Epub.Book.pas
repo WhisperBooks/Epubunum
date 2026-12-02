@@ -163,12 +163,49 @@ type
   { Word indexes (into @link(TEpubBook.Words)). }
   TEpubWordIndexArray = array of Integer;
 
+  { What a place where the text and the narration disagree has more of. }
+  TEpubDifferenceKind = (
+    { Narration the text has no words for (another edition, the wrong
+      recording): what was heard is in @link(TEpubDifference.Text). }
+    edkAudio,
+    { Text the narration leaves out (a notice, a passage of another
+      edition). }
+    edkText);
+
+  { One place where the text and the narration disagree, as
+    @link(TEpubWriter.AddDifference) writes them (EpubBuilder finds them).
+    It marks a place in the audio: the clip that ends there or just
+    before (@link(TEpubBook.DifferenceWords)). }
+  TEpubDifference = record
+    { Which side has more. }
+    Kind: TEpubDifferenceKind;
+    { Full path of the audio file inside the archive. }
+    AudioPath: string;
+    { The time in that file, s: where the extra narration starts
+      (edkAudio), or where the narration goes on past the text it leaves
+      out - the end of the clip before it (edkText). }
+    Start: Double;
+    { How many words the side with more has (the heard words, or the
+      text's words). }
+    Words: Integer;
+    { edkAudio: what was heard (the recogniser's words, not printed
+      text); '' for edkText. }
+    Text: string;
+  end;
+  { The places, in narration order. }
+  TEpubDifferenceArray = array of TEpubDifference;
+
 const
   { Manifest id of the audio chapters file (EpubUnum's own XML, not part
     of EPUB: other readers ignore it). }
   EPUB_AUDIO_CHAPTERS_ID = 'eu-audio-chapters';
   { Namespace of the audio chapters file's elements. }
   EPUB_AUDIO_CHAPTERS_NS = 'https://github.com/WhisperBooks/Epubunum/ns/audio-chapters';
+  { Manifest id of the differences file (EpubUnum's own XML, as the audio
+    chapters file: other readers ignore it). }
+  EPUB_DIFFERENCES_ID = 'eu-differences';
+  { Namespace of the differences file's elements. }
+  EPUB_DIFFERENCES_NS = 'https://github.com/WhisperBooks/Epubunum/ns/differences';
   { Name of the package meta (@code(<meta name="epubunum:writer"
     content="EpubBuilder"/>)) that TEpubWriter writes into every book it
     makes: what made it (@link(TEpubBook.WrittenBy)). }
@@ -246,6 +283,8 @@ type
     FMediaDuration: Double;
     { Backing field of @link(AudioChapters). }
     FAudioChapters: TEpubAudioChapterArray;
+    { Backing field of @link(Differences). }
+    FDifferences: TEpubDifferenceArray;
     { Backing field of @link(WrittenBy). }
     FWrittenBy: string;
     { The clip ClipAt found last (where the next search starts). }
@@ -294,6 +333,9 @@ type
     { Reads the audio chapters file (item EPUB_AUDIO_CHAPTERS_ID), when
       there is one; a damaged one gives no marks. }
     procedure ReadAudioChapters;
+    { Reads the differences file (item EPUB_DIFFERENCES_ID), when there is
+      one; a damaged one gives none. }
+    procedure ReadDifferences;
     { Index of the document with APath, -1 when none. }
     function DocumentOf(const APath: string): Integer;
     { Index of the manifest item with AId, -1 when none. }
@@ -396,6 +438,13 @@ type
       By time, not by reading order: words read elsewhere (a title page
       read in the end credits) do not catch every mark. }
     function AudioChapterWords: TEpubWordIndexArray;
+    { For each of @link(Differences): where it is in the text - edkAudio:
+      the last word of the clip in its audio file that ends soonest
+      before the place (the narration not in the text follows it);
+      edkText: the word after that clip's last (the start of the text not
+      read). A clip ending just after the place counts (0.25 s); -1 when
+      no clip of that file ends there or before. }
+    function DifferenceWords: TEpubWordIndexArray;
     { Full archive path of AHref as written in document ABase (relative
       paths resolved, '%20' decoded, fragment dropped). }
     class function ResolvePath(const ABase, AHref: string): string; static;
@@ -448,6 +497,10 @@ type
     { The narration's chapter marks (empty: none were written - a book
       not made by TEpubWriter, or made without marks). }
     property AudioChapters: TEpubAudioChapterArray read FAudioChapters;
+    { Where the text and the narration disagree, in narration order (empty:
+      none were written - a book not made by EpubBuilder, made before zip
+      551, or one whose narration follows its text). }
+    property Differences: TEpubDifferenceArray read FDifferences;
     { What made this book when TEpubWriter did (its EPUB_WRITER_META:
       'EpubBuilder', 'EpubConsole', ...; 'EpubUnum' for a book written
       before the meta existed but carrying the audio chapters file); ''
@@ -1133,6 +1186,7 @@ begin
     if not FFromIndex then
       ReadOverlays;
     ReadAudioChapters;
+    ReadDifferences;
   end;
   // written by TEpubWriter before the meta existed (zips 40 - 44)
   if (FWrittenBy = '') and (ItemOf(EPUB_AUDIO_CHAPTERS_ID) >= 0) then
@@ -1571,6 +1625,92 @@ begin
   except
     // the marks are a convenience: a damaged file must not stop the book
     FAudioChapters := nil;
+  end;
+end;
+
+procedure TEpubBook.ReadDifferences;
+var
+  I, N: Integer;
+  Path: string;
+  D: TEpubXmlDoc;
+  List: TEpubXmlNodeArray;
+  Start: Double;
+begin
+  FDifferences := nil;
+  I := ItemOf(EPUB_DIFFERENCES_ID);
+  if I < 0 then
+    Exit;
+  Path := FItems[I].Path;
+  if not FZip.Exists(Path) then
+    Exit;
+  try
+    D := TEpubXmlDoc.Create(FZip.ReadText(Path));
+    try
+      List := D.Root.FindAll('place');
+      SetLength(FDifferences, Length(List));
+      N := 0;
+      for I := 0 to High(List) do
+      begin
+        Start := EpubClockValue(List[I].Attr('at'));
+        if (List[I].Attr('audio') = '') or (Start < 0) then
+          Continue;
+        if List[I].Attr('more') = 'text' then
+          FDifferences[N].Kind := edkText
+        else if List[I].Attr('more') = 'audio' then
+          FDifferences[N].Kind := edkAudio
+        else
+          // a kind this version does not know
+          Continue;
+        FDifferences[N].AudioPath := ResolvePath(Path, List[I].Attr('audio'));
+        FDifferences[N].Start := Start;
+        FDifferences[N].Words := StrToIntDef(List[I].Attr('words'), 0);
+        FDifferences[N].Text := Trim(List[I].InnerText);
+        Inc(N);
+      end;
+      SetLength(FDifferences, N);
+    finally
+      D.Free;
+    end;
+  except
+    // a convenience: a damaged file must not stop the book
+    FDifferences := nil;
+  end;
+end;
+
+function TEpubBook.DifferenceWords: TEpubWordIndexArray;
+const
+  // a clip that ends just after the place still comes before it
+  LATE = 0.25;
+var
+  M, C, Best, First, Last: Integer;
+  BestEnd: Double;
+begin
+  Result := nil;
+  SetLength(Result, Length(FDifferences));
+  for M := 0 to High(FDifferences) do
+  begin
+    Result[M] := -1;
+    // the clip of that file ending soonest before the place, wherever it
+    // is in the book (by time, as AudioChapterWords)
+    Best := -1;
+    BestEnd := 0;
+    for C := 0 to High(FClips) do
+      if SameText(FClips[C].AudioPath, FDifferences[M].AudioPath) and (FClips[C].ClipEnd > 0) and
+        (FClips[C].ClipEnd <= FDifferences[M].Start + LATE) and ((Best < 0) or (FClips[C].ClipEnd > BestEnd)) then
+      begin
+        Best := C;
+        BestEnd := FClips[C].ClipEnd;
+      end;
+    if (Best < 0) or not ClipWords(Best, First, Last) then
+      Continue;
+    if FDifferences[M].Kind = edkText then
+    begin
+      // (ClipWords loaded the text: FWordCount is known)
+      if Last + 1 < FWordCount then
+        Result[M] := Last + 1;
+    end
+    else
+      Result[M] := Last;
   end;
 end;
 

@@ -77,6 +77,10 @@ def check_group_order(rel, order, tree):
 for dirpath, _, files in os.walk(ROOT):
     if "/." in dirpath or "__history" in dirpath:
         continue
+    # git submodules of other people's code (external/FastMM5, zip 548):
+    # their projects are not ours to check
+    if os.path.relpath(dirpath, ROOT).split(os.sep)[0] == "external":
+        continue
     for f in files:
         if not f.endswith((".dproj", ".groupproj")):
             continue

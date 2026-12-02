@@ -35,7 +35,8 @@ The Whisper model is chosen by name in the **Model** list of the
 
 At the top the **book** (left) and its **audio** (right); below them,
 across the window, the **job queue** (Load, Save, Remove, Up, Down, Run
-queue); at the bottom the **output**, a line of the settings with
+queue) with the **drop box** at its right (not in a Steam build for
+now - see Job queue); at the bottom the **output**, a line of the settings with
 **Settings...**, Create / Add to queue / Update job / Cancel, and the
 progress, with the window's last message under it. The dividers between book and audio and
 between them and the queue can be dragged.
@@ -864,6 +865,55 @@ is newer. The log says what was read: "MOBI converted to EPUB 3: MOBI 6 -
   coding (HUFF/CDIC); KF8-only books (AZW3 without the old text) - not
   read yet.
 
+### The output's name
+
+The output EPUB is named after the book's TITLE (zip 555), its main
+title only - up to the first ':', ' - ', ' (' or ' [' - so a Kindle
+book titled "Foundation: The greatest science fiction series of all
+time ..." gives `Foundation.epub`; a book with no title is named after
+its file. The name is then cleaned (zip 547): suffixes in brackets at the end ("(Unabridged)",
+"[retail]") and "_nodrm" (or "-nodrm", " nodrm") are taken off, the
+spaces at the ends too, and the spaces inside become underscores -
+"Dune Messiah (Unabridged)_nodrm.epub" gives "Dune_Messiah.epub". When
+that is taken, _001, _002 ... is added. The name can still be changed
+in Output EPUB before Create or Add to queue.
+
+## Where the text and the narration disagree
+
+Every build (not a benchmark or a diagnostic build) writes
+`<output>.differences.txt` beside the book it makes, and a DIFFERENCES
+line in its log. It is for another edition or the wrong recording: a
+passage one copy has and the other has not, a sentence reworded.
+Between two words heard as the book has them, it lists:
+
+- **in the text, not read** - the book's words the narration leaves out;
+- **read, not in the text** - narration the book has no words for, as
+  Whisper heard it (close to what was said, not printed words);
+- **the text and the narration differ** - both, side by side.
+
+What each side says is compared, not how many words it has (zip 554):
+lower case, apostrophes dropped, hyphenated words split ("well-known" =
+"well known") and numbers as words ("25" = "twenty-five"), then lined
+up in order - only the words left over on a side count. Each place
+gives the time on the whole recording and in its part, the book's
+words before and after it, the text and / or what was heard (with how
+many of them were left over).
+Short ones are left out as mishearing (fewer than 3 words on one side
+alone, fewer than 6 where both differ), and so are the stretches where
+Whisper heard nothing for a while (most likely read, only not
+transcribed). Front and back matter and the recording's opening and
+closing are counted at the top, not listed. A build that reuses its
+saved transcript writes the file again in seconds.
+
+The same places go INTO the book (zip 551) as two lists in narration
+order - **text not read** and **narration not in the text** (a place
+that differs is on both) - in `epubunum-differences.xml`, beside the
+audio chapters file and like it outside the reading order: readers that
+do not know it (other readers, and ours before it) ignore it, and the
+book's text and overlays are the same as without it. A reader can step
+through either list: narration not in the text puts you at the end of
+the text read before it, text not read at its first word.
+
 ## Job queue (many books, overnight)
 
 The **job queue** is below the book and the audio. Instead of **Create**,
@@ -961,6 +1011,53 @@ another model chosen means a new transcription - and the log says, in
 capitals, which transcript was used, when it was made and with which
 model. It is the same JSON as WhisperConsole `--json`, so
 `WhisperConsole --from-json` reads it too.
+
+### Folders dropped: books matched with their audio (not in Steam builds yet)
+
+Beside the queue is a box with a yellow frame: **drop folders on it**
+from Explorer or the Finder (several at once, or a drive). Every folder
+under them is looked through, on a thread of its own, for EPUBs and .m4b
+audiobooks; each book that matches its audiobook **for sure** is added to
+the queue as a job - as Add to queue would add it from the window: the
+model, device, chapters and saved-transcript choice of the window, the
+book's own language, the cover chosen automatically, the output in the
+output folder under the book's name (see Using it). Nothing is asked, so what Add to
+queue would ask about stops it: no model chosen, a device below the
+lowest acceptable speed, a model the calibration saw fail on the device
+(the pairs then stay in the box - fix it and press **Match again**).
+Copy-protected audio is not queued; books that are already read-along
+books (made by EpubBuilder) and copy-protected or damaged EPUBs are left
+out of the box (the debug log names them, "drop: left out").
+
+The rest stays in the box's list (Kind, File, Folder). **Drag a book to
+Book and its audio to Audio** (or double-click them: a book becomes the
+window's book, audio is added to its audio - the book first, as choosing
+another book empties the audio list), then **Add to queue** as usual:
+what was queued leaves the box. **Remove** takes the row selected out,
+**Clear** all of them. Files and folders from Explorer or the Finder can
+be dropped straight on Book and on Audio too. A file already in the box
+or in the queue is not added again.
+
+How a book and its audio are matched: by WORDS, not by names - lower
+case, letters and digits, "One" = "1", "01" = "1", the small words (the,
+a, of, and ...) and the audiobook words (unabridged, audiobook, m4b,
+narrated ...) left out. The book's words are its title from its package
+(also without the subtitle, after ':' or ' - ') and its file name; the
+audio's are its title, album and artist tags, its file name and its
+folder and the folder above. A book and an audio file can be a pair when
+every word of the book's title is in the audio's names and at least half
+of the audio's own title words are the book's (title, authors, file name,
+folder) - or when they are the only book and the only audio of one
+folder and half of either fits. The pair is made only when it is clearly
+the best for the book AND for the audio: two editions of a book, or two
+audio files that fit one book as well as each other, stay in the box. So
+"Dune" goes with "Dune (Unabridged).m4b" and not with "Dune Messiah.m4b",
+and "Mistborn Book 1" never with "Mistborn Book 2". Audio in parts -
+"Dune Part 1.m4b", "Dune Part 2.m4b" (also pt, disc, disk, cd) in one
+folder - is one audiobook, its parts in their order. Only .m4b files are
+looked for (single-file audiobooks); audio in many .mp3 files is added by
+hand as before. In the debug log each job made says "drop: job N - book +
+audio (output, score)".
 
 ## Big Picture (a pad, the keyboard, the mouse, a finger)
 

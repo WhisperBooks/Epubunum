@@ -265,12 +265,16 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   Look = StreamLook, STREAM_LOOK_MS; the form's FStreams); since zip
   430 uReaderLink (TReaderLink: the link server and its finder, the
   panel's state, IOS_BROADCAST; the form's FReaderLink, kept for the
-  form's life).
+  form's life); since zip 552 uDifferences (the desktop's Differences
+  window: a grid, rows given by uMain, a double-click calls back).
 - `demos/EpubBuilder` - uBuilder (window, queue, Big Picture pad flow,
   benchmarks, link server), uCalibration (calibration on the clearest
   120 s of a reference text, diagnostics), uHistory (build history and
   estimates), uModels (catalogue, downloads, Core ML encoders),
-  uCovers / uCoverPick, uBenchProgress, uMacWindow, EpubBuilder.sh.
+  uCovers / uCoverPick, uBenchProgress, uMacWindow, EpubBuilder.sh;
+  since zip 546 uBookMatch (folders dropped: TBookScan walks them on a
+  thread, MatchFind pairs EPUBs with .m4b audiobooks - the rules in its
+  header and the builder's README).
 - `demos/BookManager` - uManager (window, tabs, Send to phone, serves
   its books to readers), uTransfers (worker, poller), uRoute.
 - `demos/EpubConsole` - the command-line tool (--words, --overlay ...).
@@ -304,6 +308,10 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 - `media/` - the reference texts (A Scandal in Bohemia = calibration and
   the Short benchmark, A Christmas Carol = Long; the .m4b git-ignored).
 - `web/` - www, leaderboard, link (see above).
+- `external/FastMM5` - a GIT SUBMODULE (github.com/pleriche/FastMM5,
+  zip 548; GPL v3 or commercial): EpubBuilder's Windows DEBUG builds use
+  it for leak stacks, never a release build. tools/project_check.py
+  skips external/. A fresh clone needs `git submodule update --init`.
 
 ### Folders the programs use
 - Shared: Documents/EpubUnum (Books, Audio, Transcribed, Covers, Queues)
@@ -433,80 +441,107 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-11-30 22:46, session 24 ended - NEXT: THE VEGA READER)
+## Where it stands (2026-12-02 00:35, session 26 ended - the builder's queue running)
 
-- 22:46 the owner: "write handover - next vega". The next session starts
-  ReaderVega (Next 1). Android is not finished: its logs come in as the
-  owner builds (the Pixel tonight, the Ember tomorrow) and are read
-  first whenever they arrive (Next 5).
-- SESSION 24 (19:23 - 22:46), zips 529 - 537, pushed as c4140a1 "Audit
-  complete" (checked file by file at 22:40: all 11 files as the zips
-  made them, VERSION_BUILD 537, no .dproj, both checks 0). The audit's
-  groups 4 (529, FetchWhole), identity (531 + 533, dc:identifier), 2
-  (534, 535, 537 - the library listed once per event) and 6 (536, the
-  download's dialog) are DONE; the chosen cover's frame yellow (530);
-  notes/Vega.md (532). Left of the audit: group 5 (keys, with the Steam
-  Input work) and group 2's listing off the window's thread (measured
-  at ~0.18 s a showing - not worth the risk). Each zip's section:
-  archive/CLAUDE.002 (moved in zip 538).
-- LOGGED ON THE SHIELD: 529 (downloads, an offer, Public), 536 (two
-  downloads, Back, Cancel), 537 (one showing at a start, one when
-  BookManager's list comes). 533 built and run ("didn't crash"); 531's
-  "kept by its identifier now" line not seen in a log yet. The IDE
-  stops on EDownloadCancelled: the owner to add it and ELinkCancelled to
-  the ignored exceptions.
-- THE READERS - last built where: Shield 0.0.537; Pixel 10a 0.0.489
-  (being built with 537 at 22:40); Fire TV Ember 32" the 32-bit build of
-  495 - 496 (537 tomorrow); iPad 478; Apple TV ReaderTVOS 43; desktop
-  EpubReader 2026-11-26; EpubBuilder 354; BookManager 459 known built -
-  473 and 516 / 529 (uLink) to be built: ask.
-- THE VEGA STICK (Fire TV Stick 4K 3rd gen, Vega OS 2.0): Developer
-  Mode on, connected from the Mac mini by TCP/IP (192.168.1.225:5555,
-  `vega exec vda connect 192.168.1.225:5555`; again after a restart or
-  an unplug). SDK 2.0.15159, CLI 1.4.9 on the Mac (notes/Vega.md 5 - 7).
-- LEARNT THIS SESSION (keep): a book's identity is dc:identifier + '|' +
-  title (some books share a made-up identifier), the file name when
-  there is none; learnt at an open / an add, the old files renamed once.
-  A showing of the library costs ~0.15 - 0.18 s listing (the USB drive's
-  folder) and ~0.29 s drawing covers on the Shield.
+- 00:35 the owner: "I'm processing a big queue now so claude.md handover
+  seems like a good idea" - zip 556. The queue was made by the drop box
+  (546 - 555). The next session: read what the owner sends from it
+  first (Next 1); otherwise ask whether the Vega work (Next 2) or the
+  Android TV shelf (Next 3) comes next.
+- SESSION 26 (2026-12-01 21:16 - 00:35), zips 546 - 555 on 830ae67
+  "sync", NOT PUSHED as far as known (ask which zips are in before the
+  next one - 556 is on top of 555). EpubBuilder ("Creator"):
+  - THE DROP BOX (546 - 547, non-Steam): folders dropped beside the
+    queue, scanned (uBookMatch's TBookScan), EPUBs paired with .m4b by
+    title words (MatchFind - each the other's best by 0.25, or no pair),
+    pairs queued; the rest stay for Book / Audio. The owner's run 21:50:
+    71 files, 24 jobs, 23 left; Wool unmatched (Next 1a).
+  - OUTPUT NAMES: the book's dc:title to its first ':', ' - ', ' (' or
+    ' [' (TitleFileName, 555), cleaned by OutputBaseName (547: bracket
+    suffixes, _nodrm, spaces as underscores); the file name when there
+    is no title. "Titles are a lot better now" (00:34).
+  - FASTMM5 (548): external/FastMM5, a git submodule (a fresh clone
+    needs `git submodule update --init`), Debug + Windows only; it found
+    uMachine's never-freed gate - a TSpinLock since 549.
+  - THE DIFFERENCES (550 - 554): where the text and the narration
+    disagree, from the aligner's fixed points (Exact / Similar, rising)
+    and a word-by-word comparison after normalising (554: hyphens,
+    numbers as words, apostrophes). <output>.differences.txt; in the
+    book as epubunum-differences.xml (manifest id eu-differences, not
+    in the spine - older readers never open it; TEpubBook.Differences,
+    DifferenceWords; TEpubWriter.AddDifference) - 551 CHANGED lib/: the
+    PACKAGE REBUILD. The desktop reader's View > Differences... (552 -
+    553, uDifferences: a grid, a double-click goes there) - a sketch,
+    "will become a proper UI item later".
+- BUILT AND RUN: 547 (the drop box, the names), 548 (FastMM5's log),
+  554 / 555 by the owner's words. 549 - 553 compiled (552 after 553's
+  fix); the differences in a built book and the reader's window: not
+  reported yet.
+- THE READERS - last built where: unchanged since session 24 (Shield
+  0.0.537; Pixel 10a 0.0.489 / 537 being built; Ember 32" 495 - 496;
+  iPad 478; Apple TV ReaderTVOS 43; desktop EpubReader 2026-11-26 -
+  552 - 553 now; BookManager: 539 added the self-pairing - built?
+  ask). ReaderVega: its own CLAUDE.md.
+- LEARNT THIS SESSION (keep): TListBoxItem.ListBox is protected (use
+  Owner); a TObject made in an initialization and never freed is a leak
+  FastMM reports with no stack; TWhisper's WhisperSplitBookWords splits
+  at spaces and long dashes only, so a hyphenated word is ONE book word
+  Whisper hears as several - compare normalised tokens, not words.
 - THE OWNER'S PRIORITY (2026-11-28 21:27): "a properly functioning
   application" before Learn to read.
 
+
 ## Next, in this order
 
-1. A VEGA READER - WhisperBooks/ReaderVega (owner 2026-11-30 22:46
+1. THE BUILDER'S OPEN ENDS (session 26, zips 546 - 555) - the owner is
+   running a big queue made by the drop box (00:35); read what he sends
+   FIRST (the debug log's "drop:" lines, the .differences.txt files):
+   a. WOOL DID NOT MATCH (00:30, before 555) - the owner drops the
+      folder again. If it stays in the box: ask for the .m4b's file name
+      and its title tag (the debug log), then a zip: the audio's MAIN
+      title (cut at "_ " / ':' as TitleFileName does) counted for the
+      half-of-the-audio's-words rule, and a "drop: not matched - X: best
+      Y (book cover a, audio cover b, score s)" line per file left, so
+      the next miss explains itself. MATCH_MARGIN and "if in doubt don't
+      match" stay.
+   b. THE DIFFERENCES (550 - 554): a book built again with 554 (Use
+      saved transcript - quick): are the places real; send the wrong
+      .differences.txt lines; DIFF_MIN_WORDS (3) / DIFF_CHANGED_MIN_WORDS
+      (6) tuned from them. 551 (lib/, the package rebuild) and 552 - 553
+      (the desktop reader's window) - built? a built book opens in the
+      Shield / iPad / Apple TV as before (backward compatible)?
+   c. OFFERED, NOT ANSWERED: the drop box's rows showing titles (the
+      file name as the hint); Book / Audio's own drops limited to .epub
+      / .m4b; a pad / TV way to step through the differences (Steam
+      Input actions - gen_reader_input.py) and the lists in the other
+      readers (ReaderTVOS, ReaderVega, Android); the drop box in a Steam
+      build (today created only when NOT SteamBuild - the owner: "non-
+      Steam for now").
+   d. FASTMM5: a git SUBMODULE (external/FastMM5, Debug + Windows only);
+      FastMM_FullDebugMode64.dll beside the Debug exe. 549's run should
+      end with no box and no new event-log entry - not confirmed yet.
+
+2. (WAS 1) A VEGA READER - WhisperBooks/ReaderVega (owner 2026-11-30 22:46
    "next vega"; the decision and the devices: notes/Vega.md). A NEW
    APP, as ReaderTVOS is: React Native for Vega (TypeScript), written
    from notes/Link-protocol.md, STREAMING ONLY (BookManager and the
    Public library), the Apple TV reader's behaviour as the model.
-   a. THE REPOSITORY: the owner makes it - ask whether it exists and
-      attach it (add_repo); read ReaderTVOS's CLAUDE.md (attach it too)
-      for the conventions a reader repository keeps. Its zips are
-      ReaderVega-NN-topic.zip from 01; the first makes its README.md
-      and CLAUDE.md (the standing rules that apply, the stick's
-      address, the Mac's commands).
-   b. ONE REPOSITORY'S ZIPS AT A TIME: while the work is in ReaderVega,
-      only ReaderVega zips; what Epubunum owes (CLAUDE.md, notes/Vega.md,
-      notes/Link-protocol.md if the protocol changes) is listed in
-      ReaderVega's CLAUDE.md and goes in one EpubUnum zip at the end -
-      unless an Android log needs a fix (Next 5), which is an EpubUnum
-      zip as usual (539 on).
-   c. BEFORE ITS FIRST ZIP: read Amazon's Vega 2.0 docs for the nine
-      points in notes/Vega.md section 8 (the app and manifest, cleartext
-      HTTP to the LAN, finding BookManager - UDP / mDNS or a typed
-      address, a ZIP over ranges and inflate, the audio by URL with
-      seeking and the position, the page and the word highlight, the
-      remote's keys, storage, the store) - WebFetch the pages, nothing
-      from memory - and give the owner a PLAN (what each first zip
-      does, what he runs on the Mac, what is not known until it runs)
-      before writing code. NOTHING IS BUILT HERE: npm installs are
-      refused in this workspace - the owner builds with the vega CLI on
-      the Mac mini (his folder for ReaderVega is to be asked).
-   d. A FIRST MILESTONE to propose: a typed BookManager address, pairing,
-      /books listed, a book opened (OPF + one chapter) and its audio
-      played from /slice - as the Apple TV reader's first zips.
+   STARTED IN SESSION 25 - ITS OWN CLAUDE.md IS THE STATE (attach it,
+   add_repo WhisperBooks/ReaderVega; pushes are the owner's): zips 01 -
+   21 by 2026-12-01 13:00 - pairing itself on BookManager (EpubUnum 539),
+   the stick plays /slice (a cleartext policy in its manifest), seeks,
+   speed, places kept by identity, the word lit, every page reachable
+   (its zip 21). The owner builds on the Mac mini
+   (his ReaderVega folder on the SN770 volume; the .vpkg under
+   build/private/kepler/...). PUBLIC'S SOUND: the
+   Worker (544 - 545) deployed 20:05 at
+   https://epubunum-public-slice.libunum.workers.dev; zip 545's route
+   (public.libunum.com/slice*) and the curl test - not reported back:
+   ask, then the ReaderVega zip that uses it. ONE REPOSITORY'S ZIPS AT
+   A TIME: Epubunum's notes owed by ReaderVega are listed in its
+   CLAUDE.md.
 
-2. THE ANDROID TV SHELF - the books being read on the TV's home screen,
+3. (WAS 2) THE ANDROID TV SHELF - the books being read on the TV's home screen,
    as the Apple TV's Top Shelf ("Continue reading": ReaderTVOS's
    TopShelf.swift and its TopShelf extension) - the owner 2026-12-01
    11:31: the next Epubunum task, after the Vega work. Read 2026-12-01
@@ -536,7 +571,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
      movies and TV shows) and Live TV (channels, the Recent and On Now
      rows) - recorded in ReaderVega's CLAUDE.md too.
 
-3. EVERY PAGE REACHABLE IN EVERY READER - the owner 2026-12-01 13:00
+4. (WAS 3) EVERY PAGE REACHABLE IN EVERY READER - the owner 2026-12-01 13:00
    ("this needs to go in epubunum too"). The pages before a book's first
    narrated chapter (title page, epigraph, preface - files with no media
    overlay) cannot be reached on the Apple TV (owner 12:55, Death's End):
@@ -551,7 +586,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    go by FChapterWord - whether a TV's keys reach those files) and on the
    phones; copy what is missing.
 
-4. (WAS 3) THE FIXUPS - ALL DONE BUT e (group 5) - notes/Code-audit.md's
+5. (WAS 4) THE FIXUPS - ALL DONE BUT e (group 5) - notes/Code-audit.md's
    groups, in its order, ONE ZIP EACH,
    no behaviour change unless said, the owner's Shield build (and its
    log) after each:
@@ -607,7 +642,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
       (FormKeyDown, TvKey, PadPress, PadMenuChoose - zip 217's open rule).
    OFFERED, NOT ANSWERED (19:10): a "Clear the cache" row under Book
    storage (the streaming copies of 443 - the budget keeps them now).
-5. (WAS 4) ANDROID - THE LOGS, READ FIRST WHENEVER THEY COME: the PIXEL with
+6. (WAS 5) ANDROID - THE LOGS, READ FIRST WHENEVER THEY COME: the PIXEL with
    537 (the owner building it at 22:40) and the EMBER 32" with the
    32-bit build of 537 (tomorrow; the logcat command under FIRE TV):
    streaming and Download to on a phone, one "library: showing" at a
@@ -628,7 +663,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    VerInfo_Keys Android64), the release key (an uninstall when
    switching), the unused permissions out (location, camera, phone),
    target SDK 37's ACCESS_LOCAL_NETWORK.
-6. (WAS 5) iOS, OPEN: TestFlight's processing result (the privacy manifest -
+7. (WAS 6) iOS, OPEN: TestFlight's processing result (the privacy manifest -
    above); before App Review: NSAllowsArbitraryLoads out (BookManager by
    IP and 127.0.0.1 need no ATS exception - an
    NSAppTransportSecurity key the IDE writes: find where it comes from),
@@ -636,18 +671,18 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    launch logo on navy), the store page (screenshots, privacy policy URL
    on www.epubunum.com, the public books' rights - Carol is Project
    Gutenberg #46). "Open in" (CFBundleDocumentTypes) - ask.
-7. (WAS 6) THE iOS READER vs THE APPLE TV'S, still to check (session 22 did a -
+8. (WAS 7) THE iOS READER vs THE APPLE TV'S, still to check (session 22 did a -
    b): c. a book's identity by dc:identifier (RecentIndexOf, the index's
    and covers' MD5 still key by FILE NAME - one entry per file name is how
    471's library and 474's download move a book between libraries); d. a
    re-made book (same name, another size) read again; e. a held Up / Down
    that does not move the sound does not restart it (ReaderTVOS zip 40).
-8. (WAS 7) THE PUBLIC LIBRARY'S SITE: library.epubunum.com (web/, Plesk PHP:
+9. (WAS 8) THE PUBLIC LIBRARY'S SITE: library.epubunum.com (web/, Plesk PHP:
    library.json with "downloadable" / "streamable", counts by country
    only); WEB_LIBRARIES' ListUrl (uStreamBook) and the Apple TV's
    Libraries.directory change with it. The bucket and its address:
    archive/CLAUDE.002, zips 466 - 468, and ReaderTVOS's CLAUDE.md.
-9. (WAS 8) A BUILD OF EVERY OTHER READER and BookManager with today's zips (Win64
+10. (WAS 9) A BUILD OF EVERY OTHER READER and BookManager with today's zips (Win64
    desktop, a Steam build; the Mac when used) - the log first.
 - Then the plan's order (owner 21:04; Vega moved up 22:46): Android
   finished (its logs, 3) -> A VEGA READER (1) (Fire TV Sticks) -> a headless BookManager -> Fire OS TVs ->
@@ -915,135 +950,36 @@ archive/CLAUDE.002, demos/common/uVersion.pas (528).
   Mac's `vega exec vda connect` again afterwards (notes/Vega.md 7).
 - 22:46 the owner: "then write handover - next vega".
 
-## Zip 538 (on top of zip 537): the handover - session 24's state, the Vega reader next
+## Zip 538 and session 25 (2026-11-30 22:46 - 2026-12-01 21:00) - ReaderVega, notes, the Worker
+- The handover (538); BookManager pairs a reader without a server (539 -
+  the Vega reader); notes: the Android TV shelf (540), every page
+  reachable (541), notes/OtherPlatforms.md (542); 543 not used; the
+  public library's /slice as a Cloudflare Worker (544) and its route
+  (545); ReaderVega zips 01 - 21 (its own CLAUDE.md): their sections are
+  in `archive/CLAUDE.002` (moved in zip 556; `grep -n "## Zip 544"
+  archive/CLAUDE.002`).
+
+## Session 26 (2026-12-01 21:16 - 2026-12-02 00:35) - the builder: drops, differences, names
+- The drop box - folders dropped, EPUBs paired with .m4b audiobooks
+  (546, 547), FastMM5 in debug builds (548) and the leak it found
+  (549, uMachine's gate), where the text and the narration disagree
+  (550: .differences.txt; 551: in the book as eu-differences; 552 - 553:
+  the desktop reader's Differences window; 554: compared word by word
+  after normalising - hyphens, numbers, apostrophes), the output named
+  after the book's title (555): their sections - with the owner's words
+  and runs - are in `archive/CLAUDE.002` (moved in zip 556; `grep -n
+  "## Zip 551" archive/CLAUDE.002`).
+- 00:34 the owner on 555: "Titles are a lot better now".
+- 00:35 the owner: "I'm processing a big queue now so claude.md handover
+  seems like a good idea" - zip 556.
+
+## Zip 556 (on top of zip 555): the handover - session 26's state
 NO PACKAGE REBUILD; no .dproj; NO CODE CHANGED. Files: CLAUDE.md,
-archive/CLAUDE.002, notes/Vega.md, demos/common/uVersion.pas (538).
-- CLAUDE.md: Where it stands (22:46); Next 1 = the Vega reader
-  (ReaderVega: the repository, its zips, the docs read and a plan before
-  its first zip), 2 = the fixups (all done but group 5), 3 = the Android
-  logs (Pixel, Ember, the Shield's owed); zip sections 529 - 537 moved
-  to archive/CLAUDE.002 (with 537's Shield log, written after 537).
-- notes/Vega.md: section 7 - the stick asleep, off and restarted, and
-  connecting again after.
+archive/CLAUDE.002, demos/common/uVersion.pas (556).
+- CLAUDE.md: Where it stands (00:35); Next 1 = the builder's open ends
+  (Wool, the differences' results, the offers), the old 1 - 9 now 2 -
+  10, Next 2 (the Vega reader) brought up to date; zip sections 538 -
+  555 and session 25's notes moved to archive/CLAUDE.002.
 
-## Session 25 (2026-11-30 23:03 - ) - ReaderVega started
-- 23:03 the owner: "Read claude.md", ReaderVega's address, "Start it".
-  ReaderVega attached (pushes refused for this session - the owner
-  pushes); Amazon's Vega 2.0 pages read; ReaderVega zip 01 = its README
-  and CLAUDE.md (the rules, what the pages say, the plan).
-- 07:26 the owner: the helloWorld template generated into
-  /Volumes/SN770/src/ReaderVega, built (the .vpkg is under
-  build/private/kepler/@amazon-devices/readervega/0.1/vega/armv7/Release/),
-  installed and launched on the stick.
-- 07:31 the owner: pairing (b) - THE READER PAIRS ITSELF on BookManager's
-  server (no server in a Vega app): zip 539.
-- 08:28 - 11:23 ReaderVega zips 02 - 13 (its CLAUDE.md has each run): the
-  stick plays BookManager's http /slice (with a cleartext policy in the
-  manifest), seeks, speed works; pairing kept; a book's page with the
-  sentence and the word lit.
-- 11:27 - 11:31 the owner: can the Android and Vega readers do a Top
-  Shelf as tvOS does? Read: Fire TV = a shared recommendations row, Vega
-  = none for books. "stick a note in epubunum ... with android shelf as
-  next task": zip 540 (Next 2).
-- 11:35 - 12:57 ReaderVega zips 14 - 21: the word lit alone, places kept
-  by identity, a spinner, the player loaded at the open, the chapter's
-  name from the contents; zip 21 makes every page reachable (Up / Down
-  past a file's ends, Play on a page without a voice).
-- 13:00 the owner: every page reachable - "this needs to go in epubunum
-  too": zip 541 (Next 3).
 
-## Zip 539 (on top of zip 538): BookManager - a reader without a server pairs itself (the Vega reader)
-NO PACKAGE REBUILD; no .dproj. Files: demos/BookManager/src/uManager.pas,
-notes/Link-protocol.md (section 6a), CLAUDE.md,
-demos/common/uVersion.pas (539).
-- uManager: FServer's OnPairCode / OnPaired / OnPairEnded set
-  (StartServer). OnPairCode: the status line and, after the event
-  returns (ForceQueue), a box with the code - Cancel = RefusePair.
-  OnPaired: SetTokenFor(readerId, token) - kept as a pairing from here;
-  the name from X-Link-Client on its calls. uLink unchanged: TLinkServer
-  answered /pair and /pair/confirm already (the builder's pairing).
-- TO SEE (with ReaderVega's pairing zip, or by hand from the Mac:
-  curl -X POST "http://<BookManager's IP>:47821/pair?client=test-id"
-  then curl -X POST "http://<IP>:47821/pair/confirm?client=test-id&code=<code>"):
-  the box with the code, "Paired with a device", [Paired] test-id=<token>
-  in the settings; Cancel then confirm = 403 refused.
-
-## Zip 540 (on top of zip 539): a note - the Android TV shelf next
-NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md, demos/common/uVersion.pas
-(540). Notes only, no code.
-- Next 2 = THE ANDROID TV SHELF (the books being read on the home screen,
-  as the Apple TV's Top Shelf): what Fire TV and Android TV offer, what
-  is not known; Vega has no shelf for a book app. The items after it
-  renumbered (WAS n); "Next 3" (the Android logs) now Next 4.
-- Made while the work is in ReaderVega - the owner asked for it.
-
-## Zip 541 (on top of zip 540): a note - every page reachable in every reader
-NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md, demos/common/uVersion.pas
-(541). Notes only, no code.
-- Next 3 = EVERY PAGE REACHABLE: the Apple TV cannot reach the files
-  before the first narrated chapter; ReaderVega zip 21's moves are the
-  model; ReaderTVOS to copy them, the Delphi readers to be checked on a
-  TV's keys. The items after it renumbered (WAS n); the Android logs
-  now Next 5.
-- Made while the work is in ReaderVega - the owner asked for it.
-
-## Zip 542 (on top of zip 541): notes/OtherPlatforms.md
-NO PACKAGE REBUILD; no .dproj. Files: notes/OtherPlatforms.md (new).
-Notes only, no code. Made while the work is in ReaderVega - the owner
-asked (2026-12-01 17:32 "would a version for LG smart TVs work?"; 17:43
-"add notes/OtherPlatforms.md and detail this - I guess Vega is an Other
-actually"). The platforms the Delphi reader cannot reach: Vega
-(ReaderVega), LG webOS and Samsung Tizen (one web reader proposed), what
-each needs, the CORS BookManager and the bucket would need, the order
-(after the Vega work). This zip's CLAUDE.md and VERSION_BUILD lines were
-left for later (zips 539 - 541 were not pushed then): written in 544.
-
-## Zip 543 - NOT USED (made before 539 - 542 were pushed; zip 544 is it, complete)
-
-## Zip 544 (on top of a66cc91 "sync"): the public library's /slice - a Cloudflare Worker
-NO PACKAGE REBUILD; no .dproj. Files: web/public-slice/src/index.js,
-web/public-slice/wrangler.toml, web/public-slice/README.md (all new),
-notes/Link-protocol.md (section 10), CLAUDE.md,
-demos/common/uVersion.pas (544).
-- The owner 2026-12-01 18:35 - 18:42 (in ReaderVega's session): Public's
-  sound on Vega needs a /slice - a Worker beside the R2 bucket, not
-  native code. Costs read on Cloudflare's pages (the README): Workers
-  free plan 100,000 requests a day, 10 ms CPU each, no bill; R2 10 M
-  Class B reads a month free; egress through Workers free. Start on the
-  free plan; a budget alert for R2.
-- The Worker answers GET / HEAD /slice?path=P&offset=N&length=L[&type=T]
-  as BookManager's /slice: the slice as a file of its own, a Range
-  relative to it (206 + Content-Range; a-b, a-, -n), none = 200; 416 a
-  range it cannot give or a slice past the book (R2's "(10039)"); 400 a
-  path not an .epub / with ".." / a leading "/", offset or length not
-  whole (length 1 B - 1 GiB), a type not type/subtype; 404 no such book.
-  CORS: "*", the preflight answered (Range). One R2 read a request, the
-  body streamed through. Cache-Control public, a day.
-- Tested in ReaderVega's session against a stand-in bucket (17 cases:
-  the whole slice, the three range forms, past the end, bad paths,
-  HEAD, OPTIONS, CORS).
-- TO DO (the owner): `npx wrangler login`, `npx wrangler deploy` in
-  C:\src\epubunum\web\public-slice (the README; or the dashboard); then
-  tell ReaderVega's session the address it answers on - a ReaderVega zip
-  gives Public's books their sound. The two curl lines in the README
-  try it.
-
-- 20:05 THE OWNER DEPLOYED IT from the Mac (`npx wrangler deploy`,
-  wrangler 4.170.0; the workers.dev subdomain "libunum" registered):
-  https://epubunum-public-slice.libunum.workers.dev, env.LIBRARY =
-  librivox-library. Warning: "Unexpected fields found in r2_buckets[0]
-  field: routes" - zip 544's wrangler.toml had `routes` AFTER the
-  [[r2_buckets]] table (TOML put it in the table): no route made.
-
-## Zip 545 (on top of zip 544): the Worker's route
-NO PACKAGE REBUILD; no .dproj. Files: web/public-slice/wrangler.toml,
-web/public-slice/README.md, notes/Link-protocol.md (section 10: the
-deployed address), CLAUDE.md, demos/common/uVersion.pas (545).
-- wrangler.toml: `routes` before the [[r2_buckets]] table.
-- TO DO (the owner, on the Mac, in the folder with the files):
-  `npx wrangler deploy` again - it should list the route
-  public.libunum.com/slice*; then
-  `curl -I "https://public.libunum.com/slice?path=a-christmas-carol.epub&offset=0&length=1000"`
-  = HTTP 200, content-length 1000, accept-ranges bytes.
-
-Last number used: 545
+Last number used: 556

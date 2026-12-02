@@ -306,6 +306,7 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
+        <DCCReference Include="..\..\external\FastMM5\FastMM5.pas"/>
         <DCCReference Include="src\FmxLinuxGtkGlobal.pas"/>
         <DCCReference Include="src\FmxWineCanvas.pas"/>
         <DCCReference Include="..\common\uDebugLog.pas"/>
@@ -331,6 +332,7 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="src\uCovers.pas"/>
         <DCCReference Include="src\uCoverPick.pas"/>
         <DCCReference Include="src\uBenchProgress.pas"/>
+        <DCCReference Include="src\uBookMatch.pas"/>
         <DCCReference Include="src\uMacWindow.pas"/>
         <DCCReference Include="src\uBuilder.pas">
             <Form>frmBuilder</Form>

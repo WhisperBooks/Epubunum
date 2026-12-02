@@ -15,6 +15,15 @@ program EpubBuilder;
   the program or on PATH, and a Whisper model file (ggml-*.bin). }
 
 uses
+  {$IFDEF DEBUG}
+  {$IFDEF MSWINDOWS}
+  // Debug builds on Windows: FastMM5 (github.com/pleriche/FastMM5, the git
+  // submodule external/FastMM5 - GPL v3 or commercial, so never in a
+  // release build) - first, before any other unit allocates. Each leaked
+  // block is written with the stack that allocated it (see the main block).
+  FastMM5 in '..\..\external\FastMM5\FastMM5.pas',
+  {$ENDIF}
+  {$ENDIF}
   System.StartUpCopy,
   FMX.Forms,
   // Linux inside Steam's runtime: GTK made globally visible before any form
@@ -61,6 +70,8 @@ uses
   uCoverPick in 'src\uCoverPick.pas',
   // the benchmarks' progress view
   uBenchProgress in 'src\uBenchProgress.pas',
+  // folders dropped: books and their audiobooks found and paired
+  uBookMatch in 'src\uBookMatch.pas',
   // macOS: the window full screen in Big Picture (Cocoa)
   uMacWindow in 'src\uMacWindow.pas',
   uBuilder in 'src\uBuilder.pas' {frmBuilder};
@@ -75,6 +86,16 @@ begin
 {$IFDEF DEBUG}
   // Debug builds list leaked blocks when the program ends (Windows)
   ReportMemoryLeaksOnShutdown := True;
+  {$IFDEF MSWINDOWS}
+  // FastMM5: every leak in detail - each block with the call stack that
+  // allocated it - in EpubBuilder_MemoryManager_EventLog.txt beside the
+  // program; the stacks need FastMM_FullDebugMode64.dll beside it too
+  // (without it: debug mode with no stacks). Blocks allocated before this
+  // line (units' initialization) carry no stack.
+  FastMM_LogToFileEvents := FastMM_LogToFileEvents + [mmetUnexpectedMemoryLeakDetail,
+    mmetUnexpectedMemoryLeakSummary];
+  FastMM_EnterDebugMode;
+  {$ENDIF}
 {$ENDIF}
   Application.Initialize;
   // a Steam build started outside Steam: Steam launches it itself, and

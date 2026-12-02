@@ -1,0 +1,3 @@
+[submodule "external/FastMM5"]
+	path = external/FastMM5
+	url = https://github.com/pleriche/FastMM5

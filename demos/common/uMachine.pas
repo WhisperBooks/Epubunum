@@ -93,15 +93,18 @@ uses
   // libc and the names' underscore, for the system's own calls below
   Posix.Base,
   {$ENDIF}
-  System.SysUtils, System.Classes;
+  System.SysUtils, System.Classes, System.SyncObjs;
 
 var
-  { MachineFacts' answer, once read (under GFactsGate). }
+  { MachineFacts' answer, once read (under GFactsLock). }
   GFacts: TMachineFacts;
   { GFacts is read. }
   GFactsDone: Boolean = False;
-  { Guards the two. }
-  GFactsGate: TObject = nil;
+  { Guards the two: a record, nothing on the heap - so nothing to free at
+    the end and nothing left for a thread still reading (zip 549: the
+    TObject gate it replaces was never freed on purpose, and FastMM5
+    reported it and its monitor as a leak at every debug build's end). }
+  GFactsLock: TSpinLock;
 
 {$IF Defined(MSWINDOWS)}
 { GetLogicalProcessorInformationEx: the system's list of processors,
@@ -557,7 +560,7 @@ end;
 
 function MachineFacts: TMachineFacts;
 begin
-  TMonitor.Enter(GFactsGate);
+  GFactsLock.Enter;
   try
     if not GFactsDone then
     begin
@@ -566,7 +569,7 @@ begin
     end;
     Result := GFacts;
   finally
-    TMonitor.Exit(GFactsGate);
+    GFactsLock.Exit;
   end;
 end;
 
@@ -642,8 +645,8 @@ begin
 end;
 
 initialization
-  // not freed at the end: a thread still reading the facts when the
-  // program closes would be left holding a gate that is gone
-  GFactsGate := TObject.Create;
+  // a record: nothing to free at the end (no thread can be left holding
+  // a gate that is gone)
+  GFactsLock := TSpinLock.Create(False);
 
 end.

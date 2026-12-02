@@ -21,7 +21,10 @@ uses
   Whisper.Types, Whisper.API, Whisper.Audio, Whisper.Core, Whisper.Words, Whisper.Align, Whisper.AudioSet,
   uDebugLog, uVersion, uMachine, uCalibration, uHistory, uModels, uSteam, uSteamBoard, uWebBoard, uGpuPower, uInhibit, uQuitSignal, uSteamPad,
   uPadMenu, uCards,
-  uRedraw, uLink, uLinkSite, uCovers, uCoverPick, uEpubUnum, uBenchProgress, uMacWindow;
+  uRedraw, uLink, uLinkSite, uCovers, uCoverPick, uEpubUnum, uBenchProgress, uMacWindow, uBookMatch,
+  // TCanvas for the drop box's frame (DropBoxPaint); last, as it was in
+  // the implementation's uses
+  FMX.Graphics;
 
 type
   { Audio for a book, offered in Big Picture: one file, or a folder's
@@ -102,6 +105,22 @@ type
     { Benchmark: of BenchWords, those heard exactly or nearly as the book
       has them. }
     BenchMatched: Integer;
+  end;
+
+  { A place where the text and the narration disagree, found by
+    TBuildThread.WriteDifferences and written into the book (TEpubWriter.
+    AddDifference). }
+  TBuildDifference = record
+    { Which side has more. }
+    Kind: TEpubDifferenceKind;
+    { Where, on the joined time line, 10 ms units: the extra narration's
+      start (edkAudio), the end of the word read before the text not read
+      (edkText). }
+    Time: Int64;
+    { Words of the side with more. }
+    Words: Integer;
+    { edkAudio: what was heard. }
+    Text: string;
   end;
 
   { Builds one read-along EPUB on its own thread. Messages and progress
@@ -186,6 +205,10 @@ type
     { A benchmark: FPausedSeconds when that piece began (the time asleep
       is not the piece's). }
     FBenchPaused: Double;
+    { The places WriteDifferences found, in narration order: written into
+      the book (owner, 2026-12-01: "Can this be embedded in the output
+      epub? ... there should be two lists - added text and added audio"). }
+    FDifferences: TArray<TBuildDifference>;
     { Writes whisper.cpp's timings since the part began to the debug log
       (whisper_print_timings: fallbacks, and the time and runs of the
       encoder, the decoder and the sampling). ANote says which pass they
@@ -249,6 +272,18 @@ type
       AParts - each part without its first and last BENCH_EDGE_SECONDS -
       and how many of them were heard exactly or nearly. }
     procedure ScoreBenchmark(const AAligned: TWhisperAlignedWordArray; const AParts: TWhisperAudioPartArray);
+    { Where the text and the narration disagree - another edition, the
+      wrong recording (owner, 2026-12-01: "I want to find out where the
+      text disagrees with the audio. If there is inserted audio then of
+      course exact printed text will be unavailable but Whisper's
+      transcription will provide a hopefully fairly accurate version of
+      what is missing"): between two words heard as the book has them, the
+      book's words not read, the words heard that are not in the book
+      (Whisper's), or both. Written to FOutFile + DIFF_SUFFIX, counted in
+      the log. ASplit: the aligner's book words, AAligned their times,
+      AWords the transcript, AParts the audio's parts. }
+    procedure WriteDifferences(const ASplit: TWhisperStringArray; const AAligned: TWhisperAlignedWordArray;
+      const AWords: TWhisperWordArray; const AParts: TWhisperAudioPartArray);
   protected
     { The build. }
     procedure Execute; override;
@@ -942,6 +977,35 @@ type
     FFootButtons: TArray<Integer>;
     { What each of them does there. }
     FFootTexts: TArray<string>;
+    { Owner, 2026-12-01 - folders dropped: the box beside the job queue
+      (not in Steam builds for now). Books and their audiobooks found in
+      them go to the queue as jobs when they match; the rest stay in its
+      list, to be dragged to Book and Audio. nil in a Steam build. }
+    layDrop: TLayout;
+    { The queue's own part (its caption, buttons and list), left of the
+      drop box. }
+    layJobs: TLayout;
+    { The drop box's column heads. }
+    layFoundHead: TLayout;
+    { The books and audio found and not matched (a row's Tag = its index
+      in FFound). }
+    lbFound: TListBox;
+    { What the drop box says under its list. }
+    lblDropNote: TLabel;
+    { The books and audio found and not matched. }
+    FFound: TMatchItems;
+    { The folders being looked through (or the last walk, done - freed at
+      the next drop and at closing). }
+    FScan: TBookScan;
+    { FScan is still walking. }
+    FScanBusy: Boolean;
+    { Dropped while FScan walks: looked through after it. }
+    FScanNext: TArray<string>;
+    { Where a press on a found row began (absolute): a drag starts past
+      DROP_DRAG_START. }
+    FFoundDown: TPointF;
+    { The found row pressed (nil = none). }
+    FFoundPressed: TListBoxItem;
     { A label above AParent's next control. }
     function AddCaption(AParent: TFmxObject; const AText: string): TLabel;
     { A row in AParent: a caption, then a control filling it. }
@@ -1731,12 +1795,17 @@ type
       folder: the next book's output goes there too (owner, 2026-11-21:
       the next book got the old default folder). Saved and logged. }
     procedure RememberOutFolder;
-    { The output for book ABook: its file name in the output folder, or
-      with _001, _002 ... when that is taken (a file there, or a job of
-      the queue writes it).
+    { The output for book ABook in the output folder, named after its
+      title (zip 555 - owner, 2026-12-02: "rather than those long names I
+      want the output to be called Foundation.epub"): ATitle up to its
+      first ':', ' - ', ' (' or ' [' (TitleFileName), else - no title -
+      its file name; then OutputBaseName (no suffix in brackets, no
+      _nodrm, spaces as underscores); with _001, _002 ... when that is
+      taken (a file there, or a job of the queue writes it).
       @param(ABook  the book chosen)
+      @param(ATitle  its dc:title ('' = not known: the file name))
       @returns(the full path) }
-    function DefaultOutput(const ABook: string): string;
+    function DefaultOutput(const ABook: string; const ATitle: string = ''): string;
     { At start-up (Linux Steam builds, STEAM_DLC_ROCM set): an AMD GPU
       with no ROCm device -> the DLC offered (or, when it is installed,
       why it may not have loaded). }
@@ -1755,6 +1824,96 @@ type
     { Asks before building from a book that is already a read-along one;
       then CheckOutputThen. }
     procedure CheckBookThen(const ADevice: string; AQueue: Boolean);
+    { The drop box (a Steam build has none): its frame, title, buttons,
+      column heads, list and note, in AParent at the right. }
+    procedure BuildDropBox(AParent: TFmxObject);
+    { The box's frame: the benchmarks' yellow. }
+    procedure DropBoxPaint(Sender: TObject; Canvas: TCanvas; const ARect: TRectF);
+    { Files and folders from the file manager over the drop box. }
+    procedure FilesOver(Sender: TObject; const Data: TDragObject; const Point: TPointF;
+      var Operation: TDragOperation);
+    { ... dropped on it: looked through (StartScan). }
+    procedure FilesDropped(Sender: TObject; const Data: TDragObject; const Point: TPointF);
+    { A found book, or a book file, over Book. }
+    procedure BookOver(Sender: TObject; const Data: TDragObject; const Point: TPointF;
+      var Operation: TDragOperation);
+    { ... dropped on it: the window's book. }
+    procedure BookDropped(Sender: TObject; const Data: TDragObject; const Point: TPointF);
+    { Found audio, or audio files and folders, over Audio. }
+    procedure AudioOver(Sender: TObject; const Data: TDragObject; const Point: TPointF;
+      var Operation: TDragOperation);
+    { ... dropped on it: added to the window's audio. }
+    procedure AudioDropped(Sender: TObject; const Data: TDragObject; const Point: TPointF);
+    { The found row dragged (Data's source), when it is one of AKind.
+      @param(AFiles  its files)
+      @returns(False when it is not) }
+    function DraggedFound(const Data: TDragObject; AKind: TMatchKind; out AFiles: TArray<string>): Boolean;
+    { The book of the files dropped ('' = none). }
+    function BookOfDrop(const AFiles: array of string): string;
+    { The audio of the files and folders dropped, in reading order. }
+    function AudioOfDrop(const AFiles: array of string): TArray<string>;
+    { AFile as the window's book, as Choose... does. }
+    procedure UseBookFile(const AFile: string);
+    { AFiles added to the window's audio, as Add files... does. }
+    procedure UseAudioFiles(const AFiles: TArray<string>);
+    { APaths (folders and files) looked through on a thread (after the
+      walk running, if any); ScanDone takes what it found. }
+    procedure StartScan(const APaths: TArray<string>);
+    { The walk is done: what is new added to the box, matched, queued. }
+    procedure ScanDone(Sender: TObject);
+    { The walk stopped and freed (closing). }
+    procedure StopScan;
+    { Pairs of the box's books and audio made into jobs (MatchFind); the
+      rest stay. Says what happened in the window's line, after AFirst. }
+    procedure MatchAndQueue(const AFirst: string);
+    { Jobs can be queued without asking: a model, a device fast enough,
+      not one the calibration saw fail.
+      @param(ADevice  the device by name, as Add to queue gives it)
+      @param(AWhy  why not, when False) }
+    function QueueCheck(out ADevice, AWhy: string): Boolean;
+    { The job for APair as Add to queue would make it from the window
+      (the window's model, device, chapters and saved-transcript choice;
+      the book's language, the cover chosen automatically, the output
+      DefaultOutput gives).
+      @param(AWhy  why not, when False: copy-protected audio)
+      @returns(False when it cannot be built) }
+    function JobOfPair(const APair: TMatchPair; const ADevice: string; out AJob: TBuildJob;
+      out AWhy: string): Boolean;
+    { AFile is in the box already, or a job of the queue's book or audio. }
+    function FileTaken(const AFile: string): Boolean;
+    { lbFound from FFound. }
+    procedure ShowFound;
+    { The found rows' columns: set widths (the kind, the file 55 % of the
+      rest, the folder). }
+    procedure FoundColumns;
+    { lbFound's size changed: FoundColumns. }
+    procedure FoundResized(Sender: TObject);
+    { The queue's part of the window resized: the drop box keeps its share
+      of the width. }
+    procedure QueueResized(Sender: TObject);
+    { A found row pressed: where (a drag may follow). }
+    procedure FoundMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+    { ... moved with the button held past DROP_DRAG_START: the row
+      dragged (to Book or Audio). }
+    procedure FoundMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Single);
+    { A found row double-clicked: a book as the window's book, audio added
+      to its audio. }
+    procedure lbFoundDblClick(Sender: TObject);
+    { The drop box's Match again: its books and audio matched again (after
+      a model was chosen, say). }
+    procedure btnMatchAgainClick(Sender: TObject);
+    { The drop box's Remove: the row selected out of the box. }
+    procedure btnFoundRemoveClick(Sender: TObject);
+    { The drop box's Clear: every row out of it. }
+    procedure btnFoundClearClick(Sender: TObject);
+    { The box's rows with AJob's book or audio taken out (it was queued by
+      hand). }
+    procedure DropFoundOf(const AJob: TBuildJob);
+    { The audio list's rows take drops too (rows come and go). }
+    procedure HookAudioDrops;
+    { The found rows' text light on the dark window (ApplyDarkWindow does
+      not go into a list's rows' labels). }
+    procedure DarkFoundRows;
   public
     { The keyboard drives the pad's menu while it shows (and opens it in
       Big Picture), before any control has the key. Which key means which
@@ -1777,8 +1936,9 @@ uses
   Posix.Unistd,
   {$ENDIF}
   System.Character, System.Generics.Defaults, System.SyncObjs,
-  // the dark window: TBrushKind, and the style object behind the log
-  FMX.Graphics, FMX.Styles.Objects,
+  // the dark window: TBrushKind (FMX.Graphics, in the interface's uses),
+  // and the style object behind the log
+  FMX.Styles.Objects,
   uReaderInput;
 
 {$R *.fmx}
@@ -2180,6 +2340,19 @@ const
   ROW_HEIGHT = 30;
   { Gap between controls, px. }
   GAP = 6;
+  { The drop box: this share of the window's width (owner's rule: a new
+    box is wide, a share of the window). }
+  DROP_WIDTH_SHARE = 0.42;
+  { ... and never narrower, px. }
+  DROP_MIN_WIDTH = 380;
+  { The drop box's column of a row's kind (Book / Audio), px. }
+  DROP_KIND_WIDTH = 64;
+  { Of the rest, the file's column (the folder's is what is left). }
+  DROP_FILE_SHARE = 0.55;
+  { A found row's height, px. }
+  DROP_ROW_HEIGHT = 24;
+  { A press on a found row moved this far (px) is a drag. }
+  DROP_DRAG_START = 6;
 
 { TStringList.CustomSort order of file names as people read them
   (WhisperNaturalCompare of the names without folders). }
@@ -3002,6 +3175,328 @@ begin
     Log('BENCHMARK - no chapter material was timed (no section long enough)');
 end;
 
+
+{ AText's words as the differences compare them (zip 554 - the owner,
+  2026-12-02: "if some text is hyphenated and spoken the hypenated version
+  can be missed"): lower case, apostrophes dropped ("don't" = "dont"),
+  split at everything not a letter or digit (hyphens: "well-known" =
+  "well known"), numbers as words ("25" and "25th" as Whisper's number
+  words, so "twenty-five" = "25"). }
+function DiffTokens(const AText: string): TArray<string>;
+var
+  W, Num: string;
+  C: Char;
+  R: TArray<string>;
+
+  procedure Flush;
+  var
+    N: Int64;
+    Ordinal: Boolean;
+  begin
+    if W = '' then
+      Exit;
+    Num := W;
+    Ordinal := False;
+    if (Length(Num) > 2) and (EndsText('st', Num) or EndsText('nd', Num) or EndsText('rd', Num) or
+      EndsText('th', Num)) and CharInSet(Num[Length(Num) - 2], ['0'..'9']) then
+    begin
+      SetLength(Num, Length(Num) - 2);
+      Ordinal := True;
+    end;
+    if (Length(Num) <= 15) and TryStrToInt64(Num, N) and (N >= 0) then
+      // the number's words, split as any text
+      R := R + DiffTokens(WhisperNumberWords(N, Ordinal))
+    else
+      R := R + [W];
+    W := '';
+  end;
+
+begin
+  R := nil;
+  W := '';
+  for C in AText do
+    if C.IsLetterOrDigit then
+      W := W + C.ToLower
+    else if (C = '''') or (C = #$2019) then
+      // inside a word: dropped, the word goes on
+    else
+      Flush;
+  Flush;
+  Result := R;
+end;
+
+{ How many of A's and B's words line up, in order (the longest common
+  subsequence); 0 when the two are too long to compare (a stretch that big
+  is a difference anyway). }
+function DiffCommon(const A, B: TArray<string>): Integer;
+const
+  // 4 million comparisons at most: a few ms
+  DIFF_COMPARE_MAX = 4000000;
+var
+  Prev, Cur: TArray<Integer>;
+  I, J: Integer;
+begin
+  Result := 0;
+  if (Length(A) = 0) or (Length(B) = 0) or (Int64(Length(A)) * Length(B) > DIFF_COMPARE_MAX) then
+    Exit;
+  SetLength(Prev, Length(B) + 1);
+  SetLength(Cur, Length(B) + 1);
+  for I := 0 to High(A) do
+  begin
+    Cur[0] := 0;
+    for J := 0 to High(B) do
+      if A[I] = B[J] then
+        Cur[J + 1] := Prev[J] + 1
+      else
+        Cur[J + 1] := Max(Prev[J + 1], Cur[J]);
+    Prev := Copy(Cur, 0, Length(Cur));
+  end;
+  Result := Prev[Length(B)];
+end;
+
+const
+  { The differences' file: beside the output, after its name (as the
+    build's .log). }
+  DIFF_SUFFIX = '.differences.txt';
+  { A stretch of the text alone, or of the narration alone, is listed
+    from this many words (fewer: a word misheard or dropped). }
+  DIFF_MIN_WORDS = 3;
+  { A stretch where the text and the narration both have words is
+    listed from this many words on one side (shorter ones are mostly
+    Whisper mishearing a phrase). }
+  DIFF_CHANGED_MIN_WORDS = 6;
+  { The most words quoted of one stretch. }
+  DIFF_QUOTE_MAX = 80;
+  { Words of the book quoted before and after a stretch. }
+  DIFF_CONTEXT_WORDS = 8;
+
+procedure TBuildThread.WriteDifferences(const ASplit: TWhisperStringArray;
+  const AAligned: TWhisperAlignedWordArray; const AWords: TWhisperWordArray;
+  const AParts: TWhisperAudioPartArray);
+var
+  Anchors: TArray<Integer>;
+  L: TStringList;
+  Diff: TBuildDifference;
+  BookWords, HeardWords: TArray<string>;
+  Common, TextLeft, HeardLeft: Integer;
+  Kind, FileName: string;
+  T, LastJ: Int64;
+  I, K, A, B, J0, J1, BookN, HeardN, NotHeardN, Places, TextOnly, HeardOnly, Changed, Gaps: Integer;
+
+  { ASplit's words AFrom .. ATo, DIFF_QUOTE_MAX at most. }
+  function BookText(AFrom, ATo: Integer): string;
+  var
+    N: Integer;
+  begin
+    Result := '';
+    AFrom := Max(AFrom, 0);
+    ATo := Min(ATo, High(ASplit));
+    for N := AFrom to Min(ATo, AFrom + DIFF_QUOTE_MAX - 1) do
+      Result := Result + ' ' + ASplit[N];
+    if ATo - AFrom >= DIFF_QUOTE_MAX then
+      Result := Result + ' ...';
+    Result := Trim(Result);
+  end;
+
+  { The transcript's words AFrom .. ATo, DIFF_QUOTE_MAX at most. }
+  function HeardText(AFrom, ATo: Integer): string;
+  var
+    N: Integer;
+  begin
+    Result := '';
+    for N := AFrom to Min(ATo, AFrom + DIFF_QUOTE_MAX - 1) do
+      Result := Result + ' ' + AWords[N].Text;
+    if ATo - AFrom >= DIFF_QUOTE_MAX then
+      Result := Result + ' ...';
+    Result := Trim(Result);
+  end;
+
+  { ATime (10 ms units, the joined time line) with its part and the time
+    in it. }
+  function TimeText(ATime: Int64): string;
+  var
+    N: Integer;
+    Start: Int64;
+  begin
+    Result := WhisperTimeToStr(ATime);
+    for N := High(AParts) downto 0 do
+    begin
+      Start := Round(AParts[N].Offset * WHISPER_TICKS_PER_SECOND);
+      if ATime >= Start then
+      begin
+        Result := Format('%s (part %d "%s", %s)', [Result, N + 1, AParts[N].Title,
+          WhisperTimeToStr(ATime - Start)]);
+        Exit;
+      end;
+    end;
+  end;
+
+begin
+  // the book words heard as the book has them, in the order they were
+  // heard (a word paired out of order - moved, or a coincidence - is not
+  // a fixed point)
+  Anchors := nil;
+  FDifferences := nil;
+  LastJ := -1;
+  for I := 0 to High(AAligned) do
+    if (AAligned[I].Match in [wamExact, wamSimilar]) and (AAligned[I].WordIndex > LastJ) then
+    begin
+      Anchors := Anchors + [I];
+      LastJ := AAligned[I].WordIndex;
+    end;
+  FileName := FOutFile + DIFF_SUFFIX;
+  L := TStringList.Create;
+  try
+    Places := 0;
+    TextOnly := 0;
+    HeardOnly := 0;
+    Changed := 0;
+    Gaps := 0;
+    L.Add('Where the text and the narration disagree');
+    L.Add('');
+    L.Add('Book:  ' + FBookFile);
+    if FAudioFiles.Count = 1 then
+      L.Add('Audio: ' + FAudioFiles[0])
+    else if FAudioFiles.Count > 1 then
+      L.Add(Format('Audio: %d files, from %s', [FAudioFiles.Count, FAudioFiles[0]]));
+    L.Add('Made:  ' + FormatDateTime('yyyy-mm-dd hh:nn', Now) + ' by EpubBuilder ' + VersionText + ', ' +
+      ExtractFileName(FModelFile));
+    L.Add('');
+    L.Add('"text" is the book''s own words; "heard" is Whisper''s transcription of the narration - close to');
+    L.Add('what was said, not the printed words. Listed: a stretch of the text alone or of the narration alone');
+    L.Add(Format('of %d words or more, and a stretch where both differ of %d words or more on one side', [DIFF_MIN_WORDS,
+      DIFF_CHANGED_MIN_WORDS]));
+    L.Add('(shorter ones are mostly mishearing). Times are on the whole recording, then in the part.');
+    L.Add('');
+    if Length(Anchors) < 2 then
+      L.Add('Too little of the narration was heard as the book has it to compare them: is this the right ' +
+        'recording for this book?')
+    else
+    begin
+      // before the first and after the last word heard: front and back
+      // matter, the recording's opening and closing announcements - normal,
+      // counted only
+      L.Add(Format('Before the first word heard as the book has it: %d words of the book, %d words heard (title ' +
+        'pages, the recording''s opening).', [Anchors[0], AAligned[Anchors[0]].WordIndex]));
+      L.Add(Format('After the last: %d words of the book, %d words heard (back matter, the closing).',
+        [High(AAligned) - Anchors[High(Anchors)], High(AWords) - AAligned[Anchors[High(Anchors)]].WordIndex]));
+      L.Add('');
+      for K := 0 to High(Anchors) - 1 do
+      begin
+        A := Anchors[K];
+        B := Anchors[K + 1];
+        J0 := AAligned[A].WordIndex + 1;
+        J1 := AAligned[B].WordIndex - 1;
+        HeardN := Max(0, J1 - J0 + 1);
+        BookN := 0;
+        NotHeardN := 0;
+        for I := A + 1 to B - 1 do
+        begin
+          // punctuation is no word; a moved word was read elsewhere
+          if AAligned[I].Match in [wamNone, wamMoved] then
+            Continue;
+          Inc(BookN);
+          if AAligned[I].Match = wamNotHeard then
+            Inc(NotHeardN);
+        end;
+        if (BookN < DIFF_MIN_WORDS) and (HeardN < DIFF_MIN_WORDS) then
+          Continue;
+        // Whisper's own gap (nothing transcribed for a while): most likely
+        // read - not a difference of the texts
+        if (HeardN < DIFF_MIN_WORDS) and (NotHeardN * 2 > BookN) then
+        begin
+          Inc(Gaps);
+          Continue;
+        end;
+        // what each side SAYS, compared (zip 554): a hyphenated word read
+        // as two, a number read as words, "don't" heard as "dont" - and a
+        // word heard as the book has it that is no fixed point (two book
+        // words paired with one heard) - line up; only what is left over
+        // on either side counts
+        BookWords := nil;
+        for I := A + 1 to B - 1 do
+          if not (AAligned[I].Match in [wamNone, wamMoved]) then
+            BookWords := BookWords + DiffTokens(ASplit[I]);
+        HeardWords := nil;
+        for I := J0 to J1 do
+          HeardWords := HeardWords + DiffTokens(AWords[I].Text);
+        Common := DiffCommon(BookWords, HeardWords);
+        TextLeft := Length(BookWords) - Common;
+        HeardLeft := Length(HeardWords) - Common;
+        if (TextLeft < DIFF_MIN_WORDS) and (HeardLeft < DIFF_MIN_WORDS) then
+          Continue;
+        if HeardLeft < DIFF_MIN_WORDS then
+        begin
+          Kind := 'in the text, not read';
+          Inc(TextOnly);
+        end
+        else if TextLeft < DIFF_MIN_WORDS then
+        begin
+          Kind := 'read, not in the text';
+          Inc(HeardOnly);
+        end
+        else
+        begin
+          if Max(TextLeft, HeardLeft) < DIFF_CHANGED_MIN_WORDS then
+            Continue;
+          Kind := 'the text and the narration differ';
+          Inc(Changed);
+        end;
+        Inc(Places);
+        if HeardN > 0 then
+          T := AWords[J0].T0
+        else
+          T := AAligned[A].T1;
+        // into the book: two lists - the text not read starts after the
+        // word read before it; the narration not in the text starts where
+        // it was heard (a place that differs is on both)
+        if TextLeft >= DIFF_MIN_WORDS then
+        begin
+          Diff := Default(TBuildDifference);
+          Diff.Kind := edkText;
+          Diff.Time := AAligned[A].T1;
+          Diff.Words := TextLeft;
+          FDifferences := FDifferences + [Diff];
+        end;
+        if HeardLeft >= DIFF_MIN_WORDS then
+        begin
+          Diff := Default(TBuildDifference);
+          Diff.Kind := edkAudio;
+          Diff.Time := AWords[J0].T0;
+          Diff.Words := HeardLeft;
+          Diff.Text := HeardText(J0, J1);
+          FDifferences := FDifferences + [Diff];
+        end;
+        L.Add(Format('%d. at %s - %s', [Places, TimeText(T), Kind]));
+        L.Add('   before: ... ' + BookText(A - DIFF_CONTEXT_WORDS + 1, A));
+        if BookN > 0 then
+          L.Add(Format('   text (%d words, %d not heard): %s', [BookN, TextLeft, BookText(A + 1, B - 1)]));
+        if HeardN > 0 then
+          L.Add(Format('   heard (%d words, %d not in the text): %s', [HeardN, HeardLeft, HeardText(J0, J1)]));
+        L.Add('   after:  ' + BookText(B, B + DIFF_CONTEXT_WORDS - 1) + ' ...');
+        L.Add('');
+      end;
+      if Places = 0 then
+        L.Add('No difference found: the narration follows the text.');
+      if Gaps > 0 then
+        L.Add(Format('(%d stretches where Whisper heard nothing for a while are left out: most likely read, ' +
+          'only not transcribed.)', [Gaps]));
+    end;
+    try
+      L.WriteBOM := False;
+      L.SaveToFile(FileName, TEncoding.UTF8);
+      Log('');
+      Log(Format('DIFFERENCES - %d places where the text and the narration disagree (%d in the text, not read; ' +
+        '%d read, not in the text; %d differ): %s', [Places, TextOnly, HeardOnly, Changed, FileName]));
+    except
+      on E: Exception do
+        Log('The differences were not written: ' + E.Message);
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
 procedure TBuildThread.LogResults(const AStats: TWhisperAlignStats; AHeard: Integer;
   const ASplit: TWhisperStringArray; const AAligned: TWhisperAlignedWordArray;
   const ARegions: TWhisperAlignRegionArray);
@@ -3155,7 +3650,7 @@ var
   Files: TStringList;
   Writer: TEpubWriter;
   Report: TEpubWriteReport;
-  I, N: Integer;
+  I, K, N: Integer;
   Started: TDateTime;
   Dev: TWhisperDevice;
   EpubFile, Note, CoverExt: string;
@@ -3303,7 +3798,9 @@ begin
       Joined := WhisperJoinAligned(Aligned, Map, Length(Given));
       LogResults(Stats, Length(R.Words), Split, Aligned, WhisperAlignRegions(Aligned, REGION_MIN_WORDS));
       if FBenchmark then
-        ScoreBenchmark(Aligned, Parts);
+        ScoreBenchmark(Aligned, Parts)
+      else if FDiagnostic = '' then
+        WriteDifferences(Split, Aligned, R.Words, Parts);
       Files := WhisperPartFiles(Parts);
       Times := WhisperWordFileTimes(Joined, Parts, Files);
       Progress(93);
@@ -3340,6 +3837,19 @@ begin
         for I := 0 to High(Parts) do
           if Files.IndexOf(Parts[I].FileName) >= 0 then
             Writer.AddAudioChapter(Parts[I].Title, Files.IndexOf(Parts[I].FileName), Parts[I].Start);
+      // where the text and the narration disagree (WriteDifferences): in
+      // the book as two lists, each place by its audio file and the time in
+      // it - the readers find the clip before it
+      for I := 0 to High(FDifferences) do
+      begin
+        K := High(Parts);
+        while (K > 0) and (FDifferences[I].Time < Round(Parts[K].Offset * WHISPER_TICKS_PER_SECOND)) do
+          Dec(K);
+        if (K >= 0) and (Files.IndexOf(Parts[K].FileName) >= 0) then
+          Writer.AddDifference(FDifferences[I].Kind, Files.IndexOf(Parts[K].FileName), Parts[K].Start +
+            FDifferences[I].Time / WHISPER_TICKS_PER_SECOND - Parts[K].Offset, FDifferences[I].Words,
+            FDifferences[I].Text);
+      end;
       for I := 0 to High(Times) do
         Writer.AddWord(Numbers[Times[I].Word], Times[I].FileIndex, Times[I].StartTime, Times[I].EndTime);
       Log(Format('Writing %s ...', [FOutFile]));
@@ -3565,6 +4075,18 @@ begin
   mmBook.Margins.Rect := RectF(GAP, GAP, GAP, GAP);
   mmBook.ReadOnly := True;
   mmBook.WordWrap := True;
+  // a found book (the drop box) or a book from the file manager dropped
+  // here: the window's book. Not in a Steam build for now.
+  if not SteamBuild then
+  begin
+    layBook.HitTest := True;
+    layBook.OnDragOver := BookOver;
+    layBook.OnDragDrop := BookDropped;
+    edBook.OnDragOver := BookOver;
+    edBook.OnDragDrop := BookDropped;
+    mmBook.OnDragOver := BookOver;
+    mmBook.OnDragDrop := BookDropped;
+  end;
 
   splSides := TSplitter.Create(Self);
   splSides.Parent := layTop;
@@ -3587,6 +4109,16 @@ begin
   lbAudio.Parent := layAudio;
   lbAudio.Align := TAlignLayout.Client;
   lbAudio.Margins.Rect := RectF(GAP, GAP, GAP, GAP);
+  // found audio (the drop box), or audio files and folders from the file
+  // manager, dropped here: added (the rows too - HookAudioDrops)
+  if not SteamBuild then
+  begin
+    layAudio.HitTest := True;
+    layAudio.OnDragOver := AudioOver;
+    layAudio.OnDragDrop := AudioDropped;
+    lbAudio.OnDragOver := AudioOver;
+    lbAudio.OnDragDrop := AudioDropped;
+  end;
 
   // between the top and the queue (dragged: more room for either)
   splQueue := TSplitter.Create(Self);
@@ -3600,8 +4132,15 @@ begin
   layQueue := TLayout.Create(Self);
   layQueue.Parent := Self;
   layQueue.Align := TAlignLayout.Client;
-  AddCaption(layQueue, 'Job queue');
-  Row := AddRow(layQueue, '');
+  // folders dropped (owner, 2026-12-01: "a drop target near Job Queue"):
+  // at the queue's right; not in a Steam build for now
+  if not SteamBuild then
+    BuildDropBox(layQueue);
+  layJobs := TLayout.Create(Self);
+  layJobs.Parent := layQueue;
+  layJobs.Align := TAlignLayout.Client;
+  AddCaption(layJobs, 'Job queue');
+  Row := AddRow(layJobs, '');
   Row.Position.Y := 30;
   AddButton(Row, 'Load...', btnJobLoadClick, TAlignLayout.Left, 80);
   AddButton(Row, 'Save...', btnJobSaveClick, TAlignLayout.Left, 80);
@@ -3611,7 +4150,7 @@ begin
   btnRunQueue := AddButton(Row, 'Run queue', btnRunQueueClick, TAlignLayout.Left, 160);
   btnRunQueue.Margins.Left := GAP * 3;
   lbJobs := TListBox.Create(Self);
-  lbJobs.Parent := layQueue;
+  lbJobs.Parent := layJobs;
   lbJobs.Align := TAlignLayout.Client;
   lbJobs.Margins.Rect := RectF(GAP, GAP, GAP, GAP);
   lbJobs.OnDblClick := lbJobsDblClick;
@@ -4154,6 +4693,8 @@ begin
   // it holds the window
   HistoryUsesCoreML := nil;
   FreeAndNil(FLink);
+  // a drop's walk through folders
+  StopScan;
   if FCalib <> nil then
   begin
     // as a build below: nothing of a calibration is kept unless it ends
@@ -4394,6 +4935,7 @@ begin
     btnRunQueue.Text := 'Run queue';
   // BookManager sees the same: busy or not, the queue
   UpdateLinkStatus;
+  HookAudioDrops;
 end;
 
 procedure TfrmBuilder.ShowBook(const AFileName: string);
@@ -4443,7 +4985,7 @@ begin
         lbAudio.Clear;
         // the EPUB 3 in the output folder, under the book's own name
         // (numbered when taken) - the user may change it (owner)
-        edOut.Text := DefaultOutput(AFileName);
+        edOut.Text := DefaultOutput(AFileName, FBookTitle);
         FAutoOut := edOut.Text;
       end;
       edBook.Text := AFileName;
@@ -5406,6 +5948,8 @@ var
   I: Integer;
 begin
   SaveSettings;
+  // its book and audio dragged from the drop box: out of it now
+  DropFoundOf(AJob);
   I := FUpdateJob;
   FUpdateJob := -1;
   if (I >= 0) and (I <= High(FJobs)) and (FJobs[I].State <> jsRunning) then
@@ -7869,6 +8413,7 @@ begin
       Fill.Kind := TBrushKind.None;
   end;
   Walk(Self);
+  DarkFoundRows;
 end;
 
 procedure TfrmBuilder.DarkBeforeShow;
@@ -12345,7 +12890,7 @@ begin
       // the book's output follows, unless the user named it
       if (edBook.Text <> '') and SameFileName(edOut.Text, FAutoOut) then
       begin
-        edOut.Text := DefaultOutput(edBook.Text);
+        edOut.Text := DefaultOutput(edBook.Text, FBookTitle);
         FAutoOut := edOut.Text;
       end;
     end;
@@ -12355,7 +12900,79 @@ begin
   UpdateControls;
 end;
 
-function TfrmBuilder.DefaultOutput(const ABook: string): string;
+{ A book's file name (no folder, no extension) as an output's name: the
+  suffixes at its end in brackets - "(Unabridged)", "[retail]" - and
+  "_nodrm" (also "-nodrm", " nodrm") taken off, as often as they come
+  (owner, 2026-12-01: "The output names chosen may include a suffix in
+  brackets - remove this they will also likely include _nodrm - remove
+  that as well"); then no spaces at either end and the spaces in it as
+  underscores, one at a time (owner: "also remove trailing spaces and
+  convert spaces to underscores"). The name as it was (spaces as
+  underscores too) when nothing would be left. }
+function OutputBaseName(const AName: string): string;
+const
+  NODRM: array[0..2] of string = ('_nodrm', '-nodrm', ' nodrm');
+var
+  Before, S: string;
+  P: Integer;
+  Shut, Open: Char;
+begin
+  Result := Trim(AName);
+  repeat
+    Before := Result;
+    for S in NODRM do
+      if EndsText(S, Result) then
+        Result := TrimRight(Copy(Result, 1, Length(Result) - Length(S)));
+    if (Result <> '') and CharInSet(Result[Length(Result)], [')', ']']) then
+    begin
+      Shut := Result[Length(Result)];
+      if Shut = ')' then
+        Open := '('
+      else
+        Open := '[';
+      P := LastDelimiter(Open, Result);
+      if P > 1 then
+        Result := TrimRight(Copy(Result, 1, P - 1));
+    end;
+    // what joined the suffix on: "Title - (x)", "Title_[x]"
+    while (Result <> '') and CharInSet(Result[Length(Result)], ['_', '-', '.', ' ']) do
+      SetLength(Result, Length(Result) - 1);
+  until Result = Before;
+  if Result = '' then
+    Result := Trim(AName);
+  Result := StringReplace(Result, ' ', '_', [rfReplaceAll]);
+  while Pos('__', Result) > 0 do
+    Result := StringReplace(Result, '__', '_', [rfReplaceAll]);
+end;
+
+{ ATitle as an output's name (before OutputBaseName): its main title -
+  up to the first ':', ' - ', ' (' or ' [' ("Foundation: The greatest
+  science fiction series of all time ..." = "Foundation"), the characters
+  a file name cannot hold as spaces, a typographic apostrophe as a plain
+  one. '' when nothing is left. }
+function TitleFileName(const ATitle: string): string;
+const
+  CUTS: array[0..3] of string = (':', ' - ', ' (', ' [');
+var
+  S: string;
+  P, I: Integer;
+begin
+  Result := Trim(ATitle);
+  for S in CUTS do
+  begin
+    P := Pos(S, Result);
+    if P > 1 then
+      SetLength(Result, P - 1);
+  end;
+  for I := 1 to Length(Result) do
+    if CharInSet(Result[I], ['\', '/', ':', '*', '?', '"', '<', '>', '|']) or (Result[I] < ' ') then
+      Result[I] := ' '
+    else if Result[I] = #$2019 then
+      Result[I] := '''';
+  Result := Trim(Result);
+end;
+
+function TfrmBuilder.DefaultOutput(const ABook: string; const ATitle: string): string;
 
   { A job of the queue writes AFile. }
   function Queued(const AFile: string): Boolean;
@@ -12372,7 +12989,13 @@ var
   Name: string;
   N: Integer;
 begin
-  Name := ChangeFileExt(ExtractFileName(ABook), '');
+  // the book's title when it has one ("Foundation"), else its file name;
+  // without "(Unabridged)", "_nodrm" and the like (OutputBaseName)
+  Name := TitleFileName(ATitle);
+  if Name <> '' then
+    Name := OutputBaseName(Name);
+  if Name = '' then
+    Name := OutputBaseName(ChangeFileExt(ExtractFileName(ABook), ''));
   Result := TPath.Combine(FOutFolder, Name + '.epub');
   N := 0;
   // the book itself (chosen from the output folder) counts as taken too
@@ -12566,6 +13189,823 @@ begin
   end
   else
     LogLine(Format('  %s is not calibrated on this machine (Settings > Re-calibrate)', [ExtractFileName(AModel)]));
+end;
+
+{ The drop box (owner, 2026-12-01) }
+
+{ The files and folders of a drop from the file manager. }
+function DropFiles(const Data: TDragObject): TArray<string>;
+var
+  I: Integer;
+begin
+  SetLength(Result, Length(Data.Files));
+  for I := 0 to High(Data.Files) do
+    Result[I] := Data.Files[I];
+end;
+
+{ AN things: '1 book', '3 books'. }
+function CountOf(AN: Integer; const AThing: string): string;
+begin
+  if AN = 1 then
+    Result := '1 ' + AThing
+  else
+    Result := Format('%d %ss', [AN, AThing]);
+end;
+
+procedure TfrmBuilder.BuildDropBox(AParent: TFmxObject);
+var
+  Title, L: TLabel;
+  Row: TLayout;
+  B: TButton;
+begin
+  // owner's rule: a new box is wide (a share of the window), set column
+  // widths, the benchmarks' yellow frame, a centred title
+  layDrop := TLayout.Create(Self);
+  layDrop.Parent := AParent;
+  layDrop.Align := TAlignLayout.Right;
+  layDrop.Width := Max(DROP_MIN_WIDTH, Round(ClientWidth * DROP_WIDTH_SHARE));
+  layDrop.Margins.Rect := RectF(GAP, GAP, GAP, GAP);
+  layDrop.Padding.Rect := RectF(GAP * 2, GAP, GAP * 2, GAP * 2);
+  // the frame's own space takes drops too
+  layDrop.HitTest := True;
+  layDrop.OnPaint := DropBoxPaint;
+  layDrop.OnDragOver := FilesOver;
+  layDrop.OnDragDrop := FilesDropped;
+  if AParent is TControl then
+    TControl(AParent).OnResize := QueueResized;
+
+  Title := TLabel.Create(Self);
+  Title.Parent := layDrop;
+  Title.Align := TAlignLayout.Top;
+  Title.Height := 26;
+  Title.Text := 'Drop folders of books and audiobooks here';
+  Title.TextSettings.HorzAlign := TTextAlign.Center;
+  Title.TextSettings.Font.Style := [TFontStyle.fsBold];
+  Title.StyledSettings := Title.StyledSettings - [TStyledSetting.Style];
+
+  Row := TLayout.Create(Self);
+  Row.Parent := layDrop;
+  Row.Align := TAlignLayout.Top;
+  Row.Height := ROW_HEIGHT;
+  Row.Margins.Rect := RectF(0, GAP div 2, 0, 0);
+  Row.Position.Y := 100000;
+  B := AddButton(Row, 'Match again', btnMatchAgainClick, TAlignLayout.Left, 110);
+  B.Margins.Left := 0;
+  AddButton(Row, 'Remove', btnFoundRemoveClick, TAlignLayout.Left, 80);
+  AddButton(Row, 'Clear', btnFoundClearClick, TAlignLayout.Left, 70);
+
+  // the column heads, as the rows' cells (FoundColumns sets the widths)
+  layFoundHead := TLayout.Create(Self);
+  layFoundHead.Parent := layDrop;
+  layFoundHead.Align := TAlignLayout.Top;
+  layFoundHead.Height := 20;
+  layFoundHead.Margins.Rect := RectF(GAP, GAP, GAP, 0);
+  layFoundHead.Position.Y := 200000;
+  L := TLabel.Create(Self);
+  L.Parent := layFoundHead;
+  L.Align := TAlignLayout.Left;
+  L.Width := DROP_KIND_WIDTH;
+  L.Text := 'Kind';
+  L := TLabel.Create(Self);
+  L.Parent := layFoundHead;
+  L.Align := TAlignLayout.Left;
+  L.Position.X := 1000;
+  L.Width := 100;
+  L.Tag := 1;
+  L.Text := 'File';
+  L := TLabel.Create(Self);
+  L.Parent := layFoundHead;
+  L.Align := TAlignLayout.Client;
+  L.Text := 'Folder';
+
+  lblDropNote := TLabel.Create(Self);
+  lblDropNote.Parent := layDrop;
+  lblDropNote.Align := TAlignLayout.Bottom;
+  lblDropNote.Height := 52;
+  lblDropNote.Margins.Rect := RectF(0, GAP, 0, 0);
+  lblDropNote.WordWrap := True;
+  lblDropNote.TextSettings.VertAlign := TTextAlign.Leading;
+
+  lbFound := TListBox.Create(Self);
+  lbFound.Parent := layDrop;
+  lbFound.Align := TAlignLayout.Client;
+  lbFound.Margins.Rect := RectF(0, GAP div 2, 0, 0);
+  lbFound.OnDblClick := lbFoundDblClick;
+  lbFound.OnResize := FoundResized;
+  lbFound.OnDragOver := FilesOver;
+  lbFound.OnDragDrop := FilesDropped;
+  ShowFound;
+end;
+
+procedure TfrmBuilder.DropBoxPaint(Sender: TObject; Canvas: TCanvas; const ARect: TRectF);
+var
+  R: TRectF;
+begin
+  R := ARect;
+  R.Inflate(-1, -1);
+  Canvas.Stroke.Kind := TBrushKind.Solid;
+  if FPadDark then
+    Canvas.Stroke.Color := BOARD_FRAME_DARK
+  else
+    Canvas.Stroke.Color := BOARD_FRAME_LIGHT;
+  Canvas.Stroke.Thickness := 2;
+  Canvas.DrawRect(R, 8, 8, AllCorners, 1);
+end;
+
+procedure TfrmBuilder.QueueResized(Sender: TObject);
+begin
+  if layDrop = nil then
+    Exit;
+  // its share of the window - never so wide the queue has no room
+  layDrop.Width := Min(Max(DROP_MIN_WIDTH, Round(ClientWidth * DROP_WIDTH_SHARE)), Round(ClientWidth * 0.6));
+end;
+
+procedure TfrmBuilder.FilesOver(Sender: TObject; const Data: TDragObject; const Point: TPointF;
+  var Operation: TDragOperation);
+begin
+  // folders and files from the file manager (a found row dragged back
+  // onto the box: nothing)
+  if Length(Data.Files) > 0 then
+    Operation := TDragOperation.Copy
+  else
+    Operation := TDragOperation.None;
+end;
+
+procedure TfrmBuilder.FilesDropped(Sender: TObject; const Data: TDragObject; const Point: TPointF);
+begin
+  StartScan(DropFiles(Data));
+end;
+
+function TfrmBuilder.DraggedFound(const Data: TDragObject; AKind: TMatchKind; out AFiles: TArray<string>): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  AFiles := nil;
+  // the box's rows are made with lbFound as their owner (ShowFound);
+  // TListBoxItem.ListBox is protected
+  if (lbFound = nil) or not (Data.Source is TListBoxItem) or (TListBoxItem(Data.Source).Owner <> lbFound) then
+    Exit;
+  I := TListBoxItem(Data.Source).Tag;
+  if (I < 0) or (I > High(FFound)) or (FFound[I].Kind <> AKind) then
+    Exit;
+  AFiles := FFound[I].Files;
+  Result := Length(AFiles) > 0;
+end;
+
+function TfrmBuilder.BookOfDrop(const AFiles: array of string): string;
+const
+  BOOK_EXTS: array[0..4] of string = ('.epub', '.mobi', '.prc', '.azw', '.azw3');
+var
+  F: string;
+begin
+  Result := '';
+  for F in AFiles do
+    if (IndexText(ExtractFileExt(F), BOOK_EXTS) >= 0) and FileExists(F) then
+      Exit(F);
+end;
+
+function TfrmBuilder.AudioOfDrop(const AFiles: array of string): TArray<string>;
+var
+  L, Sub: TStringList;
+  F: string;
+begin
+  L := TStringList.Create;
+  try
+    for F in AFiles do
+      if TDirectory.Exists(F) then
+      begin
+        // a folder: its audio files, as Add folder... takes them
+        try
+          Sub := WhisperListAudioFiles(F);
+          try
+            L.AddStrings(Sub);
+          finally
+            Sub.Free;
+          end;
+        except
+          on E: Exception do
+            WindowLine(E.Message);
+        end;
+      end
+      else if IndexText(ExtractFileExt(F), BP_AUDIO_EXTS) >= 0 then
+        L.Add(F);
+    Result := L.ToStringArray;
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TfrmBuilder.BookOver(Sender: TObject; const Data: TDragObject; const Point: TPointF;
+  var Operation: TDragOperation);
+var
+  Files: TArray<string>;
+begin
+  if DraggedFound(Data, mkBook, Files) or (BookOfDrop(Data.Files) <> '') then
+    Operation := TDragOperation.Copy
+  else
+    Operation := TDragOperation.None;
+end;
+
+procedure TfrmBuilder.BookDropped(Sender: TObject; const Data: TDragObject; const Point: TPointF);
+var
+  Files: TArray<string>;
+  Book: string;
+begin
+  if DraggedFound(Data, mkBook, Files) then
+    Book := Files[0]
+  else
+    Book := BookOfDrop(Data.Files);
+  if Book = '' then
+    Exit;
+  // after the drop has ended: the row dragged is still in use until then
+  // (the platform's drag runs while this is called)
+  TThread.ForceQueue(nil,
+    procedure
+    begin
+      UseBookFile(Book);
+    end);
+end;
+
+procedure TfrmBuilder.AudioOver(Sender: TObject; const Data: TDragObject; const Point: TPointF;
+  var Operation: TDragOperation);
+var
+  Files: TArray<string>;
+  F: string;
+begin
+  Operation := TDragOperation.None;
+  if DraggedFound(Data, mkAudio, Files) then
+  begin
+    Operation := TDragOperation.Copy;
+    Exit;
+  end;
+  // the folder is listed only when dropped (this is asked at every move)
+  for F in Data.Files do
+    if TDirectory.Exists(F) or (IndexText(ExtractFileExt(F), BP_AUDIO_EXTS) >= 0) then
+    begin
+      Operation := TDragOperation.Copy;
+      Exit;
+    end;
+end;
+
+procedure TfrmBuilder.AudioDropped(Sender: TObject; const Data: TDragObject; const Point: TPointF);
+var
+  Files: TArray<string>;
+begin
+  if not DraggedFound(Data, mkAudio, Files) then
+    Files := AudioOfDrop(Data.Files);
+  if Length(Files) = 0 then
+    Exit;
+  // after the drop has ended (as BookDropped)
+  TThread.ForceQueue(nil,
+    procedure
+    begin
+      UseAudioFiles(Files);
+    end);
+end;
+
+procedure TfrmBuilder.UseBookFile(const AFile: string);
+begin
+  if not FileExists(AFile) then
+  begin
+    WindowLine(AFile + ' is not there any more.');
+    Exit;
+  end;
+  // as Choose...: the next Choose... opens here
+  FBookFolder := ExtractFileDir(AFile);
+  SaveSettings;
+  ShowBook(AFile);
+  AskOutputPlace(AFile, nil);
+end;
+
+procedure TfrmBuilder.UseAudioFiles(const AFiles: TArray<string>);
+var
+  L: TStringList;
+begin
+  L := TStringList.Create;
+  try
+    L.AddStrings(AFiles);
+    AddAudio(L);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TfrmBuilder.StartScan(const APaths: TArray<string>);
+begin
+  if (Length(APaths) = 0) or (layDrop = nil) then
+    Exit;
+  if FScanBusy then
+  begin
+    FScanNext := FScanNext + APaths;
+    WindowLine('Dropped: looked through when the folders before it are done.');
+    Exit;
+  end;
+  // the last walk (done) goes now
+  FreeAndNil(FScan);
+  FScan := TBookScan.Create(APaths);
+  FScan.OnDone := ScanDone;
+  FScanBusy := True;
+  if Length(APaths) = 1 then
+    WindowLine('Looking through ' + APaths[0] + ' for books and audiobooks ...')
+  else
+    WindowLine(Format('Looking through %d folders and files for books and audiobooks ...', [Length(APaths)]));
+  lblDropNote.Text := 'Looking through the folders dropped ...';
+  DebugLog('drop: ' + string.Join(' | ', APaths));
+  FScan.Start;
+end;
+
+procedure TfrmBuilder.ScanDone(Sender: TObject);
+var
+  Item: TMatchItem;
+  Note, First: string;
+  Next: TArray<string>;
+  Found, Known, Notes, Folders: Integer;
+begin
+  if (Sender <> FScan) or (FScan = nil) then
+    Exit;
+  // FScan itself is freed at the next drop or at closing (this runs in
+  // its own call)
+  FScanBusy := False;
+  Found := 0;
+  Known := 0;
+  for Item in FScan.Items do
+    if (Length(Item.Files) > 0) and not FileTaken(Item.Files[0]) then
+    begin
+      FFound := FFound + [Item];
+      Inc(Found);
+    end
+    else
+      Inc(Known);
+  Notes := Length(FScan.Notes);
+  for Note in FScan.Notes do
+    DebugLog('drop: left out - ' + Note);
+  Folders := FScan.Folders;
+  DebugLog(Format('drop: %d folders looked through, %d books and audiobooks new, %d already in the box or the ' +
+    'queue, %d files left out', [Folders, Found, Known, Notes]));
+  First := Format('%s looked through: %s found', [CountOf(Folders, 'folder'), CountOf(Found, 'new file')]);
+  if Known > 0 then
+    First := First + Format(' (%d already in the box or the queue)', [Known]);
+  if Notes > 0 then
+    First := First + Format(', %d left out (the debug log says why)', [Notes]);
+  MatchAndQueue(First + '. ');
+  // what was dropped meanwhile: after this call (it frees FScan)
+  if Length(FScanNext) > 0 then
+  begin
+    Next := FScanNext;
+    FScanNext := nil;
+    TThread.ForceQueue(nil,
+      procedure
+      begin
+        StartScan(Next);
+      end);
+  end;
+end;
+
+procedure TfrmBuilder.StopScan;
+begin
+  FScanNext := nil;
+  if FScan <> nil then
+  begin
+    FScan.OnDone := nil;
+    FScan.Terminate;
+    FScan.WaitFor;
+    FreeAndNil(FScan);
+  end;
+  FScanBusy := False;
+end;
+
+function TfrmBuilder.QueueCheck(out ADevice, AWhy: string): Boolean;
+var
+  D: TWhisperDevice;
+  Failed: string;
+begin
+  Result := False;
+  AWhy := '';
+  // as Add to queue checks (CheckThen, CheckCalibrationThen) - but
+  // nothing is asked: what would be asked stops it
+  ADevice := GDefaultDevice;
+  if (cbDevice.ItemIndex > 0) and (cbDevice.ItemIndex - 1 <= High(FDevices)) then
+    ADevice := FDevices[cbDevice.ItemIndex - 1].Name;
+  if FWhisperNote <> '' then
+  begin
+    AWhy := FWhisperNote;
+    Exit;
+  end;
+  if FModelPath = '' then
+  begin
+    AWhy := 'no model is chosen (Settings...)';
+    Exit;
+  end;
+  if TooSlow(FModelPath, ADevice, AWhy) then
+    Exit;
+  if BuilderFindDevice(ADevice, D) then
+  begin
+    Failed := CalibrationFailure(SettingsFile, FModelPath, D.Name);
+    if Failed <> '' then
+    begin
+      AWhy := Format('%s FAILED on %s in the calibration (choose another device or a smaller model)',
+        [ExtractFileName(FModelPath), D.Name]);
+      Exit;
+    end;
+  end;
+  Result := True;
+end;
+
+function TfrmBuilder.JobOfPair(const APair: TMatchPair; const ADevice: string; out AJob: TBuildJob;
+  out AWhy: string): Boolean;
+var
+  F, Protection: string;
+begin
+  Result := False;
+  AWhy := '';
+  AJob := Default(TBuildJob);
+  // copy protection is refused, never removed (as AddAudio)
+  for F in APair.Audio.Files do
+  begin
+    try
+      Protection := FFmpegMp4Protection(F);
+    except
+      // unreadable: the build reports it
+      Protection := '';
+    end;
+    if Protection <> '' then
+    begin
+      AWhy := Format('%s is copy protected (%s) - EpubBuilder does not remove copy protection',
+        [ExtractFileName(F), Protection]);
+      Exit;
+    end;
+  end;
+  AJob.Book := APair.Book.Files[0];
+  AJob.Title := APair.Book.Title;
+  if AJob.Title = '' then
+    AJob.Title := ChangeFileExt(ExtractFileName(AJob.Book), '');
+  AJob.Audio := APair.Audio.Files;
+  AJob.Model := FModelPath;
+  AJob.Device := ADevice;
+  // the output folder under the book's name, numbered when taken (by a
+  // file or a job of the queue - this one's too, once added)
+  AJob.Output := DefaultOutput(AJob.Book, AJob.Title);
+  AJob.Chapters := chkChapters.IsChecked;
+  AJob.Reuse := chkReuse.IsChecked;
+  // '' = the book's own
+  AJob.Language := '';
+  // '' = chosen automatically (uCovers)
+  AJob.Cover := '';
+  AJob.State := jsWaiting;
+  Result := True;
+end;
+
+procedure TfrmBuilder.MatchAndQueue(const AFirst: string);
+var
+  Pairs: TMatchPairs;
+  Pair: TMatchPair;
+  Job: TBuildJob;
+  Device, Why, W, Msg: string;
+  Added: Integer;
+begin
+  Pairs := MatchFind(FFound);
+  Added := 0;
+  Device := '';
+  Why := '';
+  if (Length(Pairs) > 0) and not QueueCheck(Device, Why) then
+  begin
+    // none queued: back in the box, for Match again
+    for Pair in Pairs do
+      FFound := FFound + [Pair.Book, Pair.Audio];
+    DebugLog('drop: matched, not queued - ' + Why);
+  end
+  else
+    for Pair in Pairs do
+      if JobOfPair(Pair, Device, Job, W) then
+      begin
+        FJobs := FJobs + [Job];
+        Inc(Added);
+        DebugLog(Format('drop: job %d - %s + %s (%s, score %.2f)', [Length(FJobs), Pair.Book.Files[0],
+          string.Join(' + ', Pair.Audio.Files), ExtractFileName(Job.Output), Pair.Score]));
+      end
+      else
+      begin
+        FFound := FFound + [Pair.Book, Pair.Audio];
+        Why := W;
+        DebugLog('drop: matched, not queued - ' + W);
+      end;
+  if Added > 0 then
+    ShowJobs;
+  ShowFound;
+  UpdateControls;
+  Msg := AFirst;
+  if Added > 0 then
+    Msg := Msg + CountOf(Added, 'book') + ' matched with its audio and added to the queue'
+  else if Length(Pairs) = 0 then
+    Msg := Msg + 'No book and audio matched for sure';
+  if Length(Pairs) > Added then
+  begin
+    if Added > 0 then
+      Msg := Msg + '; ';
+    Msg := Msg + Format('%d matched but not added: %s - then Match again', [Length(Pairs) - Added, Why]);
+  end;
+  Msg := Msg + '.';
+  if Length(FFound) > 0 then
+    Msg := Msg + Format(' %d left in the box: drag a book to Book and its audio to Audio, then Add to queue.',
+      [Length(FFound)]);
+  WindowLine(Msg);
+end;
+
+function TfrmBuilder.FileTaken(const AFile: string): Boolean;
+var
+  I, J: Integer;
+begin
+  Result := True;
+  for I := 0 to High(FFound) do
+    for J := 0 to High(FFound[I].Files) do
+      if SameFileName(FFound[I].Files[J], AFile) then
+        Exit;
+  for I := 0 to High(FJobs) do
+  begin
+    if SameFileName(FJobs[I].Book, AFile) then
+      Exit;
+    for J := 0 to High(FJobs[I].Audio) do
+      if SameFileName(FJobs[I].Audio[J], AFile) then
+        Exit;
+  end;
+  Result := False;
+end;
+
+procedure TfrmBuilder.ShowFound;
+var
+  Row: TListBoxItem;
+  Item: TMatchItem;
+  Name, Folder: string;
+  I: Integer;
+
+  { A cell of ARow: its text, where it sits. }
+  function AddCell(const AText: string; AAlign: TAlignLayout; AX: Single; ATag: Integer): TLabel;
+  begin
+    Result := TLabel.Create(Row);
+    Result.Parent := Row;
+    Result.Align := AAlign;
+    Result.Position.X := AX;
+    Result.Width := DROP_KIND_WIDTH;
+    Result.Tag := ATag;
+    Result.Margins.Left := 4;
+    Result.WordWrap := False;
+    Result.Trimming := TTextTrimming.Character;
+    Result.Text := AText;
+  end;
+
+begin
+  if lbFound = nil then
+    Exit;
+  FFoundPressed := nil;
+  lbFound.BeginUpdate;
+  try
+    lbFound.Clear;
+    for I := 0 to High(FFound) do
+    begin
+      Item := FFound[I];
+      if Length(Item.Files) = 0 then
+        Continue;
+      Row := TListBoxItem.Create(lbFound);
+      Row.Parent := lbFound;
+      Row.Height := DROP_ROW_HEIGHT;
+      Row.Text := '';
+      // the row's place in FFound (TagString is the dark window's mark)
+      Row.Tag := I;
+      Row.Hint := string.Join(sLineBreak, Item.Files);
+      Row.ShowHint := True;
+      Row.OnMouseDown := FoundMouseDown;
+      Row.OnMouseMove := FoundMouseMove;
+      Row.OnDragOver := FilesOver;
+      Row.OnDragDrop := FilesDropped;
+      Name := ExtractFileName(Item.Files[0]);
+      if Length(Item.Files) > 1 then
+        Name := Name + Format(' (%d parts)', [Length(Item.Files)]);
+      // the folder and the one above it
+      Folder := ExtractFileName(Item.Folder);
+      if ExtractFileName(ExtractFileDir(Item.Folder)) <> '' then
+        Folder := ExtractFileName(ExtractFileDir(Item.Folder)) + PathDelim + Folder;
+      if Item.Kind = mkBook then
+        AddCell('Book', TAlignLayout.Left, 0, 0)
+      else
+        AddCell('Audio', TAlignLayout.Left, 0, 0);
+      AddCell(Name, TAlignLayout.Left, 1000, 1);
+      AddCell(Folder, TAlignLayout.Client, 0, 0);
+    end;
+  finally
+    lbFound.EndUpdate;
+  end;
+  FoundColumns;
+  DarkFoundRows;
+  if Length(FFound) = 0 then
+    lblDropNote.Text := 'EPUBs and .m4b audiobooks, in the folders dropped and the folders in them: each book ' +
+      'that matches its audio for sure is added to the queue; the rest stay here.'
+  else
+    lblDropNote.Text := Format('%d not matched. Drag a book to Book and its audio to Audio (or double-click ' +
+      'them), then Add to queue.', [Length(FFound)]);
+end;
+
+procedure TfrmBuilder.FoundColumns;
+var
+  FileWidth: Single;
+  I: Integer;
+
+  { The file cell of ARow (Tag 1) to FileWidth. }
+  procedure SetFileCell(ARow: TFmxObject);
+  var
+    K: Integer;
+  begin
+    for K := 0 to ARow.ChildrenCount - 1 do
+      if (ARow.Children[K] is TLabel) and (TLabel(ARow.Children[K]).Tag = 1) then
+        TLabel(ARow.Children[K]).Width := FileWidth;
+  end;
+
+begin
+  if lbFound = nil then
+    Exit;
+  // the list's width less the kind's column and room for the scroll bar
+  FileWidth := Max(60, (lbFound.Width - DROP_KIND_WIDTH - 24) * DROP_FILE_SHARE);
+  SetFileCell(layFoundHead);
+  for I := 0 to lbFound.Count - 1 do
+    SetFileCell(lbFound.ListItems[I]);
+end;
+
+procedure TfrmBuilder.FoundResized(Sender: TObject);
+begin
+  FoundColumns;
+end;
+
+procedure TfrmBuilder.FoundMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+begin
+  FFoundPressed := nil;
+  if (Button = TMouseButton.mbLeft) and (Sender is TListBoxItem) then
+  begin
+    FFoundPressed := TListBoxItem(Sender);
+    FFoundDown := FFoundPressed.LocalToAbsolute(PointF(X, Y));
+  end;
+end;
+
+procedure TfrmBuilder.FoundMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Single);
+var
+  Row: TListBoxItem;
+  P: TPointF;
+  Shot: FMX.Graphics.TBitmap;
+begin
+  if not (ssLeft in Shift) then
+  begin
+    FFoundPressed := nil;
+    Exit;
+  end;
+  if (FFoundPressed = nil) or (Sender <> FFoundPressed) then
+    Exit;
+  P := FFoundPressed.LocalToAbsolute(PointF(X, Y));
+  if (Abs(P.X - FFoundDown.X) < DROP_DRAG_START) and (Abs(P.Y - FFoundDown.Y) < DROP_DRAG_START) then
+    Exit;
+  Row := FFoundPressed;
+  FFoundPressed := nil;
+  lbFound.ItemIndex := Row.Index;
+  // as TControl.BeginAutoDrag: the row's picture follows the pointer; Book
+  // and Audio take it (BookDropped, AudioDropped)
+  Shot := Row.MakeScreenshot;
+  try
+    BeginInternalDrag(Row, Shot);
+  finally
+    Shot.Free;
+  end;
+end;
+
+procedure TfrmBuilder.lbFoundDblClick(Sender: TObject);
+var
+  I: Integer;
+  Files: TArray<string>;
+  Kind: TMatchKind;
+begin
+  if (lbFound.ItemIndex < 0) or (lbFound.ItemIndex >= lbFound.Count) then
+    Exit;
+  I := lbFound.ListItems[lbFound.ItemIndex].Tag;
+  if (I < 0) or (I > High(FFound)) or (Length(FFound[I].Files) = 0) then
+    Exit;
+  Files := FFound[I].Files;
+  Kind := FFound[I].Kind;
+  // after the click's events (the row is in use until then)
+  TThread.ForceQueue(nil,
+    procedure
+    begin
+      if Kind = mkBook then
+        UseBookFile(Files[0])
+      else
+        UseAudioFiles(Files);
+    end);
+end;
+
+procedure TfrmBuilder.btnMatchAgainClick(Sender: TObject);
+begin
+  if Length(FFound) = 0 then
+  begin
+    WindowLine('The box is empty: drop folders of books and audiobooks on it.');
+    Exit;
+  end;
+  MatchAndQueue('');
+end;
+
+procedure TfrmBuilder.btnFoundRemoveClick(Sender: TObject);
+var
+  I: Integer;
+begin
+  if (lbFound.ItemIndex < 0) or (lbFound.ItemIndex >= lbFound.Count) then
+    Exit;
+  I := lbFound.ListItems[lbFound.ItemIndex].Tag;
+  if (I < 0) or (I > High(FFound)) then
+    Exit;
+  Delete(FFound, I, 1);
+  ShowFound;
+end;
+
+procedure TfrmBuilder.btnFoundClearClick(Sender: TObject);
+begin
+  FFound := nil;
+  ShowFound;
+end;
+
+procedure TfrmBuilder.DropFoundOf(const AJob: TBuildJob);
+var
+  Rest: TMatchItems;
+  Item: TMatchItem;
+  F, A: string;
+  Used, Changed: Boolean;
+begin
+  if (lbFound = nil) or (Length(FFound) = 0) then
+    Exit;
+  Rest := nil;
+  Changed := False;
+  for Item in FFound do
+  begin
+    Used := False;
+    for F in Item.Files do
+    begin
+      if SameFileName(F, AJob.Book) then
+        Used := True;
+      for A in AJob.Audio do
+        if SameFileName(F, A) then
+          Used := True;
+    end;
+    if Used then
+      Changed := True
+    else
+      Rest := Rest + [Item];
+  end;
+  if Changed then
+  begin
+    FFound := Rest;
+    ShowFound;
+  end;
+end;
+
+procedure TfrmBuilder.HookAudioDrops;
+var
+  I: Integer;
+  Row: TListBoxItem;
+begin
+  if layDrop = nil then
+    Exit;
+  for I := 0 to lbAudio.Count - 1 do
+  begin
+    Row := lbAudio.ListItems[I];
+    if not Assigned(Row.OnDragDrop) then
+    begin
+      Row.OnDragOver := AudioOver;
+      Row.OnDragDrop := AudioDropped;
+    end;
+  end;
+end;
+
+procedure TfrmBuilder.DarkFoundRows;
+var
+  I, K: Integer;
+  Row: TListBoxItem;
+  L: TLabel;
+begin
+  if lbFound = nil then
+    Exit;
+  for I := 0 to lbFound.Count - 1 do
+  begin
+    Row := lbFound.ListItems[I];
+    for K := 0 to Row.ChildrenCount - 1 do
+      if Row.Children[K] is TLabel then
+      begin
+        L := TLabel(Row.Children[K]);
+        if FPadDark then
+        begin
+          if TStyledSetting.FontColor in L.StyledSettings then
+          begin
+            L.StyledSettings := L.StyledSettings - [TStyledSetting.FontColor];
+            L.TextSettings.FontColor := PAD_DARK_TEXT;
+          end;
+        end
+        else if not (TStyledSetting.FontColor in L.StyledSettings) then
+          L.StyledSettings := L.StyledSettings + [TStyledSetting.FontColor];
+      end;
+  end;
 end;
 
 initialization

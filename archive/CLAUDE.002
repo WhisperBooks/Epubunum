@@ -3193,3 +3193,423 @@ CLAUDE.md.
   33.719, "heard - shown when its list comes" 33.745, its 12 books
   33.854, ONE showing 33.856 (537 right). Group 2 done but the listing
   off the window's thread (not worth it: ~0.18 s a showing).
+
+## Zip 538 (on top of zip 537): the handover - session 24's state, the Vega reader next
+NO PACKAGE REBUILD; no .dproj; NO CODE CHANGED. Files: CLAUDE.md,
+archive/CLAUDE.002, notes/Vega.md, demos/common/uVersion.pas (538).
+- CLAUDE.md: Where it stands (22:46); Next 1 = the Vega reader
+  (ReaderVega: the repository, its zips, the docs read and a plan before
+  its first zip), 2 = the fixups (all done but group 5), 3 = the Android
+  logs (Pixel, Ember, the Shield's owed); zip sections 529 - 537 moved
+  to archive/CLAUDE.002 (with 537's Shield log, written after 537).
+- notes/Vega.md: section 7 - the stick asleep, off and restarted, and
+  connecting again after.
+
+## Session 25 (2026-11-30 23:03 - ) - ReaderVega started
+- 23:03 the owner: "Read claude.md", ReaderVega's address, "Start it".
+  ReaderVega attached (pushes refused for this session - the owner
+  pushes); Amazon's Vega 2.0 pages read; ReaderVega zip 01 = its README
+  and CLAUDE.md (the rules, what the pages say, the plan).
+- 07:26 the owner: the helloWorld template generated into
+  /Volumes/SN770/src/ReaderVega, built (the .vpkg is under
+  build/private/kepler/@amazon-devices/readervega/0.1/vega/armv7/Release/),
+  installed and launched on the stick.
+- 07:31 the owner: pairing (b) - THE READER PAIRS ITSELF on BookManager's
+  server (no server in a Vega app): zip 539.
+- 08:28 - 11:23 ReaderVega zips 02 - 13 (its CLAUDE.md has each run): the
+  stick plays BookManager's http /slice (with a cleartext policy in the
+  manifest), seeks, speed works; pairing kept; a book's page with the
+  sentence and the word lit.
+- 11:27 - 11:31 the owner: can the Android and Vega readers do a Top
+  Shelf as tvOS does? Read: Fire TV = a shared recommendations row, Vega
+  = none for books. "stick a note in epubunum ... with android shelf as
+  next task": zip 540 (Next 2).
+- 11:35 - 12:57 ReaderVega zips 14 - 21: the word lit alone, places kept
+  by identity, a spinner, the player loaded at the open, the chapter's
+  name from the contents; zip 21 makes every page reachable (Up / Down
+  past a file's ends, Play on a page without a voice).
+- 13:00 the owner: every page reachable - "this needs to go in epubunum
+  too": zip 541 (Next 3).
+
+## Zip 539 (on top of zip 538): BookManager - a reader without a server pairs itself (the Vega reader)
+NO PACKAGE REBUILD; no .dproj. Files: demos/BookManager/src/uManager.pas,
+notes/Link-protocol.md (section 6a), CLAUDE.md,
+demos/common/uVersion.pas (539).
+- uManager: FServer's OnPairCode / OnPaired / OnPairEnded set
+  (StartServer). OnPairCode: the status line and, after the event
+  returns (ForceQueue), a box with the code - Cancel = RefusePair.
+  OnPaired: SetTokenFor(readerId, token) - kept as a pairing from here;
+  the name from X-Link-Client on its calls. uLink unchanged: TLinkServer
+  answered /pair and /pair/confirm already (the builder's pairing).
+- TO SEE (with ReaderVega's pairing zip, or by hand from the Mac:
+  curl -X POST "http://<BookManager's IP>:47821/pair?client=test-id"
+  then curl -X POST "http://<IP>:47821/pair/confirm?client=test-id&code=<code>"):
+  the box with the code, "Paired with a device", [Paired] test-id=<token>
+  in the settings; Cancel then confirm = 403 refused.
+
+## Zip 540 (on top of zip 539): a note - the Android TV shelf next
+NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md, demos/common/uVersion.pas
+(540). Notes only, no code.
+- Next 2 = THE ANDROID TV SHELF (the books being read on the home screen,
+  as the Apple TV's Top Shelf): what Fire TV and Android TV offer, what
+  is not known; Vega has no shelf for a book app. The items after it
+  renumbered (WAS n); "Next 3" (the Android logs) now Next 4.
+- Made while the work is in ReaderVega - the owner asked for it.
+
+## Zip 541 (on top of zip 540): a note - every page reachable in every reader
+NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md, demos/common/uVersion.pas
+(541). Notes only, no code.
+- Next 3 = EVERY PAGE REACHABLE: the Apple TV cannot reach the files
+  before the first narrated chapter; ReaderVega zip 21's moves are the
+  model; ReaderTVOS to copy them, the Delphi readers to be checked on a
+  TV's keys. The items after it renumbered (WAS n); the Android logs
+  now Next 5.
+- Made while the work is in ReaderVega - the owner asked for it.
+
+## Zip 542 (on top of zip 541): notes/OtherPlatforms.md
+NO PACKAGE REBUILD; no .dproj. Files: notes/OtherPlatforms.md (new).
+Notes only, no code. Made while the work is in ReaderVega - the owner
+asked (2026-12-01 17:32 "would a version for LG smart TVs work?"; 17:43
+"add notes/OtherPlatforms.md and detail this - I guess Vega is an Other
+actually"). The platforms the Delphi reader cannot reach: Vega
+(ReaderVega), LG webOS and Samsung Tizen (one web reader proposed), what
+each needs, the CORS BookManager and the bucket would need, the order
+(after the Vega work). This zip's CLAUDE.md and VERSION_BUILD lines were
+left for later (zips 539 - 541 were not pushed then): written in 544.
+
+## Zip 543 - NOT USED (made before 539 - 542 were pushed; zip 544 is it, complete)
+
+## Zip 544 (on top of a66cc91 "sync"): the public library's /slice - a Cloudflare Worker
+NO PACKAGE REBUILD; no .dproj. Files: web/public-slice/src/index.js,
+web/public-slice/wrangler.toml, web/public-slice/README.md (all new),
+notes/Link-protocol.md (section 10), CLAUDE.md,
+demos/common/uVersion.pas (544).
+- The owner 2026-12-01 18:35 - 18:42 (in ReaderVega's session): Public's
+  sound on Vega needs a /slice - a Worker beside the R2 bucket, not
+  native code. Costs read on Cloudflare's pages (the README): Workers
+  free plan 100,000 requests a day, 10 ms CPU each, no bill; R2 10 M
+  Class B reads a month free; egress through Workers free. Start on the
+  free plan; a budget alert for R2.
+- The Worker answers GET / HEAD /slice?path=P&offset=N&length=L[&type=T]
+  as BookManager's /slice: the slice as a file of its own, a Range
+  relative to it (206 + Content-Range; a-b, a-, -n), none = 200; 416 a
+  range it cannot give or a slice past the book (R2's "(10039)"); 400 a
+  path not an .epub / with ".." / a leading "/", offset or length not
+  whole (length 1 B - 1 GiB), a type not type/subtype; 404 no such book.
+  CORS: "*", the preflight answered (Range). One R2 read a request, the
+  body streamed through. Cache-Control public, a day.
+- Tested in ReaderVega's session against a stand-in bucket (17 cases:
+  the whole slice, the three range forms, past the end, bad paths,
+  HEAD, OPTIONS, CORS).
+- TO DO (the owner): `npx wrangler login`, `npx wrangler deploy` in
+  C:\src\epubunum\web\public-slice (the README; or the dashboard); then
+  tell ReaderVega's session the address it answers on - a ReaderVega zip
+  gives Public's books their sound. The two curl lines in the README
+  try it.
+
+- 20:05 THE OWNER DEPLOYED IT from the Mac (`npx wrangler deploy`,
+  wrangler 4.170.0; the workers.dev subdomain "libunum" registered):
+  https://epubunum-public-slice.libunum.workers.dev, env.LIBRARY =
+  librivox-library. Warning: "Unexpected fields found in r2_buckets[0]
+  field: routes" - zip 544's wrangler.toml had `routes` AFTER the
+  [[r2_buckets]] table (TOML put it in the table): no route made.
+
+## Zip 545 (on top of zip 544): the Worker's route
+NO PACKAGE REBUILD; no .dproj. Files: web/public-slice/wrangler.toml,
+web/public-slice/README.md, notes/Link-protocol.md (section 10: the
+deployed address), CLAUDE.md, demos/common/uVersion.pas (545).
+- wrangler.toml: `routes` before the [[r2_buckets]] table.
+- TO DO (the owner, on the Mac, in the folder with the files):
+  `npx wrangler deploy` again - it should list the route
+  public.libunum.com/slice*; then
+  `curl -I "https://public.libunum.com/slice?path=a-christmas-carol.epub&offset=0&length=1000"`
+  = HTTP 200, content-length 1000, accept-ranges bytes.
+
+## Zip 546 (on top of 830ae67 "sync"): the builder - folders dropped, books matched with their audio
+NO PACKAGE REBUILD; EpubBuilder.dproj IN THE ZIP (one DCCReference added:
+src\uBookMatch.pas - the Platform / Config lines as they were). Files:
+demos/EpubBuilder/src/uBookMatch.pas (new), demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/EpubBuilder.dpr, demos/EpubBuilder/EpubBuilder.dproj,
+demos/EpubBuilder/README.md, CLAUDE.md, demos/common/uVersion.pas (546).
+- The owner 2026-12-01 21:16 ("new builder feature (non-Steam for now)"):
+  "Add a drop target near Job Queue ... drag + drop a directory from
+  explorer ... subdirectories so scan down ... find matching epub and m4b
+  files ... If in doubt don't match. once matched pairs are found create
+  a new job for the queue ... Any uncertainties can remain in the list
+  and may be manually dragged + dropped to Book and Audio and then added."
+- uBookMatch: TBookScan (a thread: the walk, 16 deep, 50,000 files at
+  most; each EPUB's package by TEpubBook.CreateHeader - read-along,
+  copy-protected and damaged ones left out with a note; each .m4b's
+  title / album / artist tags from the MP4 boxes; parts grouped by the
+  number after part / pt / disc / disk / cd); MatchFind (words, both ways,
+  each the other's best by MATCH_MARGIN = 0.25 or no pair). The rules
+  were tried in Python first: Dune / Dune Messiah, Mistborn 1 / 2 by
+  subtitle, a folder per book with "audiobook.m4b", two editions of Emma
+  (unmatched), Night Watch / Day Watch (unmatched), a tag-only title.
+- uBuilder: the DROP BOX at the queue's right (42 % of the window, the
+  yellow frame, a centred title; Match again / Remove / Clear; columns
+  Kind 64 px, File 55 % of the rest, Folder) - created only when NOT
+  SteamBuild, so a Steam build shows and calls none of it. The queue's
+  own caption, buttons and list moved into layJobs (Client) beside it.
+  Pairs become jobs without a question (QueueCheck: a model, TooSlow,
+  CalibrationFailure - any of them stops all and the pairs stay for
+  Match again; JobOfPair: copy-protected audio refused; the output by
+  DefaultOutput; language '' = the book's; cover ''). Rows are dragged
+  (FoundMouseMove: past 6 px, BeginInternalDrag) or double-clicked to
+  Book (UseBookFile = Choose...'s path) and Audio (AddAudio); Book and
+  Audio also take files / folders from the file manager; what Add to
+  queue queues leaves the box (DropFoundOf). The drops' work runs after
+  the drop (ForceQueue): the row dragged is in use until the platform's
+  drag returns. FMX.Graphics moved to the interface's uses (TCanvas for
+  the frame's OnPaint), last there; the implementation's uses without it.
+- NOT KNOWN UNTIL IT RUNS: it compiles (nothing is compiled here -
+  BeginInternalDrag and TLayout.OnPaint as used here are the likeliest
+  complaints); Explorer's drops reach the box, Book and Audio (FMX on
+  Windows and macOS; Linux / GTK not tried); the row's drag starts and
+  lands on Book / Audio; a click and a double-click on a row still
+  select; the dark window's text in the box's rows; the matches on the
+  owner's own folders (the debug log's "drop:" lines, each job's score).
+
+- 21:36 the owner's compile of 546: E2362 "Cannot access protected
+  symbol TListBoxItem.ListBox" (DraggedFound), then four E2250
+  ForceQueue errors - its cascade (the calls are written as the ones
+  that compile).
+
+## Zip 547 (on top of zip 546): the compile fix; the output's name cleaned
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md, demos/common/uVersion.pas (547).
+- DraggedFound: a found row is known by its Owner (= lbFound, ShowFound
+  makes them so) - TListBoxItem.ListBox is protected.
+- OutputBaseName (used by DefaultOutput - Choose..., the drop box's jobs,
+  every default output): suffixes in brackets at the end and _nodrm /
+  -nodrm / " nodrm" off (repeated), spaces trimmed, spaces inside as
+  underscores (runs of underscores as one) - the owner 21:36 - 21:37.
+  "Dune Messiah (Unabridged)_nodrm" -> "Dune_Messiah". Tried in Python on
+  eight names.
+- TO SEE: it compiles (if E2250 stays without another error, say so);
+  then 546's list.
+
+- 21:50 - 21:54 the owner: 547 compiled and ran - a folder dropped
+  (C:\Video\zzz: 5 folders, 71 files, 24 jobs matched, 23 left, one
+  added by hand), output names changed, the queue saved; at the end
+  FastMM's box "TObject x 1, Unknown x 1 (57 - 72 bytes)". No "Job N
+  updated" lines in the log: names changed in the window reach a job
+  only by Update job (told). Asked whether to cut the output's name at
+  Kindle's "_ " (a title's ':') - NOT ANSWERED YET. The owner: FastMM5,
+  "Usually added as a git submodule".
+
+## Zip 548 (on top of zip 547): FastMM5 in EpubBuilder's debug builds - the leak's stack
+NO PACKAGE REBUILD; EpubBuilder.dproj IN THE ZIP (one DCCReference added:
+..\..\external\FastMM5\FastMM5.pas - the Platform / Config lines as they
+were). Files: demos/EpubBuilder/EpubBuilder.dpr,
+demos/EpubBuilder/EpubBuilder.dproj, tools/project_check.py, CLAUDE.md,
+demos/common/uVersion.pas (548).
+- BEFORE THE ZIP (the owner): `git -C C:\src\epubunum submodule add
+  https://github.com/pleriche/FastMM5 external/FastMM5`; after building,
+  FastMM_FullDebugMode64.dll (the submodule's "FullDebugMode
+  DLL\Precompiled") beside the Win64\Debug EpubBuilder.exe.
+- EpubBuilder.dpr: FastMM5 the FIRST unit, only {$IFDEF DEBUG} and
+  MSWINDOWS; at the start of the main block (debug, Windows) the leak
+  detail and summary go to FastMM_LogToFileEvents and
+  FastMM_EnterDebugMode is called. ReportMemoryLeaksOnShutdown stays (the
+  box). The log: Win64\Debug\EpubBuilder_MemoryManager_EventLog.txt.
+- tools/project_check.py: external/ not walked (FastMM5's own .dproj
+  files).
+- TO SEE: the same run as 547's (a folder dropped, a book added by hand,
+  closed) - the event log names the leaked TObject and the 57 - 72 byte
+  block with their allocating stacks. A block allocated during a unit's
+  initialization (before the main block) has no stack - then a
+  FastMM_FullDebugModeWhenDLLAvailable define in the Debug config is the
+  next step.
+
+- 22:00 - 22:30 the owner: 548 built; FastMM5's event log of a run
+  (22:03): ONE leaked block, 30 bytes, System.TObject, no allocating
+  stack (made before the main block). Its dump: TObject's VMT, then a
+  monitor pointer - a lock. The only TObject.Create in the code:
+  uMachine's GFactsGate, made in initialization and never freed ON
+  PURPOSE (the "Unknown 57 - 72 bytes" of 547's box = its TMonitor).
+
+## Zip 549 (on top of zip 548): uMachine's gate - no leak at the end
+NO PACKAGE REBUILD; no .dproj. STEAM REBUILD: EpubBuilder, BookManager
+(demos/common/uMachine.pas). Files: demos/common/uMachine.pas, CLAUDE.md,
+demos/common/uVersion.pas (549).
+- GFactsGate (a TObject + TMonitor, never freed) -> GFactsLock, a
+  TSpinLock (a record: nothing on the heap, nothing to free, a thread
+  still reading at the end holds nothing that goes away). MachineFacts
+  takes it as before.
+- TO SEE: a Debug run of EpubBuilder (any) ends without FastMM's box and
+  with no new entry in EpubBuilder_MemoryManager_EventLog.txt.
+
+- 23:00 - 23:11 the owner: "do we mark missing text where voice
+  continues?" - told: only the other way (Not spoken, listed); audio
+  with no text = a hole in the overlay, nothing reported. Then: "I'm
+  actually thinking of version mismatch ... I want to find out where the
+  text disagrees with the audio. If there is inserted audio then ...
+  Whisper's transcription will provide a hopefully fairly accurate
+  version of what is missing". TWhisper read (WhisperBooks/TWhisper,
+  lib/Whisper.Align.pas): TWhisperAlignedWord.WordIndex = the transcript
+  word a book word was paired with - enough to find the heard words
+  paired with nothing.
+
+## Zip 550 (on top of zip 549): the builder - where the text and the narration disagree
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md, demos/common/uVersion.pas (550).
+- TBuildThread.WriteDifferences, after LogResults (not for a benchmark
+  or a diagnostic build): fixed points = book words Exact / Similar whose
+  WordIndex rises; between two of them the book's words (punctuation and
+  moved words not counted) and the transcript's words. Text alone 3+ =
+  "in the text, not read"; heard alone 3+ = "read, not in the text"
+  (Whisper's words); both, 6+ on one side = "differ". Not listed:
+  Whisper's own gaps (most book words wamNotHeard and nothing heard),
+  front / back (counted in the header). Each place: the time on the
+  whole recording and in its part, 8 book words before and after, the
+  text and / or the heard words (80 at most each).
+  <output>.differences.txt (UTF-8, no BOM) and a DIFFERENCES line in the
+  log. The classification tried in Python on made-up alignments (an
+  insertion, a deletion, a change - all three found).
+- TO SEE: a build of a book with its own recording (few or no places)
+  and one of another edition or a mismatched recording (the places it
+  finds - are they real, are short ones noise?); DIFF_MIN_WORDS /
+  DIFF_CHANGED_MIN_WORDS to tune from what it lists. Reuse the saved
+  transcript to try it quickly.
+
+- 23:19 - 23:21 the owner: "Can this be embedded in the output epub? ...
+  skip to the next section where there was some text or audio missing
+  ... extra audio/missing text this would position you at the end of
+  the preceeding section. For missing audio you have the text so can
+  position to the start. ... there should be two lists - added text and
+  added audio ... The extra audio will be rarer and the more interesting
+  to discover." Then: "This should be backwards compatible with our
+  existing reader" - it is: a manifest item outside the spine, as
+  eu-audio-chapters since zip 40.
+
+## Zip 551 (on top of zip 550): the differences in the book - two lists
+Files: lib/Epub.Book.pas, lib/Epub.Writer.pas,
+demos/EpubBuilder/src/uBuilder.pas, README.md,
+demos/EpubBuilder/README.md, CLAUDE.md, demos/common/uVersion.pas (551).
+No .dproj. PACKAGE REBUILD (lib): EpubUnum -> EpubUnumFMX ->
+dclEpubUnumFMX, then EpubBuilder (and every program, for the new
+fields). STEAM REBUILD: EpubReader, EpubBuilder, BookManager (the
+packages). Not built with FPC here (not set up).
+- Epub.Book: TEpubDifferenceKind (edkAudio = narration not in the text,
+  edkText = text not read), TEpubDifference (Kind, AudioPath, Start s,
+  Words, Text = what was heard), EPUB_DIFFERENCES_ID 'eu-differences',
+  EPUB_DIFFERENCES_NS; ReadDifferences (with the overlays, beside
+  ReadAudioChapters; a damaged file = none; an unknown "more" skipped);
+  property Differences; DifferenceWords - the clip of that file ending
+  soonest before the place (0.25 s late allowed): edkAudio its last
+  word, edkText the word after it.
+- Epub.Writer: AddDifference / ClearDifferences, TSaveJob.WriteDifferences
+  (epubunum-differences.xml, <differences version="1"><place more="audio|
+  text" audio=".." at="clock" words="N">heard</place>; the book's own file
+  kept if it has one; an id clash = a warning, not written), its
+  manifest item (application/xml, not in the spine).
+- uBuilder: TBuildDifference; WriteDifferences fills FDifferences (a
+  place with 3+ book words -> edkText at the end of the word read before;
+  3+ heard -> edkAudio at the first heard word, with Whisper's words; a
+  "differ" place gives both); Execute maps each to its part's file and
+  the time in it (as the chapter marks) and calls AddDifference.
+- BACKWARD COMPATIBLE: the overlays and the text are as before; readers
+  that do not know the file never open it.
+- NOT YET: any reader showing the lists (asked: how to step through
+  them).
+- TO SEE: the package rebuild compiles (FPC too when set up); a built
+  book has epubunum-differences.xml and its manifest item; it opens and
+  reads as before in the current readers (Shield, iPad, Apple TV).
+
+- 23:39 the owner: "main desktop readers can have a pop-up extra form
+  with a grid showing chapter, location + length (words/h:m:s) of extra
+  content. Double clicking on one of these jumps reader to position of
+  content. This is just to get an idea of functionality and will become
+  a proper UI item later".
+
+## Zip 552 (on top of zip 551): the desktop reader's Differences window
+NO PACKAGE REBUILD (zip 551's rebuild is needed first); EpubReader.dproj
+IN THE ZIP (one DCCReference: src\uDifferences.pas - the Platform /
+Config lines as they were). Files: demos/EpubReader/src/uDifferences.pas
+(new), demos/EpubReader/src/uMain.pas, demos/EpubReader/EpubReader.dpr,
+demos/EpubReader/EpubReader.dproj, demos/EpubReader/README.md, CLAUDE.md,
+demos/common/uVersion.pas (552).
+- uDifferences: TDifferencesForm (CreateNew, no .fmx): a choice of list
+  (Narration not in the text / Text not read / Both, with counts; the
+  narration first when there is any), a TStringGrid (List 150, Chapter
+  200, Location 210, Length 130, Words 280; row select, read only), a
+  note; OnCellDblClick -> the row's Target to the callback.
+- uMain: View > Differences... (miDifferences; enabled in UpdateControls
+  when Book.Differences has places; hidden on Android / iOS). Rows:
+  chapter by ChapterOfWord(DifferenceWords), location "N %  -  h:mm:ss in
+  file", length (words; narration also its time to the next clip of its
+  file), words (heard, or the text's first 16). One window (the last one
+  freed); GoDifference: narration -> GoClip of the clip holding the word
+  read before; text -> its document shown, ScrollToWord, StopPlaying,
+  no highlight. A row of another book (the window left open) goes
+  nowhere (logged).
+- Desktop only: the menu item is made everywhere (code uses it) but
+  hidden on phones / tablets; no pad or TV way in yet.
+- TO SEE (with a book built by 551): the menu item on for it, off for an
+  older book; the window, its lists and counts; a double-click on each
+  kind lands where it says; dark mode's look of the window.
+
+- 23:46 the owner's compile of 552: E2003 Undeclared identifier 'RectF'
+  (uDifferences, line 105) - System.Types was not in its uses.
+
+## Zip 553 (on top of zip 552): uDifferences compiles
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubReader/src/uDifferences.pas,
+CLAUDE.md, demos/common/uVersion.pas (553).
+- uDifferences: System.Types in the uses (RectF).
+- TO SEE: 552's list.
+
+- 00:14 the owner: "differences matching is making some obvious errors
+  - if some text is hyphenated and spoken the hypenated version can be
+  missed". Read: WhisperSplitBookWords splits at spaces and em / en /
+  figure dashes only, so "well-known" / "twenty-five-year-old" is ONE
+  book word; Whisper hears 2 - 4 (or digits). 550's raw counts between
+  fixed points made a few of them a "read, not in the text"; and book
+  words paired but not fixed points (two book words on one heard word)
+  counted as not read.
+
+## Zip 554 (on top of zip 553): the differences compare what is said
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md, demos/common/uVersion.pas (554).
+- DiffTokens: lower case, ' and U+2019 dropped inside words, split at
+  every non letter / digit (hyphens), numbers (and 1st / 25th) as
+  WhisperNumberWords (TWhisper's). DiffCommon: the longest common
+  subsequence of two token lists (two rows; over 4 M comparisons = 0).
+- WriteDifferences: between two fixed points, the book side = every
+  word but punctuation and moved ones (paired or not), the heard side =
+  the transcript words; TextLeft / HeardLeft = what does not line up;
+  the classification (3 alone, 6 where both differ) and the counts in
+  the book (551's lists) use those. The file shows "text (N words, M not
+  heard)", "heard (N words, M not in the text)". Whisper's gaps as before.
+- Tried in Python: "a twenty-five-year-old well-known" / "a 25 year old
+  well known" = nothing left; "don't" / "dont" = nothing; a sentence
+  with 10 extra heard words = 10 left.
+- TO SEE: the same book built again with its saved transcript (Use saved
+  transcript - quick): fewer places, the hyphenated ones gone; what
+  still shows - real, or another kind of noise (send the
+  .differences.txt lines that are wrong).
+
+- 00:22 - 00:24 the owner: the drop box reads the EPUB's title and the
+  m4b's tags already (told; offered: the box's rows to show titles, file
+  name as the hint - not answered); what a dc:identifier looks like
+  (told: urn:isbn / urn:uuid / calibre / mobi-asin - per edition; the
+  audiobook's ASIN is another product's). Then: "is there a title field
+  somewhere - rather than those long names I want the output to be
+  called Foundation.epub" (this answers 21:54's "cut at _ " question).
+
+## Zip 555 (on top of zip 554): the output named after the book's title
+NO PACKAGE REBUILD; no .dproj. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md, demos/common/uVersion.pas (555).
+- TitleFileName: dc:title up to its first ':', ' - ', ' (' or ' [';
+  \ / : * ? " < > | and control characters as spaces; U+2019 as '.
+  DefaultOutput(ABook, ATitle = ''): the title's name through
+  OutputBaseName, the file name when there is no title (or nothing is
+  left). Callers: ShowBook (FBookTitle, set before), Settings > Output
+  folder (FBookTitle), the drop box's JobOfPair (the book's title).
+- Tried in Python on last night's titles: Foundation.epub,
+  Foundation's_Edge.epub, Guards!_Guards!.epub, Ender's_Game.epub,
+  Wool.epub, The_Stars_My_Destination.epub; "Red Dwarf: Titan: ..." =
+  Red_Dwarf.epub (the subtitle that is part of the name is lost -
+  the user renames it). Two books with one main title: _001.
+- TO SEE: Choose... a Kindle book and a dropped folder's jobs - the
+  outputs' names.

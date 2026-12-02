@@ -80,7 +80,9 @@ uses
   // Get books from BookManager: the link's server, finder and state (zip 430)
   uReaderLink,
   // the lock screen and Control Centre (iOS; zip 439)
-  uNowPlaying;
+  uNowPlaying,
+  // the desktop's Differences window (zip 552)
+  uDifferences;
 
 type
   { Whether a library's book can be read now (zip 526 - the audit's group
@@ -819,6 +821,16 @@ type
       the app coming back in front within LIBRARY_FRESH_MS of it lists
       nothing again. }
     FLibraryRefreshed: Cardinal;
+    { View > Differences... (zip 552; hidden on phones and tablets): on
+      when the book has places where its text and narration disagree. }
+    miDifferences: TMenuItem;
+    { The Differences window open (nil = none; owned by the form). }
+    FDiffForm: TDifferencesForm;
+    { The book the Differences window was made for: a row of another book
+      goes nowhere. }
+    FDiffBook: string;
+    { Its places' words (TEpubBook.DifferenceWords). }
+    FDiffWords: TEpubWordIndexArray;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1726,6 +1738,17 @@ type
       @param(AName  the library's entry's name)
       @param(AState  bsAway or bsUnreachable) }
     procedure SayNotReadable(const AName: string; AState: TBookState);
+    { View > Differences...: the window of the book's places where its
+      text and narration disagree (EpubBuilder's - TEpubBook.Differences),
+      chapter, location, length and words; a double-click goes there
+      (GoDifference). Desktop only, for now (owner, 2026-12-01: "to get
+      an idea of functionality and will become a proper UI item later"). }
+    procedure miDifferencesClick(Sender: TObject);
+    { Goes to place AIndex of the book's Differences: narration not in
+      the text - the clip of the text read before it (playing on from
+      there when playing); text not read - its first word, shown, nothing
+      playing (Play starts there). }
+    procedure GoDifference(AIndex: Integer);
   end;
 
 var
@@ -2442,6 +2465,13 @@ begin
   Item(M, '&Smaller text'#9'Ctrl+Minus', btnSmallerClick);
   Item(M, '-', nil);
   Item(M, '&Cover of this book...', miCoverClick);
+  // where the text and the narration disagree (zip 552): the desktop's
+  // window; phones and tablets have no such window yet
+  miDifferences := Item(M, 'D&ifferences...', miDifferencesClick);
+  miDifferences.Enabled := False;
+  {$IF Defined(ANDROID) or Defined(IOS)}
+  miDifferences.Visible := False;
+  {$ENDIF}
   M := Item(Bar, '&Help', nil);
   Item(M, '&About EpubReader...', miAboutClick);
   {$IFDEF MSWINDOWS}
@@ -2462,6 +2492,140 @@ begin
   // a menu made in code reaches the window (Windows' / macOS' own menu
   // bar) only when it is recreated - without this there was no menu
   RefreshMenu;
+end;
+
+procedure TfrmMain.miDifferencesClick(Sender: TObject);
+
+  { ASeconds as h:mm:ss (m:ss under an hour). }
+  function Clock(ASeconds: Double): string;
+  var
+    T: Integer;
+  begin
+    T := Max(0, Round(ASeconds));
+    if T >= 3600 then
+      Result := Format('%d:%.2d:%.2d', [T div 3600, (T div 60) mod 60, T mod 60])
+    else
+      Result := Format('%d:%.2d', [T div 60, T mod 60]);
+  end;
+
+var
+  B: TEpubBook;
+  D: TEpubDifferenceArray;
+  Rows: TDiffRows;
+  Row: TDiffRow;
+  W, I, K, C, N: Integer;
+  Next: Double;
+  Text: string;
+begin
+  B := EpubUnum1.Book;
+  if B = nil then
+    Exit;
+  D := B.Differences;
+  if Length(D) = 0 then
+    Exit;
+  FDiffWords := B.DifferenceWords;
+  FDiffBook := FBookFile;
+  Rows := nil;
+  for I := 0 to High(D) do
+  begin
+    Row := Default(TDiffRow);
+    Row.Target := I;
+    W := FDiffWords[I];
+    if D[I].Kind = edkAudio then
+      Row.Kind := drkAudio
+    else
+      Row.Kind := drkText;
+    if W >= 0 then
+    begin
+      K := ChapterOfWord(W);
+      if (K >= 0) and (K <= High(FChapterTitle)) then
+        Row.Chapter := FChapterTitle[K];
+    end;
+    Row.Location := Clock(D[I].Start) + ' in ' + ExtractFileName(D[I].AudioPath);
+    if (W >= 0) and (B.WordCount > 0) then
+      Row.Location := Format('%d %%  -  %s', [W * 100 div B.WordCount, Row.Location]);
+    if D[I].Kind = edkAudio then
+    begin
+      // its length: to the next clip of its file (the text read after it)
+      Next := -1;
+      for C := 0 to High(B.Clips) do
+        if SameText(B.Clips[C].AudioPath, D[I].AudioPath) and (B.Clips[C].ClipBegin >= D[I].Start) and
+          ((Next < 0) or (B.Clips[C].ClipBegin < Next)) then
+          Next := B.Clips[C].ClipBegin;
+      if Next > D[I].Start then
+        Row.Size := Format('%d words, %s', [D[I].Words, Clock(Next - D[I].Start)])
+      else
+        Row.Size := Format('%d words', [D[I].Words]);
+      Row.Words := D[I].Text;
+    end
+    else
+    begin
+      Row.Size := Format('%d words', [D[I].Words]);
+      // the text's first words (the book has them)
+      Text := '';
+      if W >= 0 then
+        for N := W to Min(W + 15, B.WordCount - 1) do
+          Text := Text + ' ' + B.Words[N].Text;
+      Row.Words := Trim(Text) + ' ...';
+    end;
+    Rows := Rows + [Row];
+  end;
+  // one window: the last one goes (it may be another book's)
+  FreeAndNil(FDiffForm);
+  FDiffForm := TDifferencesForm.CreateFor(Self, B.Title, Rows,
+    procedure(ATarget: Integer)
+    begin
+      GoDifference(ATarget);
+    end);
+  FDiffForm.Show;
+  DebugLog(Format('differences: %d places shown', [Length(Rows)]));
+end;
+
+procedure TfrmMain.GoDifference(AIndex: Integer);
+var
+  B: TEpubBook;
+  W, C, Doc: Integer;
+begin
+  B := EpubUnum1.Book;
+  if (B = nil) or not SameText(FDiffBook, FBookFile) or (AIndex < 0) or (AIndex > High(FDiffWords)) or
+    (AIndex > High(B.Differences)) then
+  begin
+    DebugLog('differences: the window is of another book - not followed');
+    Exit;
+  end;
+  W := FDiffWords[AIndex];
+  if (W < 0) or (W >= B.WordCount) then
+  begin
+    DebugLog(Format('differences: place %d has no word in this book', [AIndex]));
+    Exit;
+  end;
+  // Learn to read: the next step starts here (as GoChapter)
+  FLearnFirst := -1;
+  if B.Differences[AIndex].Kind = edkAudio then
+  begin
+    // the clip whose text was read just before the narration not in the
+    // text: playing goes on from it
+    for C := 0 to High(FClipFirst) do
+      if (FClipFirst[C] >= 0) and (FClipFirst[C] <= W) and (W <= FClipLast[C]) then
+      begin
+        DebugLog(Format('differences: place %d (narration not in the text) - clip %d', [AIndex, C]));
+        GoClip(C);
+        Exit;
+      end;
+  end;
+  // the text not read (or a place with no clip): its first word, shown;
+  // nothing plays - Play starts with what is shown
+  DebugLog(Format('differences: place %d - word %d', [AIndex, W]));
+  StopPlaying;
+  FClip := -1;
+  FSeekClip := -1;
+  Doc := B.Words[W].Document;
+  if Doc <> View1.Document then
+    View1.ShowDocument(Doc);
+  View1.ScrollToWord(W);
+  SyncToc(W);
+  View1.ClearHighlight;
+  UpdateControls;
 end;
 
 procedure TfrmMain.miCoverClick(Sender: TObject);
@@ -10765,6 +10929,9 @@ var
   B: TEpubBook;
   S: string;
 begin
+  // View > Differences...: a book with places to list
+  if miDifferences <> nil then
+    miDifferences.Enabled := (EpubUnum1.Book <> nil) and (Length(EpubUnum1.Book.Differences) > 0);
   if FPlaying <> FAwake then
   begin
     // read aloud with nobody at the controls: SteamOS (Game Mode) goes by
