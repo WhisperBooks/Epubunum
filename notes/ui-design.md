@@ -233,6 +233,31 @@ in front, when a library is chosen, when a list arrives:
     book; Back never leaves the app (the menu's Exit does). A touch
     screen: a tap opens the book, a hold opens its menu. BUILT.
 
+**Opening shows what it is doing** (DECIDED 2026-12-03 13:56: "The
+first launch of a book can take a while - need a progress pop-up there
+as well (this kind of thing is already in VegaOS)"). Every reader:
+
+- the book is read off the window's thread; the window never stops
+  answering;
+- a box over the page says what is happening - ReaderVega: a spinner
+  and one line ("Opening <title>", "Reading <chapter>", "Starting the
+  sound"; shown only when the wait has lasted a moment, so a quick step
+  does not flash it; no dots at a line's end - they read as cut off).
+  The Delphi reader: "Opening book", the title, a bar 0 - 100 and the
+  stage ("Reading the book - the first time takes longest", "Finding
+  the chapters", "Building the view");
+- a book with nothing kept of it yet shows the page it was left at as
+  soon as its package is read, the rest following behind the box.
+
+- the box is at least 60 % of the screen's width, its shape kept - its
+  words and bar grow with it (DECIDED 19:33, of the desktop's: "OK but
+  way too small"; BUILT 0.0.604 for every progress box of the Delphi
+  reader - Opening book, Getting books, a download).
+
+The Delphi reader had this on phones, tablets and TVs (0.0.327 - 0.0.390);
+BUILT 0.0.600 on the desktops and Big Picture too - the same path - not
+seen there.
+
 ## 3b. The look is the user's to choose
 
 **DECIDED** (the owner, 2026-12-03): the grid and other look-and-feel
@@ -362,6 +387,80 @@ now** (DECIDED) - a change to a control changes that page in the same
 delivery. OPEN: Every page reachable (Up at
 a chapter's top = the chapter before - ReaderVega's rule) in the Delphi
 reader and ReaderTVOS.
+
+**Every control method can open the menu, in every state** (a rule
+since 0.0.601): a pad's Menu / Start, a remote's Menu, a finger's menu
+button - and the keyboard's Esc, on a page AND in the library (in a menu
+Esc is Back). From 0.0.577 to 0.0.600 Esc did nothing in the library
+and a keyboard alone could not reach its menu. What to check when a
+key or button is taken away from one screen: that each method still
+has a way to the menu there.
+
+**The keyboard is the pad** (DECIDED 2026-12-03 19:12: "ESC = This
+Menu, make <Enter> = [A] and <BackSpace> = [B]. Arrow Keys already =
+DPad"). One table for every reader with a keyboard:
+
+| Pad | Key | On a page | In the library | In a menu |
+|---|---|---|---|---|
+| A | Enter | play / pause | open the cover chosen | choose |
+| B | Backspace | the library | nothing | back |
+| D-pad | the arrows | paragraph / sentence | the cover chosen | the rows, a value |
+| Menu / Start | Esc | the menu | the menu | back |
+| Select / View | Tab | Select library | Select library | Select library |
+| (none) | Page Up / Page Down | the chapter before / after | - | - |
+| (none) | Home | the start of the book | - | - |
+| (none) | End | Contents (the chapter list) | - | - |
+
+**These are ALL of a page's keys** (DECIDED 19:51: "There should be no
+other bindings in-page other than those specified"). "The start of the
+book" is its first SPOKEN word (rule 3a's narration start), not its
+first page. The Delphi reader's old letter keys - P, Space, D, L, R,
+[ ] - are gone (0.0.607; End is Contents since 0.0.608: "pointless
+making it jump to end"); the menu has what they did. A windowed
+desktop's own commands with Ctrl (open a file, find, text size) are its
+menu bar's and are left.
+
+The mouse (DECIDED 19:35 - 19:51): its buttons are A and B IN MENUS
+ONLY - left chooses a row; right is B: back, which in a submenu is the
+menu it was opened from. Outside a menu: a cover's click opens that
+book; on a page a click does NOTHING - not even on a word ("In book
+Left click sets the current word and jumps there (bad)"; "stray clicks
+can mess things up"). The wheel and a drag move the page by hand.
+Learn to read keeps its click on a word (that mode's way of saying
+one). BUILT 0.0.607 (the reader's menus had never taken a right click
+until then), not seen.
+
+
+**Playing and paused** - what the readers have defined, gathered here
+2026-12-03 (the owner: "We have player pause actions defined in one of
+the other readers"):
+
+| | While PLAYING | While PAUSED |
+|---|---|---|
+| The page | follows the reading: the line read is kept in view, moved there AT ONCE (ReaderTVOS, the owner: scrolling smoothly "should only happen when not playing") | stays where it is put; moved by hand it glides smoothly |
+| Up / Down (a paragraph) | the sound goes on from the new place - unless that is the clip already lit (a held key must not start it again and again) | the place moves; the first word there is lit (ReaderVega's way - DECIDED 20:09; ReaderTVOS clears the highlight and is to follow); the place is KEPT at once; Play starts from it |
+| Left / Right (a sentence) | plays from that sentence | lights it; Play starts from it |
+| Play / Pause | pauses, the place kept at once | plays from the place - the first clip at or after it |
+| Free scrolling (a wheel, a stick) | NONE: "Stop this UNLESS the player is paused" (2026-12-03); a pad has none at all | a mouse's wheel moves the page by hand; "When paused the D-pad can do the scrolling" |
+| The screen | kept on | may sleep (ReaderVega keeps it on in both - its answer 2) |
+| Left for another app (a TV) | silence unless Play in the background is On | stays paused on coming back |
+
+**THE RULE** (DECIDED 2026-12-03 20:09): "the while paused actions
+should do what the other bindings do but leave the pause state alone"
+- every control does paused what it does playing, except that nothing
+starts the sound but Play. "This also allows the reading of ePub with
+no audio ... as they will always be treated as 'Paused'": A BOOK WITH
+NO SOUND IS A BOOK THAT IS ALWAYS PAUSED - the same steps (a paragraph,
+a sentence, a chapter, the start of the book), the sentence at the
+place lit, the wheel free. ReaderVega is the model ("the last one
+before this lot and we started defining a proper UI"). Play in the
+background is not a desktop's.
+
+BUILT in the Delphi reader: the wheel's rule 0.0.609; a book with no
+sound stepped by paragraph and sentence with its sentence lit 0.0.610
+(it had moved the text a little / a page) - neither seen. A book with
+sound was this way already (GoClip: paused, the place is shown and
+Play starts there).
 
 ## 3d. The control method
 

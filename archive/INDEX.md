@@ -1,0 +1,32 @@
+# archive/INDEX.md - what each archive file holds
+
+The history moved out of CLAUDE.md, in numbered files of about 60 KB -
+each small enough to read whole. Find a zip: the table, or
+`grep -n "## Zip NNN" archive/CLAUDE.*`. THE RULE (CLAUDE.md's first
+paragraphs): sections moved out of CLAUDE.md go to the LAST file until
+it passes ~60 KB, then the next number is begun - and this table gets
+its row in the same zip.
+
+| File | KB | Zips | Also in it |
+|---|---|---|---|
+| CLAUDE.001 | 56 | no zip sections | (the first lines of the old CLAUDE.001); Handover - READ THIS FIRST (latest: session 18, 2026-11-28 01:10); Session 18's running notes (2026-11-27 10:37 -): Android TV begun; Handover (session 17, 2026-11-26 20:02); Handover (session 16, 2026-11-26 01:03); Handover (session 14, 2026-11-23 21:21; the logs of sessions 15 and 16 |
+| CLAUDE.002 | 25 | no zip sections | Handover (session 13, 2026-11-22 18:13); Session 13's task list (owner, 2026-11-22 09:30) - statuses in the han |
+| CLAUDE.003 | 60 | no zip sections | Handover (session 11, 2026-11-21 05:18); Project |
+| CLAUDE.004 | 61 | 40 - 43 | Skia (owner, 2026-11-15); Platform notes (from TSteamAPI, owner: "important notes in general"); Reader sound and tool bar (zip 03, owner 2026-11-15); Layout rules; Code rules; Deliveries ... |
+| CLAUDE.005 | 63 | 45 - 52, 54 - 60, 62 - 64, 68 - 71, 73 - 93 | Linux port (session 7) - zip 44 (on top of 43) |
+| CLAUDE.006 | 61 | 95 - 96, 98 - 102, 105 - 106, 110 - 114, 117, 119 - 129, 131, 133, 406 - 411 | Steam Machine results (2026-11-18); NOTE (owner, 2026-11-18): disk space on Steam hardware |
+| CLAUDE.007 | 62 | 382 - 405 | REMINDERS FOR THE OWNER (keep at the top of the list); Owner 21:25 - the TV's storage: a budget for the per-book caches (done; Zips 394/395 on the Shield (owner 21:01: "That worked better than I th; Synced with f85aa50 "Working shield" (2026-11-27 13:46); goes out with |
+| CLAUDE.008 | 62 | 344 - 381 |  |
+| CLAUDE.009 | 61 | 318 - 343 | Session 17's other notes (no zip); Synced with fc108fe "Reader Droid" (2026-11-25 22:38); goes out with z |
+| CLAUDE.010 | 62 | 293 - 317 |  |
+| CLAUDE.011 | 62 | 261 - 292 |  |
+| CLAUDE.012 | 62 | 231 - 256, 258 - 260 |  |
+| CLAUDE.013 | 62 | 204 - 223, 225 - 230 | Survey of machines, 2026-11-21 (diagnostics before zip 208; with zip 2 |
+| CLAUDE.014 | 62 | 164 - 179, 181 - 192, 197 - 203 |  |
+| CLAUDE.015 | 63 | 134 - 163, 413, 415 - 428 | Pushes checked; Test notes (zip 01, FPC 3.0, Linux x64); (the first lines of the old CLAUDE.002); Session 19 (2026-11-28 09:58 -) |
+| CLAUDE.016 | 63 | 429 - 471 | Session 20 (2026-11-28 16:20 -); Session 22 (2026-11-29 18:11 -) - the iOS reader to the Apple TV's |
+| CLAUDE.017 | 62 | 472 - 506 | Session 23 (2026-11-29 21:50 -) - zips 480 - 489, moved here in zip 50 |
+| CLAUDE.018 | 62 | 507 - 527, 529 - 543 | Session 24 (2026-11-30 19:23 - ); Session 25 (2026-11-30 23:03 - ) - ReaderVega started |
+| CLAUDE.019 | 61 | 528, 538, 544 - 569 | (the first lines of the old CLAUDE.003); Zips 480 - 489 (2026-11-29 21:50 - 2026-11-30 06:10); Zips 490 - 501 (2026-11-30 06:48 - 12:41); Zips 502 - 511 (2026-11-30 12:41 - 14:05); Zips 512 - 527 (2026-11-30 14:05 - 19:10); Session 24 (2026-11-30 19:23 - 22:46) - the fixups, Vega set up ... |
+| CLAUDE.020 | 58 | 570 - 604 |  |
+| CLAUDE.021 | 8 | 605 - 610 |  |

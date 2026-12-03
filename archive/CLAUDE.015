@@ -1,0 +1,1054 @@
+# CLAUDE.015 - zips 134 - 163, 413, 415 - 428
+
+A part of this repository's history, moved out of CLAUDE.md (the files
+were cut to about 60 KB each in zip 614 - archive/INDEX.md lists them
+all). Small enough to read whole; `grep -n "## Zip NNN" archive/CLAUDE.*`
+finds a zip. Nothing here is a rule: the rules are CLAUDE.md's.
+
+In this file, in order:
+- Zip 163 (on top of zip 162): "Transcribed"; memory cards
+- Zip 162 (on top of zip 161): the pad menu's texts fill the width
+- Zip 161 (on top of zip 160): zip 160's compile errors
+- Zip 160 (on top of zip 159): a progress panel in the log's place
+- Zip 159 (on top of zip 158): the reader lists EpubBuilder's output
+- Zip 158 (on top of zip 157): Run queue on Big Picture's home list
+- Zip 157 (on top of zip 156): Big Picture says why it refused
+- Zip 156 (on top of zip 155): no model - Big Picture opens on the models
+- Zip 155 (on top of zip 154): Big Picture's model list
+- Zip 154 (on top of zip 153): no calibration question without a model
+- Zip 153 (on top of zip 152): Big Picture questions readable
+- Zip 152 (on top of zip 151): Linux deploys without ROCm and CUDA
+- Zip 151 (on top of zip 150): deploy_redist.py --skip-rocm / --skip-cuda
+- Zip 150 (on top of zip 149): steaminput in every build
+- Zip 149 (on top of zip 148): zip 142 / 147 / 148's compile errors
+- Zip 148 (on top of zip 147): EpubBuilder in Big Picture (the pad)
+- Zip 147 (on top of zip 146): a click shows a job; Update job
+- Zip 146 (on top of zip 145): the Mac save panel got a path as a name
+- Zip 145 (on top of zip 144): zip 140 (no App Nap) CONFIRMED on the M4
+- Zip 144 (on top of zip 143): Windows on Arm - notes and probe
+- Zip 143 (on top of zip 142): notes/Building-distributions.md
+- Zip 142 (on top of zip 141): Power, Window GPU, devices by description
+- Zip 141 (on top of zip 140): the Mac Steam reader's folders beside the .app
+- Zip 140 (on top of zip 139): the Mac slows down with its display off
+- Zip 139 (on top of 8a9a67d = zip 138): the morning queue's results
+- Zip 138 (on top of zip 137): session 9 handover brought up to date
+- Zip 137 (on top of zip 136): the folders follow the dialogs again
+- Zip 136 (on top of zip 135): forced language
+- Zip 135 (on top of zip 134): four more for the list
+- Zip 134 (on top of zip 133): session 9 handover
+- Pushes checked
+- Test notes (zip 01, FPC 3.0, Linux x64)
+- (the first lines of the old CLAUDE.002)
+- Session 19 (2026-11-28 09:58 -)
+- Zip 413 (on top of zip 412): the screen kept on while a book is read aloud
+- Zip 415 (on top of the push d6ece6d = zip 414): KeepScreenOn's dlopen handle
+- Zip 416 (on top of zip 415): uMain's split, stage 1 - its plain routines
+- Zip 417 (on top of zip 416): zip 416's iOS hints and warnings
+- Zip 418 (on top of zip 417): no Exit in the iOS menu
+- Zip 419 (on top of zip 418): the library without the bar at the foot
+- Zip 420 (on top of zip 419): uMain's split, stage 2 - the library list and EpubReader.json
+- Zip 421 (on top of zip 420): a menu value's arrow back steps down
+- Zip 422 (on top of zip 421): BookManager's tabs renamed, the builder row in the Creator tab
+- Zip 423 (on top of zip 422): BookManager names what it is paired with
+- Zip 424 (on top of zip 423): a streaming reader is shown as paired and here
+- Zip 425 (on top of zip 424): notes only - the lending library
+- Zip 426 (on top of zip 425): the link panel's last "Send to phone"
+- Zip 427 (on top of zip 426): uMain's split, stage 3a - the streaming
+- Zip 428 (on top of zip 427): notes only - the platforms
+
+## Zip 163 (on top of zip 162): "Transcribed"; memory cards
+Owner 2026-11-20 02:12: the builder's output folder named "Transcribed"
+("OK for shared use with Reader"); "Steam hardware also makes use of SD
+Cards so we should allow for books on SD Card" - asked: TOP-LEVEL card
+folders (<card>/Books, /Audio, /Transcribed); a card's book: ASK - back
+on the card or local.
+- NEW demos/common/uCards.pas (both programs' dpr / dproj): CardVolumes
+  (Linux: /run/media/$USER/* - SteamOS 3.5+ - and /run/media/* holding
+  one of the folders - older; others none), CardFolders(name) (those that
+  exist), CardOf(file), CardName. Only those folders, never the whole
+  card.
+- Builder: default output Documents/EpubBuilder/TRANSCRIBED (saved
+  settings keep theirs). PadBooks adds each card's Books (value "card
+  <name>"); PadAudioCandidates searches the audio folder and each card's
+  Audio (names "<card>: <path>"). AskOutputPlace(book, then): a card's
+  book asks "Put the transcribed book back on the card (<card>/
+  Transcribed)? No keeps it on this machine" (Yes default; edOut and
+  FAutoOut set) - from the BP book list (then the audio list) and the
+  desktop's Choose... (after ShowBook).
+- Reader: BuilderOutputFolder's default .../Transcribed; ShowBooksMenu
+  adds the cards' Books and Transcribed ("<card>: <book>", Transcribed
+  ones "made by EpubBuilder").
+READMEs: builder Folders (Transcribed) + Memory cards; reader Books
+folder. NOT COMPILED.
+
+## Zip 162 (on top of zip 161): the pad menu's texts fill the width
+Owner 2026-11-20 02:06 (the Deck, a download question): "Bad design still
+- text should fill width" - even at 34 characters the lines were cut:
+every row kept its value column (FFontSize * 8 wide, 240 px at 30 pt)
+when empty, so a row's text had ~420 of the box's 720 px.
+uPadMenu (reader's, shared): a row without a value hides its value
+label (its text gets the whole row - every list); new ShowText(ATitle,
+AText, AItems, ASelected, AFoot): FBody, a word-wrapped label under the
+rule, the box as wide as the window allows (BOX_SHARE), its height
+measured with a TTextLayout at that width (FMX.TextLayout); the items -
+the answers - below. uBuilder.Ask: ShowText with the question's text
+and only the answers (PadWrap and BP_ASK_WIDTH gone; FAskResults /
+FPadCmds hold the answers only).
+RESULTS (01:27, the Steam Machine, Vulkan0, large-v3-turbo, build
+bc9b291, TV switched away most of the time): Death's End 29:11:36 of
+audio in 43:08 (+ 5.8 s), 40.6x (calibration 28.87x: ratio 1.41);
+exact 98.69 %, matched 99.59 %. The Steam Machine's best; ranking
+(large-v3-turbo, whole books): 5090 Vulkan ~86x, Steam Machine Vulkan
+~40x, M4 Core ML ~27x, M4 Metal ~17x. NOT COMPILED.
+
+## Zip 161 (on top of zip 160): zip 160's compile errors
+Owner 2026-11-20 01:10: E2004 'L' redeclared in BuildWindow (zip 160 added
+a var L - there was one): the second removed. E2250 ForceQueue in
+FormShow AGAIN (zip 149 took StartPad out of the anonymous method and it
+came back): FormShow now queues a METHOD - TThread.ForceQueue(nil,
+AfterShow), the TThreadMethod overload - with AfterShow (new) doing the
+debug log's screen line and CheckCalibrationAtStart. Cause of the
+anonymous method's rejection not known (possibly a cascade: both times
+another error came first). H2219 cbGpuChange unused off Windows: its
+declaration and body in {$IFDEF MSWINDOWS}. NOT COMPILED.
+
+## Zip 160 (on top of zip 159): a progress panel in the log's place
+Owner 2026-11-20 01:04: "little point in having a debug output window for
+transcription" - asked: PROGRESS PANEL, LOG ON DEMAND; the live-text line
+("Part 4 of 10 at ...: words") KEPT. uBuilder: layProgress (TLayout,
+Client, in layBottom with mmLog - one of them visible): lblPTitle (26 pt
+bold: the book / Calibrating / Downloading / Idle), lblPJob ("Job N of M
+in the queue" / "The book in the window" / "N job(s) waiting - Run
+queue"), lblPTime ("NN %  -  <taken, about ... left>" - ShowStatus keeps
+FTimeText; the calibration's / download's status), lblPSpeed ("NN.Nx
+real time so far" - FSpeedNow = 1 / ShowStatus's Own rate). Idle: the
+last result (RecordHistory sets FLastResult: title, speed, matched).
+UpdatePanel from ShowStatus (every second while building) and
+UpdateControls. View menu (new, before Tools): Show the log (miLog,
+checked) - SetLogVisible, [View] Log in the settings (default off).
+README (builder): Progress, and the log. NOT COMPILED.
+ALSO (00:57, the Steam Machine, TV switched to another input, Vulkan
+large-v3-turbo): parts 30 - 34 at 38.0 - 40.6x - Game Mode does not slow
+it with the screen off (no App Nap equivalent); htop: nice 0, load 0.8.
+
+## Zip 159 (on top of zip 158): the reader lists EpubBuilder's output
+Owner 2026-11-20 00:49: "The output folder of builder should be one of
+the default locations Reader looks in". uMain (reader): new
+BuilderOutputFolder - EpubBuilder's settings file (the same place as its
+uBuilder.SettingsFile: %APPDATA% / ~/Library/Application Support /
+$XDG_CONFIG_HOME or ~/.config, + EpubBuilder/EpubBuilder.ini), [Folders]
+Output, else Documents/EpubBuilder/Output. ShowBooksMenu (Open a book)
+lists its *.epub too (all folders; a file in both once; not when it is
+the books folder itself), sorted with the rest by the name shown (its
+path in its own folder), value "made by EpubBuilder"; the foot says
+"<books folder>  +  EpubBuilder's output"; the debug log names both.
+Keep BuilderOutputFolder in step with uBuilder.SettingsFile / the
+builder's default output. README (reader): Books folder. Owner also
+called Big Picture's builder interface "a disaster" (00:43) - a redesign
+proposed (Add a book wizard / Start the queue / Queue / Settings / Exit,
+status at the top); waiting for what hurt most. NOT COMPILED.
+
+## Zip 158 (on top of zip 157): Run queue on Big Picture's home list
+Owner 2026-11-20 00:41 / 00:43: "How do I start the queue?" ... "Ahh -
+not obvious" (it was View, or Queue > Run queue). Now BPC_RUN on the home
+list whenever btnRunQueue is enabled (its text), before Queue; after Add
+to queue / Update job the home list comes back with Run queue selected.
+README (builder): Big Picture's list.
+ZIP 157'S CAUSE FOUND (00:40 screenshot): the "only one book" was the
+SAME book added again - "Job 1 of the queue writes .../Output/Death's End
+- Cixin Liu.epub already" three times in the log, as designed; invisible
+in Big Picture until zip 157's Tell.
+RESULTS - the STEAM MACHINE (host name "steamdeck"; "AMD Steam Machine
+(RADV NAVI33)"), calibration 2026-11-20 00:30, large-v3-turbo, Steam
+build bc9b291: CPU 1.1x, ROCm0 27.3x, Vulkan0 28.9x - Vulkan chosen
+(Vulkan a little ahead of ROCm here, as the 23:56 / 23:44 books were
+close; ROCm out of the Linux depot costs nothing on this machine).
+Default folders /home/deck/Documents/EpubBuilder/{Books,Audio,Output}.
+The keep-awake on Linux: "letting the computer sleep: logind inhibitor
+released; speed: the speed is left to the system here" (zip 142's Linux
+line). NOT COMPILED.
+
+## Zip 157 (on top of zip 156): Big Picture says why it refused
+Owner 2026-11-20 00:37 (the Deck, build bc9b291): "Default Folder is
+/home/deck/Documents/EpubBuilder/Books etc" (confirmed, zip 153) and "Only
+possible to add one book to queue" - cause NOT KNOWN yet (asked for the
+window's log after the refused add). Whatever it is, the check chain's
+refusals (CheckThen .. CheckOutputThen: the output is the book, no model,
+a calibration failure declined, not the original EPUB, a job writes this
+output already, an existing output kept) went to the window's log only -
+behind the pad menu, so Big Picture showed nothing. New Tell(AText):
+WindowLine, and in Big Picture also Ask(AText, OK) in the pad menu; the
+six WindowLine calls of the chain use it. NOT COMPILED.
+
+## Zip 156 (on top of zip 155): no model - Big Picture opens on the models
+Owner 2026-11-20 00:23: "if there are no models first thing to show is
+model list". StartPad (Big Picture): when no FModelItems file exists,
+PadModels instead of PadHome (B / choosing goes on to the home list as
+before). With zip 154 the calibration question follows the first
+download. NOT COMPILED.
+
+## Zip 155 (on top of zip 154): Big Picture's model list
+Owner 2026-11-20 00:17 / 00:18 (the Deck): "It only offers me tiny as a
+model download", "then base.en" - left / right turned cbModel one step,
+and its OnChange asked to download every model passed (tiny, then
+base.en ...): large-v3-turbo could not be reached. Now the Model row's A
+opens BPM_MODELS (PadModels): every cbModel item but "Other model file
+..." (a file dialog), the name and what its brackets say ("1.6 GB to
+download", "Core ML", ...; "here" / "in the models folder"), the current
+one selected, foot "large-v3-turbo: accurate and fast - a good first
+choice"; choosing sets cbModel.ItemIndex once (its OnChange: taken, or
+the download question in the menu). Left / right no longer turn the
+model. The home row shows "choose ..." with none. README (builder): Big
+Picture's Model. NOT COMPILED.
+
+## Zip 154 (on top of zip 153): no calibration question without a model
+Owner 2026-11-20 00:16 (the Deck): "It hasn't actually got any models to
+calibrate yet" - the start-up question came with an empty Model list
+("the model you choose next"); Yes would only have logged "choose a
+model first". Now CheckCalibrationAtStart, with FModelPath = '': logs
+that a model is needed (large-v3-turbo first; downloaded when chosen),
+sets FCalibPending, asks nothing. The question comes when the first
+model is here: DownloadDone (succeeded) or cbModelChange (a model file
+already there, unless the Core ML encoder question was asked then), if
+no calibration / build runs - CheckCalibrationAtStart again, now with
+the model (DontAsk still honoured; desktop dialog / Big Picture menu as
+before). NOT COMPILED.
+
+## Zip 153 (on top of zip 152): Big Picture questions readable
+Owner 2026-11-20 00:14, Steam Deck screenshot (build 2026-11-19 23:41,
+bc9b291): the start-up calibration question in the pad menu - every line
+cut short with "..." (BP_ASK_WIDTH 60; the box at font 30 holds ~35
+characters), the desktop's long explanation a screenful. Now
+BP_ASK_WIDTH = 34, and CheckCalibrationAtStart's Big Picture text is
+short: not calibrated yet; Calibrate now? (the model, the devices, a
+minute or two each, then the fastest); later: Calibrate (this model).
+ALSO SEEN: Linux's TPath.GetDocumentsPath is ~/Documents - the Deck's
+log: "Folders: books /home/deck/Documents/EpubBuilder/Books, audio
+.../Audio, output .../Output" (defaults: no [Folders] in that machine's
+EpubBuilder.ini; the Steam Machine has /home/deck/Books/epub and m4b
+saved). The README's Documents/EpubBuilder is right on Linux too.
+Big Picture start-up works: "Big Picture: the pad drives EpubBuilder"
+logged, the question shown with the pad's foot "A answer   B no".
+
+## Zip 152 (on top of zip 151): Linux deploys without ROCm and CUDA
+Owner 2026-11-19 23:28 "For Linux we're skipping rocm + cuda": the
+Linux64 deploy is `python tools/deploy_redist.py --skip-rocm --skip-cuda`
+(CPU + Vulkan in the base depot; ROCm as the HIP DLC from steam_stage.py;
+no CUDA on Linux for now). notes/Building-distributions.md part 1's table
+and part 7's command say so. No code change.
+
+## Zip 151 (on top of zip 150): deploy_redist.py --skip-rocm / --skip-cuda
+Owner 2026-11-19 23:25 "deploy_redist needs a skip param" - asked: "skip
+hip + roc for Linux". --skip REGEX existed; new --skip-rocm and
+--skip-cuda leave out every file of that part, from steam_stage.py's
+read_parts (Linux64/parts.txt, else NAME_RULES by name; imported inside
+main - steam_stage imports deploy_redist; the tools folder put on
+sys.path first): a listed name, or anything under a listed folder
+(rocblas/, hipblaslt/). Prints how many were left out. The own folders
+(steaminput) are not affected. Tested here on a made-up tree: the hip
+library, amdhip64, rocblas/ and the ROCm licence left out, the rest and
+both programs' steaminput entries written.
+notes/Building-distributions.md part 7: the --skip-rocm deploy.
+
+## Zip 150 (on top of zip 149): steaminput in every build
+Owner 2026-11-19 23:20 "why have no builds got steaminput". Found:
+postbuild.bat copied demos\EpubReader\steaminput only for EpubReader,
+and only after the FFmpeg check (no redistributable_bin\Win64 -> jumped
+to nolibs first); EpubBuilder never; deploy_redist.py's OWN_FOLDERS had
+the reader only (Linux); macOS never (Deploy writes inside the bundle;
+the programs write it beside the .app at run time under Steam only).
+Steam reads a bundled configuration from the depot, possibly before
+either program runs. Now: postbuild.bat calls :steaminput for both
+programs, every configuration, BEFORE the libraries' check (the reader's
+branch no longer calls it). deploy_redist.py: OWN_FOLDERS for
+EpubBuilder.dproj too ("..\EpubReader\steaminput\" -> steaminput) -
+RERUN `python tools/deploy_redist.py` (Linux64) with the projects closed.
+notes/Building-distributions.md: the builder's steaminput in part 1's
+table, the Steam Input row says where each build gets it, part 10: the
+Mac depot gets demos/EpubReader/steaminput beside the .app by hand.
+NOT RUN here (no Windows / redistributable_bin).
+
+## Zip 149 (on top of zip 148): zip 142 / 147 / 148's compile errors
+Owner 2026-11-19 23:11 (dcc64): E2001 / E2016 at the Power ini write -
+an array constructor cannot be indexed (['A', 'B'][I]): new unit const
+POWER_KEYS (read with IndexText). E2008 / E2149 in ShowJobInWindow -
+LANGUAGES is declared further down the unit (a const section after it):
+new SelectLanguage(ACode), after ChosenLanguage. E2250 ForceQueue in
+FormShow - the anonymous method no longer calls StartPad: FormShow calls
+it first (the calibration question, asked through the pad in Big
+Picture, still comes after it). LESSON: a unit-level const is visible
+only below its declaration; index a typed const, not a constructor.
+
+## Zip 148 (on top of zip 147): EpubBuilder in Big Picture (the pad)
+Owner 2026-11-19 18:31 "Can we add Big Picture mode to Builder"; asked:
+FULL PAD FLOW, audio MATCHED THEN CONFIRMED.
+- uBuilder.StartPad (FormShow, before CheckCalibrationAtStart): FPadMenu
+  (the reader's TPadMenu, font 30 in Big Picture / 20), TSteamPad on the
+  READER'S action set "Reader" (Steam Input: one manifest per app -
+  ReaderInputWrite into steaminput/ beside the program, as the reader;
+  else beside the settings) with Up Down Left Right Play(A) Back(B)
+  Menu(Start) Library(View); no stick. Linux's mnuBar hidden in Big
+  Picture (Windows' / Mac's system menus left). In Big Picture the home
+  list opens at once.
+- Lists (FPadMode BPM_*): HOME (Book, Audio, Model / Device / Language /
+  Power / Chapters with left / right turning the combo boxes - their own
+  OnChange does the rest, Output, Create, Add to queue, Update job,
+  Queue, Cancel, Calibrate, Exit - only what UpdateControls enables);
+  BOOKS (TDirectory *.epub of FBookFolder, all folders, by name; ShowBook,
+  then AUDIO); AUDIO (PadAudioCandidates: every audio file of
+  FAudioFolder (BP_AUDIO_EXTS = Add files' filter) and every folder of
+  2+ files (NaturalFileOrder), scored by PadScore = share of the title's
+  words (PadWords: lower case, small words out; title else file name) +
+  0.01 x share of the name's; best 8 with a score > 0, "best match" on
+  the first; All the audio ... (by name); Keep the list; Back); QUEUE (Run
+  queue, JobText rows); JOB (Show it in the window, Up, Down, Remove).
+  B one list back, Start closes, View the queue. The foot shows
+  lblStatus while working (SetFoot, new in uPadMenu).
+- Ask(...): the five TDialogService.MessageDialog calls (Core ML
+  encoder, download, calibration failure, the book / output checks, an
+  output already there) now go through it - a dialog, or in Big Picture
+  the pad menu (the text in lines of 60, then Yes / No / OK / Cancel; B
+  = no / cancel). CheckCalibrationAtStart asks through it in Big Picture
+  (no AskCalibration dialog there). Exit while building asks with the pad;
+  FForceClose skips FormCloseQuery's sync dialog.
+- uPadMenu (reader): SetFoot. EpubBuilder.dpr / .dproj: uSteamPad,
+  uPadMenu and uReaderInput (the reader's src) added.
+- README (builder): Big Picture (a pad), at the end. NOT COMPILED.
+OPEN: the reader's manifest titles say "Play", "Library" (Steam's
+controller screen); a builder action set would need gen_reader_input.py
+and a layout revision - not needed for the bindings. Save / Load of a
+queue: desktop only. Windows' / the Mac's system menu bar stays in Big
+Picture.
+TEST (owner): Steam Machine / Deck in Game Mode - the menu at start;
+Book -> the list; a book -> its audio matched (the Belgariad layout:
+"<Book> by <Author>/<Book>.m4b" should top the list); Create; the foot's
+progress; an output already there asks with the pad; Queue / Run queue;
+Exit while building. Desktop: Start opens the same menu; dialogs as
+before.
+
+## Zip 147 (on top of zip 146): a click shows a job; Update job
+Owner 2026-11-19 18:14: "when you load a queue clicking in an item shows
+no files involved - this would be better if the fields were populated to
+look the same as when the queue was saved ... allow the user to make
+modifications to the output name and verify the inputs". uBuilder:
+lbJobs.OnClick -> ShowJobInWindow(I, False) (the double click's code,
+now shared; the double click still announces): the audio list emptied
+before ShowBook (no "Another book" note per click), book, audio, model,
+device, output (FAutoOut := '' - the job's own), chapters, saved
+transcript, and now the LANGUAGE too (cbLanguage from LANGUAGES).
+FEditJob = the job the window shows (-1 after Remove / Up / Down / Load:
+numbers move). New button Update job (between Add to queue and Cancel):
+enabled when Ready, FEditJob is the selected job and not running; it
+sets FUpdateJob and runs the Add to queue checks (CheckThen(True));
+CheckOutputThen's "a job writes this output already" skips FUpdateJob;
+AddJob replaces FJobs[FUpdateJob] in place (waiting again - a done job
+is built again), logs "Job N updated: ...". Add to queue resets
+FUpdateJob (a new job as before). README (builder): Job queue. NOT
+COMPILED. TEST (owner): load a queue, click jobs (fields as saved, the
+language too), change an output name, Update job; the queue's list and
+a Save show the new name; Up / Down disables Update job until a click.
+
+## Zip 146 (on top of zip 145): the Mac save panel got a path as a name
+btnOutClick set D.FileName := edOut.Text (the whole path; InitialDir its
+folder). Windows' dialog takes a path there; the Mac's NSSavePanel puts
+it into the NAME box, '/' becoming ':' - the owner had to rename
+':Users:simon:Downloads:Pawn of Prophecy.epub' by hand (zip 145). Now
+D.FileName := ExtractFileName(edOut.Text). The queue's Save dialog
+already gave the name only. NOT COMPILED.
+TEST (owner, Mac): Output > Choose... - the name box shows only
+"<book>.epub", the folder the output's.
+
+## Zip 145 (on top of zip 144): zip 140 (no App Nap) CONFIRMED on the M4
+RESULTS (owner, M4 Mac mini, Steam build 8a9a67d + zips 139 / 140 built
+14:37, Core ML turbo, the Belgariad queue 2026-11-19 14:55 - 16:58, 5
+books, 54:18:09 of audio in 2:02:36 = 26.6x): pmset - display on 14:38:11,
+OFF 15:06:03 - 17:59:56. Books 2 - 5 ran wholly with the display off:
+26.9x, 27.2x, 26.7x, 26.3x (Pawn of Prophecy 26.5x, half on); align +
+write 5 - 8 s per book (0.5 - 0.7 s per hour of audio - the fast rate;
+3.2 - 3.6 with App Nap). Last night with the display off: 17.1x. The
+log's keep-awake line: "IOKit assertion PreventUserIdleSystemSleep
+(41971); NSProcessInfo activity (user initiated, latency critical: no
+App Nap)", released at the end. Zip 140's debug-log fix: each part's
+line once. Zip 139's exact_pct (front / back matter left out) in the
+history: Pawn of Prophecy 97.26 (all words: 96.80). Matched 99.3 - 99.6
+%, every book very good. These m4b files have no chapters: 1 part each,
+0 chapter marks (as designed). Calibration re-done with the Core ML
+encoder: CPU 18.3x (loading 19.3 s: the encoder compiled), MTL0 21.3x.
+SOLVED in zip 146: the window's log said "Added to the queue as job 1: Pawn
+of Prophecy -> :Users:simon:Downloads:Pawn of Prophecy.epub" (colons),
+while the queue file and the report have the right POSIX path - the
+Output field at that moment held a name with ':' (a full path typed or
+pasted into the Mac save panel's name box becomes a file NAME with ':'
+for '/'), then corrected? The owner (18:10): "i renamed the : bits
+manually" - the builder's doing, see zip 146.
+Zip 142 moves the activity to Power = Fastest (Automatic on mains) - the
+same as tested here on a plugged-in Mac.
+
+## Zip 144 (on top of zip 143): Windows on Arm - notes and probe
+Owner 2026-11-19 16:24 "can the system be built on Windows ARM64ec?";
+16:29: Delphi 13.2, a Win11 Arm VM in VMware on the Mac (slow), maybe a
+rented Snapdragon laptop; "the new Spark machines will also feature
+cuda"; 16:34: "write up the tests as a .md ... probed for Vulkan as
+well". NEW notes/Windows-on-Arm.md: Delphi's Arm64EC facts (DocWiki
+"Arm64EC", 13.1 / 13.2 notes: 64-bit IDE only, Win11 on Arm only, FMX
+yes, Skia not documented, no BPLs, no asm, x64 + Arm64EC DLLs load, pure
+ARM64 not), THE RISK: Whisper.inc's WHISPER_SRET_AS_PARAM on CPUX64 and
+TSteamAPI's STEAMWORKS_CPUARM64 GetMotionData (X8) - Arm64EC needs the
+x64 ABI, wrong if the compiler defines CPUARM64; routes (x64 DLLs
+emulated / Arm64EC builds); GPUs (Adreno Vulkan, NVIDIA CUDA needs a
+loadable nvcuda.dll, no ROCm, VM = CPU); tests 1 - 5 with steps and how
+to read them; a results table; the work after (inc files, projects,
+redistributable_bin\WinARM64EC, postbuild, notes). NEW
+notes/Arm64ECProbe.dpr (console, not in the groupproj): compiler symbols,
+IsWow64Process2, vulkan-1.dll (loaded from, PE machine, devices via
+vkCreateInstance / vkEnumeratePhysicalDevices / properties read from a
+buffer: name at 20, type at 16), nvcuda.dll (cuInit, driver version,
+devices, memory), DLLs beside it or named (error 193 = wrong type). NOT
+COMPILED.
+
+## Zip 143 (on top of zip 142): notes/Building-distributions.md
+Owner 2026-11-19 15:50: "a detailed step-by-step about creating and
+collecting all the dynamic libraries and other files for creating
+distributions for all platforms ... in a folder called notes ... easy to
+follow on a machine having just cloned the system (so paths must not
+refer to my build machine)". NEW notes/Building-distributions.md: what
+ships with what (per program, platform, configuration); the machines and
+their once-only setup; the clones side by side in <repos>; building
+ffmpeg-dev / whisper-dev per platform (Linux in the container, its glibc
+and RUNPATH checks); redist collect; the Steam SDK 1.65 files and
+media/aladdin.m4a (not built, git-ignored); copying Linux64 / OSXARM64
+to Windows + deploy_redist.py; the Delphi packages in order; Build +
+Deploy per platform (postbuild, PAServer, redist.sh deploy without
+Delphi); Steam depots (steam_stage.py, launch options, Steam Input);
+release packages; checks; a problems table (F1027 dccosx64 among them).
+Written from the scripts and the READMEs of this repository, whisper-dev,
+ffmpeg-dev, TWhisper, TFFMpegAPI and TSteamAPI - no machine paths. Keep
+it in step when a script or a deployed file changes. README Layout
+points to it.
+
+## Zip 142 (on top of zip 141): Power, Window GPU, devices by description
+Owner 2026-11-19 15:31: "some people may desire power control (all
+platforms) ... saving power or time"; 15:33: Windows' per-program GPU
+registry key as in his other apps (at the next start).
+ZIP 140 TEST so far: Pawn of Prophecy 26.5x (started 14:55:53, display
+off 15:06:03 - half off: last night's rates would give ~22x; the off
+half ~25x). Queen of Sorcery and the rest of the Belgariad queue (all
+display off) to come - CHECK and record.
+1. uInhibit: InhibitSpeed(isSystem / isFast / isSaving) apart from sleep.
+   macOS: isFast = zip 140's NSProcessInfo activity (MOVED out of
+   Apply: InhibitStart no longer begins it - the reader's read-aloud
+   keeps the display on, so it does not need it); else none (App Nap
+   allowed). Windows: SetProcessInformation(ProcessPowerThrottling,
+   EXECUTION_SPEED) - control+off = full speed, control+on = EcoQoS,
+   no control = Windows decides (delayed external: Windows 8+). Linux:
+   nothing (renice could not be undone unprivileged). OnBattery: Windows
+   GetSystemPowerStatus ACLineStatus = 0; macOS IOPSCopyPowerSourcesInfo
+   / IOPSGetProvidingPowerSourceType = 'Battery Power'; Linux a
+   /sys/class/power_supply Battery 'Discharging'. GpuPreference /
+   SetGpuPreference: HKCU\Software\Microsoft\DirectX\UserGpuPreferences,
+   value = ParamStr(0), 'GpuPreference=1;' saving / '2;' high
+   performance, removed for Windows decides; other 'Name=Value;' pairs
+   in the value kept.
+2. Builder: row Power (Automatic / Fastest / Save power / Let it sleep;
+   ini [Build] Power = Automatic | Fastest | SavePower | Sleep; default
+   Automatic = Fastest on mains, Save power on battery). ApplyPower
+   replaces UpdateControls' InhibitStart/Stop: logs "Power: ... - keeping
+   the computer awake: ...; speed: ..." when work starts, again at each
+   job's start when Automatic's answer changed (unplugged mid-queue),
+   at once when the row changes while working; at the end
+   InhibitStop + InhibitSpeed(isSystem). Windows: Window GPU on the same
+   row (cbGpu, from GpuPreference; a change stored at once, "next
+   start").
+3. Devices by description: Windows' GPU preference (and drivers) can
+   reorder Vulkan's list, so "Vulkan0" may become the iGPU. ini
+   [Build] DeviceDescription and the queue's "deviceDescription" saved;
+   DeviceMatch(name, description): the name when its description still
+   matches, else the device of the same kind (letters before the number)
+   and description. The calibration's per-device speeds stay by name -
+   a changed device list changes its Devices key, which asks for a new
+   calibration already.
+4. Reader: View > Graphics (from the next start) on Windows - the three
+   choices checked from the registry; ShowMessage says next start.
+READMEs: builder Kept awake (Power, Window GPU), reader Graphics.
+NOT COMPILED - SetProcessInformation's delayed external, the IOPS calls
+and TRegistry are untested here.
+TESTS (owner): Windows laptop - Window GPU Power saving, restart: the
+Device still the RTX (by description), the log's Power line; Automatic
+unplugged -> Save power at the next book. Mac: Fastest / Save power on
+one book each with the display off (~27x / ~17x).
+
+## Zip 141 (on top of zip 140): the Mac Steam reader's folders beside the .app
+Owner 2026-11-19 15:04: the Mac Steam build's books beside
+EpubReader.app, as steaminput (he puts it there by hand). uMain: new
+ProgramFolder - ParamStr(0)'s folder, on the Mac the folder holding the
+.app when it is .../X.app/Contents/MacOS (the signed bundle is never
+written to; the folder holding it is Steam's install folder, Manage >
+Browse local files). BooksFolderDefault: every STEAMBUILD (the Mac too)
+ProgramFolder/Books; other builds Documents/EpubReader/Books (as
+before). StartPad: steaminput/ beside the program on the Mac too
+(the {$IFNDEF MACOS} gone), the settings' folder still the fallback;
+unwritable Books still falls back to Documents (FormCreate). Uninstall
+in Steam may delete Books with the folder, as on Windows / Linux.
+README (reader): Game pad, Books folder. NOT COMPILED.
+TEST (owner, Mac Steam build): the debug log's "books folder:" and
+"pad:" lines name the folder holding EpubReader.app.
+
+## Zip 140 (on top of zip 139): the Mac slows down with its display off
+RESULTS (owner, M4 Mac mini, Core ML turbo, build 9554a1f, a queue of 20
+books 2026-11-18 22:07 - 2026-11-19 12:21: 281:43:46 of audio in
+14:13:21, 19.8x; queue report + history + debug log + pmset log): each
+of the 1654 parts' times against pmset's "Display is turned on / off":
+display ON 222 h of audio at 27.6x (parts 25 - 30x), display OFF 334 h at
+17.1x (15 - 20x). 8 display changes (22:39 off, 04:17 on, 04:42 off,
+05:36 on, 06:47 off, 08:28 on, 10:10 off, 12:06 on): every one switched
+the speed within two minutes (15 min before / 2 - 17 min after: 28.7 ->
+20.4, 17.6 -> 26.4, 26.7 -> 19.8, 19.5 -> 29.4, 26.2 -> 18.4, 18.4 ->
+28.2, 29.8 -> 18.2, 17.6 -> 26.8). The owner's test: RustDesk open 08:40
+- 10:00 (keeps the display on), closed 10:00 (display off 10:10), logged
+on 12:05. The aligning and writing (CPU) was five times slower too (0.6
+against 3.2 - 3.6 s per hour of audio) - background treatment (App
+Nap), not heat. Cost: about 4 h of the 14. Ender in Exile (forced ru,
+23:23 - 00:45) was 10x on top of that: its own trouble (zip 133).
+The keep-awake (zip 114) held IOPMAssertion PreventUserIdleSystemSleep:
+no sleep, but no protection from App Nap.
+1. uInhibit (macOS): with the assertion, NSProcessInfo
+   beginActivityWithOptions:reason: (NSActivityUserInitiated |
+   NSActivityLatencyCritical) while any kind is held - one activity,
+   retained, endActivity: + release at the last stop. Through the
+   Objective-C runtime (objc_getClass, sel_registerName, objc_msgSend
+   declared once per signature - arm64 needs the exact one); the reason
+   is a CFString (toll-free an NSString). InhibitText (the log's
+   "keeping the computer awake:" line) adds "; NSProcessInfo activity
+   (user initiated, latency critical: no App Nap)".
+   TEST (owner): a book or two with the display allowed to sleep - the
+   parts should stay at ~27x. If not: Activity Monitor's App Nap column;
+   then maybe the window's occlusion (FMX stops drawing) is not it but
+   the GPU's clocks - pmset / powermetrics next.
+2. The debug log had every build and calibration line twice - the
+   thread's DebugLog and LogLine's (24 MB for the queue). New ThreadLine
+   (window + the book's log, no DebugLog) for FBuild / FCalib's OnLog;
+   the model download's Log does not DebugLog, so it keeps LogLine.
+README (builder): Kept awake - the macOS activity and why. NOT COMPILED
+(the Objective-C calls untested here).
+
+## Zip 139 (on top of 8a9a67d = zip 138): the morning queue's results
+RESULTS (owner, 2026-11-19 06:27 - 07:59, RTX 5090 laptop, Vulkan0,
+large-v3-turbo, Steam playtest build a170de0 + local = 8a9a67d): a queue
+of nine - the seven Death Gate books, Hitchhiker's Guide, Night Watch.
+128.5 h of audio transcribed in 90.8 min, 85x overall (81 - 87x per
+book); the history's estimate within 5 % every time (zip 99 works once
+a model has builds here). Matched 97.8 - 99.5 %, every book "very good"
+but Night Watch ("good", 97.8 % as on every turbo run).
+- NIGHT WATCH 10:14, 86.9x, no part out of line - against 26:08 with
+  ~15 min of stalls before: the stalls are gone on the book itself too
+  (zip 133 saw it with Ender in Exile). The fastest whole-book turbo:
+  5090 10:14, Steam Machine 23:44, M4 Core ML 30:47, M4 Metal 52:18.
+- Book / calibration on the 5090: 85 / 26.1 = 3.3 (zip 133: 3.2).
+  HISTORY_BOOK_RATIO stays 1.35 - right for the Steam Machine and the
+  M4, 2.4x too slow for the 5090's first build of a model. Not changed;
+  if it matters: a longer calibration clip, or the ratio from this
+  machine's own rows of any model.
+- Death Gate: 104 - 1276 words "moved" per book - footnotes read where
+  they are called (every longest stretch is one): as designed. Tagged
+  und, built as en with zip 136's override.
+- Worth a listen (owner): Into the Labyrinth 02:53:56 (55 not heard -
+  about 20 s where Whisper gave nothing); The Hand of Chaos 18:14:40
+  (34 not heard: a diagram's labels in the appendix, not marked as a
+  caption).
+Changes:
+1. HITCHHIKER'S GUIDE: 28253 of 75395 words outside the reading (the
+   EPUB's extras; the audio, 5:51, is the whole book) - "very good",
+   exact 60.6 % in the history. uBuilder.LogResults: a warning when the
+   front and back matter is more than a tenth of the book's words (the
+   verdict counts only timed words, so it cannot show this).
+   RecordHistory: exact_pct is now Exact / (book words - front and back
+   matter); older rows keep all words (uHistory's field doc says so).
+   That book's row would read 96.9 %.
+2. UI LINES IN A BOOK'S LOG: LogLine adds to FBuildLog while a build
+   runs, so "Added to the queue as job 8" landed in Dragon Wing's .log
+   and "Another book: the audio list was emptied." in The Hand of
+   Chaos's. New WindowLine (debug log + window, never FBuildLog) for
+   what the window does: ShowBook, AddAudio, Add folder, CheckThen /
+   CheckCalibrationThen / CheckBookThen / CheckOutputThen, AddJob, job
+   remove, LoadQueue, Load / Save queue, the job put into the window.
+   The keep-awake line stays a LogLine (it belongs to the queue's
+   start).
+3. FOR TWHISPER (not changed here - Later tests 6's other half, the BACK
+   EDGE): Night Watch's last chapter (86 s, 88 words) and the closing
+   credits matched a few words of the back matter (the names, likely),
+   so the last word read sits in the about-the-author / reviews text:
+   ~570 words of it timed over a minute of credits (123 + 43
+   interpolated) and a 404-word "not spoken" stretch at the top of the
+   worth-a-look list. Fix with the front edge: the first / last word read
+   is one inside a run of several matches (say 5 in a row), not a lone
+   one.
+README (builder): the history's exact share; the front / back matter
+warning; a book's .log holds its own build only. NOT COMPILED.
+
+## Zip 138 (on top of zip 137): session 9 handover brought up to date
+Zips 135 - 137 in the map, the unpushed list and the repositories table.
+
+## Zip 137 (on top of zip 136): the folders follow the dialogs again
+Owner 06:13: "Builder's open epub and audio buttons should remember the
+directory last used to load a file - one for each option with the same
+for the output folder ... these values should persist between sessions".
+Partly undoes zip 122 ("a pick in a dialog no longer changes them"):
+Book... sets FBookFolder, Add audio... / Add folder... FAudioFolder,
+Output... FOutFolder (the next book's DefaultOutput goes there; FAutoOut
+cleared - the name is the user's), each saved at once (SaveSettings).
+Tools > ... folder still sets them directly; the defaults stay
+Documents/EpubBuilder/... README (builder) Folders updated.
+
+## Zip 136 (on top of zip 135): forced language
+Owner 06:03 "what will happen if language = UND" (answer: LanguageId
+fails -> Whisper auto-detects, the first part's language kept for the
+rest, but NO prompt for the whole book - BookPrompt('und') = ''), then
+06:07 "I know 100% it's English - Can we have a forced language
+override".
+- uBuilder: cbLanguage on the Device row - "From the book (<tag>)" then
+  18 languages (LANGUAGES: en de fr es it nl pt ru pl cs sv da no fi el
+  tr ja zh); FillLanguages(tag) at every ShowBook (back to the book's);
+  ChosenLanguage. TBuildJob.Language (queue file "language", '' = the
+  book's; any code there). TBuildThread.Create(..., AForceLanguage):
+  after the Book line, und / mul / zxx -> '' (as not given: English
+  prompt + detection), then the forced one with a log line "Language:
+  en, chosen in the builder (the book says und)". The prompt, Whisper's
+  language and the history follow FLanguage.
+- README (builder): Language. NOT COMPILED.
+- Still open (handover item 5): the automatic check of the text against
+  the tag; the prompt chosen after detection for a book with no tag.
+
+## Zip 135 (on top of zip 134): four more for the list
+Items 10 - 13 of the session 9 handover's OPEN list (the owner's).
+
+## Zip 134 (on top of zip 133): session 9 handover
+The handover at the top ("Session 9") and the repositories table.
+Also: three absolute paths of the owner's machine taken out of the zip
+110 / 112 / 123 sections (the rule: none in tracked files).
+
+## Pushes checked
+- a6ea67b ("SteamOS good") = zips 87 - 89: identical (CR LF aside) but
+  the IDE-saved EpubReader / EpubBuilder .dproj - buildstamp PreBuild
+  (repeated per configuration by the IDE), postbuild, the .sh deploy
+  entries, libsteam_api, STEAMBUILD: all kept.
+- 8e306df ("Latest", after 46d2adc = zip 84) = zips 84 - 86 + demos/
+  restored (the owner deleted demos/ on Windows; sent whole):
+  identical (CR LF / BOM aside) but the IDE-saved .dproj / .deployproj -
+  STEAMBUILD, postbuild x4, <program>.sh x4 (moved by the IDE),
+  libsteam_api, uSteam: all there; XML valid. EpubBuilder's Steam
+  configuration got BT_BuildType Debug on OSX64 / OSXARM64 / Win64 (the
+  owner took his Developer ID out). No OSXARM64 library entries yet
+  (deploy_redist.py --platform OSXARM64 not run on the real folder).
+  .sh 100755. project_check, pasdoc_check 0.
+- 4b560d1 ("Latest", 2026-11-17 13:29) = zips 77 - 83 (46e03e3 before
+  it): every delivered file identical (CR LF / BOM aside) except the two
+  .dproj files, re-saved by the IDE - STEAMBUILD in Steam and
+  SteamDebug, the postbuild call (with $(PROJECTDIR)) in all four Win64
+  configurations, the libsteam_api deploy entries: all kept; the empty
+  Cfg_3_Win64 / Cfg_4_Win64 groups dropped, declarations moved (fine).
+  Default configuration now Steam (IDE: the last active one - a
+  command-line build without a configuration is a Steam build). Owner
+  added media/.gitignore (*.m4a, *.m4b). .bat files: stored LF,
+  checked out CRLF (.gitattributes). project_check, pasdoc_check 0.
+- 20fc7ce ("Claude push", 2026-11-17 09:27) = zips 74 - 76 (CLAUDE.md
+  only); 2b69310 (2026-11-16 21:36) = zip 73 (the review fixes: all five
+  in the source). pasdoc_check, project_check 0 problems. Shallow clone,
+  not compared file by file.
+- e00fb17 ("Claude push", 2026-11-16 21:25) = zip 72 (the handover);
+  cloned shallow for the review, not compared file by file.
+- d242ae1 (2026-11-16 21:18) = zips 64 - 71: every delivered file
+  identical; the .dproj files carry deploy_redist.py's entries (115 / 16).
+  whisper-dev 9fa21dc = its 19 - 20.
+- 01a4b4e ("Claude push", 2026-11-16 18:14) = zips 52 - 63: every
+  delivered file identical (CR LF / BOM aside) except the four .dproj
+  files the IDE re-saved: default platform now Linux64 (owner's IDE),
+  ProjectName lines dropped from the packages, uDebugLog references kept;
+  new *.deployproj files (IDE). project_check 0. whisper-dev 3459870 =
+  its zips 08 - 18; ffmpeg-dev 4d7b7be = 09; TWhisper d669a06 = 30.
+- 4d7dfbe ("Claude push", 2026-11-15 22:58): the repo's head at the
+  start of session 7, after 5717238 = zip 37; taken as zip 38 (the
+  handover). Clone is shallow: not compared file by file.
+- 5717238 = zip 37 (session 6 check, see the handover).
+- 7723030 ("Claude push", 2026-11-15 21:12) = zips 15 - 32: every file
+  identical to the deliveries (CR LF / BOM aside) except
+  demos/EpubBuilder/EpubBuilder.dproj, re-saved by the IDE (its platform
+  blocks and TargetedPlatforms; MainSource and the uBuilder reference
+  unchanged) - the pushed one is the one to keep. pasdoc_check,
+  project_check: 0 problems. TWhisper at f47da6b (= its zip 28).
+- 26118e5 = zip 14 (owner: applied and pushed; his Delphi EpubConsole
+  --overlay of the full Moby-Dick from TWhisper timings: 211964 clips, 0
+  left out).
+- 6ab27c4 ("EPub view etc") = zips 09-13: every delivered file identical
+  to a fresh clone (2026-11-15); pasdoc_check, project_check 0 problems;
+  FPC build of lib + EpubConsole runs. Owner: "11-13 applied and tested"
+  (dark sidebar fixed by the transparent list style).
+- ef2daff = zip 08 (review fixes, on 68162a4 = zips 06 + 07): checked
+  2026-11-15 by clone; pasdoc_check and project_check 0 problems.
+- e8c3a23: zips 01-04 match. The IDE added the Skia requires (now in the
+  generator, zip 05) and re-saved the .dproj files. The owner added
+  test/README.md and test/.gitignore (*.epub - test books stay local).
+  The console folder was pushed as demos/EPubConsole; the owner renamed it
+  to demos/EpubConsole in cdcebf7 (checked). bed841b = zip 05 (checked).
+
+## Test notes (zip 01, FPC 3.0, Linux x64)
+- Seven EPUBs (local only, copyrighted - never committed or quoted):
+  Aladdin, The Stars My Destination, The Hobbit (illustrated, EPUB 3),
+  Silverthorn, Night Watch, The Moment of the Magician, Magician. All open;
+  every ZIP entry reads with its CRC; every document parses (Hobbit: 16
+  repairs).
+- Layout invariants on all seven: every word's span spells the word, no
+  word without a block, runs cover each block's text - 0 failures. Night
+  Watch's 834 italic runs come from its CSS classes (Calibre). Magician's
+  293,229 words load in about 0.4 s.
+- Synthetic EPUBs: EPUB 3 with nav, nested ids, a SMIL overlay (clock
+  values h:mm:ss, mm:ss, 1.5s, 3200ms, 0.15min), cover, active class,
+  duration; font obfuscation opens; AES encryption.xml and Adobe rights.xml
+  are refused.
+- Hobbit aligned with EpubConsole --text --body-only against the earlier
+  transcript: exact 93,955 (same), not spoken 10,188 -> 9,679, not heard
+  5 -> 0 (captions and notes left out).
+- Owner's first Delphi build of zip 01 (Win64): E2003 DefaultFormatSettings
+  in Epub.Css (FPC-only name; also in Epub.Book) - fixed in zip 02.
+- Owner (2026-11-15, Delphi 13, Windows): EpubUnumFMX and EpubReader build
+  (the IDE added the Skia requires to EpubUnumFMX on the first compile).
+  EpubReader with Moby-Dick (IDPF epub3-samples, CC-BY-SA, media overlays,
+  one AAC mp4): "All tests ran perfectly" - the book shows, WASAPI sound,
+  the highlight follows the audio, pause / resume, clip buttons, chapter 2.
+- A Windows "ding" on the very first run, not seen in the debugger log
+  (that log is only the File Open dialog's shell noise). Possibly Ctrl+O:
+  FormKeyDown opens the dialog inside the key press, and the pending Ctrl+O
+  character may reach the dialog's file-name box. Unconfirmed - change only
+  if it comes back (fix: TThread.ForceQueue the open).
+- Not yet run: Linux / SteamOS (PulseAudio), macOS, a paged view.
+
+## The old CLAUDE.002 said of itself
+
+CLAUDE.002 - zip sections 412 - 470 (sessions 19 - 21), moved from CLAUDE.md
+
+Zips 412 - 430 moved in zip 448, zips 431 - 457 in zip 464, zips 458 -
+470 (sessions 20 - 21) in zip 479, each time CLAUDE.md neared ~80 KB or a
+session ended (its rule). The rules, the map, where things stand and what
+is next stay in CLAUDE.md; session 22 (zips 471 on) is there. Search, do
+not read whole.
+
+## Session 19 (2026-11-28 09:58 -)
+- 09:58 "pull + continue"; 10:01 the multicast entitlement looked up;
+  10:07 "yes + bonjour".
+- Zip 409: BookManager on the iPad by a typed address (uLink Watch,
+  TLinkWatcher, Broadcasting, LinkPrimaryAddress; uMain AskManagerHost;
+  BookManager shows its address). Works (logs 10:51, 10:59).
+- Zip 410: iOS's own questions no longer end the link (WillBecomeInactive
+  saves only; idleTimerDisabled by raw objc_msgSend; the watcher's
+  message on one line with a Local Network hint; no empty "link: " lines).
+- Zip 411: "Adding books" over the library while new books are read in
+  (owner 11:04: "only required on Library screen as if updated while
+  reading the user won't even be aware") - FScanProgress / ScanFrame in
+  uMain; keys and taps wait for it, as for "Opening book".
+- Zip 412: this file. The old CLAUDE.md is archive/CLAUDE.001, unchanged
+  (owner 11:09 asked why the conversation keeps being compacted: the 850
+  KB CLAUDE.md was loaded in full every session).
+
+- 11:16 "After some minutes the iPad screen blanks and you have to wake
+  it up again. The audio keeps playing but you can't see the text and
+  highlighting": zip 413 (below).
+
+## Zip 413 (on top of zip 412): the screen kept on while a book is read aloud
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (413), CLAUDE.md.
+- uInhibit's ikDisplay (held while FPlaying, desktops) does nothing on
+  Android / iOS; only the link panel called uBookImport.KeepScreenOn.
+- UpdateScreenOn (uMain): a touch build keeps the screen on while
+  FPlaying OR the link panel is open (FLink), else the system's timeout;
+  called from UpdateControls (every play / pause goes through it) and
+  StartLinkServer / StopLink (which called KeepScreenOn themselves - and
+  StopLink's False would have let the screen go off mid-book). FScreenKept
+  so KeepScreenOn is called only on a change. Log: "screen: kept on
+  (reading aloud)" / "(the link panel)" / "the system's own timeout
+  again".
+- Android phones and TVs get it too (FLAG_KEEP_SCREEN_ON; on a TV the
+  screensaver waited for no one either). Paused: auto-lock as usual.
+
+- 11:23 "is it possible to make uMain smaller ... Basically a refactor"
+  - the four stages above; 11:25 "y" (in a new session, after zips 409 -
+  414 are pushed; stage 3 before Bonjour). Zip 414: this note only.
+
+- 11:29 "pull + continue": the push (d6ece6d) is zips to 414.
+- 11:31 the owner's iOS build of zip 410: "uBookImport.pas(888): E2010
+  Incompatible types: 'Pointer' and 'UInt64'" (and 891 - 893).
+
+## Zip 415 (on top of the push d6ece6d = zip 414): KeepScreenOn's dlopen handle
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uBookImport.pas, demos/common/uVersion.pas (415),
+CLAUDE.md.
+- Zip 410's iOS KeepScreenOn kept dlopen's answer in a Pointer: Delphi's
+  Posix.Dlfcn gives a NativeUInt handle (dlsym takes one). Lib is a
+  NativeUInt, tested against 0 - as uPlayerIOS has it. iOS only.
+- RULE: dlopen / dlsym in Delphi - the handle is a NativeUInt, the
+  symbol a Pointer.
+
+- 11:29 "pull + continue" (with zip 415 out first): stage 1 of the
+  split, zip 416.
+
+## Zip 416 (on top of zip 415): uMain's split, stage 1 - its plain routines
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP
+(demos/EpubReader/EpubReader.dproj, from the push d6ece6d: five
+DCCReference lines added, nothing else). Files: demos/EpubReader/
+EpubReader.dpr, EpubReader.dproj, README.md, src/uMain.pas, NEW
+src/uReaderUtil.pas, src/uReaderFiles.pas, src/uChapters.pas,
+src/uReaderCovers.pas, src/uOpenWith.pas; demos/common/uVersion.pas
+(416); CLAUDE.md.
+- Every routine of uMain's that is not a method moved, byte for byte
+  (each one's PasDoc to the interface; a script cut them, and every line
+  that left uMain was checked to be in the new units): uMain has no plain
+  routine left. Consts that went with them: COVER_HEIGHT,
+  TEXT_COVER_WIDTH, COVER_ROOM, MAX_AUDIO_EXTENSION (implementation),
+  COVER_ASPECT (uReaderCovers' interface - the library uses it).
+  TChapterList / TChapterProgress are uChapters' (in uMain's INTERFACE
+  uses: the form has a TChapterList field).
+- The one change of shape: LoadChapters' file reading is
+  uChapters.LoadChaptersFile (returns a TChapterList); the method calls
+  it and ApplyChapters - the same fields set, the same log line.
+- The new units are LAST in uMain's implementation uses, so they win over
+  any name in a unit above, as uMain's own declarations did (no clash
+  found in the repository). uMain no longer uses Winapi.ShlObj,
+  System.Win.Registry, System.Hash, System.IniFiles, System.Skia (only
+  the moved code did).
+- Two comments fixed in passing: AudioInBook's PasDoc sat above
+  OpenBookFile, SettingsFile's above ProgramFolder.
+- TO SEE: Win64, Android64 and iOS builds (and a Steam one) behave as
+  zip 415 - the library, covers, opening a prepared book (its chapters
+  read back: "chapters:" lines), background preparation, Open with
+  (Windows). What can only fail at compile: a unit a moved routine needs
+  that its new unit does not use (each was checked by hand).
+
+- 11:43 zip 416 built (iOS): "Looks OK - same as before"; its hints and
+  warnings (below), and "Menu option "Exit" isn't valid on iOS" (zip
+  418). The ld "directory not found" lines are his BOSS library path.
+
+## Zip 417 (on top of zip 416): zip 416's iOS hints and warnings
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uReaderFiles.pas, uChapters.pas, uReaderCovers.pas,
+uBookPrep.pas, uBookStore.pas; demos/common/uVersion.pas (417);
+CLAUDE.md.
+- W1029 (TEpubBook.CreateHeader, C++) in the three units that now use
+  TEpubBook: {$WARN DUPLICATE_CTOR_DTOR OFF} as uMain has. RULE: a new
+  unit that uses TEpubBook carries it.
+- uBookPrep H2077: Outcome := bpoFailed stays first (W1036 elsewhere
+  without it); the except branch no longer sets it again.
+- uBookStore: StoreFree's first Result := -1 out (the except sets it,
+  H2077); Posix.Unistd for DeleteFile's inline (H2443).
+
+## Zip 418 (on top of zip 417): no Exit in the iOS menu
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (418), CLAUDE.md.
+- Owner 11:43: "Menu option "Exit" isn't valid on iOS" (an iOS app does
+  not quit itself - App Store review). The main menu's rows are their
+  MENU_ ids: on iOS MENU_ABOUT = 16 (still the last row) and MENU_EXIT =
+  17, past it - never shown; TEXTS without 'Exit'. Every other platform
+  as it was. The iOS menu is one row shorter.
+- (A TV's "No books yet" Exit is FTV only - never on iOS.)
+
+- 11:48 "There is no point showing the player controls on the main menu,
+  the only thing needed is the menu button and that could live in the
+  title bar" (the library screen): zip 419.
+
+## Zip 419 (on top of zip 418): the library without the bar at the foot
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (419), CLAUDE.md.
+- Phones and tablets (layTouch <> nil; not a TV, not desktops): in the
+  library layTouch is hidden (UpdateControls - ShowLibrary and
+  HideLibrary both end in it) and btnLibMenu, the bar's Menu
+  (btnTouchMenuClick, the same icon), shows at the right of lblLibTitle;
+  on the page the bar is back. The page grows by the bar's height in the
+  library only.
+- lblLibTitle now shows with an empty library too where it has the Menu
+  button ("Library - 0 books available" above the "No books yet" box):
+  else nothing would lead to the menu.
+- TO SEE: the button takes taps although lblLibTitle has HitTest False
+  (FMX: a parent's HitTest does not stop its children - not tried here);
+  its colour in dark mode; the page's layout when the bar comes back.
+
+- 11:54 "OK, that'll do for now - on with the refactor": stage 2, zip
+  420.
+
+## Zip 420 (on top of zip 419): uMain's split, stage 2 - the library list and EpubReader.json
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP
+(demos/EpubReader/EpubReader.dproj: one DCCReference added, nothing
+else; no push since d6ece6d). Files: demos/EpubReader/EpubReader.dpr,
+EpubReader.dproj, README.md, src/uMain.pas, NEW src/uReaderSettings.pas;
+demos/common/uVersion.pas (420); CLAUDE.md.
+- Moved as they were: TLibrarySort, THighlightUnit, TRecentBook,
+  LIBRARY_MAX, LIBRARY_SORT_KEYS, HIGHLIGHT_KEYS (the menus' NAMES stay
+  in uMain); SetBookMeta (was a method using no field) a plain procedure.
+  uReaderSettings is in uMain's INTERFACE uses (the form's fields).
+- LibraryOrder's sort is LibraryOrderOf(FRecent, FLibrarySort) - the
+  comparer's closure takes its own copies of both; RecentIndex calls
+  RecentIndexOf(FRecent, ...).
+- LoadSettings / SaveSettings: the JSON is ReadReaderSettings /
+  WriteReaderSettings over a TReaderSettings, made from the form's
+  fields by CurrentSettings (so a key the file lacks keeps the field's
+  value, as TryGetValue did). Kept exactly: no file / not a JSON object
+  = LoadSettings ends there (no ApplyTheme, as before); a fault half way
+  = what was read stays and the rest goes on; text size only when 10 -
+  60 (TextSizeRead), speed through EnsureRange(SPEED_MIN, SPEED_MAX)
+  (SpeedRead); speed written from FPendingSpeed; booksFolder read, never
+  written; the lists (booksFolders, streamSeen, seen, recent) and
+  storeMB start empty once the file is read.
+- TO SEE: settings kept across a restart on each platform - dark mode,
+  text size, speed, library order, highlight, the library with reading
+  places, BookManager's pairing (linkId / linkTokens), the iPad's
+  managerHost, Book storage.
+
+- 12:15 zip 420 "Looks OK"; observations: (1) a menu value's "<" only
+  ever increases (zip 421); (2) BookManager keeps no list of what it is
+  paired with, "Looking for a phone with EpubReader open" should say
+  unpaired devices (phone, tablet or TV), and a list of the paired ones;
+  (3) BookManager's top line about EpubBuilder only where Builder is
+  used ("going to re-title it Creator"); tabs "Creator, Books Make,
+  Reader, Progress and Log", the Creator tab the place for the
+  EpubBuilder (Creator) line.
+
+## Zip 421 (on top of zip 420): a menu value's arrow back steps down
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uPadMenu.pas, src/uMain.pas, demos/EpubReader/
+README.md; demos/common/uVersion.pas (421); CLAUDE.md.
+STEAM REBUILD: EpubReader and EpubBuilder (uPadMenu).
+- uPadMenu: a row's press is RowMouseDown (where it came down, then
+  AnyMouseDown as before); RowClick sets TapBack for the OnChoose it
+  queues when the tap fell on the left half of the row's value and the
+  value starts with U+2039. Keys and pads: TapBack False.
+- uMain: Library order, Highlight and Book storage step back on it
+  (PadMenuStep(-1) / StepHighlight / StepStore); Text size and Speed
+  (TouchMenuStep(AIndex, ADelta)) step down and from the bottom go round
+  to the top, as up goes from the top to the bottom. Highlight type has
+  two values: either arrow toggles.
+
+## Zip 422 (on top of zip 421): BookManager's tabs renamed, the builder row in the Creator tab
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/BookManager/src/uManager.pas, demos/BookManager/README.md,
+demos/EpubReader/src/uMain.pas (three texts naming BookManager's tab),
+demos/EpubReader/README.md; demos/common/uVersion.pas (422); CLAUDE.md.
+STEAM REBUILD: EpubReader (uMain's texts only).
+- TAB_NAMES: Creator, Books Made, Reader, Progress, Log (owner 12:15
+  wrote "Books Make" - taken as Books Made); the counts keep their form
+  ("Books Made (12, 3 new)", "Reader (2 new)").
+- layTop (the EpubBuilder row: builders, link state, Pair..., Account...)
+  and layPair / laySite (the rows that open under it) are the Creator
+  tab's, first in it (Position.Y -1000). Dark mode (the window's) is at
+  the right of the status line (layFoot).
+- The reader's texts and both READMEs say "the Reader tab". The label
+  "EpubBuilder" stays until the owner renames it Creator.
+
+## Zip 423 (on top of zip 422): BookManager names what it is paired with
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/BookManager/src/uManager.pas, demos/BookManager/README.md;
+demos/common/uVersion.pas (423); CLAUDE.md.
+- [Paired] kept tokens only (builders and readers alike, by id): no
+  names. FPairedNames ([PairedNames] id=name) - set when a reader pairs
+  (FPhone.Name), learnt whenever a paired reader is heard
+  (LearnPairedNames, from the finder's change; saved when new or
+  changed), dropped with its token (SetTokenFor ''), written only while
+  paired.
+- lblPaired, the Reader tab's line under the Device row: "Paired with:
+  iPad (here now), Pixel 10a (not heard now)" - UpdatePaired from
+  FillPhones and LoadSettings. Pairings from before are named when next
+  heard (a builder's id cannot be told from a reader's until then).
+- The empty device list: "Looking for unpaired devices - a phone, tablet
+  or TV with EpubReader open..."; the row's label "Device".
+- Not done (not asked): unpairing from the list.
+
+- 12:27 "Manager is streaming to the iPad yet Reader tab shows no
+  connected devices": a streaming reader never announces itself (its
+  link panel is shut; the iPad cannot broadcast), and its pairing was
+  from before zip 423 (no name) - zip 424.
+
+## Zip 424 (on top of zip 423): a streaming reader is shown as paired and here
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/common/uLink.pas, demos/BookManager/src/uManager.pas,
+demos/BookManager/README.md, demos/EpubReader/src/uStreamBook.pas,
+src/uMain.pas; demos/common/uVersion.pas (424); CLAUDE.md.
+STEAM REBUILD: EpubReader and EpubBuilder (uLink).
+- uLink: TLinkServer.OnClient(AId, AName, AAddress), queued when a call
+  carries a paired token (ClientToTell: the token's line's value - the
+  id in BookManager - at most every LINK_CLIENT_EVERY_MS = 5 s each);
+  AName from the X-Link-Client header (URL-encoded).
+- EpubReader: uStreamBook.StreamClientName (set in FormCreate: PhoneName,
+  else 'Android phone' on a touch build) sent with every /book block.
+- BookManager: ServerClient keeps FClientSeen (id -> tick) and the name;
+  UpdatePaired says "(streaming now)" for a call in the last 30 s, "a
+  device paired before (streaming now)" while no name is known;
+  tmPeers (2 s) runs UpdatePaired so it goes back to "not heard now".
+- TO SEE: with zip 424's reader on the iPad streaming, the Reader tab
+  says "iPad (streaming now)" and the log "paired: <id> (iPad) calls
+  from ...".
+
+## Zip 425 (on top of zip 424): notes only - the lending library
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
+demos/common/uVersion.pas (425). The owner's 12:41 note, under Next >
+"LATER, BUT DESIGN FOR IT NOW". Also 12:30 / 12:31: the banners are
+written EXACTLY as the rule has them, arrows and capitals, in the
+delivery (=====> PACKAGE REBUILD NEEDED <===== / =====> STEAM REBUILD
+NEEDED <=====), never "STEAM REBUILD NEEDED: ..." in a line of text.
+
+- 12:53 "On with refactor and finally Apple Networking": stage 3 split
+  in two - 3a the streaming (zip 427), 3b the link server.
+
+## Zip 426 (on top of zip 425): the link panel's last "Send to phone"
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/common/uVersion.pas (426),
+CLAUDE.md. The link panel's waiting text said "open its Send to phone
+tab" (split over two lines, zip 422 missed it): "open its Reader tab".
+
+## Zip 427 (on top of zip 426): uMain's split, stage 3a - the streaming
+NOT COMPILED. NO PACKAGE REBUILD. A .dproj IS IN THE ZIP
+(demos/EpubReader/EpubReader.dproj: one DCCReference added, nothing
+else; no push since d6ece6d). Files: demos/EpubReader/EpubReader.dpr,
+EpubReader.dproj, README.md, src/uMain.pas, NEW src/uReaderStreams.pas;
+demos/common/uVersion.pas (427); CLAUDE.md.
+- TReaderStreams holds what was FStreamFinder, tmStream (its own TTimer
+  now), FStreamUp, FWatchSaid; its methods are StartStreaming's second
+  half (Start), StreamTokenFor (TokenFor), StreamLook (Look),
+  StreamFinderChange / Bye, tmStreamTimer, StreamWatchNoted - the same
+  code, the same log lines.
+- The form keeps what touches it, as events: OnTokens (FLinkTokens),
+  OnAdopt (StreamAdopt: the books folder into FBooksTrees / FStreamSeen,
+  False when taken off by hand - Look then skips that one as before),
+  OnBack (FPrep.Forgive), OnListChanged (StreamListChanged),
+  OnUpChanged (PrepList + StreamListChanged), OnLooked (a pending list
+  shown), OnWatchNote (the link panel again), OnFinderChange
+  (LinkFinderChange), OnBye (LinkBye). FStreams is in uMain's INTERFACE
+  uses; nil where nothing streams, freed at closing.
+- TO SEE (a TV, the iPad): BookManager's books in the library, faint when
+  it is away and back when it returns; the iPad's typed address ("stream:
+  asking BookManager at ..." and the watch notes); pairing from the link
+  panel streams at once.
+
+- 13:05 the iPad's log of zip 427: streaming works as before (14 books
+  listed, Foundation opened from its index, 59 chapters from last time).
+  Seen in it, not new: right after the start the iPad could not connect
+  to MONSTER for ~10 s (13:00:59.19 answered, 01:00.50 "Connect timed
+  out", 01:02.57 "no longer on the network" - ONE missed answer marks it
+  gone and the library is shown again with all 14 unavailable; 01:10
+  back). Offered: gone only after three missed answers in a row.
+
+## Zip 428 (on top of zip 427): notes only - the platforms
+NOT COMPILED. NO PACKAGE REBUILD; no .dproj. Files: CLAUDE.md,
+demos/common/uVersion.pas (428). tvOS last and in Swift with the same
+functionality; the Delphi reader's devices; zip 427 built on the iPad.
+
+- 13:09 - 13:12 BookManager's logs beside the iPad's: BookManager
+  closed 13:00:21 (its log), the iPad's reader started 13:00:58 and said
+  at 13:00:59 "BookManager on MONSTER is on the network (...:47821)" -
+  the owner: "the books in iOS reader were briefly shown as available
+  when there was no Manager running". Not the watcher (its first round
+  ended 13:01:00 "does not answer"): an ANNOUNCEMENT heard over UDP
+  naming BookManager on MONSTER, port 47821, with nothing listening.
+  BookManager's FormClose frees its beacon and server before "closed",
+  the clocks agree (the iPad ~2 s ahead) - not explained; asked whether
+  a second (debug) BookManager was running. Zip 429: the log says how.
+- Also seen: the reader at 192.168.1.60 (5f458d09..., the Shield?) is
+  paired but unnamed - the name goes with /book blocks only, not /books
+  (offered: send it with /books too).

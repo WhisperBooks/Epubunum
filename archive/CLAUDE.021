@@ -1,0 +1,131 @@
+# CLAUDE.021 - zips 605 - 610
+
+A part of this repository's history, moved out of CLAUDE.md in zip 614
+(archive/INDEX.md lists every file). Small enough to read whole. Nothing
+here is a rule: the rules are CLAUDE.md's. THE NEXT SECTIONS MOVED OUT
+OF CLAUDE.md GO ON AT THE END OF THIS FILE until it passes ~60 KB.
+
+In this file, in order:
+- Zip 605 (on top of zip 604): the mouse's right button on a page = B (the library)
+- Zip 606 (on top of zip 605): 605's right click on a page taken out - the mouse's A / B are the menus
+- Zip 607 (on top of zip 606): a page's keys are the agreed ones only (+ PgUp / PgDn chapters, Home); 
+- Zip 608 (on top of zip 607): End = Contents (the chapter list)
+- Zip 609 (on top of zip 608): the wheel moves a page only while the reading is paused
+- Zip 610 (on top of zip 609): a book with no sound is a book that is always paused - the same steps, 
+
+## Zip 605 (on top of zip 604): the mouse's right button on a page = B (the library)
+NO PACKAGE REBUILD. No new unit. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (605), CLAUDE.md.
+- 19:35 the owner: "How are Left/Right mouse clicks bound? They should
+  be [A]/[B]". AS IT WAS: a menu - left a row = choose, right = Back
+  (uPadMenu, READER_MENU_POINTER); the library - left a cover = open,
+  right nothing; a page - left a word = read from it, right nothing.
+- uMain: View1.OnMouseDown := View1MouseDown (TEpubView.MouseDown calls
+  inherited for every button) - the right button on a page, not a
+  touch build, not while opening: PadPress(PAD_BACK). KEY_ROWS says so.
+- LEFT ON A PAGE IS NOT "A = play / pause": a word reads from that
+  word, anywhere else nothing. ASKED whether a left click off a word
+  should play / pause.
+- NOT KNOWN: it running.
+
+## Zip 606 (on top of zip 605): 605's right click on a page taken out - the mouse's A / B are the menus' only
+NO PACKAGE REBUILD. No new unit. NOT COMPILED. Zips 594 - 596 moved to
+archive/CLAUDE.003. Files: demos/EpubReader/src/uMain.pas,
+notes/ui-design.md, demos/common/uVersion.pas (606),
+archive/CLAUDE.003, CLAUDE.md.
+- 19:38 the owner, asked whether a left click off a word should play /
+  pause: "No, you're correct that stray clicks can mess things up so
+  the clicks are only for menus". READ AS: 605's right click = Back on
+  a page goes too (a stray one left the book) - SAID TO HIM, his to
+  correct.
+- uMain: View1.OnMouseDown no longer set (View1MouseDown left in the
+  class, not wired); KEY_ROWS' "Back to the library: Backspace".
+- A cover's click and a word's click are as they were (they act on
+  what is pointed at).
+
+## Zip 607 (on top of zip 606): a page's keys are the agreed ones only (+ PgUp / PgDn chapters, Home); no word click; the menu's right click
+NO PACKAGE REBUILD. No new unit. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (607), CLAUDE.md.
+- 19:51 the owner: "In menus Right Click does not = [B] - which in a
+  sub-menu should take you back to the calling menu / In book Left
+  click sets the current word and jumps there (bad). / In Book Arrows =
+  DPad (which is good) but there's no Prev/Next Chapter - bind these to
+  PgUp/PgDn / There should be no other bindings in-page other than
+  those specified"; 19:52 "[Home] - bind that to start of book (as we
+  define it - 1st spoken word)".
+- MY ERROR, SAID TO HIM: 605 / 606 told him a menu's right click was
+  Back. uPadMenu raises OnGesture for it and THE READER NEVER SET
+  OnGesture (the builder does) - it did nothing. Now PadMenuGesture:
+  right click = PadPress(PAD_BACK) (a submenu: SubMenuBack), the wheel
+  = Move.
+- View1WordClick: reading - nothing (a log line); Learn to read's click
+  left (ASKED).
+- KeyDownDo, a page: Page Up / Page Down = btnPrevClick / btnNextClick
+  (the chapter), Home = GoClip(NarrationStartClip - 568's rule made a
+  function, AutoPlay uses it). GONE: P, Space, End, D, L, R, [ ] and
+  Home's / the Page keys' moving of the page by hand. LEFT, said to
+  him: Ctrl+O, Ctrl+F / F3, Ctrl+Plus / Ctrl+Minus (a windowed
+  desktop's menu bar's). The menu bar's "D" and "L" labels gone.
+  KEY_ROWS 14 rows, all words (no table names: W A S D are not the
+  reader's).
+- NOT KNOWN: it running. Learn to read has no key for "say it again"
+  now (R) - the pad's has (Again).
+
+## Zip 608 (on top of zip 607): End = Contents (the chapter list)
+NO PACKAGE REBUILD. No new unit. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (608), CLAUDE.md.
+- 19:54 the owner: "[End] is free - pointless making it jump to end.
+  Anything obvious? Chapter List maybe...?" - built as he said; OFFERED
+  as another use: "back to where I was" after a jump (not built).
+- KeyDownDo, a page: vkEnd = ShowContentsMenu (the menu's Contents list;
+  Back from it is the menu on Contents, as from the menu). KEY_ROWS 15.
+- NOT KNOWN: it running.
+
+## Zip 609 (on top of zip 608): the wheel moves a page only while the reading is paused
+NO PACKAGE REBUILD (TEpubView.MouseWheel already asks OnMouseWheel
+first). No new unit. NOT COMPILED. Zips 597 - 599 moved to
+archive/CLAUDE.003. Files: demos/EpubReader/src/uMain.pas,
+notes/ui-design.md, demos/common/uVersion.pas (609),
+archive/CLAUDE.003, CLAUDE.md.
+- 20:03 the owner: "The scroll wheel still scrolls thru book. Stop this
+  UNLESS the player is paused. / We have player pause actions defined
+  in one of the other readers. What are those definitions?"
+- uMain: View1.OnMouseWheel := View1MouseWheel - FPlaying: Handled (no
+  scroll); a touch build untouched. KEY_ROWS' last row "Move the page
+  by hand (paused): wheel".
+- THE DEFINITIONS, READ AND TOLD: ReaderTVOS BookModel.move / togglePlay
+  / play and BookView.centre, ReaderVega Book.move (zip 28) - gathered
+  as a table in notes/ui-design.md 3c ("Playing and paused"). ONE
+  DIFFERENCE FOUND: paused Up / Down - Vega lights the first word of
+  the new place, tvOS clears the highlight. ASKED which.
+- NOT DONE, ASKED: a mouse's DRAG still moves the page while playing
+  (TEpubView.DragScroll is the switch).
+- NOT KNOWN: it running.
+
+## Zip 610 (on top of zip 609): a book with no sound is a book that is always paused - the same steps, its sentence lit
+NO PACKAGE REBUILD. No new unit. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (610), CLAUDE.md.
+- 20:09 the owner: "Play in background doesn't apply to desktops so
+  that's OK. / I think that the while paused actions should do what the
+  other bindings do but leave the pause state alone. This also allows
+  the reading of ePub with no audio (hopefully) as they will always be
+  treated as 'Paused'. / So this appears to be essentially what Vega
+  does - makes sense as that was the last one before this lot and we
+  started defining a proper UI". (The paused Up / Down question: Vega's
+  way - the first word lit. ReaderTVOS OWES it.)
+- A BOOK WITH SOUND WAS ALREADY SO (GoClip: FPlaying - StartClip; else
+  shown, FSeekClip, Play starts there). NEW: FTextWord, TextMove(unit,
+  step) - a book with no clips: PadPress's Up / Down a paragraph, Left /
+  Right a sentence (so the arrows too), ShowReadHighlight of the
+  sentence, ScrollToWord, SyncToc; nothing lit or another document
+  shown: the sentence in the middle of the page first. Home with no
+  sound: GoChapter(0). OpenBook resets FTextWord.
+- NOT KNOWN: it running - no book without sound has been opened in this
+  work; whether such a book HAS its words (B.WordCount) when opened;
+  the place when the wheel moved the page far within one document (the
+  next step goes on from the sentence lit, not from what is on show).
+  ASKED, still: a mouse's drag while playing.

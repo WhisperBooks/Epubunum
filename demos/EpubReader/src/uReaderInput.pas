@@ -48,7 +48,7 @@ const
     taken away. }
   READER_INPUT_MAJOR = 2;
   { The menu's keys; an action's first key is the one a hint names. }
-  READER_MENU_KEYS: array[0..12] of TReaderInputKey = (
+  READER_MENU_KEYS: array[0..13] of TReaderInputKey = (
     (Action: 'Up'; Key: 38; KeyChar: #0; Title: 'Up'),
     (Action: 'Up'; Key: 0; KeyChar: 'W'; Title: 'W'),
     (Action: 'Down'; Key: 40; KeyChar: #0; Title: 'Down'),
@@ -58,6 +58,7 @@ const
     (Action: 'Right'; Key: 39; KeyChar: #0; Title: 'Right'),
     (Action: 'Right'; Key: 0; KeyChar: 'D'; Title: 'D'),
     (Action: 'Play'; Key: 13; KeyChar: #0; Title: 'Enter'),
+    (Action: 'Back'; Key: 8; KeyChar: #0; Title: 'Backspace'),
     (Action: 'Back'; Key: 27; KeyChar: #0; Title: 'Esc'),
     (Action: 'Menu'; Key: 116; KeyChar: #0; Title: 'F5'),
     (Action: 'Library'; Key: 117; KeyChar: #0; Title: 'F6'),

@@ -896,6 +896,9 @@ type
     { The page's font family as the user set it (Settings' Font; zip
       598); '' = the device's default. Not EPUBREADER_FONT's. }
     FReadFont: string;
+    { A book with NO sound: the word its reading place is at - the
+      sentence lit by the pad's steps (TextMove; zip 610); -1 = none yet. }
+    FTextWord: Integer;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1860,6 +1863,55 @@ type
       the page laid out anew in it, the setting kept (zip 598).
       @param(ADelta  +1 / -1) }
     procedure StepReadFont(ADelta: Integer);
+    { FormKeyDown's work (zip 603: FormKeyDown itself sees to it that the
+      Mac's Esc is never passed on in Big Picture).
+      @param(Sender  the form)
+      @param(Key  the virtual key; 0 when taken)
+      @param(KeyChar  its character; #0 when taken)
+      @param(Shift  the modifier keys) }
+    procedure KeyDownDo(Sender: TObject; var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
+    { NOT WIRED since zip 606 ("the clicks are only for menus"). It was
+      the page's OnMouseDown (zip 605): the right button as the pad's B -
+      back to the library. The left button is the view's own (a word:
+      read from it; a drag: the page moved).
+      @param(Sender  the view)
+      @param(Button  which button)
+      @param(Shift  the modifier keys)
+      @param(X  where, in the view)
+      @param(Y  where, in the view) }
+    procedure View1MouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+    { The pad menu's OnGesture (zip 607): the mouse's right button is the
+      pad's B - in a submenu the menu it was opened from, in a row's page
+      the menu, in the menu itself closed; its wheel moves the row chosen.
+      @param(Sender  the menu)
+      @param(AGesture  PADMENU_RIGHT_CLICK, PADMENU_WHEEL_UP or PADMENU_WHEEL_DOWN) }
+    procedure PadMenuGesture(Sender: TObject; const AGesture: string);
+    { The clip the open book's NARRATION starts at - "the start of the
+      book" as the reader means it, its first spoken word (zip 568's rule,
+      a function since zip 607): the last place in the first clips where
+      the audio goes back by more than a minute (the clips before it are
+      a title page's, timed at the audio's end); 0 when there is none.
+      @returns(the clip; -1 with no book or no sound) }
+    function NarrationStartClip: Integer;
+    { The page's OnMouseWheel (zip 609; the owner: "The scroll wheel
+      still scrolls thru book. Stop this UNLESS the player is paused"):
+      while the book is being read aloud the wheel is taken and does
+      nothing - the page follows the reading; paused (or a book with no
+      sound) the view scrolls as before. Not a touch build's.
+      @param(Sender  the view)
+      @param(Shift  the modifier keys)
+      @param(WheelDelta  how far)
+      @param(Handled  True: the view does not scroll) }
+    procedure View1MouseWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; var Handled: Boolean);
+    { A book with no sound, stepped as one with sound is while paused
+      (zip 610; the owner: "the while paused actions should do what the
+      other bindings do but leave the pause state alone. This also allows
+      the reading of ePub with no audio ... as they will always be
+      treated as Paused"): the sentence at the new place lit and brought
+      into view. Nothing lit yet: the sentence in the middle of the page.
+      @param(AUnit  UNIT_PARAGRAPH or UNIT_SENTENCE)
+      @param(AStep  -1 the one before (first this one's start), +1 the next) }
+    procedure TextMove(AUnit, AStep: Integer);
   end;
 
 var
@@ -2646,8 +2698,9 @@ begin
   Item(M, 'Find &next'#9'F3', miFindNextClick);
   Item(M, 'Find &previous'#9'Shift+F3', miFindPreviousClick);
   M := Item(Bar, '&View', nil);
-  miDark := Item(M, '&Dark mode'#9'D', btnDarkClick);
-  miLearn := Item(M, '&Learn to read'#9'L', btnLearnClick);
+  // (their keys D and L left the page in zip 607)
+  miDark := Item(M, '&Dark mode', btnDarkClick);
+  miLearn := Item(M, '&Learn to read', btnLearnClick);
   S := Item(M, '&Highlight', nil);
   for High_ := Low(THighlightUnit) to High(THighlightUnit) do
   begin
@@ -5356,6 +5409,11 @@ begin
   // scrolled on past a document's end: the next one (set here, not in the
   // form file: the IDE's form loads with an older package too)
   View1.OnEdge := View1Edge;
+  // the wheel moves the page only while the reading is paused (zip 609)
+  View1.OnMouseWheel := View1MouseWheel;
+  // (zip 605 made the mouse's right button on a page the pad's B; taken
+  // out again in zip 606 - the owner: "stray clicks can mess things up so
+  // the clicks are only for menus". View1MouseDown is left, not wired.)
   // EPUBREADER_FONT=<family>: the text in that font family instead of
   // Skia's default (testing font lookup speed on Linux, 2026-11-16)
   if GetEnvironmentVariable('EPUBREADER_FONT') <> '' then
@@ -5597,6 +5655,9 @@ begin
   FPadMenu.OnChoose := PadMenuChoose;
   FPadMenu.OnClose := PadMenuClose;
   FPadMenu.OnPointer := PadMenuPointer;
+  // the mouse's right button and wheel in a menu (zip 607: never set in
+  // the reader - a right click did nothing)
+  FPadMenu.OnGesture := PadMenuGesture;
   if SteamBigPicture then
     FPadMenu.FontSize := 30
   else if FTV then
@@ -5898,10 +5959,13 @@ begin
     Exit;
   end;
   case AButton of
-    PAD_UP: View1.ScrollBy(-3 * View1.FontSize);
-    PAD_DOWN: View1.ScrollBy(3 * View1.FontSize);
-    PAD_LEFT: View1.Page(False);
-    PAD_RIGHT: View1.Page(True);
+    // a book with no sound is read as one that is paused (zip 610): the
+    // same steps, the sentence lit - until then Up / Down moved the text a
+    // little and Left / Right a page
+    PAD_UP: TextMove(UNIT_PARAGRAPH, -1);
+    PAD_DOWN: TextMove(UNIT_PARAGRAPH, 1);
+    PAD_LEFT: TextMove(UNIT_SENTENCE, -1);
+    PAD_RIGHT: TextMove(UNIT_SENTENCE, 1);
     PAD_PLAY: btnPlayClick(nil);
     // Back on a page: the library, as the Apple TV's (zip 570; a TV's own
     // Back is TvKey's)
@@ -6477,24 +6541,22 @@ const
     (tools/gen_reader_input.py's MENU_KEYS / MENU_POINTER); the page's are
     FormKeyDown's and TEpubView's own - still named here and there, the
     open rule of zip 217: A KEY CHANGED THERE IS CHANGED HERE. }
-  KEY_ROWS: array[0..16] of TKeyRow = (
-    (Text: 'Play / pause'; Action: -1; Keys: 'P'),
+  KEY_ROWS: array[0..14] of TKeyRow = (
+    (Text: 'Play / pause'; Action: -1; Keys: 'Enter'),
     (Text: 'Paragraph back / on'; Action: -1; Keys: 'Up / Down'),
     (Text: 'Sentence back / on'; Action: -1; Keys: 'Left / Right'),
-    (Text: 'Read from a word'; Action: -1; Keys: 'click the word'),
-    (Text: 'Page back / on (by hand)'; Action: -1; Keys: 'Page Up / Page Down, Space, wheel'),
+    (Text: 'Chapter back / on'; Action: -1; Keys: 'Page Up / Page Down'),
+    (Text: 'The start of the book'; Action: -1; Keys: 'Home'),
+    (Text: 'Contents (the chapters)'; Action: -1; Keys: 'End'),
+    (Text: 'Back to the library'; Action: -1; Keys: 'Backspace'),
     (Text: 'Library: choose a cover; open'; Action: -1; Keys: 'the arrows; Enter, click'),
-    (Text: 'This menu (on a page)'; Action: -1; Keys: 'Esc'),
-    (Text: 'In a menu: choose'; Action: PAD_PLAY; Keys: ''),
-    (Text: 'In a menu: back, close'; Action: PAD_BACK; Keys: ''),
-    (Text: 'In a menu: up'; Action: PAD_UP; Keys: ''),
-    (Text: 'In a menu: down'; Action: PAD_DOWN; Keys: ''),
-    (Text: 'Dark mode'; Action: -1; Keys: 'D'),
-    (Text: 'Text size'; Action: -1; Keys: 'Ctrl+Plus / Ctrl+Minus'),
-    (Text: 'Speed'; Action: -1; Keys: '[ / ]'),
-    (Text: 'Learn to read; say it again'; Action: -1; Keys: 'L; R'),
-    (Text: 'Find; next / previous'; Action: -1; Keys: 'Ctrl+F; F3 / Shift+F3'),
-    (Text: 'Open a book'; Action: -1; Keys: 'Ctrl+O'));
+    (Text: 'This menu'; Action: -1; Keys: 'Esc'),
+    (Text: 'Select library'; Action: -1; Keys: 'Tab'),
+    (Text: 'In a menu: choose'; Action: -1; Keys: 'Enter, left click'),
+    (Text: 'In a menu: back'; Action: -1; Keys: 'Backspace, Esc, right click'),
+    (Text: 'In a menu: up / down'; Action: -1; Keys: 'Up / Down, wheel'),
+    (Text: 'In a menu: change a value'; Action: -1; Keys: 'Left / Right'),
+    (Text: 'Move the page by hand (paused)'; Action: -1; Keys: 'wheel'));
   NO_BUTTON = -2;
   THE_STICK = -1;
   ROWS: array[0..8] of TControlRow = (
@@ -9338,6 +9400,26 @@ end;
 
 procedure TfrmMain.FormKeyDown(Sender: TObject; var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
 var
+  Esc: Boolean;
+begin
+  Esc := Key = vkEscape;
+  try
+    KeyDownDo(Sender, Key, KeyChar, Shift);
+  finally
+    // macOS, Big Picture: Esc is never passed on - a key the form does not
+    // take goes to Cocoa, whose answer to Esc in a full screen window is
+    // to leave full screen (the Mac's log of 2026-12-03 12:53:17; the
+    // owner: "On Mac can we stop ESC leaving full screen?"). Zip 603.
+    if Esc and PAD_FULL_AGAIN and SteamBigPicture then
+    begin
+      Key := 0;
+      KeyChar := #0;
+    end;
+  end;
+end;
+
+procedure TfrmMain.KeyDownDo(Sender: TObject; var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
+var
   SystemBack: Boolean;
 begin
   // the system's Back (a phone's, a TV remote's): not a keyboard - the
@@ -9472,7 +9554,10 @@ begin
       vkLeft: PadPress(PAD_LEFT);
       vkRight: PadPress(PAD_RIGHT);
       vkReturn: PadPress(PAD_PLAY);
-      vkEscape: PadPress(PAD_BACK);
+      // Backspace is the pad's B (zip 602); Esc goes back too
+      vkBack, vkEscape: PadPress(PAD_BACK);
+      // Tab is Select / View (zip 603)
+      vkTab: PadPress(PAD_LIBRARY);
     end;
     Key := 0;
     KeyChar := #0;
@@ -9480,15 +9565,43 @@ begin
   end;
   // Esc on the page: the pad's menu (in Big Picture the menu bar is not
   // there - this is the way to Library, Contents and Exit)
-  if (Key = vkEscape) and not LibraryShowing and (FPadMenu <> nil) then
+  // ... and in the library (zip 601): since zip 577 Esc did NOTHING there
+  // (it had gone back to the open book - the owner: "disable those as
+  // well"), which left a keyboard no way to the library's menu at all
+  // (the owner, 2026-12-03 19:08: "How do you open the menu via the
+  // keyboard on a library page?"). Esc is the menu everywhere now; in a
+  // menu it is Back.
+  if (Key = vkEscape) and (FPadMenu <> nil) then
   begin
     ShowPadMenu;
     Key := 0;
     Exit;
   end;
-  // (Esc in the library went back to the open book until zip 577: now
-  // only its cover does - the owner, of B, Select / View, Esc and the
-  // bar's button: "disable those as well")
+  // THE KEYBOARD IS THE PAD (zip 602, the owner: "ESC = This Menu, make
+  // <Enter> = [A] and <BackSpace> = [B]. Arrow Keys already = DPad"; and
+  // "What key = Select Library"): on a page Enter is Play / Pause and
+  // Backspace the library; in the library Enter opens the cover chosen
+  // and Backspace does what B does there (nothing); Tab is Select / View
+  // (zip 603: "Make [Tab] = Select Library as this way all stick
+  // functions have a non-char key replicating their press. I'm not sure
+  // about F5/F6 though as some machines (Mac/Laptops) map these to media
+  // controls by default so leave those out" - 602's F5 and F6 are gone
+  // from here; EpubBuilder's own F5 / F6 are its table's, not changed)
+  if not (ssCtrl in Shift) and not (ssAlt in Shift) and (FPadMenu <> nil) then
+    case Key of
+      vkReturn, vkBack, vkTab:
+        begin
+          case Key of
+            vkReturn: PadPress(PAD_PLAY);
+            vkBack: PadPress(PAD_BACK);
+          else
+            PadPress(PAD_LIBRARY);
+          end;
+          Key := 0;
+          KeyChar := #0;
+          Exit;
+        end;
+    end;
   // THE ARROWS ARE THE D-PAD (zip 579, the owner: "When reading they
   // should do what the dpad does"): on a page the paragraph before /
   // after and the sentence before / after, the reading with them
@@ -9510,48 +9623,63 @@ begin
           KeyChar := #0;
           Exit;
         end;
-      vkReturn:
-        if LibraryShowing then
-        begin
-          PadPress(PAD_PLAY);
-          Key := 0;
-          KeyChar := #0;
-          Exit;
-        end;
     end;
   // the library: the reader's keys (P, D, L, [ ] ...) wait for the page;
   // Ctrl+O still opens a book
   if LibraryShowing and not ((ssCtrl in Shift) and ((KeyChar = 'o') or (KeyChar = 'O') or (Key = Ord('O')))) then
     Exit;
-  // the page moved by hand - the keys TEpubView took itself while it had
-  // the focus (zip 579: it never has now): a page back / on, its top and
-  // its foot
+  // THE PAGE'S KEYS ARE THE PAD'S AND NO OTHERS (zip 607, the owner:
+  // "In Book Arrows = DPad (which is good) but there's no Prev/Next
+  // Chapter - bind these to PgUp/PgDn / There should be no other
+  // bindings in-page other than those specified"): Enter, Backspace, the
+  // arrows, Esc and Tab above; Page Up / Page Down the chapter before /
+  // after (the tool bar's two buttons - a pad has none for it). GONE
+  // from here: P, Space, Home, End, D, L, R, [ and ] - the menu has what
+  // they did. The window's own commands with Ctrl are left (Ctrl+O,
+  // Ctrl+F and F3 above, Ctrl+Plus / Ctrl+Minus): its menu bar's, not
+  // the page's - none is pressed by accident.
+  // Home (19:52: "bind that to start of book (as we define it - 1st
+  // spoken word)"): NarrationStartClip
   case Key of
-    vkNext, vkPrior, vkHome, vkEnd:
+    // End (19:54: "[End] is free - pointless making it jump to end ...
+    // Chapter List maybe"): the Contents - the menu's own list, one key
+    // from the page; Back from it is the menu, on Contents
+    vkPrior, vkNext, vkHome, vkEnd:
       begin
-        case Key of
-          vkNext: View1.Page(True);
-          vkPrior: View1.Page(False);
-          vkHome: View1.ScrollPos := 0;
-        else
-          View1.ScrollPos := MaxInt;
+        if not (ssCtrl in Shift) and not (ssAlt in Shift) and (EpubUnum1.Book <> nil) then
+        begin
+          if Key = vkPrior then
+            btnPrevClick(nil)
+          else if Key = vkNext then
+            btnNextClick(nil)
+          else if Key = vkEnd then
+          begin
+            if FPadMenu <> nil then
+            begin
+              DebugLog('key: End - the Contents');
+              ShowContentsMenu;
+            end;
+          end
+          else if NarrationStartClip >= 0 then
+          begin
+            DebugLog(Format('key: Home - the start of the book, clip %d', [NarrationStartClip]));
+            FLearnFirst := -1;
+            GoClip(NarrationStartClip);
+          end
+          else
+          begin
+            // no sound: its first chapter (zip 610)
+            DebugLog('key: Home - the start of the book (no sound: its first chapter)');
+            FTextWord := -1;
+            if Length(FChapterWord) > 0 then
+              GoChapter(0);
+          end;
         end;
         Key := 0;
         Exit;
       end;
   end;
-  if (KeyChar = ' ') and not (ssCtrl in Shift) then
-  begin
-    View1.Page(not (ssShift in Shift));
-    KeyChar := #0;
-    Exit;
-  end;
-  if (KeyChar = 'p') or (KeyChar = 'P') then
-  begin
-    btnPlayClick(nil);
-    KeyChar := #0;
-  end
-  else if (ssCtrl in Shift) and ((KeyChar = 'o') or (KeyChar = 'O') or (Key = Ord('O'))) then
+  if (ssCtrl in Shift) and ((KeyChar = 'o') or (KeyChar = 'O') or (Key = Ord('O'))) then
   begin
     btnOpenClick(nil);
     Key := 0;
@@ -9565,35 +9693,6 @@ begin
   else if (ssCtrl in Shift) and (KeyChar = '-') then
   begin
     btnSmallerClick(nil);
-    KeyChar := #0;
-  end
-  else if ((KeyChar = 'd') or (KeyChar = 'D')) and not (ssCtrl in Shift) then
-  begin
-    btnDarkClick(nil);
-    KeyChar := #0;
-  end
-  else if ((KeyChar = 'l') or (KeyChar = 'L')) and not (ssCtrl in Shift) then
-  begin
-    btnLearnClick(nil);
-    KeyChar := #0;
-  end
-  else if ((KeyChar = 'r') or (KeyChar = 'R')) and not (ssCtrl in Shift) and FLearn then
-  begin
-    // say the unit again
-    if FLearnFirst >= 0 then
-      SayWords(FLearnFirst, FLearnLast)
-    else
-      LearnStep(1);
-    KeyChar := #0;
-  end
-  else if KeyChar = '[' then
-  begin
-    tbSpeed.Value := tbSpeed.Value - SPEED_STEP;
-    KeyChar := #0;
-  end
-  else if KeyChar = ']' then
-  begin
-    tbSpeed.Value := tbSpeed.Value + SPEED_STEP;
     KeyChar := #0;
   end;
 end;
@@ -9657,6 +9756,7 @@ begin
   FOpenWithNote := '';
   FAudioPath := '';
   FClip := -1;
+  FTextWord := -1;
   FSeekClip := -1;
   FLearnFirst := -1;
   FLearnLast := -1;
@@ -9669,7 +9769,14 @@ begin
   FChapterTitle := nil;
   FTocIsChapters := False;
   EpubUnum1.Active := False;
-  if TouchBuild then
+  // EVERY PLATFORM since zip 600 (it was a touch build's): the book read
+  // in a thread behind "Opening book", the window alive. The owner,
+  // 2026-12-03 13:56: "The first launch of a book can take a while - need
+  // a progress pop-up there as well" (the Mac's log: 4.1 s from "open:"
+  // to its page with nothing to see, a streamed book). A desktop opens
+  // the old way - at once, in the window's thread - only with
+  // EPUBREADER_OPEN_DIRECT set (a way back should this misbehave there).
+  if TouchBuild or (GetEnvironmentVariable('EPUBREADER_OPEN_DIRECT') = '') then
   begin
     // the background preparation (zip 390): a book it is preparing right
     // now is waited for - the job is part done, and two reads of one book
@@ -10168,7 +10275,7 @@ const
 var
   B: TEpubBook;
   From: string;
-  J, S: Integer;
+  S: Integer;
 begin
   B := EpubUnum1.Book;
   if (B = nil) or (Length(B.Clips) = 0) or FLearn or FPlaying or FOpening or LibraryShowing or
@@ -10187,11 +10294,8 @@ begin
     // its last seconds and the page went to the last chapter). The last
     // place in the first FRONT_CLIPS where the audio goes BACK by more
     // than FRONT_BACK_S is the start; none: clip 0, as before.
-    S := 0;
-    for J := 1 to Min(FRONT_CLIPS, High(B.Clips)) do
-      if (B.Clips[J].AudioPath = B.Clips[J - 1].AudioPath) and
-        (B.Clips[J].ClipBegin < B.Clips[J - 1].ClipBegin - FRONT_BACK_S) then
-        S := J;
+    // (the rule is NarrationStartClip's since zip 607 - Home uses it too)
+    S := NarrationStartClip;
     if S > 0 then
     begin
       FSeekClip := S;
@@ -11729,9 +11833,12 @@ begin
     SayWords(UnitStart(AWord), UnitEnd(UnitStart(AWord)));
     Exit;
   end;
+  // READING: a click on a word does nothing since zip 607 (it had read
+  // from that word - the owner: "In book Left click sets the current
+  // word and jumps there (bad)"; a stray click lost the place). Learn to
+  // read's click, above, is that mode's way of saying a word and is left.
   C := ClipOfWord(AWord);
-  if C >= 0 then
-    StartClip(C);
+  DebugLog(Format('mouse: a click on word %d (clip %d) - not acted on', [AWord, C]));
 end;
 
 procedure TfrmMain.View1Edge(Sender: TObject; AForward: Boolean);
@@ -12730,6 +12837,109 @@ begin
   SaveSettings;
   // the page behind the menu is laid out anew in it
   View1.FontFamily := FReadFont;
+end;
+
+procedure TfrmMain.View1MouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+begin
+  // a finger has no right button (a touch build's long press is not this)
+  if TouchBuild or (Button <> TMouseButton.mbRight) then
+    Exit;
+  PointerUsed;
+  // not while a book is being opened, nor over the library (its own)
+  if FOpening or LibraryShowing or (EpubUnum1.Book = nil) then
+    Exit;
+  DebugLog('mouse: right click on the page - Back');
+  PadPress(PAD_BACK);
+end;
+
+procedure TfrmMain.PadMenuGesture(Sender: TObject; const AGesture: string);
+begin
+  if AGesture = PADMENU_RIGHT_CLICK then
+  begin
+    DebugLog('menu: right click - Back');
+    PadPress(PAD_BACK);
+  end
+  else if AGesture = PADMENU_WHEEL_UP then
+    FPadMenu.Move(-1)
+  else if AGesture = PADMENU_WHEEL_DOWN then
+    FPadMenu.Move(1);
+end;
+
+function TfrmMain.NarrationStartClip: Integer;
+const
+  { How far into a new book its narration's start is looked for. }
+  START_CLIPS = 500;
+  { The audio going back by more than this many seconds is the start. }
+  START_BACK_S = 60;
+var
+  B: TEpubBook;
+  J: Integer;
+begin
+  B := EpubUnum1.Book;
+  if (B = nil) or (Length(B.Clips) = 0) then
+    Exit(-1);
+  Result := 0;
+  for J := 1 to Min(START_CLIPS, High(B.Clips)) do
+    if (B.Clips[J].AudioPath = B.Clips[J - 1].AudioPath) and
+      (B.Clips[J].ClipBegin < B.Clips[J - 1].ClipBegin - START_BACK_S) then
+      Result := J;
+end;
+
+procedure TfrmMain.View1MouseWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer;
+  var Handled: Boolean);
+begin
+  if TouchBuild then
+    Exit;
+  PointerUsed;
+  // (TEpubView.MouseWheel calls this first and scrolls only when it is
+  // left unhandled)
+  if FPlaying then
+    Handled := True;
+end;
+
+procedure TfrmMain.TextMove(AUnit, AStep: Integer);
+const
+  { Where across the page's middle line a word is looked for. }
+  ACROSS: array[0..2] of Single = (0.5, 0.25, 0.75);
+var
+  B: TEpubBook;
+  W, P, K: Integer;
+begin
+  B := EpubUnum1.Book;
+  if (B = nil) or (B.WordCount = 0) then
+    Exit;
+  W := FTextWord;
+  if (W < 0) or (W >= B.WordCount) or (B.Words[W].Document <> View1.Document) then
+  begin
+    // nothing lit yet, or the page is at another document now (a chapter
+    // chosen, the wheel): the sentence in the middle of the page first
+    W := -1;
+    for K := 0 to High(ACROSS) do
+      if W < 0 then
+        W := View1.WordAt(View1.Width * ACROSS[K], View1.Height / 2);
+    if W < 0 then
+      W := CurrentWord;
+    if (W < 0) or (W >= B.WordCount) then
+      Exit;
+    P := UnitStartOf(W, UNIT_SENTENCE);
+  end
+  else if AStep > 0 then
+    P := UnitEndOf(W, AUnit) + 1
+  else
+  begin
+    // its own start first; there already, the one before
+    P := UnitStartOf(W, AUnit);
+    if (P = W) and (P > 0) then
+      P := UnitStartOf(P - 1, AUnit);
+  end;
+  if (P < 0) or (P >= B.WordCount) then
+    Exit;
+  FTextWord := P;
+  if B.Words[P].Document <> View1.Document then
+    View1.ShowDocument(B.Words[P].Document);
+  ShowReadHighlight(P, UnitEndOf(P, UNIT_SENTENCE));
+  View1.ScrollToWord(P, True);
+  SyncToc(P);
 end;
 
 end.

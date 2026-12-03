@@ -137,6 +137,13 @@ const
   FRAME_HEIGHT = 156;
   { Its inner margin (px). }
   FRAME_PAD = 20;
+  { The box is at least this share of the window's width: the whole of
+    it - its words and its bar - is made larger, its shape kept (zip
+    604; the owner, of "Opening book" on a desktop: "way too small. Make
+    it 60% screen width at least but keep its aspect ratio"). }
+  FRAME_SHARE = 0.6;
+  { Left free round the box. }
+  FRAME_EDGE = 16;
   { The count's width (px). }
   COUNT_WIDTH = 64;
   { Creep's timer (ms). }
@@ -238,13 +245,23 @@ end;
 
 procedure TProgressFrame.Place;
 var
-  W, H, Inner: Single;
+  W, H, Inner, S: Single;
 begin
-  W := Min(FRAME_WIDTH, Max(160, Width - 32));
+  W := Min(FRAME_WIDTH, Max(160, Width - 2 * FRAME_EDGE));
   H := FRAME_HEIGHT;
   if FCancelBox.Visible then
     H := FRAME_HEIGHT + CANCEL_ROOM;
-  FPanel.SetBounds(Round((Width - W) / 2), Round((Height - H) / 2), W, H);
+  // laid out at its own size, then the whole of it scaled: FRAME_SHARE of
+  // the window's width at least, never past the window's edges (a
+  // phone's is that wide already: 1)
+  S := Max(1, FRAME_SHARE * Width / W);
+  S := Min(S, (Width - 2 * FRAME_EDGE) / W);
+  if Height > 2 * FRAME_EDGE then
+    S := Min(S, (Height - 2 * FRAME_EDGE) / H);
+  S := Max(S, 0.5);
+  FPanel.Scale.X := S;
+  FPanel.Scale.Y := S;
+  FPanel.SetBounds(Round((Width - W * S) / 2), Round((Height - H * S) / 2), W, H);
   Inner := W - 2 * FRAME_PAD;
   // the button at the right under the bar, the hint at its left
   FCancelBox.SetBounds(FRAME_PAD + Inner - CANCEL_WIDTH, FRAME_HEIGHT - 8, CANCEL_WIDTH, CANCEL_HEIGHT);

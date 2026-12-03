@@ -168,6 +168,10 @@ MENU_KEYS = [
     ("Right", "vk", 39, "Right"),
     ("Right", "char", "D", "D"),
     ("Play", "vk", 13, "Enter"),
+    # (zip 602, the owner: "make <Enter> = [A] and <BackSpace> = [B]" -
+    # Backspace first: it is the key the menu's foot names. Esc is the
+    # reader's "this menu" outside a menu; in one it still goes back.)
+    ("Back", "vk", 8, "Backspace"),
     ("Back", "vk", 27, "Esc"),
     ("Menu", "vk", 116, "F5"),
     ("Library", "vk", 117, "F6"),

@@ -1,0 +1,989 @@
+# CLAUDE.003 - no zip sections
+
+A part of this repository's history, moved out of CLAUDE.md (the files
+were cut to about 60 KB each in zip 614 - archive/INDEX.md lists them
+all). Small enough to read whole; `grep -n "## Zip NNN" archive/CLAUDE.*`
+finds a zip. Nothing here is a rule: the rules are CLAUDE.md's.
+
+In this file, in order:
+- Handover (session 11, 2026-11-21 05:18)
+- Project
+
+## Handover (session 11, 2026-11-21 05:18)
+
+### Session 11 (2026-11-20 19:35 - 2026-11-21 05:18) - where it stopped
+Written at the owner's request (05:18: "write up a session handover in
+claude.md. Pay particular attention to releasing Reader as a free app
+with Builder as a paid dlc as this will be the next plan of action -
+unifying the project"). One section per zip below ("Zip 181" - "Zip
+192", newest first); this is the map.
+
+PUSH STATE: last push 42d5f27 "Handover" = zips up to 180. NOTHING of
+181 - 193 is pushed (193 = this handover). Never commit or push unless
+asked.
+
+COMPILED / RUN BY THE OWNER: 175 - 180 ("everything compiles fine",
+19:39); BookManager (181 + 182's TPath fix) compiled and ran (paired,
+first-chance Indy exceptions seen); EpubBuilder up to 187 ran on the
+Steam Deck (debug log "Build: 2026-11-20 21:18, 42d5f27": ROCm0 left
+out, calibration, Foundation built). NOT COMPILED: 188 - 192 (188
+launcher / RocmUnusable, 189 / 191 icons + EpubBuilder.dproj line, 190
+RememberOutFolder, 192 the builder's window rewrite - the biggest risk).
+NO PACKAGE REBUILD needed for anything since 180.
+
+FILES CHANGED since 42d5f27 (for the push): CLAUDE.md, README.md,
+EpubUnum.groupproj (BookManager), tools/gen_projects.py,
+tools/make_icons.py (NEW; delete tools/make_bookmanager_icon.py if 189
+was applied), demos/common/uLink.pas, demos/EpubReader/src/uPadMenu.pas,
+demos/EpubReader/EpubReader_Icon.ico (redrawn), demos/EpubReader/README.md,
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/src/EpubBuilder.sh
+(keep 100755), demos/EpubBuilder/EpubBuilder.dproj (one Icon_MainIcon
+line), demos/EpubBuilder/EpubBuilder_Icon.ico (NEW),
+demos/EpubBuilder/README.md, demos/BookManager/ (NEW: BookManager.dpr /
+.dproj, BookManager_Icon.ico, README.md, src/uManager.pas + .fmx,
+src/uTransfers.pas, src/uRoute.pas).
+
+Done this session, by theme (details in each zip's section):
+- BOOKMANAGER (181 - 184): a new FMX desktop program (not Steam): finds
+  EpubBuilder by UDP, pairs with a code, sends books / audio / pictures /
+  folders each to its place (uRoute), fetches the books made, Progress
+  and Log tabs; cancels drop the connection (uLink TLinkClient.Cancel);
+  the poll backs off and stops while the builder is not heard. The
+  builder's pairing box became a bar that closes itself, with Refuse
+  connection (183).
+- BUILDER UI: Big Picture books list - transcribed books last, faded,
+  "transcribed" (184, uPadMenu TPadMenuItem.Dim); BP home order Book,
+  Audio, Add to queue, Queue (184); BP window = the log only, text 24
+  (185); a typed output folder is remembered (190); the window rewritten
+  - settings on their own page (Settings... / Tools > Settings...), the
+  queue below book and audio (192).
+- ROCm ON THE DECK (186 - 188): ROCm0 listed on gfx1033 hung model loads.
+  The launcher hides HIP when ROCm's runtime is bundled without kernels
+  or no GPU has kernels (kfd gfx check); EpubBuilder leaves ROCm devices
+  out itself (a Deck, or runtime without rocblas/) and "Default" becomes
+  the first other GPU. CAUSE ON STEAM: the HIP depot is no longer shipped
+  but the LINUX DEPOT STILL CARRIES ggml-hip + libamdhip64 - stage it
+  with steam_stage.py / deploy_redist.py --skip-rocm (owner's side).
+- MEASURED: Steam Deck, Foundation 8:57 in 1:07:59 (7.9x Vulkan, 98.8 %
+  matched; book / calibration 1.56) - see "Zip 189".
+- ICONS (189, 191): one set drawn by tools/make_icons.py (navy tile,
+  cream books, amber badge: reader play, builder gear + sound wave,
+  manager arrows). Windows .ico only.
+- ANSWERED, no code: one Steam account = one device running at a time;
+  cloud GPUs (L40S / H100 / RTX PRO 6000) vs the 5090 laptop - modest
+  per book, big for several books at once (needs parallel jobs, driver
+  580+, "add by address" in BookManager); Steam Families; Bazzite tests
+  listed under TO TEST below.
+
+OPEN / OFFERED (not done):
+- Calibration: a time limit per device (a hanging GPU skipped, logged).
+- The GPU-against-kernels check also in EpubBuilder itself (the Linux
+  ROG Ally, gfx1103) - partly done by 188's "runtime without rocblas/".
+- BookManager: hold transfers while the builder is not heard (now they
+  fail at once; a re-drop skips what arrived); "add by address" (cloud /
+  other subnets - UDP broadcast does not cross).
+- Builder: larger fonts "where needed (like Deck)" - asked what / when;
+  the Big Picture form "may be" more than the log (owner to decide).
+- Icons for macOS (.icns) and Linux.
+- Several jobs at once on one GPU (cloud cards: 48 - 96 GB).
+
+### NEXT PLAN OF ACTION: EpubReader free, EpubBuilder a paid DLC (one app)
+Owner 2026-11-20 21:51: "On Steam is it possible to make Reader a free
+main product with builder a paid DLC?" - yes; 22:21 asked whether both
+can run at once; 2026-11-21 05:18: "this will be the next plan of action
+- unifying the project". Nothing of it is built yet.
+
+WHAT STEAM ALLOWS (checked on the web 2026-11-20, partner.steamgames.com
+DLC page and SteamDB):
+- A free base app with paid DLC is normal ("Steam supports both free and
+  paid downloadable content").
+- ALL DLC DEPOTS LIVE IN THE BASE APP's depot list ("There is no way to
+  have Depots reside within your DLC App directly"): the builder's files
+  are a depot of the READER's app, owned by the DLC, installed into the
+  reader's folder only for owners.
+- A LAUNCH OPTION CAN REQUIRE OWNING A DLC (SteamDB shows XCOM 2's config:
+  a launch option with "Owns DLC ..."): an "EpubBuilder" launch option
+  per OS, shown only to owners; Steam asks Reader or EpubBuilder on Play.
+- Precedent: Animaze - a freemium app whose one-time-purchase version is
+  a DLC with its own launch option.
+
+WHY IT FITS: the two programs already share one Steam Input manifest
+("one manifest per Steam app" - the builder uses the reader's), the
+Documents/EpubUnum folders and the EpubUnum settings folder; the reader
+already lists the builder's Transcribed folder; a free reader also
+answers "several devices on one account" (each person their own free
+account; zip-less answer 20:03).
+
+WHAT CHANGES (the work, in order):
+1. STEAMWORKS (owner): under 5639840 (EpubReader) a new DLC app
+   "EpubBuilder" (paid) -> its AppID; on 5639840's Depots page one depot
+   per OS for it (Windows, Linux, macOS), each owned by the DLC; the DLC
+   in its packages (store package, developer comp). The ROCm DLC (free,
+   zips 110 / 111 - never made on the playtest) and later CUDA: DLCs of
+   5639840 too (only builder owners need them; offered only by the
+   builder). Launch options on 5639840: per OS "EpubReader" (as now) and
+   "EpubBuilder" with Owns DLC = the builder DLC (Windows EpubBuilder.exe;
+   Linux EpubBuilder.sh - the launcher, NOT the binary; macOS
+   EpubBuilder.app). Store: the DLC's page, price, screenshots; read
+   Valve's DLC rules for a whole program sold as DLC. Decide what becomes
+   of 5639910 (the builder playtest): retire it, or keep it for tests.
+2. DEPOTS / STAGING (tools/steam_stage.py + the owner's SteamPipe GUI
+   setup, one setup per program today): ONE install folder for both
+   programs. Files both use (FFmpeg's libraries, libgomp, licences/,
+   steaminput/, FreeType / ICU launcher helpers ...) go ONLY in the
+   reader's base depots; the builder DLC depots hold what only the
+   builder needs (EpubBuilder + .sh / .app, whisper / ggml CPU + Vulkan,
+   media/ (the reference texts), models/ - turbo 1.5 GB: in the DLC depot or
+   downloaded on first use, decide). Two depots writing the same file
+   name into one folder must not happen (check for overlaps in the
+   script; reader and builder must ship the SAME FFmpeg build). ROCm /
+   CUDA parts as today (steam_stage.py's HIP / CUDA folders) but as DLC
+   depots of 5639840. Mac: EpubReader.app and EpubBuilder.app side by
+   side in the depot (the reader's .app today has the steaminput folder
+   beside it).
+3. CODE:
+   a. EpubBuilder.dpr: STEAM_APP_ID 5639910 -> 5639840 (the reader's) +
+      a new STEAM_DLC_BUILDER constant. After SteamStartup: not owned
+      (SteamDlcState in uSteam - BIsDlcInstalled / BIsSubscribedApp) ->
+      a message and SteamGetDlc (the store page in the overlay), no
+      window. Its files are only there for owners, but check anyway
+      (copied folders).
+   b. Steam treats both as ONE app: while one runs, Play becomes Stop -
+      the other is started FROM the running one. EpubReader: "Open
+      EpubBuilder" (owned) / "Get EpubBuilder..." (not: SteamGetDlc) in
+      its menu and its pad menu; EpubBuilder: "Open EpubReader". Start
+      the sibling from the program's own folder (Windows CreateProcess;
+      Linux through EpubBuilder.sh / the reader's launcher so the
+      runtime's env is right; macOS open -a the other .app). The child
+      inherits SteamAppId; Steam counts the app as running until both end.
+   c. PAD: both programs get Steam Input for the same app at once - each
+      must ignore pad actions while its window is not the active one
+      (uSteamPad / TSteamPad users: the reader's uReaderInput and the
+      builder's pad menu).
+   d. GAME MODE (gamescope): two windows of one app - how the user
+      switches between them is UNTESTED; test on the Deck / Steam Machine
+      before relying on it (may need one at a time in Game Mode).
+   e. STEAM_DLC_ROCM (uBuilder, CheckRocmDlc) -> the ROCm DLC's new AppID
+      under 5639840.
+   f. Paths: the install folder becomes the reader's
+      (steamapps/common/<reader's install dir>) - everything is relative
+      to the program, but check the launchers, steaminput/, media/,
+      models/ and the debug logs' "Program:" line.
+   g. Playtime / status show as EpubReader for both (fine; say so).
+4. BOOKMANAGER: not a Steam program today. Options: a third launch
+   option in the builder DLC (it serves builder owners only), or its own
+   download. Decide.
+5. TEST MATRIX: DLC not owned (reader works; builder option hidden;
+   "Get EpubBuilder" opens the store); owned (both launch options; Open
+   the sibling from each; the pad only acts in the front window); Windows
+   desktop + Big Picture, Steam Deck Game Mode, Steam Machine, macOS;
+   the ROCm DLC on the Steam Machine (kernels) vs the Deck (hidden, 188);
+   uninstalling the DLC removes only the builder's files.
+
+DECISIONS FOR THE OWNER before code: the builder's price; what stays free
+in the reader (all of it, as now?); models in the DLC depot or downloaded;
+BookManager's place; 5639910's fate; app name / store naming (one product
+"EpubUnum" with the reader as its base?).
+
+### THEN, HIGH PRIORITY: an Apple TV (tvOS) player - native, not Delphi
+Owner 2026-11-21 05:29: "make (2) a high-prority option after combining
+Reader + Builder - add this to Claude.md". (2) = a small native tvOS
+app. Delphi has NO tvOS target (Embarcadero's platform lists: Windows,
+macOS, iOS, Android, Linux - checked 2026-11-21); an iOS build does not
+install on an Apple TV. So: Swift / SwiftUI with Apple's tvOS SDK, built
+in Xcode on the M4 Mac - a SEPARATE codebase from the Delphi programs.
+Order: AFTER the reader + builder DLC work above.
+
+What makes it small: the hard part - the book format - is settled. The
+books EpubBuilder makes are standard EPUB 3 with Media Overlays (SMIL
+clips: text fragment id + audio file + clipBegin / clipEnd, the audio
+inside the EPUB). The tvOS app needs:
+- reading the EPUB (zip): container.xml -> the OPF -> spine, nav (the
+  chapters), the SMIL of each content document, the audio files;
+- showing the page text (WKWebView is NOT on tvOS - render the XHTML's
+  text natively, e.g. AttributedString / a Text view per paragraph) with
+  the word or phrase being read highlighted, as EpubReader does (its
+  uEpubView / clip logic is the reference: ClipAt, the highlight, the
+  word-level clips);
+- playing the audio with AVPlayer (seek to clipBegin, a periodic time
+  observer to move the highlight; speed 0.5 - 3x as the reader's slider);
+- the Siri Remote: play / pause, skip a sentence / chapter (swipes),
+  the chapter list, speed; large text (10-foot UI, as Big Picture's 24+);
+- a library: the books, their covers (the EPUB's cover image), where
+  each was left (the reader's bookmark / position) - in iCloud key-value
+  storage or CloudKit so iPhone / Mac / TV agree.
+
+GETTING BOOKS ONTO THE TV - CHECK FIRST: tvOS gives apps little or no
+guaranteed persistent local storage (Apple's tvOS guidance: a small
+key-value store; caches the system may purge; iCloud / CloudKit /
+on-demand resources for more) - and a built book is large (Foundation's
+EPUB: 489 MB, the audio inside). Options, to be decided after checking
+Apple's current rules:
+- STREAM from the computer that has the books: EpubBuilder's link
+  (uLink: UDP discovery on 47820, HTTP /books and /book with offset) or a
+  small "serve my library" mode in EpubReader - the TV pairs once (the
+  6-digit code, as BookManager) and streams the EPUB's parts (HTTP range
+  requests into the zip: the SMIL, the XHTML, the audio file of the
+  chapter) - nothing large kept on the TV;
+- iCloud Drive / CloudKit: the user's books in their iCloud, cached on
+  the TV while read;
+- the cache only (re-fetched when purged).
+Streaming over the existing link fits the project best (BookManager and
+the reader already speak it) - the link would need range reads INSIDE
+an EPUB (a /part?path=..&entry=.. call) or the TV fetches the whole
+file into its cache.
+
+DISTRIBUTION: the App Store (Apple Developer Program, review), separate
+from Steam; free (like the reader) is the natural fit - it reads books
+made by the paid builder.
+
+DECISIONS FOR THE OWNER: where the code lives (a tvos/ folder here or a
+new repository); how books reach the TV (above); iPhone / iPad from the
+same Swift code later (SwiftUI targets both - an alternative to Delphi's
+iOS build for the reader); the name on the App Store.
+
+### TENTATIVE: a headless EpubBuilder - pairing without a screen
+Owner 2026-11-21 05:31: "Builder needs a headless option at some point.
+This will mean it can't show the 6 digit code. We need other options -
+discuss." Offered: the code in the log / stdout, a --pair window, approve
+from a paired client, a pre-shared key, trusted networks, Tailscale
+identity - owner 05:35: "No - I don't like those options. Can we have
+one that involves email?"; 05:40: "Yes, as a tentative one. Another
+option would be an activation website I suppose. This would require
+registering app instances (UUID?) with central site - this needs some
+thought...". NOTHING decided or built; the two ideas below.
+
+CONSTRAINT (owner 05:41: "we dont want to go against steam rules"):
+Steam allows a product to need an outside account, but the store page
+then shows "Requires 3rd-Party Account: ..." (declared by the publisher;
+players dislike it - Sonic Superstars' Epic login); since 2024 store
+descriptions may not link to other websites. (Valve's own wording on
+third-party accounts not found in the public docs - check the store
+page's settings in Steamworks.) So: the Steam products must NEVER need
+an outside service or account - pairing on the local network with the
+on-screen code stays the way; anything central (email relay,
+activation site) is an OPTIONAL extra, off by default. Simplest:
+headless = a separate non-Steam build (servers / cloud cannot run the
+Steam client anyway), as BookManager is not a Steam program.
+
+IDEA A - THE PAIRING CODE BY EMAIL (tentative plan):
+- Setup, once: the owner's address ([Link] Email= in EpubBuilder.ini, or
+  --email); a test message with a confirmation code proves mail arrives.
+- Pairing as now (/pair, /pair/confirm, 6 digits, 5 minutes, 5 tries),
+  but the code is EMAILED: "BookManager on MONSTER wants to connect to
+  EpubBuilder on SERVER. Code: ... (5 minutes). If this wasn't you,
+  ignore this email." Ignoring = refusing; a Block link (that client
+  never asks again) possible. Clients unchanged.
+- HOW IT SENDS (the open question):
+  1. a small relay run by the project (HTTPS POST from the builder via
+     System.Net.HttpClient - the system's own TLS, no OpenSSL) -> a mail
+     service (Postmark / Resend / Amazon SES ...). Easiest for users. The
+     relay sends ONLY the fixed pairing template, only to addresses
+     confirmed once, rate-limited (else it is a way to flood anyone's
+     mailbox). Costs: running it, a privacy policy (addresses stored).
+  2. the user's own SMTP (server, user, app password) - fiddly for users;
+     secure SMTP from Delphi needs Indy + OpenSSL, and the OpenSSL 3 of
+     current Linux needs a newer Indy TLS add-on than Delphi's bundled
+     Indy (CHECK before promising it).
+  3. the user's own mail-service API key over HTTPS - for technical users.
+  Suggested: 1 as the default, 2 / 3 for those who will not use the relay.
+- To decide: run a relay (where); email only for headless or everywhere
+  (the bar AND the email on a builder with a screen); one owner address
+  or several (a family).
+
+IDEA B - AN ACTIVATION WEBSITE (needs thought - owner):
+- Each install registers with a central site: an instance id (a UUID -
+  the link already has a builder id it announces; persist one per
+  install) + a secret the site gives back. The user has an ACCOUNT on the
+  site (email sign-in, or "Sign in through Steam" - Steam's OpenID: the
+  site learns the Steam account, no address needed).
+- Claiming an install = the TV-style DEVICE FLOW (OAuth 2.0 device
+  authorization grant, RFC 8628): the install gets a short user code from
+  the site and shows it ... where? A headless builder has no screen - the
+  code goes by EMAIL (idea A) or in the log; a reader / BookManager shows
+  it. The user enters it on the website, signed in -> the install is
+  theirs.
+- Then pairing needs no codes at all: installs claimed by the same
+  account trust each other - the builder asks the site whether a client
+  id belongs to its owner (or the site hands both a pairing token).
+- What it would also solve: FINDING a builder outside the home network
+  (cloud, a friend's house) - the site knows each install's last address
+  (a rendezvous); UDP broadcast does not cross the internet. Even relaying
+  traffic when neither side is reachable (costly - only if needed).
+- What it costs: a service to run and secure (accounts, secrets, tokens),
+  personal data (GDPR: what is kept, deletion), uptime (if the site is
+  down, nothing new pairs - the LAN pairing with the code must keep
+  working without it), the Steam store's rules on third-party accounts
+  (a Steam product requiring an outside account must say so on the
+  store page - CHECK Valve's rules).
+- It overlaps with the DLC plan (ownership is Steam's job there) and with
+  the tvOS app (the TV would claim itself the same way and find the
+  library through the site).
+
+TO TEST (from this session): Bazzite on the ROG Ally (see the list
+under Session 10's preferences); EpubBuilder on a Windows Ally (CPU +
+Vulkan, its pad menu); 192's window (settings page, queue below,
+dividers) on Windows, Linux and the Deck's Desktop Mode.
+
+### Session 10 (2026-11-19 - 2026-11-20 13:00) - where it stopped
+Written at the owner's request (13:01: "this session's getting long.
+Write session handover in claude.md"). One section per zip below ("Zip
+139" - "Zip 179", newest first); this is the map.
+
+PUSH STATE: last push 8a9a67d (zips up to 138). NOTHING of 139 - 179 is
+pushed. Never commit or push unless asked. The owner applies the zips
+on Windows (Delphi 13.2), builds Win64 / Linux64 (PAServer) / OSXARM64,
+and tests on the Steam Machine (SteamOS 3.9.5, Game Mode, Big Picture),
+Steam Deck, M4 Mac and the RTX 5090 laptop.
+
+COMPILED BY THE OWNER: up to zip 174 (packages too, with 171's MOBI);
+zip 175 failed (uLink E2250, fixed in 177) - so 175 - 179 are NOT
+COMPILED yet. Expect a round of compile errors in uLink (Indy calls and
+Posix.SysStatvfs's names written from memory), uCoverPick / uCovers
+(FMX), uEpubUnum, the reader's ShowCoverChoice. PACKAGE REBUILD NEEDED
+from 176 (Epub.Book) and 177 (Epub.Writer, Epub.Mobi) - EpubUnum ->
+EpubUnumFMX -> dclEpubUnumFMX, then the programs.
+
+Zip 180 (on top of 179) = this handover + demos/EpubReader/README.md (a
+muddled paragraph about zip 176 taken out of "A book's cover in the
+library" after 179 was sent). The last zip of session 10.
+
+Done this session, by theme (details in each zip's section):
+- MAC / SPEED: App Nap made the M4 build slow with the display off ->
+  NSProcessInfo activity (140); Power setting (Automatic / Fastest /
+  Save power / Let it sleep), Windows EcoQoS, Window GPU preference
+  (142); notes/Building-distributions.md (143), notes/Windows-on-Arm.md
+  + Arm64ECProbe (144); deploy_redist --skip-rocm / --skip-cuda.
+- BUILDER IN BIG PICTURE (148 - 166): the pad drives it (uSteamPad +
+  the reader's uPadMenu, the reader's Steam Input manifest), models
+  list, Run queue on the home list, Ask / Tell boxes full width,
+  progress panel with the log on demand, memory cards (uCards: Books /
+  Audio / Transcribed on SD cards; "local or back on card"), kept queue
+  (restored at start), queues folder + Save / Load in Big Picture.
+- GAME MODE BLACK SCREEN / SLEEP (164 - 170): uRedraw (redraw, resize
+  nudge, leave/re-enter full screen; the display check reads nothing
+  inside Steam's container). Steam's SLEEP is the culprit: refusing it
+  (logind block) leaves Steam stuck (black, menu dead, restart Steam).
+  169: in Game Mode (XDG_CURRENT_DESKTOP=gamescope, else Big Picture on
+  Linux) only a logind DELAY lock; PrepareForSleep -> the build pauses
+  between 30 s windows (GSleepGate), sleep goes ahead, the build goes on
+  at the wake - TESTED, works (7 sleeps, Vulkan fine after resume).
+  Finished parts kept (.transcript-partial.json) -> a stopped build goes
+  on from the next part. Run-queue note of the expected time. 170: time
+  left / taken leave the sleep out. OPEN: the machine sometimes wakes
+  itself 3 - 5 s after suspending ("bad sleep") - not the program
+  (frozen then); suspects the pad (Bluetooth) or HDMI-CEC; asked the
+  owner for tests without EpubBuilder / without the pad and for
+  pm_debug_messages + /sys/power/pm_wakeup_irq. Steam's sleep timer
+  counts from the last button, not the wake.
+- QUEUE: done jobs leave the queue when it finishes (after the report);
+  "done" jobs in a saved / kept queue are not queued again (172).
+- MOBI -> EPUB 3 (171 - 174): lib/Epub.Mobi.pas (in the EpubUnum
+  package): PalmDOC, trailing entries, EXTH, MOBI 6 HTML cleaned to
+  XHTML, split at <mbp:pagebreak>, filepos links, recindex pictures,
+  cover; DRM / HUFF / KF8-only refused. Builder: BookAsEpub (cache
+  <settings>/Converted), MOBI in the Choose dialog and Big Picture lists
+  (any letter case, 173). TESTED: The Sword of Shannara (copyrighted
+  sample - never commit, upload or quote) built 37.4x, 99.8 % matched.
+  NEXT maybe: KF8 / AZW3, HUFF/CDIC.
+- READER CHAPTERS (176, lib): AudioChapterWords by time (the soonest
+  clip after the mark), not reading order - the Shannara title page read
+  in the end credits had put all 37 marks on one word. Not yet tested.
+- COVERS (177, 179): lib TEpubWriter.SetCover; builder uCovers (Covers
+  folder by name > the audiobook's art (MP4 covr / ID3 APIC / FLAC) when
+  the book has none or a landscape one > the book's own), uCoverPick
+  thumbnail chooser (Cover... button, Big Picture's Cover row; choice
+  kept per job as "cover"). Reader (179, "Reader only"): View / pad menu
+  "Cover of this book" - the book's own, the m4b inside the book (read
+  in place: TStreamWindow), EpubUnum/Covers - written to the library's
+  cover cache only.
+- THE LINK (175, builder side only): demos/common/uLink.pas - App
+  Tethering is not on Linux, so our own: UDP announcements (47820),
+  HTTP (Indy, 47821+), pairing by a 6-digit code shown on the builder,
+  uploads (Books / Audio / Covers, .part then renamed, refused when less
+  than 2 GB would be left), downloads of the books made (resumable),
+  /status, /log. NEXT: BookManager (a new FMX desktop app - a drop
+  target routing books / audio / pictures / folders, progress and log
+  tabs, fetches the books made), then the reader's "Get books from
+  EpubBuilder" (TLinkFinder + TLinkClient are written, unused yet).
+- SHARED FOLDERS (178): uEpubUnum - Documents/EpubUnum (Books, Audio,
+  Transcribed, Covers, Queues) and one EpubUnum settings folder;
+  EpubUnumMove moves the old EpubBuilder / EpubReader folders in once
+  (marker EpubUnum-moved-<App>.txt), settings copied with paths changed.
+
+TO TEST (owner 2026-11-20 22:30, "will need to test Bazzite too"):
+BAZZITE (Fedora Atomic, gamescope session like SteamOS) on the ROG Ally
+(Z1 = gfx1103, no ROCm kernels): the launcher's ICU / FreeType / WSI
+lines and the "ROCm: off" line (zip 188), Game Mode detection
+(XDG_CURRENT_DESKTOP=gamescope) and the sleep handling (logind delay,
+PrepareForSleep), memory cards (/run/media/$USER), Big Picture (log
+window, pad menu, text 24), the link (UDP broadcast through Bazzite's
+firewalld), the Vulkan calibration against the Deck's 5.1x. Also the
+Ally on Windows (CPU + Vulkan; builder's pad menu not yet tried there).
+
+Owner's preferences seen this session: batches tests to avoid Steam
+redeploys (each Steam build is slow); wants things found without typing
+(no IP addresses); likes clear logs; Steam Machine is the main test box.
+
+
+### Session 9 (2026-11-17 night - 2026-11-19 early) - where it stopped
+Written at the owner's request (05:15: "write session handover as well
+in claude.md as this one's rather long"). One section per zip below
+("Zip 95" - "Zip 138"); this is the map. Brought up to date at 06:14
+("session handover again please") - zip 138.
+
+PUSHED SINCE (2026-11-19 08:18): 8a9a67d "Reader Steam Tests" (after
+a170de0, 298b504) - the zips up to 138 (not compared file by file: the
+zips are not here; the logs of the morning's queue match its code). NOT
+PUSHED: 139 (the morning queue's results), 140 (App Nap on the Mac), 141 (the Mac
+Steam reader's Books and steaminput beside the .app), 142 (Power, Window
+GPU, devices by description), 143 (notes/Building-distributions.md), 144
+(notes/Windows-on-Arm.md + Arm64ECProbe.dpr); see their sections.
+
+Pushes, checked file by file (CR LF aside):
+- Epubunum 667070c "Reader Steam Tests" = zips up to 127 (with 43e5cb9
+  "Remove local timings file", 21fd6cc). NOT PUSHED: 128 (zip 123's
+  tools/gen_reader_input.py - the README already says the plain command
+  -, .gitignore's last line end), 129 (Open a book / books folder), 130
+  (its test note), 131 (text >= 24 on a Steam Deck), 132 (disk-space
+  note), 133 (book columns in the build history), 134 (this handover),
+  135 (four more for the OPEN list), 136 (forced language), 137 (the
+  folders follow the dialogs again), 138 (this update).
+- whisper-dev: zip 22 (WHISPER_DEV_COREML) - pushed 2071815 earlier in
+  the session. TSteamAPI: nothing changed this session (EpubReader's
+  generator imports its tools/gen_input_mapping.py; the owner's copy is
+  ..\Steamworks - the old name).
+
+Done this session, by theme:
+- MAC BUILDER: ggml backends (.so) and aladdin.m4a deployed (95, 96);
+  models by short name, downloaded by the program (101); Core ML
+  encoders (102, whisper-dev 22). DRM-free .aax (98). Justified text in
+  the reader (105, package). Build history CSV + time left + Tools >
+  Build history (99, 100), estimates x 1.35 from the calibration alone
+  (117), poor builds (< 90 % matched) left out and the book's title /
+  language / file in the rows (133).
+- STEAM: ROCm as a second depot of the builder's playtest (110, 111;
+  tools/steam_stage.py); aladdin.m4a in Win64 builds (112); keep-awake
+  while working (114, uInhibit); gamescope's WSI layer off in
+  EpubBuilder.sh - it aborted ggml's Vulkan device in Game Mode (116);
+  Steam's Exit Game (SIGTERM) saves first and is logged (119, uQuitSignal;
+  126 its finalization removed).
+- BUILDER FOLDERS: books / audio / output folders, output named after
+  the book with _001 ... (122); since 137 each follows its dialog (Book...,
+  Add audio... / Add folder..., Output...) and is saved at once.
+- BUILDER LANGUAGE: Language box beside Device - "From the book (tag)"
+  or one of 18; kept per queued job; und / mul / zxx count as no
+  language (136). After Ender in Exile tagged ru (62.7 %, a third of the
+  speed) and a book tagged und.
+- READER PAD (Big Picture, part 1 of 3): Steam Input manifest generated
+  by tools/gen_reader_input.py -> demos/EpubReader/steaminput/ +
+  src/uReaderInput.pas (121, 123); uSteamPad (common), uPadMenu (reader;
+  prettier + Steam's glyphs in 125); steaminput/ in the builds (124:
+  postbuild.bat Win64, deploy_redist.py Linux64; not Mac); Big Picture
+  shows the page only (125); Open a book from the books folder (129 -
+  STOP-GAP); Steam Deck text >= 24 (131).
+
+TESTED BY THE OWNER this session:
+- Steam Machine (gfx1102 8 GB, SteamOS, sniper): ROCm0 and Vulkan0 the
+  same (Night Watch turbo 23:44 / 23:56, 37x; calibration 27.3 / 28.8x);
+  Vulkan needs DISABLE_GAMESCOPE_WSI=1 (as a launch option; 116 puts it
+  in the launcher - the launcher itself NOT yet tested). Idle: the owner
+  set sleep Never; zip 114 untested there.
+- Night Watch turbo: M4 Metal 52:18, M4 Core ML 30:47, 5090 26:08 (with
+  stalls), Steam Machine 23:44. Ender in Exile: 5090 9:59, 83x, 99.6 %
+  matched, no stalls; the M4's run of the same book was tagged ru -> 62.7
+  % (zip 133's section).
+- Reader pad: Windows desktop + Big Picture, PS5 pad (its glyphs), ROG
+  Ally - "tested perfect"; Mac: works, but HUNG ON EXIT (zips 126 / 127,
+  owner tries "tomorrow"); Open a book on the Deck - "stop-gap but it
+  worked".
+
+OPEN - IN THE OWNER'S ORDER OR WAITING ON HIM:
+1. The Mac reader's hang on Exit: build 126 + 127, Exit from the pad
+   menu, send the debug log (its "closing: ..." / "Steam: ..." lines end
+   at the step that hangs).
+2. Steam Deck / Steam Machine run of the reader: the Linux-only code -
+   uQuitSignal (Exit Game), the D-Bus keep-awake ("screen:" line), the
+   steaminput Deploy entries; the text size (zip 131: >= 24 on a Deck -
+   owner deciding).
+3. BIG PICTURE part 2: the big-screen layout (UiScale from
+   Steamworks.FMX.Screen: the Mac's 34" ultrawide gave 2.24; a handheld
+   case for the Deck); then part 3: following Steam switching into /
+   out of Big Picture while running (session 8's plan, below).
+4. EpubBuilder with a pad: offered as "pad as mouse and keyboard" (a
+   Steam Input layout with mouse / key bindings, X = Steam's keyboard) -
+   the owner's yes NOT given.
+5. The language check before transcribing (common words vs dc:language;
+   Whisper's own detection as a backstop) - offered; a MANUAL override
+   is in (zip 136). Also: for a book with no tag, choose the prompt after
+   Whisper has detected the language (now: the English one up front).
+6. Books folder beyond the stop-gap (zip 130's list); EpubBuilder's
+   Steam build writing into the reader's Books folder.
+7. Disk space on Steam hardware (zip 132's note) - the reader's temp
+   audio (840 MB for Night Watch) already.
+8. The partner site: Steam Input "Custom Configuration (Bundled with
+   Game)" -> steaminput/epubreader_controllers.vdf; for the Mac the
+   files beside EpubReader.app in the depot (offered as a staging step).
+9. The M4 slowing through the overnight queue (28.8 -> 17 - 19x) - heat?
+Added by the owner (2026-11-19 05:22, "a few more for the list"):
+10. EpubBuilder: a LOADED QUEUE does not show the output information
+    (the jobs' outputs - check what Load fills in the list / the window
+    against Add To Queue).
+11. TOUCH as Steam input: on a Steam Deck a tap on a library cover
+    should open the book (and the rest of the reader by touch). Check
+    how FMX on Linux (and gamescope in Game Mode) delivers touch -
+    clicks, gestures, or nothing - and what Steam's touch-screen setting
+    for the game does.
+12. EpubReader: AUTOPLAY when the book opened is already part-read (it
+    goes back to its word - start playing there; not for a new book).
+    Mind Learn to read and a book without audio.
+13. CHECK EVERY WAY OF CONTROL, properly ("touch may not be the only
+    one"): keyboard, mouse, touch, pad (Steam Input), trackpads / the
+    Deck's as mouse, Steam's on-screen keyboard - every command of both
+    programs reachable by each where it makes sense; a table in the
+    READMEs of what does what.
+
+Working notes added this session:
+- Mac logs: ~/Library/Application Support/EpubReader (and EpubBuilder);
+  crash reports ~/Library/Logs/DiagnosticReports (a hang leaves none).
+  Steam Machine logs: ~/.config/EpubBuilder/; stderr via the launch
+  option  %command% > ~/eb-out.log 2>&1 .
+- Fields go before methods in a Delphi class section (zip 120: E2169).
+- Steam: the owner's SteamPipe GUI has one setup per program (builder,
+  reader), each with Deployment/<platform> folders; app 5639910
+  (builder, a Playtest: no DLC - depots) and 5639840 (reader).
+
+### Session 8 (2026-11-17) - where it stopped
+Written at the owner's request (21:39: "write up a claude.md session
+handover for that and we'll try next time").
+
+Pushes, checked file by file (CR LF / BOM aside):
+- Epubunum 827bed1 = zips 91 + 92 (+ IDE re-saves). NOT PUSHED: zip 93
+  (Big Picture full screen - CONFIRMED by the owner on Windows 21:27:
+  "Full Screen no menu / taskbar") and zip 94 (this handover). 93's
+  files: demos/common/uSteam.pas, demos/EpubReader/src/uMain.pas,
+  CLAUDE.md.
+- TFFMpegAPI 0795d19 = FFmpegAPI-14 (macOS AudioQueue sound - CONFIRMED:
+  play / pause, jumps, speed slider, end of an audio file).
+- TSteamAPI 7953ab9 = BigPicture1. NOT PUSHED: FullScreen2 (= FullScreen1
+  + its handover). TSteamAPI's own CLAUDE.md has its half of the plan
+  below.
+
+Done this session (sections "Zip 77" - "Zip 93" below): calibration,
+Steam builds (Reader 5639840, Builder 5639910), libraries next to the
+programs, the Deck crash (FreeType) fixed, build stamp, Mac sound, and
+the first stage of the big-screen work: the screen: line in both
+programs' logs (TSteamAPI's SteamScreenInfo), Per Monitor v2 DPI
+awareness (Windows), Big Picture maximise applied once the form exists,
+then real full screen without EpubReader's menu.
+
+NEXT TIME - BIG PICTURE SWITCHED WHILE RUNNING (owner's observation:
+switching Steam into / out of Big Picture leaves the program as it was;
+SDK 1.65 has no callback for it):
+1. TSteamAPI polls IsSteamInBigPictureMode about once a second and logs
+   every change. Owner runs EpubReader (Steam build), switches modes,
+   sends the debug log (uSteam already puts Steam's later lines in it).
+2. Only if Steam reports the switch: TSteamAPI's OnBigPictureChanged and
+   the window following both ways (TSteamAPI's CLAUDE.md). Here: uSteam
+   passes the event on (SteamBigPicture must then read the live value);
+   EpubReader re-parents mnuMain (Parent := Self / nil, RecreateOSMenu)
+   or shows / hides mnuBar on Linux; EpubBuilder keeps its menu.
+
+THEN (owner's plan, 2026-11-17; decided: EpubReader now, EpubBuilder
+later; screen detection and the pad menu as TSteamAPI units; automatic
+switch with an override setting):
+- Screen logs still wanted: Deck Game Mode and Desktop Mode, the Mac
+  (first compile of Steamworks.FMX.Screen's macOS / Linux code).
+- EpubReader's big-screen interface: tool bar, contents, library sized by
+  UiScale; a setting (Auto / on / off, and a size override).
+- The pad overlay menu (VirtualGamepad's, made a TSteamAPI unit) and
+  EpubReader's pad controls: hold Start for the menu (Library, Contents,
+  Text size, Dark mode, Speed, Exit); D-pad / stick scroll and pages, A
+  play / pause, shoulders sentence back / on, triggers chapter; library
+  as a grid of covers. Needs a Steam Input action manifest for EpubReader
+  (TSteamAPI's gen_input_mapping.py) and the partner site's Steam Input
+  setting. In Big Picture Exit is only Steam / Alt+F4 until then.
+- Offered earlier, not asked for yet: offer to calibrate when an
+  uncalibrated model is chosen; deploy_redist.py --core for the Linux
+  Steam depot; the FreeType launcher lines in TSteamAPI's own .sh files.
+
+### Session 7 (2026-11-16 evening)
+Written at the owner's request ("write a session handover ... so I can
+get a code review done"). The sections further down hold the detail and
+the history, one per zip.
+
+### Repositories and where they stand
+
+| Repo | Pushed | = zip | Last zip number used |
+|---|---|---|---|
+| WhisperBooks/TWhisper | d669a06 | TWhisper-30 | 31 (review fixes) |
+| WhisperBooks/Epubunum | 42d5f27 | EpubUnum-180 | 196 (196 Steam-rules constraint on the headless plan; 195 tentative headless pairing (email, activation site); 194 the tvOS player plan; 193 session 11 handover + the DLC plan; 192 builder window: settings page, queue below; 191 icon set; 190 typed output folder remembered; 189 BookManager icon; 188 ROCm runtime without kernels = off; 187 ROCm left out by the program (Deck); 186 no ROCm without kernels (Deck); 185 builder's BP window = the log; 184 transcribed books last, BP home order, BookManager poll backs off; 183 builder's pairing bar, 182 BookManager's TPath, 181 BookManager - NOT pushed; 166 (166 queues folder, kept queue, Big Picture save / load, hints; 165 the window emptied after Add to queue; 164 Linux: whole-window redraws; 163 Transcribed, memory cards; 162 pad menu: texts fill the width; 161 zip 160's compile errors; 160 the builder's progress panel, log behind View; 159 the reader lists EpubBuilder's output; 158 Run queue on Big Picture's home list; 157 Big Picture says why a build / job was refused; 156 Big Picture opens on the models without one; 155 Big Picture's model list; 154 no calibration question without a model; 153 Big Picture questions readable; 152 Linux deploys without ROCm and CUDA; 151 deploy_redist --skip-rocm / --skip-cuda; 150 steaminput in every build; 149 zip 148's compile errors; 148 EpubBuilder in Big Picture; 147 a queue's jobs shown on a click, Update job; 146 the Mac save panel's name; 145 zip 140 confirmed; 144 Windows on Arm notes + probe; 143 notes/Building-distributions.md; 139 the morning queue's results, 140 App Nap on the Mac, 141 Mac Books / steaminput beside the .app, 142 Power / Window GPU - NOT pushed; session 9: 95 - 138, see its handover above. Earlier: 94 handover; 93 Big Picture full screen; 77 - 92 calibration, Steam builds, libraries, Deck crash, build stamp, screen log, DPI, Big Picture maximise))) |
+| G3DGames/TFFMpegAPI | 0795d19 | FFmpegAPI-14 | 14 (macOS sound) |
+| G3DGames/ffmpeg-dev | 4d7b7be | ffmpeg-dev-09 | 09 |
+| WhisperBooks/whisper-dev | 2071815 | whisper-dev-22 | 22 (Core ML; its own CLAUDE.md) |
+| G3DGames/TSteamAPI | 7953ab9 | BigPicture1 | FullScreen2 NOT pushed (zips named by topic + number: Screen1-3, BigPicture1, FullScreen1-2; Screen4 declined) |
+
+Checked 2026-11-16 21:18 against the deliveries, file by file (CR LF /
+BOM aside): everything matches. The IDE re-saved the four EpubUnum .dproj
+files (default platform now Linux64 - the owner's IDE; ProjectName lines
+dropped from the packages; *.deployproj files added). EpubBuilder.dproj
+and EpubReader.dproj now carry deploy entries from tools/deploy_redist.py
+(115 / 16, the run WITHOUT the ROCm kernel folders) - on a machine without
+redistributable_bin/Linux64 Deploy reports those files missing.
+
+### Standing rules (owner)
+
+- Never commit or push, and never offer to.
+- Zips: only files changed since the previous zip, paths from the repo
+  root, named TWhisper-NN-topic.zip / EpubUnum-NN-topic.zip /
+  FFmpegAPI-NN-topic.zip / ffmpeg-dev-NN-topic.zip /
+  whisper-dev-NN-topic.zip; numbers never reused (a corrected zip gets
+  the next number and says what it replaces); every delivery says what it
+  goes on top of.
+- Every delivery ends with either "NO PACKAGE REBUILD" or: a blank line,
+  `=====> PACKAGE REBUILD NEEDED <=====`, a blank line, then the packages
+  in build order, the units changed, what to rebuild after.
+  TWhisper: WhisperAPI -> WhisperAPIFMX -> dclWhisperAPIFMX.
+  EpubUnum: EpubUnum -> EpubUnumFMX -> dclEpubUnumFMX.
+  ONLY when a package unit changed (owner, 2026-11-16: program-only
+  changes are "NO PACKAGE REBUILD"; rebuilding the program goes without
+  saying).
+- ASCII sources; PasDoc on every declaration; run tools/pasdoc_check.py
+  and tools/project_check.py before delivering (both repos).
+- .dproj files: do not change platform lines or the default platform;
+  never run gen_projects.py --force on existing projects. Group projects
+  are edited by hand. (deploy_redist.py edits only its own DeployFile
+  entries.)
+- README code blocks paste as-is: comments on their own line, no
+  <placeholders>.
+- Never offer DRM removal; refuse protected files with a clear message.
+- Copyrighted test books stay local - never committed, uploaded or
+  quoted. Night Watch (Pratchett, English and German) is one: the owner
+  sends logs only (their "worth a look" lines quote a few words - do not
+  repeat them).
+- No absolute paths, user names, machine names or e-mail addresses in
+  tracked files.
+- Answer simple questions directly and briefly first.
+- When the owner's message arrives mid-task, address it in the same turn.
+- In uMain, names Winapi.Windows also has (TBitmap, DeleteFile) are
+  written qualified (FMX.Graphics.TBitmap).
+- Shell scripts need the executable bit in git (`git update-index
+  --chmod=+x`); check after a push.
+- A STEAM REBUILD IS FLAGGED LIKE A PACKAGE REBUILD (owner 2026-11-22
+  07:38: "similar to package rebuilds when a Steam rebuild is needed
+  highlight it with arrows (otherwise don't mention)"). A delivery that
+  changes more than the one program under test - a unit another Steam
+  program compiles too (demos/common, uPadMenu, uReaderInput, uCovers
+  ...), the Steam Input definitions, staged or redistributed files -
+  ends with
+      =====> STEAM REBUILD NEEDED <=====
+  and the programs to build and deploy. A delivery that needs none says
+  NOTHING about Steam builds. First used for zip 217 (EpubReader and
+  EpubBuilder: one manifest, written by both at start-up - an old reader
+  would write revision 1 back over the builder's 1.2).
+- STEAM BUILDS: EVERY BUTTON AND KEY MAPPING IS DEFINED VIA STEAM INPUT
+  (owner 2026-11-22 07:15: "Make it a standing rule that for Steam
+  builds all button and key mapping must be defined via steam input";
+  "Remove any code that overrides using steam input from Steam builds
+  while keeping the functionality already described"). The definitions
+  are tools/gen_reader_input.py's tables (never the .vdf files or
+  uReaderInput.pas by hand); a change raises LAYOUT_REVISION. No
+  program reads a pad except through Steam Input (true since the pad
+  went in). CHECKED 2026-11-22 (Valve's Steam Input pages, TSteamAPI's
+  gen_input_mapping.py at 80804ab): Steam Input binds CONTROLLERS to
+  actions; a physical keyboard or mouse is not a Steam Input device and
+  an action manifest has no place for a key - so key bindings cannot
+  live in Steam's layout files themselves. HOW keys follow the rule
+  (asked; the owner chose it): the keys and the pointer are TABLED IN
+  THE GENERATOR beside the actions (MENU_KEYS, MENU_POINTER) and
+  generated into uReaderInput.pas; a program asks which ACTION a key or
+  a click means (ReaderMenuKeyAction, ReaderMenuPointerAction) and acts
+  on the action as for a pad - NO KEY IS NAMED IN A PROGRAM'S OWN CODE.
+  A table change raises LAYOUT_REVISION; an interaction added or taken
+  away raises LAYOUT_MAJOR too. Done for the builder's menu (zip 217).
+  STILL BREAKS IT: EpubReader.FormKeyDown (arrows, Enter, Esc in its
+  menu; P, D, L, R, [ ] on the page) - see zip 217's notes.
+- STEAM BUILDS: EVERY BUTTON IS SHOWN AS STEAM'S GLYPH WHEN A PAD IS IN
+  USE, AND AS ITS KEY WHEN THE KEYBOARD IS (owner 2026-11-22 12:43 / 12:44:
+  "All buttons must be shown as their Glyphs when a stick is in use and
+  the Key shown when keyboard is in use. This is important as PS4/5
+  controllers don't have A/B/X/Y etc" - "This applies to ALL menus").
+  NEVER write a button's letter or name ("A answer", "B back", "Start",
+  "View") into a text. Menu feet are hints built from ACTIONS (uPadMenu
+  TPadHint / SetHints / HintsText): EpubBuilder PadFootOf(buttons, texts)
+  + RefreshFoot after the Show; EpubReader PadMenuFoot + RefreshPadFoot.
+  A pad: TSteamPad.Origin(button, dark) - its Glyph, else its Name; the
+  keyboard / mouse: ReaderMenuFirstKey of the action (uReaderInput's
+  table). The foot changes over when the other way is used (SetPadKeys in
+  both programs). Done for every menu foot that names controls in zip 240.
+- ONLY CHAPTER MATERIAL IS TRUSTED FOR TIMING (decided 2026-11-15,
+  TWhisper zip 26; owner restated 2026-11-21 18:59). Whisper deliberately
+  leaves a LibriVox recording's spoken intro and outro untranscribed, and
+  other publishers' credits may go the same way, so audio within 30 s of
+  a recording's start or end is never used to measure speed or accuracy:
+  a calibration takes its stretch from WhisperFindSpeech (speech all
+  through, 30 s clear of both ends). Anything new that times or scores
+  Whisper follows this rule.
+  FIXED IN ZIP 208 (was: BREAKS IT TODAY): the Diagnostics of zips 198 -
+  206 read the recording's first DIAGNOSTIC_SECONDS from 0, intro
+  included. Logs made before 208 (5090, Ally, Deck, Miix on 2026-11-21)
+  are of that kind and say "its first 0:10:00"; 208's say "from 0:00:30".
+  What follows is how those earlier logs are to be read. The accuracy lines are
+  safe (counted between the first and last word matched); the speed has
+  the intro in one window of twenty (about 1 % flattering, from the zip
+  26 whole-file figure). The survey of machines on 2026-11-21 (5090,
+  Ally, Deck, Miix) was made that way; it goes out fixed in the deploy
+  after it.
+  THE BENCHMARK ("BookMark" build): both recordings chosen are LibriVox
+  (A Scandal in Bohemia, A Christmas Carol), so every section has the
+  spoken intro and outro - time and score the chapter material only.
+  Owner 2026-11-21 19:06: every machine is re-run for the real benchmark,
+  so today's diagnostics figures are a survey, not results to publish.
+
+### Session 7 in brief - what changed (for the review)
+
+EpubUnum (zips 39 - 71):
+- lib/Epub.Book.pas, lib/Epub.Writer.pas: audiobook chapter marks in the
+  book (epubunum-audio-chapters.xml, item eu-audio-chapters; epubcheck
+  0/0); the writer's marker meta epubunum:writer (WrittenBy) so a built
+  book is recognised.
+- fmx/Epub.FMX.View.pas (PACKAGE): progress footer (ShowProgress);
+  ChapterBreaks (a rule between audiobook chapters); zip 71 Fonts - one
+  TSkTypefaceFontProvider per view, every paragraph builder uses it
+  (fixes the Linux hang; compiled and working on Linux, Windows look
+  not re-checked).
+- demos/EpubReader/src/uMain.pas: Library (cover grid, cover cache
+  beside the settings, text covers, current book large), File >
+  Library; Linux menu bar; chapter choice from the toc or the audio's
+  marks (BuildChapters - ReadAtStart, K > ReadCount, paragraph snapping,
+  zips 54 - 56); debug log calls; Posix.Unistd on POSIX; test switches
+  EPUBREADER_NO_COVERS=1 and EPUBREADER_FONT=<family> (decide: keep or
+  remove).
+- demos/EpubBuilder/src/uBuilder.pas: overwrite question; built-book
+  warning; front / back matter out of "worth a look"; chapter marks from
+  the m4b's parts; saved transcript off by default and refused for
+  another model; close guard; JOB QUEUE (Add To Queue, Run Queue,
+  Load / Save, per-build .log, queue report <queue>.md + .csv, 34
+  columns); debug log (thread lines written at once, whisper.cpp / ggml
+  lines through a log listener); time left from the transcription's own
+  rate.
+- demos/common/uDebugLog.pas (new): <program>-debug.log beside the
+  settings, .old kept, each line opened / appended / closed.
+- tools/: redist.sh (collect / deploy / package - core, cuda, rocm
+  .tar.gz with licences and SHA256SUMS, GPU parts found with ldd),
+  redist.bat + redist-package.ps1 (Win64; the .ps1 is UNTESTED - no
+  PowerShell here), deploy_redist.py (DeployFile entries; --skip).
+whisper-dev (01 - 20): RUNPATH $ORIGIN, -ffile-prefix-map, libgomp
+copied; cmake/bundle_linux.cmake - CUDA / ROCm runtimes bundled by real
+path, patchelf $ORIGIN on them and the backends, rocBLAS / hipBLASLt
+kernels for the HIP targets (files or per-GPU folders), licences (Debian
+copyright files, CUDA EULA, ROCm component texts); CUDA_ALL without sm_50
+for CUDA 13; HIP on when ROCm is installed; ROCm 7.x root
+(core-NN) found; build.sh deletes CMakeCache.txt each configure;
+container-build/ (Ubuntu 22.04 = glibc 2.35, Kitware CMake, patchelf,
+CUDA 13.5, LunarG Vulkan SDK, ROCm 7.16 via amdgpu-install 31.60 jammy +
+the amdrocm-*-dev packages; build.sh: same-path mount, Podman keep-id,
+SDK check before compiling, CUDA_ALL=ON by default; README for people
+without Docker).
+ffmpeg-dev (07 - 09): /usr/local prefix with DESTDIR staging, BUILD_ROOT,
+container pointer. TWhisper (30): --from-json without parts fix; Linux
+notes.
+
+### Suggested review focus
+
+1. Epub.FMX.View.Fonts: the Skia4Delphi calls, behaviour on Windows
+   (same faces as before?), FontFamily / MonoFamily changes, fallback.
+   Then: lay out only the blocks near the view (Night Watch's document 6
+   has 31851 words; every layout is still the whole document).
+2. uBuilder's job queue and thread hand-over (TThread.Queue callbacks
+   after the form or the job list changed; the queue file saved after each
+   job; the report's columns).
+3. uMain.BuildChapters (three rounds of fixes in one evening).
+4. uDebugLog: the lock is freed in finalization while a worker thread
+   could still log at shutdown; per-line open / close cost with chatty
+   ggml output.
+5. bundle_linux.cmake and container-build/build.sh (shell quoting,
+   Docker vs Podman, what happens without patchelf / dpkg).
+6. redist.sh package (ldd on our own libraries, tar of a name list),
+   deploy_redist.py (regex edit of the .dproj XML).
+7. Leftovers to decide: the two EPUBREADER_* switches; the deploy
+   entries in git; Linux64 as the projects' default platform.
+
+### Results this session
+
+| Night Watch (14 h 41 min, 75 parts) | Time | x real time | Exact | Verdict |
+|---|---|---|---|---|
+| base.en, GTX 1650 4 GB, Linux, CUDA0 | 34:54 | 25 | 91.2 % | 95.6 % |
+| base.en, GTX 1650, Linux, Vulkan1 | 27:57 | 32 | 91.1 % | 95.7 % |
+| base.en, RTX 5090 laptop, Windows | 15:57 | 55 | 91.1 % | 95.4 % |
+| base.en, M4 Mac mini, MTL0 | (running 2026-11-18) | | | |
+
+Calibration, M4 Mac mini 16 GB (2026-11-18; 30 s of Aladdin, median of 3,
+DTW + book prompt): base.en CPU 34.0x, MTL0 69.1x; large-v3-turbo CPU
+2.5x, MTL0 11.4x. The M4's CPU alone beats the GTX 1650's whole-book
+base.en rate (25x CUDA) - fits Later tests 1 (fixed cost per window).
+Calibration figures of the 5090 and the 1650: not recorded here yet.
+| turbo, GTX 1650, Linux, Vulkan1 | running at handover, about an hour | | | |
+Linux loses nothing in quality. On the 1650 Vulkan beats CUDA for base.
+German Night Watch: a German colleague: "Feels like a real speaker.
+Nothing to complain."
+
+### Open / next
+
+- Steam: a beta branch (steps given 2026-11-16); the reader under Steam
+  Linux Runtime 3.0 (sniper) as a non-Steam game - COPY
+  ~/.fmxlinux/libfmux-1.0dev.so beside the program (the programs load
+  it from the home folder now; a Steam Machine has none); then the
+  builder; the GPU backends as free DLC ("Shall we do this").
+- Deploy test 2 and the 2 GiB paclient limit (Later tests 4).
+- The aligner front edge (Later tests 6, TWhisper).
+- Lazy layout in TEpubView (review focus 1).
+- macOS: AudioQueue output in TFFMpegAPI, Metal; Info.plist types.
+
+### Later tests (owner, 2026-11-16: "stick that in 'later tests' - bit
+busy testing base functionality")
+
+1. WHERE THE TIME GOES PER WINDOW. On the owner's GTX 1650 (Linux,
+   Night Watch, 14 h 41 min) base.en took 34 min 54 s on CUDA0 and
+   27 min 57 s on Vulkan1; the RTX 5090 (Windows) 15 min 57 s - only 2.2x
+   the 1650, so for SMALL models a fixed cost per 30 s window dominates.
+   (large-v3-turbo is NOT close to base on the 1650: about an hour against
+   28 min - the first "quite close" came from the old time-left estimate.) First suspect DTW (word times, after every window, largely CPU -
+   EpubBuilder held ~75 % of a core, GPU ~60 % with base); then token
+   choice / bookkeeping, then host <-> GPU copies. Recipe (EpubBuilder
+   cannot do part of a book):
+   a. a 10 min cut: ffmpeg -ss 00:13:00 -t 600 -i NightWatch.m4b
+      -ar 16000 -ac 1 nw10.wav
+   b. speed without DTW, both models, both devices: WhisperConsole
+      --bench ggml-base.en.bin nw10.wav en --seconds all --devices
+      CUDA0,Vulkan1 --also ggml-large-v3-turbo.bin
+   c. the same with DTW as the builder runs it: time WhisperConsole
+      <model> nw10.wav en --device Vulkan1 --words --no-context
+   b against c = DTW's share. If large: DTW's alignment heads on the GPU,
+   or DTW only where the aligner needs it (a TWhisper item; matters most
+   on small GPUs - the Steam Machine's too). Needs a Linux WhisperConsole
+   (Delphi) next to the same libraries.
+2. Offered, not built: EpubBuilder "transcribe only the first N minutes"
+   (try a model on a new book before an overnight run; would also do 1).
+3. HIP against Vulkan on the Steam Machine (the DLC plan's step 4).
+4. Deploy: the full EpubBuilder set (1811 files, 2287 MB) failed in
+   paclient's Clean with "E0009 Range check error"; without the kernel
+   folders (115 files, 1760 MB, longest name 50) it deploys. Test 2:
+   deploy_redist.py --skip "^lib(cublas|cudart|ggml-cuda)" (kernels in,
+   under 2 GiB): deploys = the 2 GiB total, fails = the kernels' names.
+5. DONE (zip 71): EpubReader "not responding" on Linux was Skia asking
+   fontconfig for the family once per paragraph; fonts are now looked up
+   once per view. Owner: "Otherwise its fine now".
+6. Aligner front edge (owner deferred, 2026-11-16): with base.en the
+   first 3 words of Chapter 1 were not highlighted (turbo's book was
+   right): unmatched words before the first match count as front matter.
+   Fix in TWhisper's aligner: words before the first match INSIDE a part
+   that has audio are spoken - time them between the part's start and the
+   first match (interpolated); only words before the first part's audio
+   stay unhighlighted.
+   BACK EDGE too (zip 139, Night Watch turbo 2026-11-19): a few words of
+   the closing credits matched the back matter, so ~570 words of it were
+   timed over the credits. Both edges: count the first / last word read
+   only inside a run of several matches, not a lone one.
+7. CORE ML ON THE MAC - BUILT (owner 2026-11-18 10:30: "can we have
+   coreml for deployment when I build?"; whisper-dev zip 22 + zip 102
+   below); what is left is the comparison. Originally (agreed after the
+   Metal calibration): whisper.cpp's figure: Core ML encoder on the Neural
+   Engine > 3x the CPU alone; against Metal unknown - only the encoder
+   (once per 30 s window) moves, the decoder and DTW stay on Metal / CPU.
+   Steps: a second whisper-dev build with -DWHISPER_COREML=ON
+   -DWHISPER_COREML_ALLOW_FALLBACK=ON (without the fallback a model with
+   no .mlmodelc fails); ggml-<model>-encoder.mlmodelc for base.en and
+   large-v3-turbo (whisper.cpp models/generate-coreml-model.sh; Python
+   coremltools, ane_transformers, openai-whisper); time both against
+   Metal on the same 30 s of Aladdin (calibration / WhisperConsole
+   --bench). First load per model is slow (macOS compiles for the ANE;
+   minutes for large) - keep it out of the timing. Ship it only if it
+   clearly wins on turbo: one more folder per model to carry; redist /
+   deploy would need the .mlmodelc beside the model, not in the bundle.
+
+### Plans agreed or parked (detail in the CLAUDE.md files)
+
+- GPU backends as free Steam DLC; video in books (game manuals) - both
+  in "Shall we do this" below.
+- Volunteer transcribers (design only): a job server, workers poll,
+  LibriVox section files as jobs. TWhisper CLAUDE.md, plans.
+- Audio outside the book: timings beside the original EPUB, LibriVox
+  downloads by URL, an edition check. "Shall we do this".
+- Builder: go to the suspicious stretches from the results; "transcribe
+  only the first N minutes" (offered).
+- German / other-language number words in TWhisper's aligner.
+- Parked: sentence alignment between an English and a German book.
+- PARKED (owner, 2026-11-18 12:24: "We'll leave this as an idea for
+  later"): BOOKS FROM SOURCES - tools/pasdoc_epub.py (NOT IN THE
+  REPOSITORY: the owner did not apply it - it exists only in zips 106 and
+  107, 107 being the later version; apply 107's tools/pasdoc_epub.py when
+  this is picked up. The TSteamAPI book builds clean, 8403 declarations) and the "maker" plan
+  (lib/ Epub.Create + document model + PasDoc / Markdown / Delphi XML-doc
+  importers, EpubConsole --create, an EpubMaker program; the Embarcadero
+  DevRel contact for the concept). Owner on the layout in EpubReader:
+  "better but not good". Next when picked up: a screenshot of an API page
+  in EpubReader first; book side - one paragraph per member (signature,
+  line break, description) to halve the gaps, shorter signatures; reader
+  side (helps every book) - follow links with Back, margin-top / -bottom,
+  a background or border for code, real tables.
+
+### Working notes for the next session
+
+- Nothing compiles Delphi / FMX here: lib/ and the consoles build with
+  FPC 3.0 (set up in the session from fpc-lambda, with a
+  TStringBuilder stand-in for TWhisper); the owner's Delphi build is the first compile of anything
+  FMX - expect the odd fix (zip 61 was one).
+- The owner's machines: Windows, RTX 5090 laptop (CUDA 13.5, Delphi 13,
+  PAServer client); a Linux test laptop: Ubuntu 26.04 (glibc 2.43,
+  uutils coreutils - `tail -n 6`, not `tail -6`), GTX 1650 4 GB, driver
+  580 (CUDA 13.0: only compiled SASS works, no PTX from 13.5), Docker,
+  PAServer scratch-dir/<profile>/<program>. A Clean through PAServer
+  empties the program's folder (libraries too) - hence deploy_redist.py.
+- Linux libraries: build in whisper-dev's container (whisper-dev, then
+  `container-build/build.sh ../ffmpeg-dev`), then `sh tools/redist.sh
+  collect ../whisper-dev ../ffmpeg-dev` in Epubunum; to Windows with
+  `scp -r` (links become copies; fine), then deploy_redist.py.
+- Debug logs: ~/.config/EpubReader/EpubReader-debug.log,
+  ~/.config/EpubBuilder/EpubBuilder-debug.log (.old = the run before).
+  A hung program: `sudo DEBUGINFOD_URLS= gdb -nx -batch -ex "set
+  debuginfod enabled off" -p <pid> -ex "thread apply 1 bt 30"`
+  (without the debuginfod switches gdb sits downloading symbols).
+- Tests worth setting up again: epubcheck 5.2.1 on every overlay EPUB;
+  every clip = its timing and ClipAt finds it; --from-json re-alignment
+  of moby.json (209652 exact) as the aligner's regression test.
+
+## Project
+EpubUnum (github.com/WhisperBooks/Epubunum, PRIVATE - WhisperBooks' own,
+unlike the public TFFMpegAPI): EPUB reading and, next, writing for Delphi
+FMX. Started 2026-11-15 at the owner's request, before the EPUB layer of
+TWhisper: "having it's own component makes sense".
+
+Product line (owner, 2026-11-15): the END-USER READER is the main
+application most people will get - it shows the EPUB and plays the audio in
+sync with the text highlighted. Variants for creators, publishers and
+narrators build on it (TWhisper is "the big one"). Make-your-own books
+(record stories for your children) is a promising market. So:
+- The reader must not need TWhisper, whisper.cpp, models or a GPU: it uses
+  EpubUnum (and possibly FFmpegAPI) only.
+- Output is standard EPUB 3 media overlays, so books made here also play in
+  other readers.
+- Copy-protected books are refused with a message, never decrypted.
+
+Rendering (owner, 2026-11-15): NATIVE WITH SKIA - "add Delphi's Skia into
+things as it speeds up rendering". TEpubView (fmx/) draws the layout model
+(lib/Epub.Layout) with Skia's paragraph engine. A web view is possible
+later as a second renderer only; FMX has no web view on Linux and WebView2
+under Proton is unproven. The layout model stays renderer-neutral.
+
+DELPHI WITH SKIA, FPC WITHOUT (owner, 2026-11-15: "Epubunum can be Delphi
+with Skia and FPC without - best of all worlds that way"; Skia "only matters
+when rendering"). lib/ compiles with Delphi AND FPC (FPC is also the test
+compiler here). Skia is only in fmx/ (TEpubView, Delphi). An FPC / Lazarus
+renderer (LCL canvas or BGRABitmap) would draw the same layout model later.
+Keep compiler differences in lib/ to small {$ifdef FPC} branches; names that
+exist in only one compiler are bugs (zip 01: DefaultFormatSettings is FPC's
+only - use FormatSettings, which both have).
+
+The owner builds in the 32-bit IDE (the 64-bit one has no macOS / Linux
+targets): packages build for Win32 too; design packages open on Win32.

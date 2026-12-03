@@ -1,0 +1,1012 @@
+# CLAUDE.011 - zips 261 - 292
+
+A part of this repository's history, moved out of CLAUDE.md (the files
+were cut to about 60 KB each in zip 614 - archive/INDEX.md lists them
+all). Small enough to read whole; `grep -n "## Zip NNN" archive/CLAUDE.*`
+finds a zip. Nothing here is a rule: the rules are CLAUDE.md's.
+
+In this file, in order:
+- Zip 292 (on top of zip 291): the leaderboard's page shows words a minute
+- Zip 291 (on top of zip 290): the log leaves EpubBuilder's window; a message line
+- Zip 290 (on top of 16d27a7 = zip 289 pushed): Open in browser beside the code
+- Zip 289 (on top of 5b7de61 "link"): zip 283's three files, which the push lacks
+- Zip 288 (on top of zip 287): uLinkSite's four hints
+- Zip 287 (on top of zip 286): uLink compiles - a field after methods
+- Zip 286 (on top of zip 285): EpubBuilder's Account row - the code in the window and in Big Picture
+- Zip 285 (on top of zip 284): BookManager and EpubBuilder use the link site
+- Zip 284 (on top of zip 283): the programs' side of the link site - the units
+- Zip 283 (on top of zip 282): the link page says which setting-up step failed
+- Zip 282 (on top of ab4923a = zip 281 pushed): link.epubunum.com, the site
+- Zip 281 (on top of zip 280): session 14's handover
+- Zip 280 (on top of zip 279): the host's system, not "Steam Runtime 3"
+- Zip 279 (on top of zip 278): the operating system on the website's boards
+- Zip 278 (on top of zip 277): AMD cards' power on Linux
+- Zip 277 (on top of zip 276): the name is written "epubunum"
+- Zip 276 (on top of zip 275): the power's median, not its mean
+- Zip 275 (on top of zip 274): the builder's project back on Win64; four hints
+- Zip 274 (on top of zip 273): an NVIDIA card's power with a score
+- Zip 273 (on top of zip 272): EpubBuilder sends its scores to the website
+- Zip 272 (on top of zip 271): the leaderboard site (server side)
+- Zip 271 (on top of zip 270): the website's landing page
+- Zip 270 (on top of zip 269): the leaderboard's score column no wider than it needs
+- Zip 269 (on top of zip 268): menu rows unseen (zip 266's fault); no pad or keys during a benchmark
+- Zip 268 (on top of zip 267): the leaderboard's page fills the window; top / around you
+- Zip 267 (on top of zip 266): the leaderboard's place in a column of its own
+- Zip 266 (on top of zip 265): the leaderboard's own row in yellow
+- Zip 265 (on top of zip 264): the leaderboard's page - 95 % wide, three columns, yellow frame, centre
+- Zip 264 (on top of zip 263): Leaderboards at the top of the Benchmark menu
+- Zip 263 (on top of zip 262): leaderboard - no question, on by default
+- Zip 262 (on top of zip 261): Settings > Calibration results shows the results page
+- Zip 261 (on top of zip 260): the benchmarks' Steam leaderboards
+
+## Zip 292 (on top of zip 291): the leaderboard's page shows words a minute
+Session 15, owner 2026-11-24 13:08: "make leaderboard display words
+per minute". SITE ONLY: web/leaderboard/index.php;
+tools/test_leaderboard.py; CLAUDE.md. No change to the database (a
+run's `words` was always kept and the page's rows already had it).
+- A column "Words/min" between Time and Speed: the run's words over
+  its time (words * 60000 / score_ms), whole, with thousands' commas
+  (A Christmas Carol's 28,320 words in 0:01:59.437 = 14,227). Empty
+  when a row has no words. Speed (x real time) STAYS beside it - the
+  owner said "display", not "in place of"; say if it is to go.
+- A narrow screen: the row's lines are who / time, ran on / words a
+  minute (with " words/min" after the number), system / speed, power.
+- The footer says what it is.
+- TAKEN TO MEAN the website's page. NOT changed: api/board.php (its
+  rows already carry `words` and `score_ms` - a program can work it
+  out), EpubBuilder's own Leaderboards page (Steam's boards: a time
+  only) and its calibration texts. Ask if those were meant too.
+- test_leaderboard.py checks the figure; all pass. NOT SEEN in a
+  browser; not uploaded.
+- STILL OPEN from 09:40: the pass over EpubBuilder's 183 LogLine
+  calls (zip 291) - no answer yet. Zips 290 and 291 were not in the
+  repository at 13:08 (16d27a7 still the last push).
+
+## Zip 291 (on top of zip 290): the log leaves EpubBuilder's window; a message line
+Session 15, owner 2026-11-24 09:40: "At the moment we log everything
+both to file and to the form. The form's copy is not required any more
+as we have access to the log by several other methods now". Asked how
+far and where the messages go: "Remove the memo entirely" and "A
+status line". NOT COMPILED. Files: demos/EpubBuilder/src/uBuilder.pas,
+README.md; CLAUDE.md. No .dproj. EpubBuilder ONLY (BookManager's Log
+tab and EpubReader are as they were - not asked).
+- GONE: mmLog (the memo), SetLogVisible, miLogClick, the Settings row
+  "Show the log" (BPC_LOG = 25 stays as a number, unused, so that no
+  other command is renumbered), [View] Log is no longer read or
+  written, the five mmLog.Lines.Clear.
+- LogLine and ThreadLine: the debug log / the link (BookManager's Log
+  tab) / the running build's log - NOTHING IN THE WINDOW.
+- WindowLine: the same AND lblMessage - one label under the progress
+  panel (two lines on the desktop, large in Big Picture), the window's
+  LAST message. Tell goes through WindowLine, so on the desktop its
+  text is there; in Big Picture also the OK box, as before.
+- BIG PICTURE's window behind the menu: the progress panel (title 34,
+  the rest 24) and the message line (24) - no longer the log.
+- layBottom is 50 higher on the desktop (the message line's room).
+- THE GAP TO KNOW: 183 calls are LogLine. Some answer a click and were
+  read in the window ("Nothing in the queue to run...", "link: not
+  joined to an account - ...", a folder not made): they are now in the
+  file only. NOT gone through one by one in this zip - OFFERED: a pass
+  that makes the ones the user must see WindowLine or Tell. Until
+  then: what a person must see goes through WindowLine or Tell, never
+  LogLine (a rule from now on).
+- The README's "the log says ..." now means the files and BookManager's
+  tab; its "Progress, and the log" section says so.
+- NOT SEEN: the window. Likeliest faults: the bottom area's heights
+  (the panel's four lines plus the message line), a long message cut
+  after two lines on the desktop.
+
+## Zip 290 (on top of 16d27a7 = zip 289 pushed): Open in browser beside the code
+Session 15, owner 2026-11-24 09:33: "Non-Steam devices at least should
+have a browser. It would be nicer if there was a button that
+automatically opened your default web browser at the desired page.
+This way a user may open it manually or just click a button".
+NOT COMPILED. No .dproj, no .dpr (the function is in uLinkSite, which
+both programs have). Files: demos/common/uLinkSite.pas;
+demos/BookManager/src/uManager.pas, README.md;
+demos/EpubBuilder/src/uBuilder.pas, README.md; CLAUDE.md.
+- THE PUSH 16d27a7 "link" (09:24) was checked: all 143 files as the
+  working copy here (three .bat by CR LF only, as before); zip 289 is
+  in, schema.sql too (owner: "I purposely left the sql out - sorry,
+  that was a bad idea").
+- LinkSiteOpen(url) (uLinkSite): Windows ShellExecute "open", macOS
+  `open`, Linux `xdg-open` in the background. ONLY an address that
+  begins with LINK_SITE_URL and is made of plain characters is opened
+  (it comes from the site's answer and goes to a shell); at most 200
+  characters.
+- The address is the code's own (TLinkSiteCode.Url, .../?code=ABCD-
+  EFGH): the page has the code in its box, and keeps it through the
+  sign-in when the browser is not signed in. The owner still presses
+  Add it there (a page that added on arrival could be made to add by
+  a link from elsewhere).
+- BookManager: "Open in browser" in the link site's row, left of
+  Cancel. EpubBuilder: the same in the account bar, NOT SHOWN IN BIG
+  PICTURE (btnSiteOpen.Visible := not FBigPicture - no browser comes
+  to the front in Game Mode; the pad's box is unchanged, so nothing
+  for Steam Input). A Steam build on the desktop shows it too.
+- Linux inside Steam's runtime: whether xdg-open reaches the host's
+  browser from the container is NOT KNOWN; the log line says when the
+  system refused, not when nothing showed.
+
+## Zip 289 (on top of 5b7de61 "link"): zip 283's three files, which the push lacks
+Session 15, owner 2026-11-24 09:18: "check the repo + sync". The push
+5b7de61 "link" (09:18) was compared with the deliveries file by file:
+it IS zips 282 and 284 - 288 (25 of 26 files the same to the byte;
+the .sh files still executable) - but ZIP 283 IS NOT IN IT:
+web/link/lib.php, web/link/README.md and tools/test_link.py are zip
+282's. web/link/index.php is zip 284's, which CALLS ln_setup_hint -
+a function only zip 283's lib.php has. On the page that works (the
+call is in the failure's branch) but a settings or database failure
+would now end in PHP's fatal error, not in "The link site is being
+set up". THE LIVE SITE is likely the same pair (at 08:12 the page had
+no hint line: 283 was never uploaded) - upload lib.php with this zip.
+Files (unchanged since zip 283, sent again so that 283's older
+index.php is not taken by mistake): web/link/lib.php, README.md;
+tools/test_link.py; web/link/schema.sql (see below); CLAUDE.md (this section, and the pad fallback
+parked at 09:12 in the session's log). test_link.py: 56 checks pass.
+- ALSO NOT IN THE PUSH: web/link/schema.sql (zip 282; .gitignore
+  does not leave it out - it was not added, or not copied in). The
+  database was made from it, so the owner has it somewhere; it is in
+  this zip again, unchanged.
+- The working copy here = 5b7de61 + this zip.
+- The owner's test of Settings > Account in Big Picture was starting
+  (09:13 "About to test...", 09:15 "How do I link big picture?" - the
+  steps said back); no result yet.
+
+## Zip 288 (on top of zip 287): uLinkSite's four hints
+Session 15, owner 2026-11-24 09:05: EpubBuilder BUILDS ("Success",
+both configurations pasted) with zips 284 - 287 - so zip 287's six
+E2250 were what followed from the E2169. Four hints, uLinkSite only:
+H2077 twice (Post: Value and HttpStatus set before the try and never
+read - taken out) and H2443 twice (TJSONArray's inline getter:
+System.Generics.Collections added to the implementation's uses, as
+uManager and uBuilder have it). Files: demos/common/uLinkSite.pas;
+CLAUDE.md. No hint named uLink, uBuilder or uManager. NOT SEEN: it
+running; BookManager's build.
+
+## Zip 287 (on top of zip 286): uLink compiles - a field after methods
+Session 15, owner 2026-11-24 09:02, the first build of 284 - 286:
+uLink.pas(163) E2169 "Field definition not allowed after methods or
+properties", then six E2250 at the TThread.Queue calls (lines of the
+old code too) and F2063. Files: demos/common/uLink.pas; CLAUDE.md.
+- Zip 286 put TakesTickets' getter and setter between TLinkServer's
+  FIELDS (after FTakesTickets, before FTicketWrong). Moved to the
+  private methods (before CommandGet).
+- The six E2250 are TAKEN FOR what followed from it (they name Queue
+  calls that were there before and compiled) - NOT SURE until it is
+  built: if they stay, send the lines.
+- RULE: in a class, a new accessor goes with the METHODS, never beside
+  its backing field; the other classes touched in this session were
+  looked through for the same (none).
+
+## Zip 286 (on top of zip 285): EpubBuilder's Account row - the code in the window and in Big Picture
+Session 15, owner 2026-11-24 08:57: "Do the big picture Steam version
+then I can do a steam deployment". NOT COMPILED. No .dproj, no .dpr.
+Files: demos/EpubBuilder/src/uBuilder.pas, README.md;
+demos/common/uLink.pas; CLAUDE.md.
+- SETTINGS > "Account at link.epubunum.com" (BPC_ACCOUNT = 38, on the
+  Settings page of the desktop's menu and of Big Picture's; its value
+  "joined" / "not joined"; there whenever the link runs - Steam or
+  not). Chosen: the menu hides, SiteAccount asks the site in a thread
+  (made known first, under the link's id; no name sent). No account
+  has it: ShowSiteClaim - a BAR at the top as the pairing's (pnlSite:
+  the text, the code at size 34, the time left, Cancel) and, in Big
+  Picture, the pad's BOX (ShowText "Account", NextTitleCentered,
+  NextWidthShare 0.6, the boards' yellow frame; one row, Cancel; the
+  foot PadFootOf([BP_CHOOSE, BP_BACK], ['', 'cancel']) - glyphs or
+  keys as the pairing's box). tmSite: every second the time left,
+  every `interval` (5 s) the site asked; typed -> bar and box close,
+  Tell says it is in the account (Big Picture: an OK box); run out
+  (10 minutes) -> closed and said. An account has it already: Tell.
+- STEAM INPUT: nothing new is bound - the row is chosen and the box
+  answered with the actions there are; no key is named in the
+  program's code, no button in a text. tools/gen_reader_input.py and
+  LAYOUT_REVISION are untouched.
+- FSitePad is to the account's box what FPairPad is to the pairing's:
+  set False wherever a question replaces the box (the three places
+  FPairPad is). A pairing asked for while the account's box shows
+  gets its bar only.
+- uLink: TLinkServer.TakesTickets (under the server's lock; False at
+  first) - /info's "ticket" and /pair/ticket follow it. TicketCheck is
+  now set ONCE before Start by EpubBuilder, always; TakesTickets turns
+  on when an account has it (SiteKeep) - zip 285 set TicketCheck only
+  with a key, which could not change after Start without a race.
+- SiteKeep (one place): FSiteKey / FSiteClaimed, GSiteKey for the
+  link's threads, [Link] SiteKey / SiteClaimed, FLink.TakesTickets.
+  SiteActivated (--activate) uses it too.
+- The new methods that use BOARD_FRAME_DARK stand AFTER its const
+  block (before miSettingsClick): a const must be declared above its
+  use - the first try had them beside StartLink.
+- TO TRY (owner): Settings > Account on the desktop and in Big Picture
+  (the box: wide, yellow, centred title, Cancel with the pad's glyph);
+  type the code on the site from a phone; the row says "joined";
+  BookManager (Account... done too) > Pair... says "Paired without a
+  code". Cancel and the ten minutes. A pairing by code while the
+  account's bar shows.
+- NOT SEEN: any of it running. Likeliest faults: a compile error; the
+  bar's layout on a small screen (the code label is 250 wide); the
+  Settings page one row longer in Big Picture.
+
+## Zip 285 (on top of zip 284): BookManager and EpubBuilder use the link site
+Session 15, owner 2026-11-24 08:50 "OK" (to: the Steam builds may carry
+the optional claim; the order wiring -> names -> premium). NOT
+COMPILED. TWO .dproj IN THE ZIP (BookManager.dproj, EpubBuilder.dproj:
+one DCCReference line each for uLinkSite.pas, on top of ab4923a's -
+the Platform line untouched). Files: demos/BookManager/src/uManager.pas,
+BookManager.dpr, BookManager.dproj, README.md; demos/EpubBuilder/src/
+uBuilder.pas, EpubBuilder.dpr, EpubBuilder.dproj, README.md;
+tools/gen_projects.py (BookManager's unit list); CLAUDE.md.
+- BOOKMANAGER: a button Account... beside Pair... - makes itself known
+  to the site (no name sent), asks whether an account has it, else
+  shows a row "Sign in at link.epubunum.com and type this code
+  there: ABCD-EFGH" and asks every 5 s (tmSite) until it is typed, the
+  code runs out or Cancel. [Link] Id / Key / Claimed in BookManager.ini.
+  Pair...: when claimed, PairWithTicket first (a thread: the builder's
+  /info "ticket", TLinkSite.Ticket, TLinkClient.PairTicket); when that
+  does not work, WHY is said and the 6-digit code is asked for as
+  before (PairWithCode). The site's calls run in anonymous threads,
+  one at a time (FSiteBusy); GManagerGone drops an answer that comes
+  after the window closed.
+- EPUBBUILDER (this zip: the server's side, and joining an account
+  WITHOUT a screen's page): --activate KEY (or --activate=KEY) -
+  Register when not known, Claim, the log says so; [Link] SiteKey /
+  SiteClaimed in its settings; with SiteClaimed the switch is left
+  alone (a used key sent again would count as a wrong one at the
+  site). TicketCheck := SiteTicketCheck only when it has a key or
+  --activate is there - else /info says "ticket": false and no
+  outside site is ever asked. The site's install id IS the link's id
+  ([Link] Id): it is never changed (the paired programs know the
+  builder by it); a site that forgot it (401) has it made known again
+  under the same id. GSiteGate guards the id and key (the link's
+  server threads read them).
+- NOT IN THIS ZIP: EpubBuilder's own claim PAGE (a code shown in the
+  window and in Big Picture - wide, yellow frame, centred title; its
+  menu entry through Steam Input's tables; glyphs) - it comes with
+  the leaderboard names, which need it on the owner's seven machines.
+  Until then a Steam machine joins with --activate in Launch Options.
+- An installation has NO LABEL yet (nothing but the program's name and
+  the system is sent): several BookManagers of an account look alike
+  on the site's page. To do: a name typed ON THE SITE (Rename), not
+  taken from the computer.
+- TO TRY (owner): build both (not Steam builds needed: any build);
+  BookManager > Account... > the code on the site; the site > Make a
+  key > EpubBuilder --activate KEY; then Pair... on a BookManager that
+  has no pairing with that builder ("Pair again..." asks too): it
+  should say "Paired without a code". Then the other way: an
+  EpubBuilder NOT in the account must still pair with the code, with
+  the reason said first.
+- WAITING FOR THE NEXT STEAM DEPLOYMENT: this zip's EpubBuilder (and
+  zip 284's uLink) - no hurry, nothing in a Steam build changes until
+  --activate is used.
+
+## Zip 284 (on top of zip 283): the programs' side of the link site - the units
+Session 15, owner 2026-11-24 08:32 "OK" to: a shared unit beside
+uLink, /pair/ticket in uLink, BookManager and EpubBuilder as the first
+pair. THIS ZIP IS THE TWO UNITS ONLY - no program calls them yet, no
+.dpr / .dproj changed. NOT COMPILED (no Delphi here; pasdoc_check and
+project_check pass). Files: demos/common/uLinkSite.pas (new),
+demos/common/uLink.pas; web/link/index.php; CLAUDE.md.
+- THE SITE WORKS ON THE HOST (owner 08:16 - 08:19): the settings file
+  had been "in wrong place" (which folder: asked, not said); the
+  sign-in mail came to the INBOX and its button signed in (a
+  screenshot of "Your installations"). schema.sql loaded into MySQL
+  (database "activate" - a database of its own, not the
+  leaderboard's). The owner pasted the settings into the chat: told to
+  change the password and the salt; neither is written anywhere here.
+- uLinkSite (System.Net.HttpClient, as uWebBoard): TLinkSite.Create(
+  app, install id, key) then Register / Claim / AskCode / Status /
+  Ticket / Check / Release - each BLOCKS (15 s twice at most) and
+  raises ELinkSite (Status = the HTTP status, 0 = not reached). The
+  install id is uLink's own (the builder's id); the site writes it
+  lower case - LinkSiteId. NOT in any project yet: add it to the .dpr
+  and .dproj of the program that first uses it (pull first; say so).
+- uLink: TLinkServer.TicketCheck (a function reference, set before
+  Start; called in the server's threads); POST /pair/ticket?client=&
+  ticket= gives the token as /pair/confirm does (OnPaired fires the
+  same) - 404 when TicketCheck is not set, 403 with the site's words,
+  429 after LINK_TICKET_TRIES (5) refusals in a minute. /info says
+  "ticket": true / false. TLinkClient.PairTicket. uLink itself does
+  NOT use uLinkSite or HTTPS: the program joins the two (TicketCheck
+  := a function that calls TLinkSite.Check). Until a program sets
+  TicketCheck nothing changes for it - so NO Steam rebuild is needed
+  for this zip, but uLink.pas is compiled by EpubBuilder and
+  BookManager at their next build: a compile error would show there.
+- web/link/index.php: the space under the dark header was missing
+  (main.wrap's padding lost to .wrap's - seen in the owner's
+  screenshots); a sign-in link opened by a browser already signed in
+  goes to the plain address (the used token left the address bar).
+  Not uploaded unless the owner wants it now - with the next upload.
+- NEXT (the wiring; ASK FIRST what is below): the install's key and
+  "claimed" in each program's settings; BookManager: Register +
+  AskCode shown in its window + Status asked; when a builder's /info
+  says ticket and both are claimed, PairTicket in place of the code
+  box. EpubBuilder: TicketCheck, and its own way of being claimed (a
+  code on a page - wide, yellow frame, centred title - and/or
+  --activate KEY for a headless start).
+- 08:42 - 08:50, THE NAMES AND A PREMIUM TIER (owner; NOT BUILT):
+  "one thing here that is a concern is some idiot choosing an
+  offensive public name". Offered: names the site makes up, or typed
+  names that wait for his approval. Owner: "both plus a third. A
+  premium account (which is very much like 2) that some users or
+  companies can purchase that allows far more detailed information to
+  be stored about their devices including images, detailed device
+  specs etc. These would be useful for research, the motivated user
+  or reviewers to record extra information." So THREE TIERS: (1) a
+  GENERATED name, public at once (pick / re-roll, no free text);
+  (2) a TYPED name, hidden until the owner accepts it (shown as the
+  generated one meanwhile); (3) PREMIUM, bought: a page per device
+  (photos, full specs, notes), notes on a run - all of it waiting for
+  approval too. Guards said and not objected to: letters, digits and
+  spaces only, 3 - 20; no name twice; a change at most now and then;
+  taken off by hand. accounts gets a `tier` from the start. Said of
+  premium, TO CHECK BY THE OWNER: a payment provider that is the
+  seller (VAT) or Stripe; a paying account's mail address must be
+  STORED (with consent - today only its hash is); image limits and
+  re-encoding; Steam's rules on purchases outside Steam - keep
+  premium a matter of the website, never named in a Steam program.
+  ORDER AGREED ("OK"): the wiring (zip 285), then the names on the
+  leaderboard with an approval page for the owner, then premium
+  (device pages first, the owner the only premium account; payment
+  last).
+- THE OWNER'S IDEA (08:32), NOT BUILT: "we could optionally link
+  devices to an owner so I could claim ownership of all my 7 devices
+  (more when we get iOS, Android + tvOS) I could then have an
+  identifier in the leaderboard rather than anonymous". SAID BACK: it
+  fits - an account that owns installs is what the link site is. What
+  it needs: (1) the account gets a PUBLIC NAME, chosen on the link
+  page (optional; empty = Anonymous as now); (2) EpubBuilder is
+  claimed like any install - so the claim (a code shown, typed on the
+  site) must be IN THE STEAM BUILDS too, optional and off until used
+  (his seven machines run Steam builds; the constraint is that a Steam
+  program never NEEDS the site - asked whether optional is right
+  there); (3) the leaderboard learns which account a machine is of:
+  the two sites have two databases ("epubunum", "activate") and the
+  program has two identities (uWebBoard's install id + key, uLink's
+  id + the link key) - the safe way is that the program proves both:
+  it asks the link site for a short-lived pass and sends it with its
+  score; submit.php asks the link site whether the pass is good and
+  whose it is, and puts the machine under a player of source 'link'
+  (players / machines.player_id are there for it: "machines of one
+  Steam account are one person's" already works so). A name is public:
+  the page must say so, and a name can be taken off by hand (players.
+  banned is there). DECISIONS FOR THE OWNER before it is built: the
+  Steam builds (above); one name for all an account's machines, with
+  the machine's own label beside it (machines.label is there).
+
+## Zip 283 (on top of zip 282): the link page says which setting-up step failed
+Session 15, owner 2026-11-24 08:03 "link site setup issues" + a
+screenshot: zip 282 uploaded, the page says "The link site is being
+set up" (read from here too; the address alone first gave Plesk's
+default page - its index.html was still there - then the page). Which
+of the causes it was could not be seen from here (the log is the
+owner's). Files: web/link/lib.php, index.php, README.md;
+tools/test_link.py; CLAUDE.md. Site only.
+- Under the message, a line "For whoever is setting it up: ..."
+  (ln_setup_hint): no settings file found / the file lacks dsn, salt
+  or site / the database refused, error N (the driver's number only) /
+  the tables are missing. NEVER a name, a path or a password (tested:
+  the page has neither the settings' password nor the folder).
+- A signed-out page now reads one row's worth of `accounts`, so a
+  database without its tables shows at "Look" and not at the first
+  sign-in.
+- THE LIKELIEST CAUSE SAID TO THE OWNER: `site` - the leaderboard's
+  settings file has none, and a copy of it is "incomplete" here.
+- The leaderboard's page was left as it is (its reason stays in the
+  log); offer the same there if wanted.
+- tools/test_link.py: 56 checks, passed.
+
+## Zip 282 (on top of ab4923a = zip 281 pushed): link.epubunum.com, the site
+Session 15, owner 2026-11-24 06:40: "link". SITE ONLY - no Pascal, no
+.dproj, nothing for a build. Files: web/link/ (new: index.php, lib.php,
+schema.sql, config.sample.php, .htaccess, README.md, api/register.php,
+claim.php, code.php, status.php, ticket.php, check.php, release.php);
+tools/test_link.py (new); .gitignore (web/link/config.php,
+link-config.php); CLAUDE.md. Built as the leaderboard's site is (the
+same settings-file places, JSON answers, SQLite-testable statements);
+functions ln_*, the environment's LN_CONFIG for tests.
+- DECIDED (owner, the three answers): an account signs in by a MAILED
+  LINK, no password; an install WITHOUT A SCREEN joins with a ONE-TIME
+  KEY made on the site and given to the program at one start
+  ("BookServer --activate ABCD-EFGH-JKMN" - the page's example: the
+  switch's name is this zip's suggestion, no program has it yet);
+  ACTIVATION ONLY - no addresses kept, no finding outside the local
+  network.
+- THE SCHEME: (1) an install REGISTERS (install_id = the id uLink
+  announces, app, label, os) and gets a key, as the leaderboard's.
+  (2) an account CLAIMS it: claim.php with the one-time key, or - with
+  a screen - code.php gives 8 letters to show (and a url for a QR
+  code), the owner types them on the site, the install asks status.php
+  every 5 s. (3) PAIRING WITHOUT THE 6 DIGITS: the client asks
+  ticket.php for the server's install id, hands the ticket to the
+  server on the local network, the server asks check.php and learns
+  which install the client is - then gives its own X-Link-Token as
+  after a code. The site is not needed again. (4) release.php: an
+  install leaves; the page removes one, signs out, deletes the account.
+- THE MAIL ADDRESS IS NOT STORED (this zip's choice, not asked): the
+  account is the salted hash of the address; the link goes to what was
+  typed. So the site cannot write to anyone - a mailed approval
+  (turned down today anyway) would need the address kept.
+- A sign-in link opens a page with a BUTTON; only the button signs in
+  (mail scanners open links).
+- Times and limits: lib.php's constants; web/link/README.md lists them.
+- THE SALT IS NEVER CHANGED: every hash is made with it (the
+  leaderboard's only counts senders; this one's is the accounts).
+- NOT DONE HERE: schema.sql not run against MySQL; mail() not tried on
+  the host (it needs the mail_from address made in Plesk); the page
+  not looked at in a browser (its markup and styles follow the
+  leaderboard's page); nothing uploaded.
+- STEAM: nothing in a Steam program needs this site (the constraint of
+  "TENTATIVE: a headless EpubBuilder" stands); the page's footer says
+  so.
+- Run before a delivery that touches web/link: python3
+  tools/test_link.py (52 checks; passed for this zip).
+
+## Zip 281 (on top of zip 280): session 14's handover
+Owner 2026-11-23 21:21: "write up a session handover in claude.md".
+CLAUDE.md only: "Handover - READ THIS FIRST (latest: session 14)" at
+the top - where it stands, what was made, what the power readings
+showed, the rules added, what waits for a build, what is not
+confirmed, what is decided, what is next. Session 13's handover keeps
+its place under it, its "Session 14" entries now headed "Session 14 -
+the log".
+
+## Zip 280 (on top of zip 279): the host's system, not "Steam Runtime 3"
+Session 14, owner 2026-11-23 21:00, zip 279 uploaded: "Doesn't actually
+say SteamOS" - the three Linux machines all read "Steam Runtime 3"
+(the site read from here): Steam runs a Linux program in a container
+whose /etc/os-release is the runtime's. NOT COMPILED. Files:
+demos/common/uMachine.pas (MachineOs), uWebBoard.pas;
+web/leaderboard/api/submit.php, README.md; tools/test_leaderboard.py;
+CLAUDE.md. No .dproj, no ALTER TABLE.
+- MachineOs (Linux): NAME + VERSION_ID (else PRETTY_NAME) of the first
+  of /run/host/etc/os-release, /run/host/usr/lib/os-release,
+  /etc/os-release, /usr/lib/os-release; elsewhere TOSVersion.ToString.
+  THAT /run/host HOLDS THE HOST'S FILE in Steam's container is what
+  the container's makers describe - NOT SEEN HERE; if a machine still
+  says Steam Runtime, `cat /run/host/etc/os-release` in the program's
+  environment is the question.
+- Sent with EVERY score now; submit.php puts it in machines.os - so the
+  machines already registered are put right by their next run, and an
+  upgrade shows.
+- MachineText (the logs' line) is as it was.
+- uMachine is BookManager's too: it need not be rebuilt for this.
+
+## Zip 279 (on top of zip 278): the operating system on the website's boards
+Session 14, owner 2026-11-23 20:55: "we should add os to leaderboard".
+THE SITE ONLY - nothing to compile, no ALTER TABLE (machines.os has
+been filled at registration since zip 273). Files: web/leaderboard/
+lib.php (lb_os; lb_page reads m.os), index.php (a System column),
+api/board.php (os), README.md; tools/test_leaderboard.py; CLAUDE.md.
+- lb_os: what stands before the first bracket of what the program sent
+  (TOSVersion.ToString): 'Windows 11', 'SteamOS', 'Ubuntu 24.04.3 LTS'.
+  WHAT THE PROGRAM REALLY SENDS ON LINUX AND macOS IS NOT KNOWN HERE -
+  the owner's page will show it; lb_os is where to shorten further.
+- It is the system at REGISTRATION: an upgrade does not change it (the
+  program could send it with each score - not done, not asked).
+- ZIP 278 WORKS (owner 20:23, 20:52; the site read): AMD on Linux
+  inside Steam's container - the Ally 31 W, highest 43 W, NO cap (its
+  power control is not the driver's); the Steam Machine 62 / 35 W
+  (detailed / fast), cap 110 W. NVIDIA on Linux under Steam works too
+  (the IdeaPad's 1650: 51 / 29 W of 70 - 85 W). Four machines on the
+  site; the Deck is still to run (set its TDP slider to the maximum -
+  owner).
+- DECIDED: Apple's power is NOT read (owner 19:48: "OK, forget Apple" -
+  no public way; the private one could crash and change). AMD ON
+  WINDOWS WAITS for Windows on the Steam Machine ("probably next
+  week"), then the Deck and the Ally.
+
+## Zip 278 (on top of zip 277): AMD cards' power on Linux
+Session 14, owner 2026-11-23 19:30: "AMD have 18.72% market - possibly
+worth trying?" (his figure). NOT COMPILED - and the AMD part cannot be
+tried here at all. Files: demos/common/uGpuPower.pas (rewritten),
+uWebBoard.pas (comments), demos/EpubBuilder/src/uBuilder.pas,
+README.md; web/leaderboard/index.php (the footer), api/submit.php,
+schema.sql, README.md (words); CLAUDE.md. No .dproj, no ALTER TABLE.
+- WHY LINUX ONLY: there it is a file - /sys/class/drm/cardN/device
+  (vendor 0x1002) /hwmon/hwmonM/power1_average (a card of its own) or
+  power1_input (a processor's graphics: THE WHOLE CHIP), microwatts;
+  power1_cap the limit where there is one. On Windows it needs AMD's
+  ADL / ADLX library, and the owner's three AMD machines (Steam
+  Machine, Deck, Ally) all run SteamOS - nothing could try it.
+- uGpuPower: one reader, two kinds of card (TGpuPower.Vendor 'nvidia' |
+  'amd'); FindNvidia / FindAmd each fail alone. GpuPowerFind: NVIDIA by
+  name; AMD when the description says AMD / Radeon / RADV and the
+  machine has exactly ONE AMD card (the files carry no name). The
+  builder does not ask for a run on the processor (an AMD processor's
+  name would pass). The log's line names the benchmark's device.
+- THE LOW / MEDIUM / HIGH FINDING (5090 laptop, the site read from
+  here): the maker's profile IS the card's limit - about 92 / 120 /
+  175 W. The detailed model wants ~115 W, the fast one ~67 W: medium =
+  high within 2 %; low costs 45 - 65 % (the fast model too - the
+  processor is held back as well, unseen). The limit drifts (116 - 127
+  on medium) and the highest readings pass it (the limit is read once,
+  at the start).
+- The IdeaPad's GTX 1650 on Linux: nvidia-smi shows 1 W of 70 W,
+  libnvidia-ml.so.1 is there - a run under Steam was started at 19:10
+  (does Steam's container pass the library? NOT KNOWN YET).
+- NOT KNOWN: which of power1_average / power1_input the Deck, the Ally
+  and the Steam Machine have, and that /sys is readable inside Steam's
+  container.
+
+## Zip 277 (on top of zip 276): the name is written "epubunum"
+Session 14, owner 2026-11-23 18:43: "Can we make the name epubunum
+everywhere it's displayed to the user - no caps". NOT COMPILED. Files:
+web/www/index.html, web/leaderboard/index.php (every occurrence: the
+titles, the mastheads, the sentences, the footers),
+demos/common/uEpubUnum.pas (two messages), README.md and the four
+demos' README.md (prose only), CLAUDE.md.
+- THE RULE (STANDING): where a user reads the name it is "epubunum",
+  also at a sentence's start. The programs keep their names
+  (EpubBuilder, EpubReader, BookManager - not asked).
+- NOT CHANGED, ON PURPOSE - SAID TO THE OWNER: the folders
+  (EPUBUNUM_NAME = 'EpubUnum': Documents/EpubUnum, %APPDATA%\EpubUnum,
+  ~/.config/EpubUnum - a rename would lose every user's settings and
+  books on Linux, where case counts, unless they are moved), file,
+  unit, package and class names, PROG_ID, the environment variables,
+  the zips' names, and Steam's own name of the app (Steamworks: his).
+  CLAUDE.md's own text keeps the old spelling (not a user's reading).
+
+## Zip 276 (on top of zip 275): the power's median, not its mean
+Session 14, owner 2026-11-23 18:30 - 18:31: "how frequently do we
+sample power?" (once a second); "Shouldn't we use mean?" (it was the
+mean; said that loading and writing pull it down, offered the
+transcription's mean or the median) - "median then". NOT COMPILED.
+Files: demos/common/uGpuPower.pas, uWebBoard.pas,
+demos/EpubBuilder/src/uBuilder.pas, README.md; web/leaderboard/
+index.php (the footer's sentence), schema.sql and README.md (words
+only); CLAUDE.md. No .dproj. No ALTER TABLE.
+- uGpuPower keeps every reading (grown 900 at a time), sorts at the
+  end: TGpuPower.MedianW (was AverageW). The log: "GPU power - ...:
+  median 109 W, highest 130 W, held to 175 W (137 readings)."
+- THE SITE'S NAMES STAYED: the JSON field and the column are still
+  avg_watts and now hold the median (said in uWebBoard, schema.sql and
+  the site's README) - a rename would have cost the owner another
+  ALTER and an upload in step. Rows from zips 274 / 275 hold means
+  until a faster run replaces them.
+- ZIP 274 WORKS (owner 18:13, log + site): four "GPU power" lines'
+  worth on the 5090 laptop - 103 / 63 / 109 W on short detailed / long
+  fast / long detailed, held to 175 W. A board's row is the BEST run:
+  its power is that run's (short fast stayed without one - an earlier
+  run was 0.1 s faster).
+- dGPU-only mode (a reboot): the builder calibrated again (the device
+  list changed - right) - turbo 99.0x against 97.7x hybrid, base 122.7x
+  against 136.8x (noise); benchmarks "marginally faster".
+
+## Zip 275 (on top of zip 274): the builder's project back on Win64; four hints
+Session 14, owner 2026-11-23 18:03 (four compiler hints, "For next
+zip") and 18:07: "Pull - this is why I messed up last time - you reset
+my builds to Linux64 - latest has Win64". NOT COMPILED. Files:
+demos/EpubBuilder/EpubBuilder.dproj, src/uBuilder.pas,
+demos/common/uWebBoard.pas, demos/EpubReader/src/uPadMenu.pas,
+CLAUDE.md; and AGAIN, because the repository (1310cf6) does not have
+them: .gitignore, web/leaderboard/.htaccess, config.sample.php,
+api/register.php (zip 272's). STILL TO DELETE in the repository:
+tools/leaderboard_schema.sql.
+- WHAT HAPPENED: this working copy was cloned at 6f7515b, whose .dproj
+  files say Platform Linux64. The owner had since set Win64 (22bc9b7).
+  Zips 273 and 274 carried EpubBuilder.dproj (a unit added each time)
+  made from the OLD file - unpacking them put the builder back on
+  Linux64, twice, and he built and tested the wrong program. 1310cf6
+  still has that Linux64 file for the builder (the other five projects
+  are Win64 there).
+- THE RULE (STANDING): before a .dproj is changed, PULL and make the
+  change on the repository's file; the line
+  <Platform Condition="'$(Platform)'==''"> is the OWNER'S and goes back
+  exactly as it came. Say in the delivery that a .dproj is in the zip.
+- Done here: EpubBuilder.dproj = 22bc9b7's (Win64, its ProjectName
+  line) + the two units; the other five .dproj taken from 1310cf6.
+- The hints: System.NetConsts in uWebBoard's uses (H2443); uPadMenu's
+  unused BodyH := 0 gone (H2077; the unit is the reader's too);
+  Posix.Unistd in uBuilder's implementation uses under POSIX (H2443);
+  miExpertClick gone, declaration and body (H2219 - its menu item went
+  with zip 260; ToggleExpert is what the Settings page calls).
+
+## Zip 274 (on top of zip 273): an NVIDIA card's power with a score
+Session 14, owner 2026-11-23 17:12 - 17:55: the laptop's OWN power
+profile (maker's, not Windows', not the program's Power setting - asked,
+"(3)") made the benchmarks ~50 % slower on low; medium = high within
+1 - 4 %. "It would be nice if there was an easy, consistant way to read
+GPU power" (none across makers - said); "Most consumer PCs use nvidia
+... Steam Hardware survey puts it at 72.92%" (his figure, not checked);
+log only or the website too? "website too". NOT COMPILED. THE OWNER
+RUNS THE ALTER TABLE (web/leaderboard/README.md) BEFORE uploading the
+PHP. Files: demos/common/uGpuPower.pas (NEW), uWebBoard.pas,
+demos/EpubBuilder/src/uBuilder.pas, EpubBuilder.dpr / .dproj,
+README.md; web/leaderboard/schema.sql, lib.php, index.php, README.md,
+api/submit.php, api/board.php; tools/test_leaderboard.py; CLAUDE.md.
+- ZIP 273 COMPILED (Windows 64 and Linux 64) AND WORKS (owner 17:34,
+  log + the site read from here): registration and four scores answered
+  in 0.2 s, "1st of 1"; the medium run replaced the four rows. Two
+  earlier "nothing arrives" were builds without it (the zip not
+  unpacked; then Linux64 built instead of Win64 - the third time this
+  session: the debug log's "Build:" line tells).
+- uGpuPower: NVML loaded at run time (nvml.dll / libnvidia-ml.so.1;
+  Windows and Linux; a stub elsewhere), a thread reading every card's
+  nvmlDeviceGetPowerUsage each second from GpuPowerStart (before
+  StartJob of a benchmark) to GpuPowerStop (first thing in
+  BenchmarkDone); the limit from nvmlDeviceGetEnforcedPowerLimit.
+  GpuPowerFind matches the benchmark's device by name. The average is
+  over the WHOLE run (loading and writing too). Log: "GPU power - ...".
+- The site: runs.avg_watts / peak_watts / limit_watts (NULL when not
+  sent; a value outside 1 - 2000 dropped, the run kept); board.php
+  gives them; index.php has a Power column ("142 W of 175"). The test
+  has 36 checks now.
+- The Steam board's log lines begin "Steam leaderboard - " (the owner
+  took them for the website's).
+- NOT KNOWN: that the owner's laptop reports its power ("fairly sure it
+  does"); that NVML is reachable inside Steam's Linux runtime; whether
+  the limit moves with the maker's profile (the reason it is recorded).
+- The owner emptied `benchmarks` by mistake at 17:29 (put back with the
+  INSERT given): it is the list of boards - README says so now.
+
+## Zip 273 (on top of zip 272): EpubBuilder sends its scores to the website
+Session 14, owner 2026-11-23 16:42 (asked three things with zip 272):
+"All up, yes send to both, for now anonymous is fine". The site was
+read from here at 16:45: /api/board.php answers ok with 0 rows - the
+schema loaded into the owner's MySQL. NOT COMPILED. Files:
+demos/common/uWebBoard.pas (NEW), demos/EpubBuilder/src/uBuilder.pas,
+EpubBuilder.dpr, EpubBuilder.dproj (the new unit), README.md; CLAUDE.md.
+- uWebBoard: WebBoardSubmit(install id, key, scores, event) - a thread
+  (one at a time, GBusy) with THTTPClient (15 s timeouts): registers
+  when there is no key (a random UUID; os, cpu, memory_gb - NO name, NO
+  steam_id: "anonymous"), POSTs each score, and on a 401 registers as a
+  new installation and sends once more. One answer for each score on
+  the main thread, carrying the id and key to keep. WebBoardForget at
+  FormClose.
+- uBuilder: FWebInstall / FWebKey ([Leaderboard] Install, Key; saved the
+  moment they change), FWebScores / FWebState / FWebPlace / FWebCount /
+  FWebBest [1..4]; WebScore (from the summary: model's file name,
+  device's description - BoardDevice, now shared with BoardDetails -,
+  kind 'cpu' | 'gpu', backend from the device's text, MTL -> Metal,
+  channel 'steam' when SteamBuild else 'direct', ran_at UTC); BoardSend
+  sends to Steam when it runs AND to the site always (Settings >
+  Leaderboard still the one switch); WebSent logs "Website leaderboard
+  - ..."; BoardNote shows the site's place only when Steam's has none.
+- NOT DONE, SAID: the program's Leaderboards page still shows Steam's
+  boards only (non-Steam builds read the site in a browser); the site's
+  'integrated' kind is never sent (the device's text does not tell);
+  names and Steam ids wait for the owner (and a Steam ticket check).
+- CANNOT BE KNOWN HERE: that THTTPClient reaches the site from each of
+  the builds (it does reach Hugging Face for the models).
+
+## Zip 272 (on top of zip 271): the leaderboard site (server side)
+Session 14, owner 2026-11-23 16:21, asked what follows the landing page:
+"2) leaderboard". NOTHING TO COMPILE (no Delphi file). Files (all NEW
+but the last three): web/leaderboard/index.php, lib.php, schema.sql,
+config.sample.php, .htaccess, README.md, api/register.php,
+api/submit.php, api/board.php; tools/test_leaderboard.py; .gitignore
+(the filled-in settings are never committed); CLAUDE.md. DELETE
+tools/leaderboard_schema.sql (zip 269's draft: schema.sql replaces it).
+- TESTED HERE: PHP 8.3 lints every file; tools/test_leaderboard.py
+  runs the site on PHP's own server against SQLite - 35 checks pass
+  (registration, the 409 / 400 / 401 / 405 / 422 / 429 refusals, the
+  pending run, places, around-a-machine pages, the page's HTML, a name
+  shown as text, a hidden machine, every run kept). The page was looked
+  at in Chrome at 1280 and 390 wide. NOT TESTED: schema.sql in MySQL,
+  the site on Plesk, HTTPS, .htaccess (Apache).
+- THE CHOICES MADE (the owner said only "leaderboard"; said to him):
+  the machine is what is ranked; version 1's validation is the minimum
+  offered at 16:14 (a per-install key, rate limits, plausibility, a
+  'pending' state above 400x; README lists it; lib.php's constants);
+  PHP 7.4-compatible; SQL that MySQL and SQLite both take (no ON
+  DUPLICATE KEY, no window functions, ids and hashes as text) so that
+  it could be tested; a person = a Steam id when one is sent (NOT
+  checked yet - runs.verified waits for a Steam ticket check), else a
+  person per machine; the name shown is the one sent, "Anonymous" when
+  none; the same look as the landing page.
+- NOT IN THIS ZIP - THE NEXT ONE: EpubBuilder's side (register once,
+  keep the key in the settings, POST each score after a benchmark over
+  HTTPS with System.Net.HttpClient, Steam and non-Steam builds; what a
+  non-Steam user is called; a Settings row). The endpoints' fields are
+  in web/leaderboard/README.md. Ask the owner first: after the site is
+  up and the import worked; whether the Steam builds send to BOTH
+  boards; the non-Steam name.
+- OPEN from the schema's draft: how a non-Steam user claims several
+  machines as one person (link.epubunum.com's accounts will answer it).
+
+## Zip 271 (on top of zip 270): the website's landing page
+Session 14, owner 2026-11-23 16:13 (the three sites exist, https, PHP,
+MySQL on request - Plesk's default page on each) and 16:15, asked which
+site first: "1st - landing page". NOTHING TO COMPILE. Files:
+web/www/index.html (NEW - the first file of a new web/ folder: one
+folder a site, web/www for https://www.epubunum.com), CLAUDE.md.
+- One self-contained file: no script or font from elsewhere, no cookie,
+  no tracking; system fonts (a book serif for the name, the headline
+  and the passage; the system's sans for the rest). Deep blue field,
+  cool paper, the programs' yellow as the only accent.
+- The top shows the thing itself: the opening of A Christmas Carol
+  (public domain) on a book page, its words marked one after another as
+  EpubReader marks them - no sound; Play / Pause; still (one word
+  marked) for visitors who ask their system for less motion. Then: the
+  three steps, the three programs, "How long a book takes" (the long
+  Detailed benchmark of five of the owner's machines, from the Steam
+  boards of 2026-11-23), "Your books stay yours", the two links
+  (leaderboard.epubunum.com, the GitHub repository).
+- Looked at here in Chrome at 1280 and 390 wide (playwright).
+- CLAIMS THE OWNER SHOULD CHECK before it goes up: "EpubUnum is in
+  testing on Steam" (no date, no store link - none is known here);
+  Windows, macOS, Linux and the Steam Deck; "99 words in 100 were
+  matched"; the GitHub link (the repository is public). No price, no
+  download, no contact address, no privacy page - none was given.
+- TO PUT IT UP (Plesk): the file goes into the www domain's document
+  root (usually httpdocs) as index.html, in place of the default page.
+
+## Zip 270 (on top of zip 269): the leaderboard's score column no wider than it needs
+Session 14, owner 2026-11-23 06:46, a screenshot from the Steam Deck
+(zips 268 and 269 COMPILED AND RAN: "Long Text, Detailed Model - top (6
+on the board)", six rows with place, name, score and device, the Deck's
+own row in yellow, Back, the foot's left / right "around you" and B
+"back"): the devices were cut short ("NVIDIA GeForce RTX 5090 La...")
+with room to spare left of the scores. NOT COMPILED (pasdoc_check,
+project_check: 0 problems). NO PACKAGE REBUILD. STEAM REBUILD NEEDED
+(uPadMenu). Files: demos/EpubReader/src/uPadMenu.pas (shared),
+CLAUDE.md.
+- Cause: the table took Needed's value width, which is eight font sizes
+  at least (a menu's rule) - about a quarter of the Deck's page for an
+  11-character score. Now the table measures its own values: the score
+  column is its share (10 %) or its widest score; the device column has
+  the rest and, when its widest entry still does not fit, a smaller text
+  (not under two thirds of the menu's size) rather than "...".
+- Not asked for in words: the owner sent the screenshot as a report
+  ("one from Steam Machine to follow"); the cut-off devices were put
+  right as a fault of zip 265's layout.
+
+## Zip 269 (on top of zip 268): menu rows unseen (zip 266's fault); no pad or keys during a benchmark
+Session 14, owner 2026-11-23 05:18, a screenshot (Windows, Big Picture,
+keyboard and mouse; Mac the same): the Benchmark list showed only
+"Leaderboards" and "Back" - the five benchmark rows were there (the
+selection on an empty one) but unseen; "The benchmark results also came
+up blank"; and "When running the benchmark pressing [A] brings up the
+menu - this shouldn't happen. The pad/keys should not have any effect
+mid-benchmark." NOT COMPILED (pasdoc_check, project_check: 0 problems).
+NO PACKAGE REBUILD. STEAM REBUILD NEEDED (uPadMenu: the READER'S MENUS
+HAD THE SAME FAULT since zip 266). Files:
+demos/EpubReader/src/uPadMenu.pas (shared),
+demos/EpubBuilder/src/uBuilder.pas, tools/leaderboard_schema.sql (NEW:
+the TBD draft), CLAUDE.md.
+- THE FAULT WAS MINE: zip 266 added TPadMenuItem.Color and
+  TPadMenu.Item did not set it - a record's numeric fields are not
+  cleared, so a row got whatever colour the stack held (alpha 0, or
+  black). Item now starts from Default(TPadMenuItem). RULE: a field
+  added to a record that a function builds field by field - make the
+  function start from Default(), or set the new field there.
+- uBuilder: BenchRunning (FBenchOption >= 1 or FBenchQueue not empty);
+  PadPress returns at once while it is True unless a question shows
+  (BPM_ASK). Keys go through PadPress too (KeyDown). The results box
+  after the run is not "running" (X / H, the answer).
+- SAID TO THE OWNER: in Big Picture nothing now stops a running
+  benchmark but leaving the program (the bars have no Cancel button
+  there; Menu > Cancel was the way and is closed) - the Miix's Detailed
+  runs take hours. Offered: a held button, or a Cancel that asks first.
+- Seen in the same screenshot, working: the four "Leaderboard - ...:
+  1st of 1." lines after Run all on the 5090 (Long Text, Detailed Model
+  0:02:05.388).
+- In this zip's CLAUDE.md from the hours before (no code): the Miix's
+  benchmarks and the seven machines' speeds; the website leaderboard,
+  all TBD (its draft schema: tools/leaderboard_schema.sql); the Apple
+  TV reader through BookServer (a new local program, also headless);
+  activation at https://link.epubunum.com for headless installs.
+
+## Zip 268 (on top of zip 267): the leaderboard's page fills the window; top / around you
+Session 14, owner 2026-11-23 03:23 "could we show, say the top 25?" and
+03:31: "If we made the leaderboard 95% wide and high we'd be able to fit
+a lot more lines in. If you are on the leaderboard then you appear on
+the list. If you're ranked way down the last leaderboard entry is you
+and 1 less result is shown. We know in advance how many rows we can fit
+on the screen so we can always display a full page (if there are enough
+leaderboard entries). There is also a "Range Around User" so we could
+show two versions of the same board and switch between them with the
+left/right arrow keys". NOT COMPILED (pasdoc_check, project_check: 0
+problems). NO PACKAGE REBUILD. STEAM REBUILD NEEDED (uPadMenu is the
+reader's too). Files: demos/EpubReader/src/uPadMenu.pas (shared),
+demos/common/uSteamBoard.pas, demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- uPadMenu: NextHeightShare (the box that share of the window tall, for
+  one Show), RowsThatFit(share, foot) - the inverse of Show's height
+  sum - and the private ParentHeight.
+- uSteamBoard: SteamBoardRead(board, rows, around, event). The job reads
+  the user's row first (place, the board's size), then ONE page with
+  k_ELeaderboardDataRequestGlobal: from 1, or - around - from
+  EnsureRange(place - rows div 2, 1, size - rows + 1), so the page is
+  full at either end of the board. Steam's GlobalAroundUser is NOT used
+  for the page (near the top it gives fewer rows); only, as before, 0..0
+  for the user's own row. TSteamBoardResult: First, AskedAround, Around.
+  BOARD_TOP is gone.
+- uBuilder: PadBoard (the waiting page, the same size) -> BoardAsk
+  (FBoardRows = RowsThatFit(0.95, foot) - 1 for Back, 3 at least) ->
+  BoardRead. Top page, the user not on it: Shown = FBoardRows - 1 and
+  the user's row ("N. You", yellow, its device) is the last line. The
+  title: "<benchmark> - top (N on the board)" / "- around you (...)";
+  the count and blank lines are no longer rows. PadStep in BPM_BOARD ->
+  BoardSwitch (FBoardAround; only when FBoardHasRank); the foot shows
+  left / right "around you" or "top" and Back (PadFootOf / RefreshFoot).
+  The page on the screen stays while the other is fetched; an answer
+  for a page no longer asked for is dropped (AskedAround).
+- NOT DONE: no scrolling of a board (page up / down through all of it) -
+  the two pages are what there is.
+
+## Zip 267 (on top of zip 266): the leaderboard's place in a column of its own
+Session 14, owner 2026-11-23 03:17 - 03:20: "How many rows will
+leaderboard show?" (ten, BOARD_TOP, and the user's own under them); "If
+I'm 104628th ... will my position appear?" (yes); "In that case the
+first column (rank) needs to be wider and the 2nd (nickname)
+correspondingly shorter so the two columns can fit (there are now 4
+columns)". NOT COMPILED (pasdoc_check, project_check: 0 problems). NO
+PACKAGE REBUILD. STEAM REBUILD NEEDED (uPadMenu is the reader's too).
+Files: demos/EpubReader/src/uPadMenu.pas (shared),
+demos/common/uSteamBoard.pas, demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- uPadMenu, a table (NextColumns): a row's Key is its first column -
+  the text's size and colour (Color, Dim), right-aligned, room for
+  TABLE_KEY_ROOM ('0000000.') at least; the text column is the first
+  share less that column (place + name = 40 %). A line with no key and
+  no values keeps the whole width (Back, the count). Outside a table
+  Key is what it was (a key's name).
+- uBuilder.BoardRead: Info(APlace, AText, AValue, ADevice, ...) - the
+  place is Row.Key ("1."), the name the text.
+- uSteamBoard: TSteamBoardResult.BestDetails (the numbers of the user's
+  own row, from the GlobalAroundUser read) - the "N. You" row under the
+  top ten shows its device too (offered at 03:18; not asked for in so
+  many words).
+
+## Zip 266 (on top of zip 265): the leaderboard's own row in yellow
+Session 14, owner 2026-11-23 03:15, a screenshot of zip 265's page (IT
+COMPILED AND RAN, build 02:34: 95 % wide, the three columns, the yellow
+frame, the centred name): "The leaderboard will look better if your own
+score is in the same Yellow as the border". NOT COMPILED (pasdoc_check,
+project_check: 0 problems). NO PACKAGE REBUILD. STEAM REBUILD NEEDED
+(uPadMenu is the reader's too). Files:
+demos/EpubReader/src/uPadMenu.pas (shared),
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- uPadMenu: TPadMenuItem.Color (0 = the menu's own) - the row's text,
+  value and third column in it.
+- uBuilder.BoardRead: the user's row (in the top ten, or the "N. You"
+  row under it) gets BOARD_FRAME_DARK / LIGHT.
+- Also in this zip's CLAUDE.md: the Miix's benchmarks and the seven
+  machines' speeds ("Session 14" at the top). Owner 02:53: seven Steam
+  accounts, one per machine, to fill the boards - waiting for keys.
+
+## Zip 265 (on top of zip 264): the leaderboard's page - 95 % wide, three columns, yellow frame, centred name
+Session 14, owner 2026-11-23 02:27, a screenshot of the 5090's first
+leaderboard page (IT WORKS: zips 261 - 264 compiled and ran, build 01:55;
+"1. <name> (you) 0:00:26.981 NVIDIA GeForce RTX 5090 Laptop GPU", a
+second row from the Miix, "2 on this leaderboard"): "Bad layout (again).
+Make it 95% wide with 3 columns 40/10/50%"; "Yellow border again as
+well"; 02:28 "Center the board name". NOT COMPILED (pasdoc_check,
+project_check: 0 problems). NO PACKAGE REBUILD. STEAM REBUILD NEEDED
+(uPadMenu is the reader's too; the reader's menus do not use the new
+properties). Files: demos/EpubReader/src/uPadMenu.pas (shared),
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- uPadMenu: TPadMenuItem.Value2; NextColumns (three shares: Text,
+  Value, Value2 - a table; the box as wide as NextWidthShare allows; the
+  value column never narrower than its widest value; a row without
+  values keeps its text over the whole width); NextFrameColor (the
+  box's frame in that colour, 4 thick). Both for one Show, as
+  NextTitleCentered. The columns are placed once the box's width is
+  known (Inner = W - PAD x 3 - the left column).
+- uBuilder.BoardRead: NextWidthShare 0.95 (BOARD_WIDTH_SHARE),
+  NextColumns [0.4, 0.1, 0.5], NextFrameColor BOARD_FRAME_DARK / LIGHT
+  (uBenchProgress's yellows), NextTitleCentered; the device is Value2,
+  no longer appended to the score. PadBoard's "Asking Steam ..." page
+  the same width (MinWidth for that Show), frame and centred title, so
+  the box does not jump.
+- STANDING, from the owner's "(again)" twice: a new page or box of the
+  builder is WIDE (a share of the window, not as narrow as its text),
+  its columns given widths, the benchmarks' YELLOW FRAME, its title
+  CENTRED - do that the first time.
+- Names to look at: Texts / Seconds (the labels kept for the table),
+  Align Left with Position.X for the first two columns, TAlphaColor($...)
+  typed constants.
+
+## Zip 264 (on top of zip 263): Leaderboards at the top of the Benchmark menu
+Session 14, owner 2026-11-23 02:08: "Make Leaderboards the top option in
+that menu". NOT COMPILED (pasdoc_check, project_check: 0 problems). NO
+PACKAGE REBUILD. Builder only. Files:
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- PadBenchmarks: the Leaderboards row is the first (Steam running), so
+  the list opens with it selected - Run all is one down. BuildMenu:
+  Leaderboards..., a separator, then the five. The rows' commands are
+  FPadCmds' (not their places), the bar's items go by Tag: nothing else
+  changed.
+
+## Zip 263 (on top of zip 262): leaderboard - no question, on by default
+Session 14, owner 2026-11-23 02:05: "Don't ask to submit to the
+leaderboard - just do it if leaderboard is checked in settings. Default
+value for leaderboard in settings is yes"; "Where do I view the
+leaderboard?" (answered: Benchmark > Leaderboards in the app; on Steam
+the app's community stats page once the boards have Community Names).
+NOT COMPILED (pasdoc_check, project_check: 0 problems). NO PACKAGE
+REBUILD. Builder only. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- FBoardUpload is a Boolean, True at first ([Benchmark] Leaderboard,
+  ReadBool / WriteBool - a 0 or 1 written by zip 261 reads the same);
+  zip 261's question, its "< Ask >" and BenchResults are gone (its body
+  is BenchmarkFinished's end again). Settings > Leaderboard: Yes / No.
+- Owner 01:55: the 5090's "no sign of leaderboards" was a build of 01:17
+  (before zip 261; Linux had been built, not Windows). A build with 261
+  logs "Steam: Plug-in ISteamUserStats initialised".
+
+## Zip 262 (on top of zip 261): Settings > Calibration results shows the results page
+Session 14, owner 2026-11-23 01:46: "Settings menu option -> Calibration
+Results should show the new Calibration Results page not just the log".
+NOT COMPILED (pasdoc_check, project_check: 0 problems). NO PACKAGE
+REBUILD. Builder only. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- BPC_RESULTS -> ShowCalibrationPage (new): miCalibrationClick's lines
+  into the log as before (the log is no longer switched to), then a
+  TBenchProgress with no bars (FCalView, titles nil) and
+  ShowCalibrationResults - zip 251's table. FCalFromSettings: closed
+  (any key, click or button - CalResultsButton), CalResultsClosed shows
+  the Settings page again on Calibration results. Not calibrated: Tell
+  says so (Big Picture: its OK returns to Settings). A calibration
+  running: nothing (the view is its bars').
+- Also in this zip's CLAUDE.md: the owner's plan of 01:32 - a website of
+  ours for several machines of one user, once the Steam leaderboards
+  are tested (see "Session 14" at the top).
+
+## Zip 261 (on top of zip 260): the benchmarks' Steam leaderboards
+Session 14, owner 2026-11-23 01:18: "OK, leaderboards before benchmark
+mode". Asked four things; the owner answered the first (Steam's
+leaderboards, not a server of ours) and left the other three: ASSUMED,
+and said so - one row per user per benchmark with the BEST score kept;
+ASKED ONCE whether scores go up, then automatic; the app shows the
+user's PLACE after a run and a TOP TEN list. NOT COMPILED (pasdoc_check,
+project_check: 0 problems). NO PACKAGE REBUILD. Builder only (the reader
+does not use the new unit): no Steam banner. Files:
+demos/common/uSteamBoard.pas (NEW), demos/EpubBuilder/EpubBuilder.dpr,
+demos/EpubBuilder/EpubBuilder.dproj (the new unit),
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- uSteamBoard (STEAMBUILD inside, as uSteamPad; uses uSteam's
+  SteamRunning and Steamworks' Steam.FindPlugin): SteamBoardSubmit(board,
+  score ms, details, top, event), SteamBoardRead(board, top, event),
+  SteamBoardsForget (FormClose), SteamBoardPackText / UnpackText. A
+  TSteamBoardJob per request chains TSteamUserStatsPlugin's ...Async
+  calls: FindOrCreateLeaderboard (ascending, time in ms; FindLeaderboard
+  when only reading) -> UploadLeaderboardScore (KeepBest) ->
+  DownloadLeaderboardEntries GlobalAroundUser 0..0 (the user's rank and
+  best) -> Global 1..top -> ISteamFriends RequestUserInformation, 1.5 s
+  for names Steam must fetch, GetFriendPersonaName. The event comes on
+  the main thread (TSteamAPI's callback timer). The job frees itself
+  through TThread.ForceQueue, never inside Steam's handler.
+- BOARDS: benchmark_short_fast, benchmark_short_detailed,
+  benchmark_long_fast, benchmark_long_detailed (BOARD_NAMES) - made by
+  the first score sent. THE OWNER, on the Steamworks partner site: give
+  them display names; writes must stay allowed from the client (not
+  "trusted"); publish. The score: transcription time, ms. Details
+  (BoardDetails): [0] 1 = the layout, [1] words matched in hundredths of
+  a per cent, [2] 0 processor / 1 graphics, [3] 0, [4..15] the device's
+  description, four ASCII characters a number (48 at most).
+- PRIVACY RULE: no machine name anywhere. Steam names appear on the
+  leaderboard's page of the menu only (that is what a Steam leaderboard
+  is, and the question says so); the log has place and count only.
+- uBuilder: BenchmarkFinished asks once (Ask - the pad's box in Big
+  Picture, a dialog on the desktop) when Steam runs and FBoardUpload is
+  -1; [Benchmark] Leaderboard 0 / 1 in the settings; Settings >
+  Leaderboard (BPC_BOARD 37, Steam running; < Ask > until answered).
+  BenchResults (new: what BenchmarkFinished ended with) calls BoardSend,
+  then the table. BoardSent: the log's "Leaderboard - <benchmark>: 3rd
+  of 41." and the Results table shown again with the row chosen kept
+  (FBenchSel) - the score's cell gets BoardNote ("sending ...", "3rd of
+  41", "your best 0:00:25.100 is 3rd of 41", "not added").
+- THE LIST: Benchmark > Leaderboards... on the bar (Steam running) and a
+  Leaderboards row in the pad's Benchmark list -> PadBoards (BPM_BOARDS
+  10: the four) -> PadBoard (BPM_BOARD 11: "Asking Steam ...", then
+  BoardRead's rows: place, name, score and device; the user's own row
+  under them when not in the top ten; the count). "No scores yet" when
+  the board is not there.
+- NOT KNOWN UNTIL RUN: whether the app's Steamworks settings let the
+  client create leaderboards (else FindOrCreate answers "not found":
+  the log says "the leaderboard is not there yet" - make the four by
+  hand, ascending, time in milliseconds); what GlobalAroundUser returns
+  for a user with no row (taken: nothing, or rows that are not theirs -
+  both handled); nothing stops a made-up score (a client-written board
+  cannot; said to the owner).
+- Names to look at: the anonymous method in TSteamBoardJob.Finish
+  (Free), PLeaderboardFindResult_t / PLeaderboardScoreUploaded_t /
+  PLeaderboardScoresDownloaded_t casts of AData.Data, TSteamID's "="
+  operator, FPadMenu.Show with an array constructor ([Row,
+  TPadMenu.Item('Back')]), Dev.LastIndexOf.

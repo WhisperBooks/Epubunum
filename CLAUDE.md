@@ -4,17 +4,26 @@ Read README.md first, then this file. Keep both up to date with every
 change. The rules follow TWhisper's and TFFMpegAPI's CLAUDE.md (same
 owner, same conventions); where this file is silent, theirs apply.
 
-THE HISTORY IS IN `archive/CLAUDE.001`: every zip's section from 01 to
-411 (the owner's words, what was measured, what went wrong), the
-handovers of sessions 7 - 18 and the plans parked on the way; zips 412 -
-527 are in `archive/CLAUDE.002`. It is
-about 850 KB: never read it whole. Search it (`grep -n "## Zip 392"
-archive/CLAUDE.001`, or a word) and read only the part needed. This file
-holds what every session needs: the rules, the map, where things stand,
-what is next. Zip sections from 412 on go at the end of THIS file; when
-it grows past ~80 KB, move the older ones to `archive/CLAUDE.002` (owner
-2026-11-28 11:11: "put important information in CLAUDE.md and rename the
-current one to archive/CLAUDE.001").
+THE HISTORY IS IN `archive/`: every zip's section (the owner's words,
+what was measured, what went wrong), the old handovers and the plans
+parked on the way - in numbered files (`archive/CLAUDE.NNN`) of about
+60 KB each, SMALL ENOUGH TO READ ONE WHOLE, and `archive/INDEX.md`, a
+table of which zips and handovers each holds. Find a zip: the table, or
+`grep -n "## Zip 392" archive/CLAUDE.*`. This file holds what every
+session needs: the rules, the map, where things stand, what is next.
+Zip sections go at the end of THIS file; when it grows past ~80 KB, move
+the older ones to the archive (owner 2026-11-28 11:11: "put important
+information in CLAUDE.md and rename the current one to
+archive/CLAUDE.NNN" - he said .001, the first).
+EVERY FILE STAYS A SIZE THAT IS EASY TO READ (owner 2026-12-03 20:23 -
+20:27: "The whole reason for it is to avoid overloading context window
+... this is why they're numbered"; "Make everything sensibly sized for
+easy access by Claude"): sections moved out of this file go on at the
+end of the LAST numbered archive file until it passes ~60 KB, then the
+NEXT NUMBER is begun (its first lines say what it holds) and
+archive/INDEX.md gets its row in the same zip - never one file growing
+for ever. A note under notes/ that passes ~60 KB is split by subject
+the same way.
 
 ## Standing rules - the owner's, every one of them has bitten
 
@@ -463,7 +472,75 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-12-02 11:20, session 27 - a code review; the builder's queue as session 26 left it)
+## Where it stands (2026-12-03 20:18, END OF SESSION 28 - the readers to one UI: the desktops, Big Picture, the Deck)
+
+READ FIRST: `notes/ui-design.md` (every decision of the session, for
+every reader), `notes/reader-menu.md` (the menus as BUILT - generated),
+then this section and "Next".
+
+- SESSION 28 (2026-12-03 04:00 - 20:18): zips 558 - 611 on b2ccf32
+  "Synch", and fpcBookManager's delivery 20 (`Connection: close`). The
+  owner built as it went - Windows, the Mac, the Steam Deck (a Steam
+  deploy at 0.0.593 / 594, the Mac at 596) - and at 20:18: "this seems
+  good now. Write up session handover in claude.md and I'll start a new
+  session when I've steam deployed and tested this lot. Assuming no
+  issues next time Android, if issues - fix those then Android."
+  ASK WHICH ZIPS ARE IN AND PUSHED before the next one (611 is notes
+  only, on 610).
+- THE AIM (the owner, 04:15): every reader one UI and one behaviour;
+  "Android / TVOS have the closest ... the UI may alter as we build".
+  The order agreed: the desktops' own library - DONE; the desktops
+  against a BookManager on another machine - DONE (the Pi 5, streamed,
+  cached, paired from Big Picture on the Mac); code-only pairing by
+  link.epubunum.com (fpcBookManager notes/code-only.md) - NOT STARTED.
+- WHAT THE DELPHI READER IS NOW (all in notes/ui-design.md):
+  - THE LIBRARY: no limit; a scrolling grid, columns by the screen's
+    shape and no narrower than 230 (the Deck 5, Full HD 8, a 21:9 screen
+    11 - 12), the user's own Columns (Auto, 3 - 12) and Current book
+    larger; libraries Downloaded / CACHED (new) / BookManager / web; one
+    cover per book; a library with something to show is shown with its
+    server away; Show unavailable books; "Downloaded" / "Cached" labels;
+    a spinner while a book's state is not known at a start; "Getting
+    books from <library>" with a bar while a library first loads.
+  - THE MENUS: ONE TABLE, tools/gen_reader_menu.py (MENU_REVISION 11) ->
+    uReaderMenu.pas + notes/reader-menu.md / .json. Three states;
+    submenus Settings, Highlighting, This book - a stack, one deep; a
+    menu headed with the book's title (cut at its subtitle). A desktop:
+    the library 5 rows, with a book 7, a book's page 7.
+  - THE CONTROLS: the keyboard is the pad - Enter A, Backspace B, the
+    arrows the D-pad, Esc the menu, Tab Select library, Page Up / Down a
+    chapter, Home the first spoken word, End Contents - AND NO OTHER
+    KEYS ON A PAGE. The mouse: A / B in menus only; on a page a click
+    does nothing, the wheel moves the page only while paused. The last
+    control used is the one every menu names. Steam Input LAYOUT_REVISION
+    7 (shoulders and right stick unbound).
+  - PLAYING AND PAUSED: one table (ui-design 3c); a book with no sound
+    is a book that is always paused.
+  - OPENING: every platform reads the book in a thread behind "Opening
+    book" (the box at least 60 % of the width); EPUBREADER_OPEN_DIRECT
+    is a desktop's way back to the old open.
+  - THE MAC IN BIG PICTURE: full screen through Cocoa (uMacWindow, the
+    builder's unit, in EpubReader.dpr by its path there), kept; Esc not
+    passed on.
+- SEEN RUNNING BY THE OWNER: 558 - 596, 598 - 600 (the Deck's and the
+  Mac's logs and screenshots; "Connect progress looks a lot better";
+  "the book open is OK but way too small" -> 604). NOT SEEN: 597 (the
+  Mac's full screen sooner / kept), 601 - 610 (the keys, the mouse, the
+  wheel, the no-sound book - 610 is the least tried: no book without
+  sound was opened all session), 568's narration start on a book whose
+  first clips are timed at the end, 565's kept copy on a desktop.
+- THE .dproj: EpubReader.dproj wants uReaderMenu.pas (581 - he built
+  it, so his has it) and uMacWindow.pas (596 - likewise); neither was
+  ever in a zip. tools/project_check.py says so here until he pushes.
+- PARKED BY HIM - NOT TO BE RAISED AGAIN BEFORE HE DOES: shipping fonts
+  with the reader ("Leave this for now as its build related"; SteamOS
+  has very few - the log's "fonts: n of 32").
+- THE OTHER READERS ARE UNTOUCHED: ReaderTVOS (three copies of every
+  book - its lists by BookManager id are never merged, rule 6a; paused
+  Up / Down clears the highlight - Vega's way is the rule), ReaderVega
+  (the model for paused; no Cached library, no stored lists).
+
+### Before session 28 (2026-12-02 11:20, session 27 - a code review; the builder's queue as session 26 left it)
 
 - SESSION 27 (2026-12-02 09:10 - ), on df0c6a5 "differences + drag
   folder queue": the owner asked for a code review, then for its first
@@ -536,6 +613,75 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 
 
 ## Next, in this order
+
+0. SESSION 29 (the owner, 2026-12-03 20:18): "Assuming no issues next
+   time Android, if issues - fix those then Android."
+   a. FIRST: what his Steam deploy of 597 - 610 showed (Windows, the
+      Mac, the Deck) - the log first. Most likely to need mending: 610
+      (a book with no sound), 603 (the Mac's Esc; Tab on a windowed
+      desktop), 607 (the menu's right click; the keys left), 604 (the
+      box on a 21:9 screen - an upper limit was offered).
+   a2. "MAYBE WE ADD A PROPER CONTROL PAGE NEXT" (the owner, 20:19, after
+      the handover) - ASK whether before Android or after. What is known:
+      - 07:54 - 07:59: the Controls display is to be redone "when all
+        these alterations are finalised" - they now are, for the
+        desktops: the keys (ui-design 3c's table), the pad (Steam Input
+        revision 7), the mouse. "There is a very nice design for VegaOS
+        and Android that shows the TV Control" - a model's picture, each
+        button named / lit (this reader's: FRemoteHelp, RemoteHelp...,
+        MODE_CONTROLS on a TV; the pictures art/remotes/ made by
+        art/render_remote.py; ReaderVega has its own - READ BOTH first).
+      - THE MODELS: a Fire TV remote's he has; "All are commissioned,
+        XBox and Playstation models I already have" - ASK for the pad
+        models' files (or their renders) and which pads the page must
+        show (Steam Input knows the pad in use: Xbox, PlayStation,
+        Switch, the Deck, generic - uReaderInput's 11 layouts).
+      - TWO PAGES AT LEAST: the pad's (the picture) and the keyboard and
+        mouse's (a keyboard cannot be one model - a drawn key cluster,
+        or the list as now); the control method in use picks the page
+        (SetPadKeys, 578).
+      - TODAY: ShowControlsMenu's two text lists - ROWS (a pad, 9 rows,
+        Steam's glyphs) and KEY_ROWS (15 rows). THE STANDING RULE holds
+        for the new page: it shows exactly what the buttons do, from one
+        place - better generated from the tables (gen_reader_input.py's
+        actions, a new table of the page's keys) than written twice.
+      - It is the Settings submenu's Controls row on every platform.
+   b. THEN ANDROID (a phone, a tablet, the Shield / Fire TV) with the
+      whole of 558 - 610 - none of it has run there. To look at, said
+      or asked during the session:
+      - the menus on a touch build: Library and Back to the book are
+        STILL in a book's menu there ("touch" / "finger" - MINE; is
+        there another way back to the library on a phone / iPad?), a
+        TV's Play / Pause row, Books folders (Android) in the library's
+        own list - into Settings?; a book's menu is up to 9 - 11 rows;
+      - OWED: omit_off on the page's Download book (the Shield has it -
+        "valid for some Android devices"), so it is not shown faint;
+      - an empty library that Show unavailable books emptied says
+        nothing of the hidden ones on a touch build (583);
+      - Columns' Auto on a phone / a TV (a TV's own default is OPEN,
+        6 was proposed); Font's list there;
+      - the Cached library, the labels, the spinner, "Getting books"
+        (the phones' own "Adding books", reworded), the 60 % box;
+      - a remote / the system's Back in the submenus (the stack).
+   c. OWED OR OFFERED, his to choose (none urgent):
+      - a settings version + a "Reset settings" row (a changed default
+        never reaches an old settings file - the Deck's Highlight word);
+      - "Storage" as a submenu (books here, cached + Clear, working
+        files, free) in place of "Book storage 2.0 GB, 0 MB used";
+      - ReaderTVOS: one cover per book, Show unavailable books, the
+        paused highlight - its own zips, its own repository;
+      - code-only pairing (the third step of the order agreed);
+      - EpubBuilder's F5 / F6 (its Menu / Queue keys - the shared table;
+        the reader has none now): to change too?
+      - a mouse's DRAG still moves a page while playing; Learn to
+        read's "say it again" has no key (R went in 607), its click on
+        a word was kept; Ctrl+O / Ctrl+F / F3 / Ctrl+Plus / Minus kept
+        as a windowed desktop's menu-bar commands;
+      - "back to where I was" after a jump (a free key: Insert / Delete);
+      - a desktop preparing books in the background as a phone does;
+      - the Steam overlay's log line every 6 s (uSteam - both programs).
+   The builder's open ends below (1) are as session 26 left them.
+
 
 1. THE BUILDER'S OPEN ENDS (session 26, zips 546 - 555) - the owner is
    running a big queue made by the drop box (00:35); read what he sends
@@ -725,7 +871,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
    library.json with "downloadable" / "streamable", counts by country
    only); WEB_LIBRARIES' ListUrl (uStreamBook) and the Apple TV's
    Libraries.directory change with it. The bucket and its address:
-   archive/CLAUDE.002, zips 466 - 468, and ReaderTVOS's CLAUDE.md.
+   the archive, zips 466 - 468, and ReaderTVOS's CLAUDE.md.
 10. (WAS 9) A BUILD OF EVERY OTHER READER and BookManager with today's zips (Win64
    desktop, a Steam build; the Mac when used) - the log first.
 - Then the plan's order (owner 21:04; Vega moved up 22:46): Android
@@ -875,8 +1021,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 - Zips 409 - 457 (the typed address, uMain's split stages 1 - 3b,
   Bonjour, the lock screen, streaming copies and offers, Remove the copy,
   the touch library and its menu, BookManager's "device"): their sections
-  are in `archive/CLAUDE.002` (412 - 430 moved in zip 448, 431 - 457 in
-  zip 464; `grep -n "## Zip 443" archive/CLAUDE.002`).
+  are in the archive (412 - 430 moved in zip 448, 431 - 457 in
+  zip 464; `grep -n "## Zip 443" archive/CLAUDE.*`).
 
 ## Session 21 (2026-11-29 10:58 - 13:55)
 - The Apple TV's session (ReaderTVOS zips 35 - 42). Here: 467 - 468
@@ -890,16 +1036,16 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   device linking (459), autoplay (460 - 461), the sentence default (462),
   Play in the background (463), the handovers (464 - 465), the public
   library's bucket and domain (466 - 468), the Apple TV's notes (469),
-  the iOS handover (470): their sections are in `archive/CLAUDE.002`
-  (moved in zip 479; `grep -n "## Zip 460" archive/CLAUDE.002`).
+  the iOS handover (470): their sections are in the archive
+  (moved in zip 479; `grep -n "## Zip 460" archive/CLAUDE.*`).
 
 ## Session 22 (2026-11-29 18:11 - 21:46) - the iOS reader to the Apple TV's
 - Select library and the Public library (471), its audio by the reader's
   own /slice (472), "downloadable" / "streamable" (473), Download book
   (474), the "Downloaded" label (475), tap / hold in the library (476),
   the link panel closing itself (477), the App Store build (478), the
-  handover (479): their sections are in `archive/CLAUDE.002` (moved in
-  zip 492; `grep -n "## Zip 474" archive/CLAUDE.002`).
+  handover (479): their sections are in the archive (moved in
+  zip 492; `grep -n "## Zip 474" archive/CLAUDE.*`).
 
 ## Session 23 (2026-11-29 21:50 - 2026-11-30 19:15) - Android to the iPad's, then the fixups
 - 21:50 the owner: "Android Phone + TV need the new stuff on iOS now";
@@ -910,8 +1056,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   with 459 - 479 yet - write the zip anyway.
 
 (Zips 480 - 557 - sessions 23's zips, 24 - 27, the handovers 528 and 556,
-the code review's zip 557: moved to `archive/CLAUDE.002` in zip 562;
-`grep -n "## Zip 557" archive/CLAUDE.002`.)
+the code review's zip 557: moved to the archive in zip 562;
+`grep -n "## Zip 557" the archive`.)
 
 ## Session 28 (2026-12-03 04:00 - ) - the readers to one UI; first the desktops' own library
 - THE OWNER'S AIM (04:15): "epubunum's readers all need a standardised UI
@@ -934,245 +1080,71 @@ the code review's zip 557: moved to `archive/CLAUDE.002` in zip 562;
 
 (Zips 558 - 563 - this session's first six: no limit, the scrolling grid,
 the BookManager choice, a library's whole view, the library bar, the
-files looked for - moved to `archive/CLAUDE.002` in zip 569; what they
+files looked for - moved to the archive in zip 569; what they
 decided is in `notes/ui-design.md`.)
 
 (Zips 564 - 570 - notes/ui-design.md begun, the kept copy played, the
 look's settings proposed, FFmpeg and "Connection: close", the
 narration's start, the spinner, the pad's steps: moved to
-`archive/CLAUDE.002` in zip 578.)
+the archive in zip 578.)
 
-## Zip 590 (on top of zip 589): a book's menu is headed with its title
-NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
-NOT COMPILED. Files: demos/EpubReader/src/uMain.pas, notes/ui-design.md,
-demos/common/uVersion.pas (590), CLAUDE.md.
-- 09:15 the owner: "In Book - Menu should be headed with Book Title".
-- ShowPadMenu: Title := MenuBookTitle whenever MenuBook <> '' (the open
-  book on a page - MenuBook gives FBookFile there; it was the library's
-  selected book only). Cut at 40 characters, as before. Submenus:
-  their row's words ("This book": the book's title).
-- NOT KNOWN: it running. Learn to read's place: still not answered.
+## Zip 611 (on top of zip 610): notes only - session 28's handover
+NO PACKAGE REBUILD. NO BUILD AT ALL: demos/common/uVersion.pas is 611
+and nothing else of the programs changed. Files: CLAUDE.md ("Where it
+stands", "Next" 0), the archive (zips 600 - 604 moved),
+demos/common/uVersion.pas.
+- 20:18 the owner: "OK, this seems good now. Write up session handover
+  in claude.md and I'll start a new session when I've steam deployed
+  and tested this lot. Assuming no issues next time Android, if issues
+  - fix those then Android."
 
-## Zip 591 (on top of zip 590): BookManager chosen while it is away shows its library when books of it are known
-NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
-NOT COMPILED. Files: demos/EpubReader/src/uMain.pas, notes/ui-design.md,
-demos/common/uVersion.pas (591), CLAUDE.md.
-- 09:20 the owner: "If you select a library (BookManager) that is
-  offline you get the 'Get books from BookManager' screen. It is
-  POSSIBLE that you already have some content from that BookManager. It
-  seems more sensible to display that library IF you have downloads or
-  cached copies (the Get Books can remain I guess - you can just cancel
-  it to get at the cached books this way) ... without this tweak there
-  is no way to access cached copies". (Which build he ran - not said;
-  585's Cached library is another way, if he has it.)
-- LibraryChosen, row 0: Known also counts what BookManager's view would
-  show (ShownBookCount with the choice set for the count); the link
-  panel only when BookManager was the library shown ALREADY (chosen
-  again) - or, as before, with nothing known and none up (the library
-  shown stays, FLibraryPending). Else: the choice kept, ShowLibrary.
-- NOT KNOWN: it running. With "Show unavailable books" Off and nothing
-  cached, the library shown is empty and says so (583's words).
+## Zip 612 (on top of zip 611): notes only - the Controls page into "Next"
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 612, nothing else of the
+programs changed. Files: CLAUDE.md ("Next" 0 a2), demos/common/uVersion.pas.
+- 20:19 the owner: "Oh, maybe we add a proper control page next -
+  update handover".
 
-## Zip 592 (on top of zip 591): Learn to read in Settings; Play / Pause a TV's row, Back to the book a phone's
-NO PACKAGE REBUILD. No new unit. THE .dproj: uReaderMenu.pas (zip 581,
-now in archive/CLAUDE.002 with 582) is in the .dpr - the owner built
-581 - 586 at 09:26, so his .dproj has it; not pushed yet (project_check
-says so here until it is). NOT COMPILED. Files:
-tools/gen_reader_menu.py, the three GENERATED,
-demos/EpubReader/src/uMain.pas, notes/ui-design.md,
-demos/common/uVersion.pas (592), archive/CLAUDE.002, CLAUDE.md.
-- 09:23, of 591: "this is consistent with what the user sees if a
-  library is disconnected while they are viewing it" (ui-design 6).
-  09:25 "going to try out the latest batch then if that's all OK I'll do
-  a full Steam build and deploy across platforms"; 09:26 "581-586 are
-  already in" (BUILT by him - nothing said against them).
-- 09:32: "Learn to Read can go into Settings / Play/Pause + Back To Book
-  have little function with keyboard/joystick so should be omitted (but
-  the play/pause has uses in TV Readers)".
-- The table (MENU_REVISION 9): conditions page (mcPage), tv (mcTV),
-  finger (mcFinger); PLAY [tv]; RESUME [finger] - MINE, said to him;
-  LEARN in SETTINGS [page]. A desktop's page: Contents, Speed, Text
-  size, Highlighting >, Settings >, About, Exit = 7.
-- uMain.MainMenuIds.RowShown: the three conditions (FTV; TouchBuild and
-  not FTV; not LibraryShowing).
-- NOT KNOWN: it running; 587 - 591 not reported on yet.
+## Zip 613 (on top of zip 612): notes only - the archive in numbered files that stay small (CLAUDE.003 begun)
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 613, nothing else of the
+programs changed. Files: CLAUDE.md (its first paragraphs: the rule),
+the second archive file (as it was at b2ccf32 again - zips 412 - 527),
+a third (new - zips 528 - 604, all that session 28 had added to the
+second), demos/common/uVersion.pas. SUPERSEDED BY ZIP 614 (every
+archive file cut and renumbered).
+- 20:23 the owner: "Isn't it an idea to split the archives folder into
+  smaller versions? The whole reason for it is to avoid overloading
+  context window" and, as a split of every file into many was being
+  worked out, "this is why they're numbered" - the numbers ARE the
+  split: a new file, not a longer one.
+- Nothing lost or reworded: 003 is 002's added end, cut off whole.
+  This file's mentions of where zips 528 on went now say 003.
+- NOT DONE: CLAUDE.001 (850 KB) and 002 (220 KB) are not cut up - they
+  are searched, not read; say if they should be.
 
-## Zip 593 (on top of zip 592): a long title heading a menu is cut at its subtitle
-NO PACKAGE REBUILD. No new unit, no .dproj. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas, notes/ui-design.md,
-demos/common/uVersion.pas (593), CLAUDE.md.
-- 09:35 the owner: "Download is valid for some Android devices (e.g.
-  ShieldTV)" - OWED: omit_off on the page's DOWNLOAD (no faded rows),
-  held until he has tried the batch.
-- 09:39 a screenshot - SEEN: 592 BUILT AND RUNNING (so 587 - 592
-  compile): a desktop's book menu, keyboard, 7 rows (Contents, Speed,
-  Text size, Highlighting >, Settings >, About, Exit), headed
-  "Magician: The Sunday Times..." - "The advertising dc:.... they put in
-  books makes it thru to menus".
-- MenuBookTitle: longer than TITLE_MAX (40) -> cut at the first of
-  ': ', ' - ', ' (', ' [' (not within the first 3 characters), then
-  "..." if still too long. The library's record is not touched.
-- NOT KNOWN: it running. The same title elsewhere (a desktop's window
-  caption, notes, the Remove question) is as it was.
-
-## Zip 594 (on top of zip 593): a desktop's library has no column narrower than 230 (the Deck: 5, not 7)
-NO PACKAGE REBUILD. No new unit, no .dproj. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas, notes/ui-design.md,
-demos/common/uVersion.pas (594), CLAUDE.md.
-- 09:41 the owner, of 593's state: "this is now good enough for a Steam
-  Deploy"; 09:43 "current steam is on r5 so they all need updating" (the
-  Steam Input layout: 7 here since 575). 11:17 two screenshots FROM THE
-  STEAM DECK (1280 x 800): BookManager's library and Downloaded, 7
-  columns, the current book 2x2, the Downloaded labels, the pad's frame
-  - "Might need to be less columns". SEEN: the reader on the Deck with
-  zips to 593 (he said which only as "Steam Deploy").
-- LayoutLibrary (a desktop): Cols := Max(LIB_COLS_MIN, Min(by shape,
-  Trunc(AreaW / LIB_COL_MIN_WIDTH))), LIB_COL_MIN_WIDTH = 230. Full HD:
-  (1920 - 20) / 230 = 8; the Deck: 1260 / 230 = 5.
-- NOT KNOWN: it running; that the Deck's form is 1280 wide in FMX's
-  units (a scale other than 1 would change the count); a 4K screen at
-  100 % scaling still has 8 (by shape).
-- STILL OWED: the user's own choice of columns (3b), omit_off on the
-  page's Download book, ReaderTVOS's three copies.
-
-## Zip 595 (on top of zip 594): Settings' "Columns" and "Current book larger"
-NO PACKAGE REBUILD. No new unit, no .dproj. NOT COMPILED. Zips 583 -
-585 moved to archive/CLAUDE.002 with this one. Files:
-tools/gen_reader_menu.py, the three GENERATED,
-demos/EpubReader/src/uMain.pas, demos/EpubReader/src/uReaderSettings.pas,
-notes/ui-design.md, demos/common/uVersion.pas (595),
-archive/CLAUDE.002, CLAUDE.md.
-- 11:19 the owner, of 594's 5 for the Deck: "This is why we need
-  user-adjustable columns" (ui-design 3b, decided 2026-12-03, unbuilt
-  till now).
-- The table (MENU_REVISION 10): COLUMNS "Columns", BIG_BOOK "Current
-  book larger", both in SETTINGS [library]. Settings in the library on a
-  desktop: Dark mode, Columns, Current book larger, Show unavailable
-  books, Book storage, Controls, Back = 7.
-- uMain: FLibColumns (0 = Auto; LIB_COLS_MIN 3 .. LIB_COLS_MAX 12),
-  FLibPlain; StepLibColumns; LayoutLibrary - the user's number as it is
-  (the BestW rule that keeps the 2x2 cover on the screen NOT applied to
-  it), every cover one tile when FLibPlain; PadMenuValue / PadMenuStep /
-  PadMenuChoose (LayoutLibrary only - the covers are not made again, so
-  the menu stays in front; SetMainValue). Settings "libraryColumns",
-  "libraryPlain". Every platform (a phone's Auto is its width rule).
-- NOT KNOWN: it running - above all that the menu stays in front and
-  the scroll box takes the new height; 3 columns on a wide screen makes
-  the 2x2 cover taller than the screen (it scrolls).
-
-## Zip 596 (on top of zip 595): macOS - the reader's Big Picture full screen through Cocoa (EpubBuilder's uMacWindow)
-NO PACKAGE REBUILD. =====> STEAM REBUILD NEEDED <===== (the reader, for
-the Mac; nothing of Steam Input changed). A UNIT NEW TO THE PROJECT:
-demos/EpubBuilder/src/uMacWindow.pas (the builder's, used where it is)
-is in EpubReader.dpr; THE .dproj IS NOT IN THE ZIP - the IDE adds it,
-or Project > Add to Project. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas, demos/EpubReader/EpubReader.dpr,
-demos/common/uVersion.pas (596), CLAUDE.md.
-- SEEN 11:32, the Deck's screenshots (0.0.594): 5 columns, the library's
-  menu with a book (7 rows, its title), Settings (Dark mode toggled, the
-  submenu kept), a page with the sentence and the word lit. 587 - 594
-  RUN. Said by him: the Deck's Highlight word was Off from an old
-  settings file ("the storage is outside the Steam install folder - this
-  MAY be an issue"); Book storage "2.0 GB, 0 MB used" beside 20 GB of
-  books and 361 GB free. OFFERED, NOT ANSWERED: a settings version + a
-  Reset settings row; a Storage submenu (books here, cached, working
-  files, free).
-- 11:54 the Mac's log (0.0.594, Steam, Big Picture yes, a 3440 x 1440
-  display): "app opened as Window (no way to control it)". THE LOG: the
-  library 1160 x 760, then 3420 x 1440 at .648 (TSteamAPI's FMX
-  FullScreen), 3420 x 1408 at .698, 1160 x 760 again at .702 - full
-  screen for 50 ms. "pad: 0 controller(s) connected"; a key came at
-  11:47:30. The same as the builder's of 2026-11-21 / 22 (zips 210, 247);
-  247's note: "EpubReader on the Mac in Big Picture: not reported;
-  uMacWindow can be moved to demos/common for it if it shows the same".
-- uMain: FFullTries, FFullTick, PAD_FULL_AGAIN / TRIES 4 / MS 1500;
-  tmPadTimer - while SteamBigPicture and not MacIsFullScreen:
-  MacMakeFullScreen (tries 1 - 3), MacCoverScreen (4); the builder's
-  log lines. It runs only when Steam Input started (tmPad).
-- NOT KNOWN: it running in the reader. NOT MOVED to demos/common (a zip
-  cannot take the old file away; both .dpr's then).
-- ASKED: what "no way to control it" was - no pad found (the log's 0
-  controllers), or the window itself.
-
-## Zip 597 (on top of zip 596): macOS Big Picture - full screen sooner, and again when it is left
-NO PACKAGE REBUILD. =====> STEAM REBUILD NEEDED <===== (the reader, the
-Mac). No new unit. NOT COMPILED. Files: demos/EpubReader/src/uMain.pas,
-demos/common/uVersion.pas (597), CLAUDE.md.
-- 12:28 a build of 596 without 595 (LibColumns, MENU_COLUMNS
-  undeclared) - 595 applied, BUILT 12:30.
-- 12:57 THE MAC'S LOG (0.0.596, Big Picture, 3440 x 1440, over RustDesk)
-  and a screenshot: "Comes out of full screen to start then back to full
-  screen". SEEN: 596 WORKS - "the window is not full screen (1 of 4) -
-  FMX full screen True, visible True, collection behaviour $200 -> $80,
-  full screen asked for", 1.5 s on "is full screen (after 1 of 4)" (247's
-  suspect 1: FMX reads True in a window). ALSO SEEN in it: paired with
-  the Pi FROM Big Picture (the code shown, confirmed), 24 books and
-  their covers, Robot Visions opened and played "from its start" (clip 0
-  at 14.4 s, document 6), its 466 MB kept in the cache in 6.5 s
-  (70 MB/s), "the pad is the control method now" / keyboard and back,
-  the pad found 45 s after the start ("1 controller(s) connected").
-  595 running (the library laid out). 11 - 12 columns on that 21:9
-  screen (3420 x 1440: by shape; 230 wide allows 14).
-- ALSO IN THE LOG, NOT SAID BY HIM: 12:53:17 a key, and the library
-  3420 x 1408 then 1160 x 760 - out of full screen (the start's own
-  pattern: FMX's way out; Esc leaves FMX's full screen); 11 s on it
-  grew to 3420 x 1288, not 1440 (RustDesk? - asked). 596 had stopped
-  looking by then.
-- uMain: PAD_FULL_FIRST_MS 300 (the first look; 596: 1500);
-  FFullRounds / PAD_FULL_ROUNDS 20 - once full screen, looked at every
-  PAD_FULL_MS; found out of it, the tries begin anew at once.
-- NOT KNOWN: it running; whether 300 ms is after FMX's own bounce on a
-  slower Mac (the next look 1.5 s on would put it right).
-
-## Zip 598 (on top of zip 597): Settings' "Font" (the reading fonts found on the device)
-NO PACKAGE REBUILD (the view's FontFamily was there). No new unit. NOT
-COMPILED. Zips 586 - 589 moved to archive/CLAUDE.002 with this one.
-Files: tools/gen_reader_menu.py, the three GENERATED,
-demos/EpubReader/src/uMain.pas, demos/EpubReader/src/uReaderUtil.pas,
-demos/EpubReader/src/uReaderSettings.pas, notes/ui-design.md,
-demos/common/uVersion.pas (598), archive/CLAUDE.002, CLAUDE.md.
-- 13:00 the owner: "A friend I was just talking to mentioned Fonts -
-  great idea... Could go in settings to keep it out of the way".
-- The table (MENU_REVISION 11): FONT "Font" in SETTINGS [page].
-  Settings in a book: Dark mode, Font, Learn to read, Controls, Back.
-- uReaderUtil: READER_FONTS (32 names), ReaderFonts - those
-  TSkTypeface.MakeFromName gives under that very FamilyName, found once
-  (a log line "fonts: n of 32 reading fonts found here - ..."); System.Skia
-  used on every platform now (it was Linux's only).
-- uMain: FReadFont, StepReadFont, LoadSettings sets View1.FontFamily
-  (EPUBREADER_FONT wins for a run); settings "font".
-- NOT KNOWN: it running - above all what MakeFromName answers for an
-  unknown name on each system (nil, or a stand-in: both handled), the
-  time the 32 lookups take at the row's first step (Linux's fontconfig
-  was slow in 2026-11-16's test), the place kept in the book when the
-  page is set anew.
-- OFFERED: shipping a few open fonts so that every device has the same
-  list (files, the deployment, their licences - a decision of his).
-
-## Zip 599 (on top of zip 598): a desktop shows "Getting books from BookManager" - a bar and each book's name
-NO PACKAGE REBUILD. No new unit. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas, notes/ui-design.md,
-demos/common/uVersion.pas (599), CLAUDE.md.
-- 13:04 the owner, of shipping fonts: "Make a note - I'll see how it
-  goes. Testing on more devices first" - DEFERRED; do not raise it
-  again before he does (ui-design 3b has it OPEN).
-- 13:31: "Get Books from BookManager can have a lengthy pause with no
-  sign of what's going on while it does its first loading of books. It
-  would be infinitely better if progress and detail was shown e.g.
-  Books 0/N ====== / Fetching Name of title".
-- THE CAUSE (the Mac's log, 12:51:50 - 12:52:12): ScanTranscribed on a
-  desktop called AddScanned for each new book IN THE WINDOW'S THREAD -
-  24 streamed books, each its header and cover over the network: 21 s.
-  A touch build has queued them since zip 323 / 394 (tmScan, ScanRead's
-  thread, ScanFrame's "Adding books").
-- uMain: ScanTranscribed - Queued := TouchBuild or any IsStreamName in
-  Found (a desktop's own files: at once, as before); ScanFrame no longer
-  TouchBuild only; its title "Getting books from <StreamFolderName>" and
-  stage "Book n of N - fetching "<name>"" for a library's books (the
-  file's name, _ as spaces).
-- NOT KNOWN: it running - TProgressFrame has not been seen on a desktop
-  or in Big Picture (its size and colours there); the order the batch
-  goes in (ScanBatchDone: by name, after the current book).
+## Zip 614 (on top of zip 613): notes only - the whole archive in files of about 60 KB, with an index
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 614, nothing else of the
+programs changed. Files: CLAUDE.md, archive/CLAUDE.001 - CLAUDE.021 (ALL
+21: 001 - 003 have NEW contents, 004 - 021 are new files),
+archive/INDEX.md (new), demos/common/uVersion.pas.
+- 20:27 the owner, of 613 (which had only begun CLAUDE.003 and left the
+  850 KB and 220 KB files): "Make everything sensibly sized for easy
+  access by Claude".
+- The three archive files (1.17 MB) cut at their "## " sections, in
+  the order they were in, into 20 files of 25 - 64 KB; each begins with
+  what it holds and a list of its sections; the three old files' own
+  first lines are kept as a section ("The old CLAUDE.00n said of
+  itself"). NOTHING REWORDED OR LEFT OUT (1,165,612 bytes of sections
+  in, the same out + the new first lines). CLAUDE.021: zips 605 - 610,
+  moved from this file (it was 77 KB).
+- THE NUMBERS NO LONGER MEAN WHAT THEY DID: "CLAUDE.001" was zips 01 -
+  411 and "CLAUDE.002" 412 - 527 in every older note - this file's own
+  mentions now say "the archive"; inside the archive the old words
+  stand (history). archive/INDEX.md is the map.
+- The zips are NOT in number order across the files (the history was
+  written newest first in places, and moved in batches): the index
+  says which file has which.
+- notes/: the largest are under the size too (ui-design.md the one to
+  watch); none cut.
 
 
-Last number used: 599
+Last number used: 614

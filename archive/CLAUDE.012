@@ -1,0 +1,985 @@
+# CLAUDE.012 - zips 231 - 256, 258 - 260
+
+A part of this repository's history, moved out of CLAUDE.md (the files
+were cut to about 60 KB each in zip 614 - archive/INDEX.md lists them
+all). Small enough to read whole; `grep -n "## Zip NNN" archive/CLAUDE.*`
+finds a zip. Nothing here is a rule: the rules are CLAUDE.md's.
+
+In this file, in order:
+- Zip 260 (on top of zip 259): base by itself when turbo is too slow; F5 / F6; installed models first;
+- Zip 259 (on top of zip 258): BookManager's Dark mode
+- Zip 258 (on top of zip 256 / 6f7515b): Run all N benchmarks; the introduction only at the window's s
+- Zip 256 (on top of zip 255): calibration page - laid out again when the window grows; keys on the le
+- Zip 255 (on top of zip 254): calibration page 60 % wide, the text's height
+- Zip 254 (on top of zip 253): calibration page - estimate, width, button pictures
+- Zip 253 (on top of zip 252): the reader's library picks up EpubBuilder's books
+- Zip 252 (on top of zip 251): calibration introduction; results' footnote
+- Zip 251 (on top of zip 250): calibration results - what they mean for a book
+- Zip 250 (on top of zip 249): progress blocks 95 % wide
+- Zip 249 (on top of zip 248): Settings > Lowest acceptable speed
+- Zip 248 (on top of zip 247; NEEDS TWhisper-32): calibration bars move within a device
+- Zip 247 (on top of zip 246): macOS - Big Picture full screen through Cocoa
+- Zip 246 (on top of zip 245): at most four blocks at a time
+- Zip 245 (on top of zip 244): the main menu after the start-up calibration
+- Zip 244 (on top of zip 243): the calibration's progress bars; new models calibrate by themselves; Re
+- Zip 243 (on top of zip 242): calibrated at start-up straight away
+- Zip 242 (on top of zip 241): step 2 - the calibration on a continuous stretch
+- Zip 241 (on top of zip 240): the benchmarks' estimates
+- Zip 240 (on top of zip 239): every menu's foot - Steam's glyphs or the keys
+- Zip 239 (on top of zip 238): the benchmarks' names - "Short Text, Fast Model"
+- Zip 238 (on top of zip 237): dark before the builder's window is drawn
+- Zip 237 (on top of zip 236): Results - a table, centred title; X / H hides them; frames 4 px
+- Zip 236 (on top of zip 235): the bar's clock is the score
+- Zip 235 (on top of zip 234): a frame round each benchmark's block
+- Zip 234 (on top of zip 233): the bar's device as the log has it
+- Zip 233 (on top of zip 232): the benchmarks' progress bars
+- Zip 232 (on top of zip 231): a Benchmark menu of five, times expected, the score a time
+- Zip 231 (on top of zip 230): keeping a benchmark's book - No by default
+
+## Zip 260 (on top of zip 259): base by itself when turbo is too slow; F5 / F6; installed models first; the old settings page and the hidden menus gone
+Session 14, owner 2026-11-23 01:08: "Yes, switch to base automatically
+after the start-up calibration if turbo too slow"; "Q for Queue is OK but
+now it's F2/F3 - we should change F2 -> F5 and F3 -> F6 to avoid
+potential Reader issues"; "Installed models should always be listed
+before uninstalled ones, en or otherwise"; "The window's Settings...
+button should open File > Settings - the existing menu should be
+removed"; "All redundant code should be removed". NOT COMPILED
+(pasdoc_check, project_check: 0 problems). NO PACKAGE REBUILD. STEAM
+REBUILD NEEDED (uReaderInput and the layouts are the reader's too:
+revision 2.5). Files: tools/gen_reader_input.py,
+demos/EpubReader/src/uReaderInput.pas and the eleven
+demos/EpubReader/steaminput/controllers/*.vdf (GENERATED with TSteamAPI
+at 80804ab; LF as the repository has them; the manifest unchanged, not
+in the zip), demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/src/uModels.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- BASE BY ITSELF: UseBaseWhenTooSlow, called by CalibrationDone when
+  FCalAtStart, after CalibrationSave and before ApplyCalibration (so
+  base gets its fastest device): the window's model at its best
+  (CalibrationBest) is below FLowestSpeed / 10, base (BENCH_QUICK_MODEL)
+  is in the models folder and its best is not below it -> FModelPath :=
+  base, FillModels, a log line with both speeds. Any model, not turbo
+  only. Not after Settings > Re-calibrate (the user chose the model).
+- KEYS: MENU_KEYS Menu = vk 116 "F5", Library (the queue) = vk 117 "F6";
+  LAYOUT_REVISION 5 (LAYOUT_MAJOR stays 2). The layouts differ from 2.4
+  in title, description and minor_revision only (diffed). The reader's
+  own F3 (find next) no longer shares a key with the menu table.
+- MODEL ORDER: uModels.ModelListOrder's Rank - base, turbo; installed
+  (every language, then .en); to download (every language, then .en);
+  each smallest first. base and turbo stay first even when not
+  installed (the rule of zip 216, "in all situations"; said to the
+  owner).
+- THE OLD SETTINGS PAGE IS GONE: pnlSettings, btnSettings,
+  btnSettingsClick, btnSettingsDoneClick, the Done button, its rows and
+  captions. The window's Settings... button calls miSettingsClick (File >
+  Settings: the menu's Settings page). The controls the code reads
+  (cbModel, cbDevice, cbLanguage, cbPower, cbGpu, chkChapters, chkReuse)
+  are STATE, not redundant: they sit on laySettings, a TLayout never
+  shown (as they did, unseen, in Big Picture). What only the old page
+  had is now a Settings row, desktop only: BPC_REUSE 34 "Use a saved
+  transcript (this build only)", BPC_GPU 35 "Window GPU" (Windows),
+  BPC_FOLDER_MODELS 36 "Models folder" (not Steam, no download running;
+  ChooseModelsFolder, was btnModelFolderClick). BPC_SETTINGS_TOP = 36.
+- THE HIDDEN VIEW AND TOOLS MENUS ARE GONE (zip 223 kept them on no bar
+  for their state): miLog, miDarkMode, miExpert (ticks nobody saw),
+  miCalibrate / miCalibrateAll / miDiagnostics / miDiagnosticsAll /
+  miDownloadAll (one state: FToolsReady, set by UpdateControls), miRocm
+  (FRocmOffer, set by CheckRocmDlc), miDarkModeClick, miFolderClick,
+  miDownloadAllClick. Download every model was and is the Model list's
+  first row. The bar: File (Settings..., Exit) and Benchmark.
+- NOT REMOVED: nothing else was looked for - "all redundant code" was
+  taken as what these changes made redundant and what zip 223 had left
+  behind. A wider sweep of uBuilder for dead code is a job of its own.
+- OWNER'S ANSWERS (01:08), no code: touch in the pad menu works; the
+  benchmark audio is in the depot; 960 "was pixels but has been resolved
+  by % width of screen"; Q for the queue is settled by the F keys; the
+  Miix's results are still to come.
+- Names to look at: laySettings (combo boxes on a layout never shown -
+  as before in Big Picture), the {$IFDEF MSWINDOWS} inside PadStep's
+  case and PadHome, FToolsReady before the first UpdateControls (False:
+  no calibrate rows until then), ChooseModelsFolder.
+
+## Zip 259 (on top of zip 258): BookManager's Dark mode
+Session 14, owner 2026-11-22 19:57 "BookManager should have a DarkMode
+option (new job)", 2026-11-23 00:27 "BookManager Dark mode". NOT
+COMPILED (pasdoc_check, project_check: 0 problems). NO PACKAGE REBUILD.
+BookManager only (not a Steam program). Files:
+demos/BookManager/src/uManager.pas, demos/BookManager/README.md,
+CLAUDE.md.
+- chkDark ("Dark mode", the builder row's far right); FDark, [View] Dark
+  in BookManager.ini, True at first as EpubBuilder's; chkDarkChange
+  saves. BookManager has no menu bar, hence a check box.
+- ApplyDark (EpubBuilder's ApplyDarkWindow, zip 222, copied - its
+  DarkMemo / DarkLabel / DarkList, plus DarkCheck): the form's Fill
+  DARK_WINDOW; every TLabel, TCheckBox, TListBox, TMemo of
+  Self.Components (all are made with the form as owner; the tabs'
+  controls are not the tab items' Children). DarkBeforeShow at the end
+  of FormCreate's set-up; tmDark (500 ms) while dark; also called after
+  the lists are filled (FillBooks, the three lbTransfers.EndUpdate).
+- THE TABS: the style's tab strip is light and differs by platform, so
+  dark hides it (tcMain.TabPosition None; PlatformDefault when light)
+  and shows layTabs: four TRectangles with a TLabel (FTabBoxes,
+  FTabLabels; the one that shows filled DARK_ROW), TabBoxClick,
+  tcMain.OnChange = TabChanged, UpdateTabStrip (names follow the tab
+  items' Text: "Books made (12, 3 new)", "Progress (45 %)"). FTabBacks: a
+  dark TRectangle (Align Contents, made first) behind each tab's
+  controls, whatever the style draws there. btnPairClick puts layPair
+  under layTop (Position.Y) so the code row opens above layTabs.
+- Light mode is untouched: the style's tabs, no sheets, no layTabs.
+- A GUESS, NOT SEEN (as 222). Likely rough edges: light buttons, combo,
+  code box and bars on the dark window; the check boxes of Books made;
+  the selected row's colour; a frame the tab control may still draw; the
+  order of the rows under the builder row after pairing.
+
+## Zip 258 (on top of zip 256 / 6f7515b): Run all N benchmarks; the introduction only at the window's size; the estimate tuned
+Session 14, owner 2026-11-22 19:57, with the logs of six machines
+(bench.zip: ally, ideapad, mac, monster, steamdeck, steammachine; the
+Miix still running): "It's Run all N benchmarks should let it run the 2
+available benchmarks. The label say 4 benchmarks - this is probably a
+literal"; "The old bad calibration intro screen is visible via RustDeck
+in Linux ... still showing but just covered up by the good calibration
+screen. The old bad one should not appear under any circumstances."
+NOT COMPILED (pasdoc_check, project_check: 0 problems). NO PACKAGE
+REBUILD. One program only (the builder): no Steam banner. Files:
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- RUN ALL N: FBenchCan[1..4] (BenchAvailability: the model is there and
+  not TooSlow), BenchCount (0, 2 or 4), BenchName(0) = "Run all N
+  benchmarks" (N > 0; the menu bar and the pad list). Run all is enabled
+  when one can run, queues those that can, logs "Not run here: ..." for
+  the others, "Benchmark k of N"; its time is the sum of those. None:
+  the models' message, or "No benchmark can run here ..." + TooSlow's
+  why. FBenchKey has BenchCount (the name follows the Lowest acceptable
+  speed). BenchmarkFinished: without a Detailed book the Fast ones are
+  the candidates to keep. BenchmarkModel(0) = a model that is here.
+- THE INTRODUCTION: CheckCalibrationAtStart calls IntroWhenSettled, not
+  ShowCalibrationIntro: FIntroWait, tmIntro (100 ms) shows the page when
+  the client size has stood still for INTRO_SETTLE_MS (600) and, macOS
+  in Big Picture, the Cocoa full screen is there or given up (FFullTries
+  = PAD_FULL_TRIES; the two PAD_FULL constants are unit-level now). So
+  the page of the small window is never made. A later resize while it
+  shows: as zip 256, then Invalidate. Debug log: "calibration: the
+  introduction shown, the window W x H". CAUSE NOT FOUND in the code
+  (TPadMenu has one box; the ideapad's log shows the page asked for 3 ms
+  after the full screen was, before any resize): if the old page still
+  shows on Linux after this, it is not a second page but the first
+  frame left on the screen - say so and look at FMX Linux's redraw.
+- THE ESTIMATE (handover's Next 2), guess -> timed, turbo: Mac CPU 1.9x
+  -> 23.9x; ideapad CPU 0.5x -> 1.3x, Iris Xe 2.0x -> 4.0x; estimate /
+  took: ideapad 456 / 188 s, mac 122 / 37, ally 131 / 87, steam machine
+  180 / 101. GuessSpeed: Apple's CPU 15x with the square root; Core i
+  10th / 11th generation Gen 2 (only four digits = Gen 1); Iris 3x.
+  CalibrationGuess: START_SECONDS 5 (was 20), LOAD_MB_S 1000 (was 400).
+  By hand with the new figures / took: ideapad 244 / 188, mac 30 / 37,
+  ally 111 / 87, steam machine 127 / 101, deck 190 / 252, monster 81 /
+  73, Miix 595 / 593.
+- THE SIX MACHINES' SCORES (benchmarks.csv; Short Fast / Short Detailed /
+  Long Fast / Long Detailed, s; a survey - builds 7c08bf5 and 65569dc):
+  monster (RTX 5090 Laptop, Vulkan) 26.5 / 34.2 / 113.7 / 123.7; mac (M4,
+  Metal) 38.6 / 116.5 / 156.9 / 439.8; steam machine (NAVI33) 47.6 /
+  88.1 / 181.6 / 320.7; ideapad (GTX 1650) 58.3 / 215.3 / 251.7 / 798.3;
+  ally (Z1 Extreme) 67.7 / 195.4 / 273.7 / 739.0; deck 127.9 / 430.1 /
+  541.7 / 1567.9. Words matched: base about 98 %, turbo over 99 %.
+- OWNER'S REPORT (19:57): all zips applied; 256 fixed the introduction;
+  the Miix no longer black after the screen blanks (207); the Miix
+  refuses too-slow benchmarks and builds (249), below 0.6 all four run
+  (about 6 h); the Mac gets full screen "after a short spell in windowed
+  mode - it'll do" (247); the Mac connects to BookManager and books were
+  fetched from it; the Ubuntu run was fine but for the old page.
+- NEW JOB (owner): BookManager should have a Dark mode option - zip
+  259.
+
+## Zip 256 (on top of zip 255): calibration page - laid out again when the window grows; keys on the left
+Owner 2026-11-22 17:32, three screenshots (build 17:27 = zips 254 + 255,
+MONSTER): "on start...." - the box narrow, its text running into the
+foot, no answers in sight; "I have to use keyboard to get it like
+this..." - 60 % wide, both answers, "Enter" / "Esc" on the right: "Note
+Calibrate Now is on the wrong side"; "Use pad and it's correct" - the A
+and B pictures on the left. The estimate showed "roughly 2 min" (it
+takes 1:15). NOT COMPILED. NO PACKAGE REBUILD. STEAM REBUILD NEEDED
+(uPadMenu). Files: demos/EpubReader/src/uPadMenu.pas,
+demos/EpubBuilder/src/uBuilder.pas, CLAUDE.md.
+- Cause of the start: AfterShow shows the page before the window has its
+  full size (Big Picture's full screen comes after); TPadMenu sizes its
+  box once, at Show. A key press showed it again (SetPadKeys), at the
+  full size.
+- uBuilder: OnResize := FormResized (StartPad; the form had none) -
+  while the introduction shows, tmIntro (250 ms, restarted by every
+  resize) shows it again at the new size. CalibrationGuess(ACard, ALog):
+  the guesses and the estimate go into the debug log the first time only
+  (FCalIntroLogged).
+- uPadMenu: TPadMenuItem.Key - a key's name in the left column where a
+  picture would be (LeftWidth: the widest pictures or key name, + PAD /
+  2; Needed and Show use it). IntroRow puts the key there (was the
+  value, on the right).
+
+## Zip 255 (on top of zip 254): calibration page 60 % wide, the text's height
+Owner 2026-11-22 17:24, a screenshot (MONSTER: Core Ultra 9 275HX, 24
+threads; Vulkan0 RTX 5090 Laptop, Vulkan1 Intel(R) Graphics - no
+CUDA device listed), "This screen is still wrong / 80% wide", 17:25 "No
+- make that 60%". The screenshot's build was 17:07 - before zip 254
+(17:21): the old width (960 cap), the old estimate (7 min), no button
+pictures; only "Calibrate now" visible under the text, the second
+answer scrolled out of sight. NOT COMPILED. NO PACKAGE REBUILD. STEAM
+REBUILD NEEDED (uPadMenu). Files: demos/EpubReader/src/uPadMenu.pas,
+demos/EpubBuilder/src/uBuilder.pas, CLAUDE.md.
+- ShowCalibrationIntro: NextWidthShare 0.6 (was 0.8).
+- TPadMenu.Show, a text's height: measured 4 x PAD narrower than the box
+  (was 3: the label wrapped "(graphics card)" onto a line the measure
+  did not count) and a spare line (FFontSize x 1.5, was 0.5) - every
+  question with a text gets the room; its answers stay in view.
+- Zip 254's estimate for this machine (worked by hand from the
+  screenshot's devices): CPU 24 / 16 x 3 = 4.5x turbo; Vulkan0 RTX 40x;
+  Vulkan1 Intel(R) Graphics 6x -> about 2 min (it took 1:15).
+
+## Zip 254 (on top of zip 253): calibration page - estimate, width, button pictures
+Owner 2026-11-22 17:19: "The calibration intro page is good enough but
+it way overestimated how long my machine would take saying 7 mins when
+it actually took 1:15. There is not enough space under the text to see
+both continue and quit options, you need to scroll. Make the panel
+wider (80%). Button Glyphs must be used!" NOT COMPILED. NO PACKAGE
+REBUILD. STEAM REBUILD NEEDED (uPadMenu is the reader's too). Files:
+demos/EpubReader/src/uPadMenu.pas, demos/EpubBuilder/src/uBuilder.pas,
+CLAUDE.md.
+- Which machine: not said (no log). Worked by hand for the 5090 laptop
+  (assumed Core Ultra, 24 threads, an RTX 5090 on CUDA and Vulkan,
+  perhaps Intel's iGPU as Vulkan1): the old guess gave about 7 min -
+  Intel's newer graphics taken as a UHD 620 (0.7x) and a recent CPU as
+  the Miix's. Now about 2 min; the Miix still about 10 min.
+- GuessSpeed: CPU = threads / 16 x Gen - Gen 3 for Core Ultra, Apple,
+  Core i 12th generation on (5 digits, first two >= 12), Ryzen x7xxx
+  on; 1 for older Core i and Ryzen x1xxx - x3xxx; else 2 (the Ally's
+  Z1, the Deck's custom APU). GPU: RTX with a 4-digit number from 3xxx
+  40x, other cards 15x; Intel UHD / HD 0.7x, Iris 2x, other Intel 6x;
+  Metal 20x; other integrated 8x. DigitsAfter (Core i 'i5-' / 'ryzen ' /
+  'rtx ': the number after). Debug log per guess: "calibration: guessed
+  N.Nx for <model> on <device>" - with "the introduction's estimate"
+  and the log's "Calibration took", the guess can be checked.
+- uPadMenu: NextWidthShare (one Show: that share of the window, no
+  BOX_MAX_WIDTH cap; then 0). The introduction uses 0.8.
+- The introduction's answers carry their buttons (IntroRow): Steam's
+  picture on the left with a pad (PadHintsFor), the key's name as the
+  value with the keyboard; FCalIntro / FCalIntroWhy - SetPadKeys shows
+  the page again when the pad and the keys change places.
+
+## Zip 253 (on top of zip 252): the reader's library picks up EpubBuilder's books
+Owner 2026-11-22 17:04, Ally: "I just did a benchmark on Ally. I saved
+the transcripts at the end then opened Reader. Reader had no content.
+Reader should do an initial scan of the Transcribed folder and pick up
+any titles there it hasn't seen before and if any are present add them
+to it's library. It can then open with a populated library." The
+library is FRecent (books opened, at most RECENT_MAX 10); the builder's
+output was only in Open a book (ShowBooksMenu). NOT COMPILED. NO PACKAGE
+REBUILD. Files: demos/EpubReader/src/uMain.pas,
+demos/EpubReader/README.md, CLAUDE.md. One program only (the reader):
+no Steam rebuild banner.
+- FSeen (lower-case file names, "seen" in EpubReader.json, at most 1000);
+  a settings file without "seen" (everyone now) = nothing seen: every
+  book there is added on the first start.
+- ScanTranscribed (from ShowLibrary, after RememberBook - so at start-up
+  and whenever the library shows): BuilderOutputFolder, plus
+  EpubUnumFolder(EU_TRANSCRIBED) when another; *.epub, sub-folders too; a
+  name not in FSeen is marked seen and, unless RecentIndex has it,
+  added: oldest first, each Insert at Min(1, Length(FRecent)) (after
+  the book read last; the newest ends nearest the front); the title from
+  TEpubBook.Create (no text); FRecent cut to RECENT_MAX (more than nine
+  new books: the oldest of them are seen but not in the library - Open
+  a book lists them); BuildRecentMenu. Debug log "library: added from
+  EpubBuilder's output - <file>".
+- Not saved at once (SaveSettings at the end, as before: FPendingSpeed
+  may not be set yet during FormCreate); a re-scan after a crash adds
+  nothing twice (RecentIndex).
+
+## Zip 252 (on top of zip 251): calibration introduction; results' footnote
+Owner 2026-11-22 16:58: "Perhaps mention that better estimates will be
+available after the user has transcribed a few books. We also need an
+introductory screen before Calibration starts. If we peek at the
+devices available we may even be able to give a guide as to how long
+Calibration will take. The page should state that we need to Calibrate
+epubunum to their particular machine and the CPU/GPU it has as these
+greatly affect the speed. If we can discover if the machine is likely to
+be very slow we can therefore warn them ... If they have decent hardware
+we can state that a few minutes. They then have the option to [A]
+proceed to Calibration or [B] Come back when I have more time to spare.
+A starts calibration, B exits the program". NOT COMPILED. NO PACKAGE
+REBUILD. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/src/uBenchProgress.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- Results: the footnote's first line "Better estimates come once you
+  have transcribed a few books: they learn from this machine's own
+  builds."; the star / dash notes on a second line. ArrangeTable sizes
+  the footnote by its line count (More); the log gets each line.
+- CheckCalibrationAtStart: instead of StartCalibration straight away,
+  ShowCalibrationIntro(Why) (Why = a re-calibration's reason, or '').
+  Only at start-up: models downloaded later still calibrate with no
+  question (OfferCalibration, CalibrateNewModels).
+- ShowCalibrationIntro: a pad-menu page on the desktop and in Big Picture
+  (ShowText, title "Calibration", centred): why, "Found here:" a line per
+  device (name - description (processor, N threads / integrated graphics
+  / graphics card)), then "a few minutes (roughly X)" up to FEW_MINUTES
+  (10 min), else "Owing to this hardware (no separate graphics card)
+  calibration may take some time: roughly X. It can be left to run."
+  Rows "Calibrate now" (mrYes, selected) / "Come back when I have more
+  time to spare" (mrNo = FAskCancel, so B / Escape is it); foot
+  PadFootOf([BP_CHOOSE, BP_BACK], ['choose', 'come back later']);
+  FAskThenClose (the answer decides). Yes: StartCalibration(True,
+  False), FCalAtStart, PadBackToMenu(False) if it did not start. No: a
+  log line, Close.
+- CalibrationGuess: the models StartCalibration(True) times (ModelFilesOf
+  + KeepStandardModels) x every device: MB / 400 + (25 + 120) / speed,
+  + 20 s; speed = an earlier calibration's (CalibrationSpeed), else
+  GuessSpeed - turbo: CPU threads / 16 (>= 0.2), Metal 20, wdtGPU 15,
+  Intel Iris / Arc 2, other Intel 0.7, other integrated 8; smaller
+  models by sqrt(1549 / MB) on graphics, 1549 / MB on the CPU. Checked by
+  hand: the Miix -> about 10 min (it took 9:53). Debug log: "calibration:
+  the introduction's estimate N s".
+- LongTime moved above (used by the introduction too).
+
+## Zip 251 (on top of zip 250): calibration results - what they mean for a book
+Owner 2026-11-22 16:46: "After Calibration finishes for a newly
+installed device the screen immediately switches to the menu. You can
+miss the calibration speed for turbo very easily. It would be nice to
+show your calibration results and what that meant in the real world.
+Find some popular books on Librivox and get their recording length ...
+| Title | Time for base | Time for turbo | ... a dozen books ... all of
+war + peace (total the parts)". 16:50: "Stress on the Calibration
+results page that these timings are extremely approximate and act as a
+guide to the performance you can expect". NOT COMPILED. NO PACKAGE
+REBUILD. Files: demos/EpubBuilder/src/uBenchProgress.pas,
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- Lengths: LibriVox's API (librivox.org/api/feed/audiobooks/?title=^...
+  &format=json, totaltimesecs), the first recording of each title:
+  Alice 10731, Time Machine 14969, Treasure Island 27008, Frankenstein
+  29808, Adventures of Sherlock Holmes 37079, Pride and Prejudice 47204,
+  Tale of Two Cities 53975, Dracula 59469, Jane Eyre 74196, Moby Dick
+  88670, Count of Monte Cristo 178995, War and Peace Books 01 - 17
+  (ids 722 ... 4104) 232564 (64:36:04). (Maude's 4 volumes, ids 18545 -
+  18549: 224833.) Left out: Great Expectations 73563.
+- uBenchProgress.ShowTable(title, note, cells, footnote, foot): the
+  blocks hidden, a framed table (95 % wide, lines up to 8 % of the
+  height, fonts 11 - 32), the note bold in the frame's yellow, the
+  heading row bold, the first column left, the others right (17 % each);
+  the timer stops; a click on the layer (or the desktop's corner button,
+  now OK) is OnButton. Arrange hands over to ArrangeTable.
+- uBuilder: CalibrationDone - completed with a view: ShowCalibrationResults
+  and stop; otherwise CalResultsClosed (the old end: FreeAndNil(FCalView),
+  PadBackToMenu). ShowCalibrationResults: columns Book (LibriVox
+  recording) | Recording | base (8.6x) | turbo (0.6x); BookSeconds =
+  the benchmarks' estimate (BenchmarkDevice, Core ML key, HistoryExpect:
+  calibration speed and the history's ratios); LongTime ('45 min', '3 h
+  05 min', '4 days 11 h'); '~' before each time; '*' + footnote below the
+  lowest acceptable speed; '-' not installed / calibrated. Note:
+  GUIDE_NOTE "A ROUGH GUIDE ONLY - these times are extremely
+  approximate: a guide to the performance you can expect". Foot: "Press
+  any button to continue" (Big Picture; no button named) / "Press a key
+  or click to continue". The table into the log too.
+- Going on: FCalResults - PadPress (any pad button), KeyDown (Enter,
+  Escape, any character, the menu's keys), the layer's click / OK ->
+  CalResultsButton -> TThread.ForceQueue(CalResultsClosed) (not freed
+  inside its own event).
+
+## Zip 250 (on top of zip 249): progress blocks 95 % wide
+Owner 2026-11-22 16:40: "We chose 80% width for progress bars - they
+still get cut off. Lets give them 95%, here's plenty of free space".
+uBenchProgress BLOCK_WIDTH 0.8 -> 0.95 (benchmarks and calibration
+alike; heights, gaps and fonts unchanged). NOT COMPILED. NO PACKAGE
+REBUILD. Files: demos/EpubBuilder/src/uBenchProgress.pas, CLAUDE.md.
+
+## Zip 249 (on top of zip 248): Settings > Lowest acceptable speed
+Owner 2026-11-22 16:12, with the Miix's calibration log (i5-8250U, UHD
+620; base 6.7x CPU / 8.6x Vulkan0, large-v3-turbo 0.5x CPU / 0.6x
+Vulkan0, calibration 9:53): "any driver that scores that badly should be
+excluded from transcription / benchmark ... Anything that falls below
+say 2.0 is deemed unusable ... a setting that allows the modification
+... drop the allowable device cut-off to 0.1 in steps from 2.0 down to
+0.0 ... 'Lowest acceptable speed'". NOT COMPILED. NO PACKAGE REBUILD.
+Files: demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- FLowestSpeed: tenths, 0 .. LOWEST_SPEED_TOP (20); [Build] LowestSpeed
+  ('2.0', invariant); 2.0 before LoadSettings (a first start has no
+  file). StepLowestSpeed (wraps, as the combos do; logs the new value;
+  RefreshBenchmarks), LowestSpeedText ('< 2.0x >', '< 0.0x - any speed
+  >').
+- TooSlow(model, device ('' = default), out Why): 0 = never; the model's
+  CalibrationBest speed > 0 and below -> too slow on this machine (hours
+  per hour of audio, choose base or lower the setting); else the device's
+  CalibrationSpeed > 0 and below -> too slow on that device (names the
+  best device). Not calibrated / failed (0): not held back.
+- Gates: CheckThen (Create, Add to queue, Update job) - Tell('Not
+  started: ' + Why) unless a saved transcript is used; RunNextJob - a
+  waiting job too slow becomes jsFailed, Note 'too slow here', a log
+  line, the next one tried; RefreshBenchmarks - SlowFast / SlowDetailed
+  (BenchTooSlow(1) / (2), once per call) grey the items (Run all 4:
+  either); StartBenchmark - BenchTooSlow(AOption) says why (a faded Big
+  Picture row comes here).
+- Settings page: BPC_LOWEST (33) after Power, in BP_SETTINGS_ROWS;
+  BPC_SETTINGS_TOP replaces the two "<= 31" guards before "in"; PadStep
+  left / right +-1 tenth; chosen = PadStep(-1) ("from 2.0 down").
+- PadModels: an installed model below it at its best is faded, value
+  "too slow here: 0.6x" (still choosable - to re-calibrate it).
+- NOT done (ask): after the start-up calibration the model chosen
+  (turbo first) may be too slow (the Miix) - Create then says so;
+  switching to base by itself was not asked.
+
+## Zip 248 (on top of zip 247; NEEDS TWhisper-32): calibration bars move within a device
+Owner 2026-11-22 15:49: "When calibrating three runs are typically done.
+This means the progress bar goes 0, 33, 66, 100. If calibrating a very
+slow machine it can look like it's stuck. Can we get some callbacks while
+calibrating so the calibration is more granular?" The three steps are
+the devices (one pair each, CALIBRATION_RUNS 1): the bar moved only at
+OnPair's end. NOT COMPILED. PACKAGE REBUILD (TWhisper's Whisper.Core
+interface changed). Files: demos/EpubBuilder/src/uCalibration.pas,
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- TWhisper-32 (TWhisper's CLAUDE.md "Benchmark progress"):
+  TWhisperBenchmark.OnProgress(Sender, APhase: wbpLoading / wbpWarmup /
+  wbpTiming, APercent of the pair): loading 0 - 10, warm-up 10 - 20,
+  timed runs 20 - 100 by whisper.cpp's progress (each 30 s window: a
+  120 s stretch = about four steps), 100 when Ok.
+- uCalibration: TCalibrationStepEvent(AModel, ADevice, APhase text,
+  APercent); TCalibrationThread.OnStep; BenchProgress (Bench.OnProgress,
+  on the thread) queues it with FStepModel / FStepDevice (set before
+  RunOne) and sends the whole calibration's progress, 100 * (FStepDone +
+  APercent / 100) / FStepTotal, to OnProgress (the desktop's bar too).
+  Phase texts: 'Loading the model onto', 'Warming up on', 'Timing on'
+  (the device's name follows).
+- uBuilder: TCalibrationRow.Phase / Step (cleared at OnPair's start and
+  end); FCalib.OnStep fills them (a step whose device is no longer the
+  row's is left out); CalTick: Pct = (Done + Step / 100) * 100 / devices,
+  the middle text Phase + ' ' + Device ("Timing on" + Device before the
+  first step).
+
+## Zip 247 (on top of zip 246): macOS - Big Picture full screen through Cocoa
+Owner 2026-11-22 15:06: "Mac Big Picture - Still not Full Screen (maybe
+it needs Game Mode?)" - zip 210's FMX FullScreen asked for again did not
+help. Answered: Game Mode is not it - macOS turns Game Mode on for a game
+that is already full screen (and only for the games category; ours is
+productivity); it never makes a window full screen. NOT COMPILED. NO
+PACKAGE REBUILD. Files: demos/EpubBuilder/src/uMacWindow.pas (new),
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/EpubBuilder.dpr,
+demos/EpubBuilder/EpubBuilder.dproj, CLAUDE.md.
+- Suspects (no log yet): FMX's FullScreen read True in an ordinary window
+  (so zip 210 never asked again), or the NSWindow lacked
+  NSWindowCollectionBehaviorFullScreenPrimary (toggleFullScreen is then
+  ignored without a word).
+- uMacWindow (new, builder only): MacIsFullScreen - the NSWindow's real
+  state (styleMask NSWindowStyleMaskFullScreen) or covered by
+  MacCoverScreen; MacMakeFullScreen - collection behaviour Primary on,
+  Auxiliary / None off, activateIgnoringOtherApps, makeKeyAndOrderFront,
+  toggleFullScreen (only while not full screen); MacCoverScreen - the
+  fallback: presentation options HideDock + HideMenuBar, BorderStyle None
+  (the NSWindow looked up after: FMX may make it again), setFrame to the
+  screen's frame. Other systems: FullScreen / nothing.
+- tmPadTimer: first look 1.5 s after StartPad (FFullTick set there), then
+  every 1.5 s; PAD_FULL_TRIES 4 - tries 1-3 the Mac's full screen, try 4
+  covers the screen. Debug lines: "Big Picture: the window is not full
+  screen (n of 4) - FMX full screen <b>, visible <b>, collection
+  behaviour $x -> $y, full screen asked for", "... macOS did not make the
+  window full screen (4 of 4) - the window covers the display (W x H
+  points) ...", "... is full screen (after n of 4)". FMX full screen
+  True in the first line = suspect 1.
+- Names to look at if it does not compile: NSWindow.toggleFullScreen /
+  collectionBehavior / setCollectionBehavior / styleMask / screen /
+  setFrame(NSRect, Boolean), NSApplication.setPresentationOptions,
+  TFmxFormBorderStyle (FMX.Forms or FMX.Types - both used).
+- EpubReader on the Mac in Big Picture: not reported; uMacWindow can be
+  moved to demos/common for it if it shows the same.
+
+## Zip 246 (on top of zip 245): at most four blocks at a time
+Owner 2026-11-22 14:27: "What happens if the user loads all models then
+chooses Calibrate All? Each bar is 20% so the height required will
+exceed 100%". Answered: Arrange shrank every block to fit 90 % - ten
+models gave blocks of ~7 % (59 px on a Deck, fonts at their minimum 11).
+Offered (1) four at a time, scrolling, or (2) a compact form; owner
+14:28 "(1)". NOT COMPILED. NO PACKAGE REBUILD. Files:
+demos/EpubBuilder/src/uBenchProgress.pas, demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- uBenchProgress: MAX_VISIBLE 4; FHeader (a centred line above the
+  blocks, HEADER_HEIGHT 0.35 of a block, shown only with more than four);
+  FTop - the first block shown; Arrange lays out at most four (the rest
+  Visible False), sized as before for four plus the header (Deck 800 px:
+  141 px blocks, 1080p: 191 px). SetCurrent(index): FTop = index, kept
+  within [0, N - 4] (the last four stay at the end); SetHeader(text).
+- CalTick: Current = the first model not ended -> SetCurrent and "Model
+  k of N"; all ended -> the last four, "All N models calibrated". The
+  benchmarks (at most four) are unchanged.
+
+## Zip 245 (on top of zip 244): the main menu after the start-up calibration
+Owner 2026-11-22 14:24: "After automatic calibration on first start it
+should end up on the main menu not the settings menu as it currently
+does". CalibrationDone's PadBackToMenu(True) = PadHome(BPC_MODEL), a row
+of the Settings page (zip 205's "back on Model, for the next one").
+FCalAtStart (new): set when CheckCalibrationAtStart started a
+calibration (also the first model's, FCalibPending); CalibrationDone
+then PadBackToMenu(False) = PadHome(BPC_BOOK), the first page, and
+clears it. Calibrations from Settings, of a model added later, or
+after Download every model still come back on Model. NOT COMPILED. NO
+PACKAGE REBUILD. Files: demos/EpubBuilder/src/uBuilder.pas, CLAUDE.md.
+
+## Zip 244 (on top of zip 243): the calibration's progress bars; new models calibrate by themselves; Re-calibrate
+Owner 2026-11-22 14:15: "We need a Calibration progress bar, similar to
+the Benchmark version adapted to role. When the user starts the first
+thing they should see is the Calibration taking place. When this has
+finished they get to see the menu"; 14:16: "If models are added later on
+they should also auto-calibrate - The Calibrate menu options will become
+Re-Calibrate options". NOT COMPILED (pasdoc_check, project_check: 0
+problems). NO PACKAGE REBUILD. Files: demos/EpubBuilder/src/uCalibration.pas,
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- uCalibration: TCalibrationPairEvent (model index, device index,
+  speed); TCalibrationThread.OnPair - Pair(M, D, -1) before each pair
+  (skipped ones too), Pair(M, D, speed or 0) after it (not on a Cancel
+  mid-pair); queued to the main thread. Not called by the diagnostics.
+- uBuilder: TCalibrationRow (Model, Started, Ended, Done, Device, Best,
+  BestSpeed); FCalRows filled in StartCalibration from the models list;
+  FCalib.OnPair keeps them; FCalView (a TBenchProgress, the benchmarks'
+  view: frames, dark / light, Cancel in the corner on the desktop) made
+  just before FCalib.Start, a block per model "Calibrating <label> :
+  <device names>"; CalTick: the clock from the model's first pair to its
+  last (BenchClock), "Waiting" / "Timing on Vulkan0" / "Done - fastest:
+  Vulkan0 (92.1x)" (the fastest that succeeded - the choice itself may
+  leave a suspect device out: CalibrationBestIndex) / "Done - no device
+  could run it", the share = devices done. The pad's menu is hidden when
+  it starts; CalibrationDone frees the view, then PadBackToMenu(True).
+  Big Picture start: StartPad no longer shows the home list when
+  CalibrationDueAtStart (new: whisper.cpp and devices there, not DontAsk,
+  and no calibration / other devices / an older method) - the
+  calibration (AfterShow) is the first thing seen, the menu after it.
+- New models: OfferCalibration no longer asks - it calibrates the
+  model in the window when it is not calibrated (after a download, on a
+  choice; DontAsk still respected); FCalibDeclined gone. Download every
+  model: at its end CalibrateNewModels (FCalOnlyNew: StartCalibration
+  with AAllModels keeps only the models without a calibration; nothing
+  when all have one).
+- Wording: Big Picture's rows "Re-calibrate (this model)" / "Re-calibrate
+  every model" (the desktop's items were Re-calibrate already); "Settings
+  > Calibrate" -> "Settings > Re-calibrate" in every log line; README.
+NAMES TO LOOK AT if the compiler complains: TCalibrationPairEvent
+(reference to procedure) and the anonymous OnPair in StartCalibration
+(FCalRows / FDevices of Self); Row / Titles / Names locals in
+StartCalibration; the empty "then" in StartPad (if ... then else if);
+CalTick's body after BenchClock; Models.Free + Exit in the FCalOnlyNew
+branch (Models made just above, before the try that frees it).
+TO TEST (owner): first start with the depots (no settings): the bars
+straight away (desktop and Big Picture), base and turbo, the menu after;
+choose / download another model in expert mode - it calibrates at once
+with the bars; Download every model - the new ones calibrate at the end.
+
+## Zip 243 (on top of zip 242): calibrated at start-up straight away
+Owner 2026-11-22 13:59: the models now ship in Steam depots ("setting up
+the depots was easy, only needed the files. All done"): one depot for
+every OS with models/ggml-base.bin and models/ggml-large-v3-turbo.bin, a
+macOS one with models/ggml-base-encoder.mlmodelc/ and
+models/ggml-large-v3-turbo-encoder.mlmodelc/ (unzipped from
+huggingface.co/ggerganov/whisper.cpp's *-encoder.mlmodelc.zip). 14:09:
+"As models are pre-installed Big Picture should directly calibrate the
+models - this doesn't happen. On Desktop mode I get a big warning pop-up
+- this should be the same as Big Picture". NOT COMPILED. NO PACKAGE
+REBUILD. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- Why Big Picture did nothing: no model was chosen on a first start, so
+  CheckCalibrationAtStart took its "no model to calibrate" branch
+  (FCalibPending) - the depot's models were never picked.
+- CheckCalibrationAtStart: with FModelPath '' it chooses turbo, else base,
+  from FModelsFolder (FillModels, SaveSettings; log "Model: turbo
+  (installed with EpubBuilder)"); then - not calibrated, other devices,
+  or the old method - NO question and NO dialog on either: a log line
+  with the reason and StartCalibration(True, False) = every model (base
+  + turbo; the expert list in expert mode). [Calibration] DontAsk (set by
+  the old dialog's "Do not show this again") is still respected (a log
+  line only). uCalibration.AskCalibration is no longer called (kept, in
+  case a question is wanted back). FCalibPending (no model at all): the
+  first model downloaded or chosen calibrates every model the same way.
+  OfferCalibration (a model downloaded / chosen later, not calibrated:
+  "Calibrate it now?") is unchanged.
+TO TEST (owner): a machine with the depots and no EpubBuilder.ini (or
+Method < 2): desktop and Big Picture start calibrating base and turbo at
+once, the log says why, the bars / progress show it, Cancel stops it.
+
+## Zip 242 (on top of zip 241): step 2 - the calibration on a continuous stretch
+Owner 2026-11-22 13:34 "OK, Benchmark estimates are a lot better now"
+(zip 241 run); 13:37, asked which step next: "2". The plan of zip 205's
+notes, built. NOT COMPILED (pasdoc_check, project_check: 0 problems). NO
+PACKAGE REBUILD. Files: demos/EpubBuilder/src/uCalibration.pas,
+demos/EpubBuilder/src/uHistory.pas, demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- uCalibration: CALIBRATION_STRETCH_SECONDS 30 -> 120, CALIBRATION_RUNS
+  3 -> 1: ONE run of the clearest 120 s of chapter material
+  (FindReferenceStretch, 30 s from both ends of its section; sections
+  shorter than 180 s cannot hold it: the longest is then used, as
+  before). The fallback stays on. CALIBRATION_METHOD = 2 written as
+  [Calibration] Method by CalibrationSave; each model's section gets
+  Seconds = 120. CalibrationMethod (1 when Done without Method, 0 with no
+  calibration), CalibrationSeconds (the section's Seconds;
+  CALIBRATION_OLD_SECONDS 30 for a section without it; 0 not
+  calibrated). Status / log texts: "120 s of speech timed", "one run of
+  120 s"; the diagnostics' "The calibration timed it there at ... (N s of
+  speech)".
+- uHistory: TBuildHistoryRow.CalibrationSeconds, column calibration_s
+  (last; HEADER + ',calibration_s'; MID_HEADER = the header of zips
+  before, upgraded like OLD_HEADER; rows without it read 0 = the old
+  30 s kind). HistoryExpect(.., ACalibrationSpeed, ACalibrationSeconds,
+  ..): rule 2's ratios only from rows of the same model AND the same
+  kind of calibration (Long: > HISTORY_SHORT_CALIBRATION 45 s); rule 3:
+  HISTORY_BOOK_RATIO_CONTINUOUS 1.0 for a long calibration (to be
+  measured on the machines), HISTORY_BOOK_RATIO 1.35 for an old one.
+- uBuilder: PrepareEstimate and RefreshBenchmarks pass
+  CalibrationSeconds; RecordHistory keeps it in the row (0 when the pair
+  was not calibrated). CheckCalibrationAtStart: Old = Done and Method <
+  CALIBRATION_METHOD - treated as out of date: "The calibration has
+  changed since yours of <date>: it now times two minutes of speech in
+  one run ... Every model here is calibrated again." and Yes runs
+  StartCalibration(Old, ..) = every model (base + turbo, the expert list
+  with expert mode). The calibration's header and start-up texts say two
+  minutes, one run.
+- What to expect: the calibration's speeds DROP towards a book's (turbo
+  no longer encodes a short clip twice; base / .en models' retries now
+  happen in it) - turbo on the 5090 near its ~92x as a book (was 82.9x
+  calibrated against 30 s, faster than the book only through the clip),
+  base near its 97 - 120x (was 140.9x). The ranking of devices should
+  not change for turbo; for small models it may (retry-heavy devices
+  lose). Time: about the same as 3 x 30 s + a warm-up per pair.
+- Every machine must be calibrated again (the start-up offer does it);
+  after that the benchmarks' and builds' estimates use the new kind only.
+NAMES TO LOOK AT if the compiler complains: HistoryExpect's new
+parameter in both callers; the nested Long function before HistoryExpect's
+begin; Ini.ReadInteger / WriteInteger on the sections; Old captured by the
+pad question's anonymous method (CheckCalibrationAtStart).
+TO TEST (owner): start EpubBuilder - the "calibration has changed" offer;
+Yes: base and turbo calibrated, the log's per-device lines "one run of
+120 s from h:mm:ss into the section"; EpubBuilder.ini: [Calibration]
+Method=2, Seconds=120 per model; a benchmark afterwards - its Expected
+line, then EpubBuilder-history.csv's last column 120.
+
+## Zip 241 (on top of zip 240): the benchmarks' estimates
+Owner 2026-11-22 12:58, screenshots (the 5090, Vulkan0): the menu said
+Short / Fast about 0:00:07 and Long / Fast about 0:00:25, the scores
+were 0:00:26.4 and 0:01:54.8 (Detailed: 0:00:38 / 0:02:10 against
+34.6 / 2:04.5 - fine). "The estimates are sometimes way off compared to
+results. They should be fairly close at least". The log: "Expected:
+about 00:00:07.300 for 00:56:22.850 of audio - 479.8x real time, from
+the calibration (140.9x) times 3.41 - how 10 earlier build(s) here
+compared with their calibration". CAUSE: HistoryExpect's rule 2 took the
+ratio from the last 10 builds of ANY model here - turbo's, against stale
+calibrations (zip 201: a 26.1x turbo calibration while it built at
+~100x) - and base had no build of its own (benchmarks were not recorded).
+NOT COMPILED. NO PACKAGE REBUILD. Files: demos/EpubBuilder/src/uHistory.pas,
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- uHistory.HistoryExpect: Ratios only from rows of the same model; the
+  source text names the model. (The deferred step 2 - calibration
+  length per row, like with like - is still to do.)
+- BuildDone: a benchmark that succeeded is RECORDED in the build history
+  (RecordHistory; was skipped since zip 230) - a whole book's build, so
+  rule 1 (this model on this device) gives the next estimate, for
+  benchmarks and books alike. The "Open ... in EpubReader" line and
+  FMadeBook stay for books only. Its TranscribeSeconds is the whole
+  transcription (with the sections' edges): the estimate is of the whole
+  run, the score of the chapter material - the score stays a little
+  under it.
+OPEN, owner 12:58: "I THINK Christmas Carol may be stalling" - asked for
+the run's log (Benchmarks\A Christmas Carol (Long Text, Fast
+Model).epub.log: "Part n of 5 ... s" per stave) and
+EpubBuilder-debug.log (whisper.cpp's timings per part: fallbacks).
+Seen: base ran the Carol at 97x (186 min in 1:54.8) against the
+Scandal's 120x; turbo the same on both (~92x). Suspects: base's
+temperature-fallback retries on that reading (slow windows in bursts),
+and each stave's audio decoded before it is transcribed (the clock
+stands still meanwhile; 54 min of AAC per stave).
+
+## Zip 240 (on top of zip 239): every menu's foot - Steam's glyphs or the keys
+Owner 2026-11-22 12:43, a screenshot of the Results ("A answer B no X / H
+hide"): the standing rule above; 12:44 "This applies to ALL menus". NOT
+COMPILED (pasdoc_check, project_check: 0 problems). NO PACKAGE REBUILD.
+Files: demos/EpubReader/src/uPadMenu.pas, demos/EpubReader/src/uMain.pas,
+demos/EpubBuilder/src/uBuilder.pas, CLAUDE.md.
+- uPadMenu (SHARED): TPadHint (Glyph, Name, Text); TPadMenu.Hint,
+  HintsText (the words - "Enter choose   Esc back" - given to Show as its
+  foot: they size the box), SetHints (the foot drawn as a row in its
+  middle: each control's picture at 90 % of the foot's height, else its
+  name, then its words; a hint without words joins the next - "<left>
+  <right> change"; the same hints again draw nothing - FHintKey),
+  HasHints; Show and SetFoot take the hints away (ClearHints).
+- EpubBuilder: BP_FOOT / BP_FOOT_KEYS gone; BP_FOOT_BUTTONS /
+  BP_FOOT_TEXTS (choose, back, left+right change, close, the queue);
+  PadHintsFor(buttons, texts, keys) - FPad.Origin's Glyph / Name, else
+  ReaderMenuFirstKey; PadFootOf keeps FFootButtons / FFootTexts and
+  returns the words; RefreshFoot draws them. Now hints: the home list and
+  its Settings page, the queue, Controls, every Ask (answer, no /
+  cancel), the pairing box (A / B refuse -> <choose> <back> refuse), the
+  Results (answer, no, hide). SetPadKeys: any foot with hints changes
+  over (was the home and queue lists only); the timer's idle foot is
+  hints again after a build's status line. The other lists' feet are
+  sentences (a folder, the model advice) and stay text.
+- EpubReader: FPadKeys (set by a menu key in FormKeyDown, cleared by a
+  pad press in tmPadTimer) and SetPadKeys; PadMenuFoot keeps FFootChange
+  and returns the words; PadFootHints / RefreshPadFoot after the menu's,
+  Contents' and Controls' Show. Before: the pad's NAMES as text, Enter /
+  Esc without a pad.
+NAMES TO LOOK AT if the compiler complains: dynamic-array literals passed
+to TArray<Integer> / TArray<string> parameters (PadFootOf([BP_CHOOSE,
+BP_BACK], ['answer', IfThen(...)])) and of records (PadFootHints' Result
+:= [One(..), One(..)]); TPadHint in both programs (uPadMenu); the nested
+Word procedure in SetHints using the outer W, L, X, H, Size, Color;
+TImageWrapMode (FMX.Objects); BP_FOOT_BUTTONS above PadFoot.
+TO TEST (owner): an Xbox pad and a PS4 / PS5 pad (Steam's pictures, no
+letters), then the keyboard (Enter, Esc, Left / Right, F2, F3, H) - the
+foot changes over at the next key or press without the menu closing;
+the Results, a question, the home list, Controls, the reader's menu.
+
+## Zip 239 (on top of zip 238): the benchmarks' names - "Short Text, Fast Model"
+Owner 2026-11-22 12:36: "From e.g. Short + Fast -> Short Text, Fast
+Model i.e. just append Text + Model". BENCH_NAMES: Short Text, Fast
+Model / Short Text, Detailed Model / Long Text, Fast Model / Long Text,
+Detailed Model (Run all 4 benchmarks unchanged). They name the menu
+items, the bars, the results rows, a kept book's file ("<title> (Short
+Text, Detailed Model).epub") and benchmarks.csv's Benchmark column (rows
+before 239 say "Short + Detailed"). NOT COMPILED. NO PACKAGE REBUILD.
+Files: demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+
+## Zip 238 (on top of zip 237): dark before the builder's window is drawn
+Owner 2026-11-22 12:32: "The screen briefly flashes white on form load
+before the theme takes over. Can we switch theme before anything is
+shown?" The dark window was applied only by StartPad (from FormShow, in
+Big Picture through BigPictureWindow) and tmDark (500 ms): the first
+frames had the style's light background. NOT COMPILED. NO PACKAGE
+REBUILD. Files: demos/EpubBuilder/src/uBuilder.pas, CLAUDE.md.
+- DarkBeforeShow (new): when dark, ApplyStyleLookup on the memos and
+  lists of the window's layouts (what ApplyDarkWindow walks), then
+  ApplyDarkWindow - the form's fill dark, the memos' style backgrounds
+  off, the labels and lists light-on-dark at once. Called at the end of
+  FormCreate and first in FormShow (before StartPad); tmDark goes on as
+  before (a style applied again).
+- FOUND: a first start (no settings file) came up LIGHT - LoadSettings
+  reads [View] Dark (default True, zip 203) only from an existing file
+  and FPadDark started False. FPadDark := True before LoadSettings.
+- A frame drawn by the system before FMX's first paint (the native
+  window's own background) is outside FMX's reach: if a flash remains,
+  say on which system.
+
+## Zip 237 (on top of zip 236): Results - a table, centred title; X / H hides them; frames 4 px
+Owner 2026-11-22 12:23, a screenshot of Run all 4 with zip 235's frames
+("Nicer but make the border 2x as thick"): "When it finishes it returns
+to a panel that is headed "Note"... Heading Results (centered). Remove
+Scored (transcription time). List results as a table - Benchmark on
+left, score on right (right aligned). Add a "X" button / H key binding
+that Hides/Shows the results". NOT COMPILED (pasdoc_check, project_check:
+0 problems). NO PACKAGE REBUILD. Files: demos/EpubReader/src/uPadMenu.pas,
+tools/gen_reader_input.py, demos/EpubReader/src/uReaderInput.pas and
+demos/EpubReader/steaminput/controllers/*.vdf (11, REGENERATED - only
+their revision lines; the manifest unchanged; LF as committed - the
+generator writes CRLF here, converted back),
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/src/uBenchProgress.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- uPadMenu (SHARED): TPadMenuItem.Info - a line of information: Move
+  passes over it (in the direction moved), Show never selects it, a click
+  on it does nothing (FInfo per row, cleared with the rows); Item sets it
+  False. NextTitleCentered - the next Show centres its title, then left
+  again.
+- Steam Input rule: pad X is the action "Again" (the reader's "say it
+  again") already; gen_reader_input.py MENU_KEYS + ("Again", "char", "H",
+  "H"); LAYOUT_REVISION 3 -> 4, LAYOUT_MAJOR 1 -> 2 (an interaction
+  added). The builder: BP_TOGGLE = 8, BP_ACTIONS + 'Again' (its TSteamPad
+  now reads 9 actions); Controls lists "Show / hide results" (X, H). The
+  reader does not look keys up in the menu table (its own FormKeyDown),
+  so H changes nothing there.
+- Results (BenchmarkFinished -> BenchShowResults), in the pad's menu on
+  the desktop too: title "Results" centred; a row per benchmark (name,
+  score as the value on the right), Info rows; a blank Info row; "Keep
+  the book(s) to read in EpubReader?" (Info); with a Fast book offered
+  "Detailed makes the better book." (Info, faded); Yes / No (No
+  selected) - or OK without books. "Score (transcription time)" gone.
+  Answers as Ask's (FAskResults, FAskProc; B / a click beside = No);
+  FAskThenClose: on the desktop PadAnswer closes the menu instead of
+  showing the home list. FBenchKeep / FBenchCandidates /
+  FBenchFastOffered hold what the answer needs (shown again by X / H).
+- BenchToggleResults (X / H; the corner button, now "Hide results" /
+  "Show results" - TBenchProgress.SetButtonText, OnCancel renamed
+  OnButton): hidden = FPadMenu.Hide with the question kept open
+  (FPadMode BPM_ASK); while hidden any button or menu key shows them
+  again (PadPress, FormKeyDown).
+- uBenchProgress: frames 4 px (were 2); the corner button 140 wide.
+ASKED, ANSWERED (no code), 12:26: "Where are the output texts stored? I
+see nothing in [Documents]\Epubunum\Transcribed" - a benchmark's book is
+written to <settings folder>\Benchmarks (Windows: %APPDATA%\EpubUnum\
+Benchmarks) and DELETED unless the question is answered Yes (No is the
+default); Yes copies it to the output folder (Transcribed unless the
+output folder was changed). The run's .log files and benchmarks.csv stay
+in Benchmarks.
+NAMES TO LOOK AT if the compiler complains: Items[High(Items)].Info and
+Row.Info; FPadMenu.NextTitleCentered; the empty "then" before "else if"
+in FormKeyDown (a comment only); FAskProc's anonymous method using the
+FBench* fields; BP_ACTIONS[0..8] wherever its length was assumed 8.
+
+## Zip 236 (on top of zip 235): the bar's clock is the score
+Owner 2026-11-22 12:11: "the timing for the benchmark for the progress
+bars should be the same. Before transcription starts the clock shows
+00:00:00.000 and the status (middle) says "Preparing Benchmark", we then
+get to transcription and the clock starts. After transcription ends the
+clock stops and the status says "Finalizing"". NOT COMPILED. NO PACKAGE
+REBUILD. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- TBuildThread.BenchElapsed (public, any thread): Summary.BenchSeconds
+  so far + (while a timed piece runs: FBenchFrom set in Transcribe) the
+  piece's time without the time asleep - the very sum the score is, so
+  the clock ends on the score. FBenchFrom cleared when the piece ends
+  (before its time is added) and on Cancel.
+- BenchTick: phases Preparing Benchmark (until the transcription's
+  first progress or "Part ..." status) / Transcribing / Finalizing
+  (owner's spelling; >= 90 %); clock = FBuild.BenchElapsed; Done shows
+  FBenchScores (the score), Stopped the last clock (FBenchClock), Waiting
+  00:00:00.000. FBenchStart / FBenchEnd gone (FBenchEnded, FBenchClock);
+  BenchClock takes seconds.
+- The clock stands still while each section's first and last 30 s are
+  transcribed (not timed): a fraction of a second each on a fast GPU.
+
+## Zip 235 (on top of zip 234): a frame round each benchmark's block
+Owner 2026-11-22 12:04, screenshots of Run all 4 and of a Short + Fast
+end on the 5090 ("That's more like it"): "The progress bar needs a
+border around it (Yellow with rounded corners?) ... 4 benchmarks at once
+- it is unclear which is which". uBenchProgress: TBenchRow.Box is a
+TRectangle - no fill, a 2 px stroke FRAME_DARK $FFE8C547 / FRAME_LIGHT
+$FFC99A06, corners of FRAME_PAD (10 % of the block's height), the same
+pad inside on all sides; the title, bar and line laid out in the inside
+(fonts 18 % of the inside's height, 11 - 28). FMX.Layouts out of its
+uses. NOT COMPILED. NO PACKAGE REBUILD. Files:
+demos/EpubBuilder/src/uBenchProgress.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+ASKED, ANSWERED (no code): "Why does the elapsed time say 31.497 when
+the score says 26.552?" - the time under the bar is the whole run
+(reading the book and the audio, loading the model, all three sections
+transcribed WITH their first / last 30 s - 3 min of the 56 - aligning
+and writing the EPUB); the score is only the middle pieces'
+transcription (chapter material). The first shot: Short + Fast (base,
+Vulkan0) scored 0:00:26.552, 31.497 s in all.
+
+## Zip 234 (on top of zip 233): the bar's device as the log has it
+Owner 2026-11-22 11:55: "The log shows stuff like... Device: Vulkan0 -
+NVIDIA GeForce RTX 5090 Laptop GPU (GPU, Vulkan, 22.7 of 23.6 GB free).
+The bit after Vulkan0 - is fine for the description". BenchTitle:
+WhisperDeviceText(D) without its leading "<name> - " (was Backend + ' on '
++ Description). NOT COMPILED. NO PACKAGE REBUILD. Files:
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+
+## Zip 233 (on top of zip 232): the benchmarks' progress bars
+Owner 2026-11-22 11:51: a progress bar per benchmark - "At the top ... a
+label with the benchmark name along with some very basic details - Text
+being transcribed by what device e.g. Scandal in Bohemia : Vulkan on
+NVIDIA RTX5090. Under that is the progress bar. Under the progress bar
+left aligned is current runtime HH:MM:SS.nnn and right aligned is
+percentage of transcription done. In the middle ... Warming Up / Reading
+Book / Transcribing / Finalising. This bar can take up to 80% of the
+screen width and 20% of the height. You may select up to 4 benchmarks
+... up to 4 bars are shown with a gap vertically - ... the space on each
+side above/below and left/right are balanced". READ AS: Run all 4 = four
+bars, one benchmark = one (the menu has no multiple choice - ask if a
+pick of 2 or 3 was meant). NOT COMPILED (pasdoc_check, project_check: 0
+problems). NO PACKAGE REBUILD. Files: demos/EpubBuilder/src/uBenchProgress.pas
+(NEW), demos/EpubBuilder/EpubBuilder.dpr, demos/EpubBuilder/EpubBuilder.dproj
+(one DCCReference line, by hand), demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- uBenchProgress (a unit of its own: FMX.Objects' TRectangle; its TPath
+  would hide System.IOUtils.TPath in uBuilder - zip 182): TBenchProgress
+  (TComponent owned by the form): an opaque TRectangle Align Contents
+  over the window (dark / light from [View] Dark), a block per title -
+  title label, a track and fill (TRectangles, not TProgressBar: the same
+  look in dark and light, every platform), then Time (left), Phase
+  (centre), Percent (right) on one line. Arrange (on the layer's
+  OnResized): blocks 80 % of the width, 20 % of the height each, a gap
+  of a quarter block, all together at most 90 % of the height (smaller
+  blocks then), centred both ways; fonts 16 % of a block, 11 - 28. A
+  Cancel button bottom-right on the desktop (OnCancel); a 100 ms TTimer
+  -> OnTick. SetRow(index, time, phase, percent).
+- uBuilder: StartBenchmark makes the view (FBenchView; titles from
+  BenchTitle: "<name> - <title> : <Backend> on <Description>" of the
+  device BenchmarkDevice gives); FBenchList (the run's options in order),
+  FBenchStart / FBenchEnd / FBenchPct per option; BenchTick: the running
+  one from FPercent / FStatusText - transcription % = (FPercent - 5) / 85;
+  phase: >= 90 Finalising (100 %), > 5 or a "Part ..." status
+  Transcribing, a "Loading ..." status Warming Up, else Reading Book;
+  ended ones Done (100 %) or Stopped; the rest Waiting. Time =
+  Now - start (HH:MM:SS.mmm, BenchClock) - the run's wall time, not the
+  score. BenchCancel = btnCancelClick. The view stays (final bars)
+  until the keep-the-book question is answered, then FreeAndNil.
+NAMES TO LOOK AT if the compiler complains: TRectangle.OnResized,
+TStyledSetting / TTextTrimming / TTextAlign (FMX.Types), TBrushKind
+(FMX.Graphics), the constructor's reintroduce, TCommonCustomForm as the
+owner and parent; in uBuilder BenchClock (a plain function below
+PadBenchmarks, above BenchTick), MSecsPerDay, IfThen not used on
+numbers here.
+TO TEST (owner): Run all 4 - four bars centred, Waiting until each
+starts, the phases in order, the time ticking in ms, the % to 100, Done;
+resize the window (desktop) - the blocks follow; Cancel (button, and
+the pad's menu in Big Picture) - Stopped, no score; dark and light.
+
+## Zip 232 (on top of zip 231): a Benchmark menu of five, times expected, the score a time
+Owner 2026-11-22 11:34: "As we have calibration for each model we can
+display the estimated time it will take for the benchmark to run. Let's
+make Benchmark it's own menu with 5 options: Run All 4 Benchmarks - ETA,
+Short + Fast - ETA, Short + Detailed - ETA, Long + Fast - ETA, Long +
+Detailed - ETA. Don't tell them where things are saved and take out the
+leaderboard thing (I know) they're not bothered about the model, text or
+device either. All we want is a score which is Transcription time in
+H:M:S.nnn". REPLACES zip 230's File > Benchmark Lite / Full, its Quick /
+Detailed question (AskChoice - gone) and its score box. NOT COMPILED
+(pasdoc_check, project_check: 0 problems). NO PACKAGE REBUILD. Files:
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- Short = BENCHMARK_LITE_REFERENCE (the Scandal), Long =
+  BENCHMARK_FULL_REFERENCE (the Carol); Fast = base, Detailed = turbo
+  (BENCH_NAMES / BENCH_REFS / BENCH_DETAILED, option 0 = Run all 4).
+- Desktop: a top-level &Benchmark menu after File: miBench[0] (Run all 4
+  benchmarks), a separator, miBench[1..4]. Text "<name> - about
+  H:MM:SS" (HmsText); no estimate, no suffix. Enabled: nothing running,
+  whisper.cpp there, the option's model there (Run all 4: both).
+- RefreshBenchmarks (from UpdateControls): the estimates worked out
+  again only when a key changes (both models there, both
+  CalibrationSummary lines, the window's device, the history file's
+  time) and nothing runs: the recordings' lengths once (FFmpeg,
+  FBenchAudio), then per option HistoryExpect as PrepareEstimate does
+  (machine, model, device with +CoreML, calibration speed) WITHOUT
+  touching FExp* (a running build's time left); ETA = audio / speed +
+  after share x audio, of the WHOLE recording; Run all 4 = the sum when
+  all four are known. New texts -> mnuMain.RecreateOSMenu.
+- Big Picture: one home row "Benchmark" (BPC_BENCH 32, faded when no
+  option can run - chosen then, it says why) -> PadBenchmarks
+  (BPM_BENCH 9): the five rows, value "about H:MM:SS", faded when not
+  available, and Back; B goes back to the home list's Benchmark row.
+- Run: StartBenchmark(option) -> FBenchQueue ([1..4] or [option]),
+  RunNextBenchmark -> RunBenchmark (zip 230's build, output "<title>
+  (<name>).epub" beside the settings); BenchmarkDone keeps the score
+  (Summary.BenchSeconds: the chapter material's transcription time),
+  appends the CSV line SILENTLY (Benchmarks/benchmarks.csv: Date,
+  Benchmark, Score, Transcription s, Chapter material s, Words, Words
+  matched, Model, Device, Device text, Build - for later), then the next
+  through TThread.ForceQueue(nil, RunNextBenchmark), or
+  BenchmarkFinished. A failure or Cancel stops Run all 4. BuildDone does
+  not show the pad's home list between two benchmarks.
+- BenchmarkFinished: "Score (transcription time)" / "Scores ..." and a
+  line per benchmark "<name>: H:MM:SS.mmm"; then "Keep the book(s) to
+  read in EpubReader?" - No by default; Run all 4 offers the two
+  Detailed books; with a Fast book offered, "Detailed makes the better
+  book ...". No paths, no model / text / device, no leaderboard in what
+  the user is shown (the window's log still has the build's own lines).
+NAMES TO LOOK AT if the compiler complains: miBench (array[0..4] of
+TMenuItem field) and High(miBench); FBenchScores / FBenchBooks /
+FBenchAudio / FBenchEta static array fields; BENCH_NAMES / BENCH_REFS /
+BENCH_DETAILED typed constants (below the BPC_ block, above their
+users); TBuildHistory / HistoryLoad / HistoryExpect / HistoryMachine
+(uHistory); TThread.ForceQueue(nil, RunNextBenchmark) (a method, as
+AfterShow); Delete(FBenchQueue, 0, 1); IndexStr with a TArray<string>;
+the anonymous method's own var K in BenchmarkFinished; I in BuildMenu.
+TO TEST (owner): the menu's five items with times (a calibrated machine)
+and greyed ones without a model; Short + Fast end to end - one score
+line, the question (No selected); Run all 4 - four builds, four scores,
+the Detailed books kept on Yes; Big Picture's Benchmark list and Back.
+
+## Zip 231 (on top of zip 230): keeping a benchmark's book - No by default
+Owner 2026-11-22 11:25: "The default for Saving the resultant book should
+be no". BenchmarkDone's Ask: ADefault mbNo (was mbYes); README.
+NOT COMPILED. NO PACKAGE REBUILD. Files:
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.

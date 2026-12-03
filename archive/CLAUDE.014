@@ -1,0 +1,1001 @@
+# CLAUDE.014 - zips 164 - 179, 181 - 192, 197 - 203
+
+A part of this repository's history, moved out of CLAUDE.md (the files
+were cut to about 60 KB each in zip 614 - archive/INDEX.md lists them
+all). Small enough to read whole; `grep -n "## Zip NNN" archive/CLAUDE.*`
+finds a zip. Nothing here is a rule: the rules are CLAUDE.md's.
+
+In this file, in order:
+- Zip 203 (on top of zip 202): Big Picture all dark, by default
+- Zip 202 (on top of zip 201): a dark pad menu in the builder
+- Zip 201 (on top of zip 200): the calibration offered by itself, the menu comes back
+- Zip 200 (on top of zip 199): the diagnostics log keeps every run
+- Zip 199 (on top of zip 198): zip 198's compile error
+- Zip 198 (on top of 51dbf1f; holds all of zip 197): Tools > Run diagnostics
+- Zip 197 (on top of 51dbf1f "Pre branch"): diagnostic builds, whisper.cpp's timings
+- Zip 192 (on top of zip 191): the builder's window - settings page, queue below
+- Zip 191 (on top of zip 190): the icon set (reader, builder, manager)
+- Zip 190 (on top of zip 189): a typed output folder is remembered
+- Zip 189 (on top of zip 188): BookManager's icon; the Deck measured
+- Zip 188 (on top of zip 187): ROCm's runtime without kernels = no ROCm
+- Zip 187 (on top of zip 186): ROCm left out by the program too
+- Zip 186 (on top of zip 185): no ROCm on a GPU without kernels (Steam Deck)
+- Zip 185 (on top of zip 184): the builder's Big Picture window = the log
+- Zip 184 (on top of zip 183): transcribed books last; BP home order; BookManager's poll backs off
+- Zip 183 (on top of zip 182): the builder's pairing bar
+- Zip 182 (on top of zip 181): BookManager's TPath
+- Zip 181 (on top of 42d5f27 = zip 180): BookManager (desktop, not Steam)
+- Zip 179 (on top of zip 178): the reader's cover chooser
+- Zip 178 (on top of zip 177): shared EpubUnum folders (uEpubUnum)
+- Zip 177 (on top of zip 176): covers - chosen, the audiobook's, Covers folder; zip 175 compile fix
+- Zip 176 (on top of zip 175): audiobook marks found by time (Epub.Book)
+- Zip 175 (on top of zip 174): the link - builder side (uLink)
+- Zip 174 (on top of zip 173): Epub.Mobi hints
+- Zip 173 (on top of zip 172): books found in any letter case
+- Zip 172 (on top of zip 171): a book built leaves the queue
+- Zip 171 (on top of zip 170): MOBI -> EPUB 3 (lib Epub.Mobi)
+- Zip 170 (on top of zip 169): the time left leaves out sleep
+- Zip 169 (on top of zip 168): Game Mode - sleep paused for; parts kept
+- Zip 168 (on top of zip 167): uRedraw - displays read, full screen
+- Zip 167 (on top of zip 166): Linux - the window brought back (uRedraw)
+- Zip 166 (on top of zip 165): queues - a folder, kept, Big Picture
+- Zip 165 (on top of zip 164): the window emptied after Add to queue
+- Zip 164 (on top of zip 163): Linux - the window drawn whole
+
+## Zip 203 (on top of zip 202): Big Picture all dark, by default
+Owner 2026-11-21 16:32, to "say if Big Picture should start dark" and "the
+window behind keeps its light colours": "yes, all dark". NOT COMPILED
+(pasdoc_check, project_check: 0 problems). NO PACKAGE REBUILD. Files:
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md.
+- The setting is [View] Dark now (zip 202's PadDark is not read), default
+  True; the home list's row is "Dark mode". It covers the pad's menu
+  (PadColors, zip 202) and the window.
+- TfrmBuilder.ApplyDarkWindow (Big Picture only - there the window is the
+  log): the form's Fill solid PAD_DARK_WINDOW ($FF1A1C22); the log's
+  style resource 'background' (a TCustomStyleObject: a picture cut from
+  the style) gets SourceLookup '' and Source nil, so it draws nothing and
+  the form shows through; then the log's text PAD_DARK_TEXT (FontColor
+  out of StyledSettings). Light again: Fill none, FontColor styled,
+  NeedStyleLookup + ApplyStyleLookup (the style's background back).
+  Called at the end of BigPictureWindow, on the row's change, and once a
+  second from tmPadTimer (FDarkTick): the style may not be applied when
+  the window is made, and a style applied again brings the background
+  back - SourceLookup <> '' tells.
+- SAFETY: the text is made light only after the background was found and
+  switched off. A style whose 'background' is not a TCustomStyleObject
+  (or has none) keeps the light log with dark text, and the debug log
+  says "dark: the log keeps the style's colours - its background is a
+  <class>" once (FDarkNoted).
+- Implementation uses: FMX.Graphics (TBrushKind), FMX.Styles.Objects
+  (TCustomStyleObject). NOT FMX.Objects (its TPath hides
+  System.IOUtils.TPath - zip 182's lesson), so a TRectangle background
+  is not handled.
+THE UNCERTAIN PART (written from knowledge of FMX's styles, not tried):
+that mmLog.FindStyleResource('background') reaches the styled
+presentation's object on every platform (Windows, macOS, FMXLinux); that
+an empty SourceLookup with Source nil stops the drawing; that the
+scroll bar's light look is acceptable. TO TEST (owner, Big Picture, each
+system): the log dark with light text; the debug log's "dark: ..." line;
+Dark mode < No > puts the light log back at once; after a sleep / wake
+and a full-screen toggle the log is still dark within a second.
+NAMES TO LOOK AT if the compiler complains: TCustomStyleObject's
+SourceLookup and Source (FMX.Styles.Objects); Fill.Kind / TBrushKind on
+the form; mmLog.NeedStyleLookup / ApplyStyleLookup; names FMX.Graphics
+brings into uBuilder's implementation (TBitmap, TCanvas, TFont) that an
+existing line may now resolve differently.
+
+## Zip 202 (on top of zip 201): a dark pad menu in the builder
+Owner 2026-11-21 16:29: "Add a dark mode to Builder's Steam Menu". NOT
+COMPILED (pasdoc_check, project_check: 0 problems). NO PACKAGE REBUILD.
+Files: demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md. uPadMenu is not changed: TPadMenu.SetColors was there (the
+reader's dark menu uses it) and the colours take effect at the next Show.
+- FPadDark ([View] PadDark, default False = the light menu as before;
+  read in LoadSettings, written in SaveSettings); PadColors (after
+  FPadMenu is made in StartPad, and on a change): dark = PAD_DARK_BACK
+  $FF23262E, PAD_DARK_TEXT $FFE0E0E0, PAD_DARK_ROW $FF34405A (the
+  reader's dark menu, uMain.PadMenuColors); light = white, black,
+  PAD_LIGHT_ROW $FFD6E4F5 (TPadMenu's own).
+- The home list's row "Dark menu < Yes > / < No >" (BPC_DARK = 18, under
+  "Chapters of a file are parts"): left / right or A turns it (PadStep),
+  saves, and the list is shown again in its new colours. Questions
+  (Ask / ShowText) take the same colours.
+NOT DONE: the window behind the menu (the log, text 24, the progress
+panel) keeps the style's light colours - a dark window is a style
+change, not asked for here. The default stays light: say if Big Picture
+should start dark.
+
+## Zip 201 (on top of zip 200): the calibration offered by itself, the menu comes back
+Owner 2026-11-21 16:14 (installing every .en model for the diagnostics, in
+Big Picture): "After loading a new model it always tells you it's not
+calibrated yet. It should automatically ask if it should calibrate. If no
+then back to menu, if yes then calibrate and back to menu (everything
+should normally result in the menu after it's finished)". Zip 200 COMPILED
+AND RAN (owner). This zip: NOT COMPILED (pasdoc_check, project_check: 0
+problems). NO PACKAGE REBUILD. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md.
+- TfrmBuilder.OfferCalibration: the model in the window has no calibration
+  (CalibrationSummary = '') -> Ask "Calibrate it now?" (the pad's menu in
+  Big Picture, a dialog on the desktop); Yes = StartCalibration(False,
+  False); No is kept in FCalibDeclined (file names between tabs) for the
+  run. Not asked while FBuild / FCalib / FDownload / FQueueRunning, nor
+  with [Calibration] DontAsk. Called from DownloadDone (a model
+  downloaded) and cbModelChange (a model here chosen), each after the
+  older first-model path (FCalibPending -> CheckCalibrationAtStart), so
+  only one question is asked.
+- TfrmBuilder.PadBackToMenu (no parameter: DownloadDone, RunNextJob and
+  BuildDone lie above the BPC_* constants - zip 149's lesson): Big
+  Picture only, PadHome(BPC_BOOK) unless a question is shown (BPM_ASK) or
+  something runs. Called at the end of DownloadDone, CalibrationDone
+  (calibration and diagnostics), BuildDone and RunNextJob's "queue
+  finished". After an answer PadAnswer already shows the home list.
+NAMES TO LOOK AT if the compiler complains: the anonymous method in
+OfferCalibration capturing Mark and Model; PadBackToMenu's place (its body
+must stay below BPM_ASK / BPC_BOOK).
+TO TEST (owner, Big Picture): download a model -> the question; No -> the
+home list; choose it again -> no question; Yes -> calibration -> the home
+list; diagnostics -> the home list; a build alone and a queue -> the home
+list once, at the end. Desktop: the question is a dialog; nothing else
+changes.
+RESULTS SO FAR (5090 laptop, Vulkan0, 10 min of Aladdin, zip 200's build;
+runs repeat within 1 %): turbo as a build 101.9x, no fallback 102.1x, no
+DTW 110.3x - 0 failed checks, 1547 words and the same decoder runs in
+every run, windows 0.17 - 0.29 s: the fallback is free for turbo and
+stays on. tiny.en as a build 37.5x, no fallback 180.2x - 33 probability
+fallbacks in 22 windows, windows 0.11 s (passed) to 1.74 s. Fresh
+calibrations: turbo 83.6x, tiny.en 188.7x - so turbo's continuous first
+pass is 1.22 times its calibration with no retries involved: the gap is in
+how the calibration times (single 30 s calls), to be compared on the other
+machines from the diagnostics' header line and run 1. The stored turbo
+calibration on that laptop was of 2026-11-17 (26.1x, CUDA0 still listed).
+KNOWN, NOT FIXED: "decoder ... in N runs" adds whisper.cpp's prompt runs,
+which DTW's extra pass raises (2395 with DTW, 437 without); the build
+stamp showed no '+' on a tree with these zips applied.
+
+## Zip 200 (on top of zip 199): the diagnostics log keeps every run
+Owner 2026-11-21 15:46, after a turbo run then a tiny.en run on the 5090
+laptop: "I take it you overwrite the diagnostics as I did a turbo run
+first". It did. Zips 198 + 199 COMPILED AND RAN (owner's Windows build).
+- uBuilder.CalibrationDone (diagnostics): the run's lines are ADDED to
+  <settings>-diagnostics.log (loaded, AddStrings, saved); the file is
+  never emptied by the program. QuitSignalled's save of a run stopped
+  from outside still replaces the file (not changed).
+- uCalibration.ExecuteDiagnostics: the windows line gives the fastest
+  window too (with the fallback on, a window that passes is far below
+  the middle one, and "more than twice the middle" does not show it).
+Every line of a run is also in the debug log (TCalibrationThread.Log ->
+DebugLog), and the run before the last start in EpubBuilder-debug.log.old.
+FIRST RESULT (5090 laptop, tiny.en, Vulkan0, 10 min of Aladdin; the
+calibration's one stretch: 192.3x): as a build 37.1x, 1602 words, 33
+probability fallbacks and 0 entropy in 22 windows, decoder 22009 runs,
+sampling 6.2 s; no fallback 180.3x, 1587 words, decoder 4252 runs; no DTW
+38.8x; neither 227.1x. So for tiny.en the FALLBACK is 79 % of the time and
+every one was the probability check (avg_logprobs < logprob_thold -1.0),
+none the entropy check (the loop detector); DTW is about 0.7 s per 10 min
+of audio. This is the "fixed cost per window" of the small models (Later
+tests 1) and the Miix's 11.9x calibration against a 3.0x book: the
+calibration's stretch passes the check. DO NOT turn the fallback off for
+builds (owner: turbo "used to stall badly ... don't want that to come
+back" - BOOK_PROMPT's note): the entropy fallback is the net under loops.
+TO DECIDE after the turbo figures: for small models only, no retry on
+probability alone (logprob_thold - but whisper.cpp also uses it, with
+no_speech_thold, to call a window silent) or cheaper retries (best_of,
+temperature_inc), tried as a fifth diagnostics run first.
+Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/src/uCalibration.pas, demos/EpubBuilder/README.md,
+CLAUDE.md. NOT COMPILED. NO PACKAGE REBUILD.
+
+## Zip 199 (on top of zip 198): zip 198's compile error
+Owner's Windows build, 2026-11-21 15:36: uCalibration.pas(125) E2169
+"Field definition not allowed after methods or properties".
+TCalibrationThread's three new methods (DiagLogLine, DiagProgress,
+ExecuteDiagnostics) were declared among the fields, before FOnLog /
+FOnProgress / FOnStatus: moved below Status, the last method of the
+private section. Both units' classes were then scanned for a field after
+a method in the same visibility section: none. LESSON: in a class
+section, every field comes before the first method or property - add new
+fields after the last field, new methods after the last method. Files:
+demos/EpubBuilder/src/uCalibration.pas, CLAUDE.md. NOT COMPILED. NO
+PACKAGE REBUILD. (The H2164 hints in uQuitSignal - GProc, GDone - are
+older and not from these zips.)
+
+## Zip 198 (on top of 51dbf1f; holds all of zip 197): Tools > Run diagnostics
+Owner 2026-11-21 15:05: "can you add a diagnostics option to the menu that
+will perform the tests - setting options is extremely awkward, a last
+resort". NOT COMPILED (pasdoc_check and project_check: 0 problems). NO
+PACKAGE REBUILD. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/src/uCalibration.pas, demos/EpubBuilder/README.md
+("Diagnostics", "Diagnostic builds"), CLAUDE.md. Zip 197 need not be
+applied first: its three files are all in this one. No project file
+changed (no new unit: the diagnostics are in uCalibration).
+- uCalibration: TCalibrationThread.Diagnostics (set before Start) ->
+  Execute calls ExecuteDiagnostics: the first DIAGNOSTIC_SECONDS (600) of
+  the recording, the first model on the first device, four runs with the
+  build's Params - 1 as a build, 2 TemperatureInc 0, 3 no DTW
+  (flash_attn off), 4 neither; the model is loaded for runs 1 and 3.
+  Each run: whisper_reset_timings, TWhisperRun.Execute (first pass only,
+  IncludeWords), whisper_print_timings. The printed lines are read from
+  whisper.cpp's log (Lib.AddLogListener(DiagLogLine), NumberAfter):
+  fallbacks p / h (since the model's loading: the run's own are the
+  difference from the run before on the same model), sample / encode /
+  decode + batchd + prompt times and the decoder's runs. Window times:
+  DiagProgress - whisper.cpp 1.9.5 calls the progress callback at the top
+  of every window's loop (no progress_step in this version), so the time
+  between two reports is a window's. Logged per run: s, x real time,
+  words, failed checks, encoder / decoder / sampling / the rest, windows
+  (middle, slowest, how many over twice the middle); then the fallback's
+  cost (run 1 - run 2), DTW's (run 1 - run 3), run 4's speed. Cancel
+  cancels FDiagRun. Completed = four runs made; Results stays empty.
+- uBuilder: miDiagnostics (Tools > Run &diagnostics (this model)...),
+  BPC_DIAGNOSE on Big Picture's home list, StartDiagnostics (the window's
+  device, "Default" as GDefaultDevice; the calibration's recording, not
+  asked for; FCalib is the thread, so Cancel, the progress panel, Busy,
+  closing and QuitSignalled work as for a calibration, with their texts
+  saying diagnostics), CalibrationDone's branch for it (nothing saved to
+  the settings; lines to <settings>-diagnostics.log,
+  DIAGNOSTICS_LOG_SUFFIX).
+NAMES TO LOOK AT if the compiler complains: TFormatSettings.Invariant and
+TryStrToFloat's three-argument form (NumberAfter); TArray<Double> in the
+class (FDiagWindows) and Copy of it; Lib.AddLogListener /
+RemoveLogListener with a method of the thread (TWhisperLogEvent);
+Run.OnProgress := DiagProgress (TWhisperProgressEvent); the typed const
+array RUN_NAMES inside the method; IfThen on strings (System.StrUtils is
+in both units); FCalib.Diagnostics in the texts.
+TO TEST (owner), each machine, small model and turbo: Tools > Run
+diagnostics; send EpubBuilder-diagnostics.log (and the debug log). Check
+first: run 1's speed is near a build's first pass; the windows count is
+about 20 - 25; Cancel during a run ends it within a window.
+
+## Zip 197 (on top of 51dbf1f "Pre branch"): diagnostic builds, whisper.cpp's timings
+Session 12, 2026-11-21. NOT COMPILED (pasdoc_check and project_check: 0
+problems). NO PACKAGE REBUILD. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md ("Diagnostic builds"), CLAUDE.md.
+WHY: on the Miix 520 (UHD 620, Windows) tiny.en calibrated at 11.9x and
+built Foundation and Empire at 3.0x - book / calibration 0.25, where
+turbo on every other machine gives 1.36 - 1.56 (Deck 1.56, Ideapad GTX
+1650 1.55, Ally Z1 Extreme 1.45, Steam Machine 1.36). From the debug
+log's status lines: slow from the first 30 s window, and two speeds -
+most windows about 15 s, some 1.5 s (16 - 21x). Not heat. Suspects:
+whisper.cpp's temperature fallback (a small model fails the entropy /
+probability check often; each retry samples best_of 5), or DTW (the
+"fixed cost per window" of the small models, Later tests 1). The
+calibration times ONE window three times, so one clean window set the
+estimate (35:45 against 3:12:20).
+- DiagSwitch / BuildDiagnostics (uBuilder, implementation): --no-fallback
+  or EPUBUNUM_NO_FALLBACK -> Params.TemperatureInc := 0; --no-dtw or
+  EPUBUNUM_NO_DTW -> WhisperEnableDtw not called, CP.flash_attn := False
+  (only DTW differs). Both are read from the command line (Steam's launch
+  options; EpubBuilder.sh passes "$@") and the environment.
+- A diagnostic build (TBuildThread.FDiagnostic, TBuildSummary.Diagnostic):
+  FReuse off, ReadPartial / SavePartial / SaveTranscript skipped, and
+  RecordHistory logs the "Speed:" line but does not call HistoryAdd.
+  Start-up and build logs say "DIAGNOSTIC ...". The calibration is not
+  changed by the switches.
+- TBuildThread.LogTimings, every build: whisper_reset_timings before each
+  part's Execute, whisper_print_timings after it and after FillGaps (to
+  the debug log through the whisper.cpp log listener). whisper.cpp 1.9.5
+  facts (read in the submodule, 5922450): the timings are the context's
+  default state's - TWhisperRun.Execute passes no state, so they are the
+  run's; reset_timings does NOT reset n_fail_p / n_fail_h (fallbacks
+  count from the model's loading); DTW is not inside any timer.
+NAMES TO LOOK AT if the compiler complains: Lib.Flat.whisper_reset_timings
+/ whisper_print_timings (Whisper.API TWhisperFlat, optional entries, used
+as WhisperConsole does), CP.flash_attn, Params.TemperatureInc,
+Model.Handle; "end" + comment + "else if" in Transcribe; IfThen on
+strings in BuildDiagnostics (System.StrUtils).
+TO TEST (owner): Aladdin (34:32, public domain - its logs can be shared)
+built four ways with a small model and again with turbo, same machine:
+no switch; --no-fallback; --no-dtw; both. Compare the "Speed:" lines and
+the timings. Then decide: the Lite benchmark model (tiny.en / base.en /
+small.en), a calibration over several windows, HISTORY_BOOK_RATIO.
+ALSO FOUND TODAY, NOT FIXED (owner to decide): the calibration line says
+Vulkan1 10.0x and the "Device:" line 9.9x (Ideapad); the report table
+gives the whole job's speed (16.4x) and the log line the transcription's
+(16.5x) (Ally); "Exact" is of all book words in RESULTS and without front
+/ back matter in "Speed:"; "not heard" words get no clip though the text
+says "timed like interpolated words" (clips = timed words - not heard);
+link lines ("Paired", "Received ...") land in the calibration log;
+"redraw: displays (none read)" on the Ally and on Ubuntu. Steam Input
+must be turned on for the app on the partner site, or desktop Steam
+gives the program no controllers (SteamOS forces it on) - done by the
+owner 2026-11-21.
+
+## Zip 192 (on top of zip 191): the builder's window - settings page, queue below
+Owner 2026-11-21 05:11: "Builder - Model, Device, Language, Power, GPU,
+Chapters are parts... and Use Saved Transcript can all go on their own
+settings form/menu reducing clutter. The job queue can now move below
+Book and Audio providing more space and allowing for larger fonts where
+needed (like Deck)"; 05:12 "GPU = Low Power / Use GPU on Windows"
+(cbGpu, Window GPU).
+- uBuilder.BuildWindow rewritten (the same controls and handlers, other
+  parents): layBottom (Bottom, 4 rows + 190): Output EPUB, Settings
+  (lblSettings + btnSettings), the buttons + pbBuild, Now, then
+  mmLog / layProgress as before. layTop (Top, Y 50000, 55 % of what is
+  left, min 200): layBook (Left, 45 % of the width, min 380), splSides,
+  layAudio (Client). splQueue now a Top splitter (Y 60000) between
+  layTop and layQueue (Client: caption, Load / Save / Remove / Up / Down
+  + btnRunQueue in that row - no longer a Bottom button, lbJobs).
+  pnlSettings: TPanel, Align Contents, hidden: caption, rows Model
+  (+ Folder...), Device (Client), Language (320), Power (Client), Window
+  GPU (Windows, 320), chkChapters, chkReuse (text + "- this build only"),
+  Done (Default). Window: ClientHeight at least 820, then the screen
+  clamp.
+- btnSettingsClick (Settings... and Tools > Settings..., first in
+  Tools), btnSettingsDoneClick (hide, SaveSettings, UpdateSettingsLine,
+  UpdateControls), UpdateSettingsLine (model without 'ggml-', device -
+  the chosen, GDefaultDevice or 'the default device' - language, power's
+  first words, 'a file's chapters not parts', ' - USING THE SAVED
+  TRANSCRIPT'); called from UpdateControls too.
+- BigPictureWindow hides layTop and pnlSettings as well.
+- README (builder): ## The window; the queue / transcript / Window GPU
+  passages.
+NOT DONE: larger fonts (the owner's "where needed (like Deck)") - the
+room is there now; ASK what size / when (Desktop Mode on the Deck?).
+NOT COMPILED. NO PACKAGE REBUILD.
+
+## Zip 191 (on top of zip 190): the icon set (reader, builder, manager)
+Owner 2026-11-21 05:03: "Now do icons for builder and a new one for
+reader. They should all share a theme as they belong in a set".
+- tools/make_icons.py (Pillow; replaces zip 189's
+  make_bookmanager_icon.py - DELETE that file) writes all three .ico
+  (16, 24, 32, 48, 64, 128, 256): the same navy tile (28,52,84, radius
+  0.18), cream books (251,247,239 / 236,230,218), grey lines, an amber
+  badge (255,190,40) at (0.72, 0.70) with a navy ring and a dark-navy sign
+  (12,42,87). EpubReader: open book (pages 0.16 - 0.70, high so the right
+  page shows beside the badge), 3 lines on the right with an amber word,
+  play. EpubBuilder: the same book, a waveform on the right page (one bar
+  amber), a gear (8 teeth; 6 at 16 px). BookManager: unchanged from 189.
+  24 px and below: no page lines / spine bands; 16 px: bolder signs.
+  `python3 tools/make_icons.py preview.png` also writes a preview sheet.
+- demos/EpubReader/EpubReader_Icon.ico REPLACED (the .dproj already
+  names it); demos/EpubBuilder/EpubBuilder_Icon.ico NEW +
+  EpubBuilder.dproj ONE line (Icon_MainIcon in the Base_Win64 group,
+  before DCC_Namespace; BOM and LF kept); BookManager_Icon.ico rewritten
+  (same picture).
+- gen_projects.py: icon= on EpubReader and EpubBuilder too (never run on
+  their IDE-saved .dproj; for a regeneration).
+- READMEs: reader (icon note), builder (## Icon), manager (## Icon).
+- macOS .icns / Linux icons: still not made.
+NO PACKAGE REBUILD.
+
+## Zip 190 (on top of zip 189): a typed output folder is remembered
+Owner 2026-11-21 04:56: "Changing the output directory when adding books
+to builder then adding to queue results in the next book having the old
+default directory rather than the new one". Choose... (btnOutClick) and
+Tools > Output folder already set FOutFolder; a path TYPED in edOut did
+not (no handler) - read as that.
+- uBuilder: RememberOutFolder - edOut's folder (trimmed, no trailing
+  delimiter), when not FOutFolder and it exists, becomes FOutFolder;
+  LogLine "Output folder: ... (the next book's output goes there too)";
+  SaveSettings. Called first thing in JobFromWindow (its callers: Add to
+  queue - both paths - and Create/StartBuild). A folder that does not
+  exist is not taken (a typing slip).
+- README (builder): the folders paragraph.
+If it was another path (the Big Picture menu has no way to change the
+output - its Output row only shows it), ASK.
+NOT COMPILED. NO PACKAGE REBUILD.
+
+## Zip 189 (on top of zip 188): BookManager's icon; the Deck measured
+Owner 2026-11-21 04:33: "Create a icon for BookManager".
+- demos/BookManager/BookManager_Icon.ico (16, 24, 32, 48, 64, 128, 256):
+  EpubReader's family - navy rounded tile (28,52,84), cream books on a
+  shelf (the middle one's spine bands amber, as the reader's highlighted
+  word), an amber badge cut out by a navy ring with an up arrow (sent)
+  and a down arrow (fetched). 16 px: one arrow with a head at each end
+  (two did not read). Drawn by tools/make_bookmanager_icon.py (Pillow, 4x
+  supersampled) - rerun it to change the icon.
+- BookManager.dproj: ONE line, Icon_MainIcon in the Base_Win64 group (as
+  EpubReader's). gen_projects.py: new key icon= (Win platforms' groups);
+  BookManager's entry has it - BUT regenerating makes a new ProjectGuid
+  (seen): the .dproj in the zip is the old one + the line. If the IDE has
+  saved BookManager.dproj since zip 181, set the icon in Project >
+  Options > Application > Icons instead of taking the .dproj.
+- macOS (.icns) / Linux icons: not made (as EpubReader).
+
+STEAM DECK MEASURED 2026-11-20 (zip 187 build, Game Mode, mains, no
+sleep): Foundation (8:56:46, 55 parts, 1 m4b), turbo on Vulkan0 (RADV
+VANGOGH): 1:07:59, 7.9x; calibration 5.08x -> book / calibration 1.56
+(highest yet: Steam Machine 1.36, M4 Core ML 1.36, M4 Metal 1.48).
+Steady: parts over 10 min 7.2 - 8.3x start to end (no heat slowdown);
+about 2.5 s fixed per part. Exact 96.1 %, matched 98.8 % "very good",
+not heard 9, 55 chapter marks; EPUB 489.3 MB. CPU calibrated 0.4x.
+Turbo: Deck 7.9x, Steam Machine 37x, 5090 laptop 83x (Ender in Exile).
+
+## Zip 188 (on top of zip 187): ROCm's runtime without kernels = no ROCm
+Owner 2026-11-20 21:26: zip 187 WORKS on the Deck - "ROCm0 left out ...
+a Steam Deck", calibration CPU 0.4x, Vulkan0 5.1x (turbo; 4:24),
+whisper.cpp "using Vulkan0 backend" with ROCm0 still first in ggml's list.
+The "ROCm check:" line: HIP_VISIBLE_DEVICES and EPUBUNUM_ROCM_OFF empty,
+rocblas beside the program False, /sys/class/kfd True. Asked where the
+kernels are -> 21:28: "Nothing (I've stopped shipping the HIP depot)". So
+the LINUX DEPOT still carries ggml-hip + libamdhip64 (ROCm0 listed) WITHOUT
+kernels - on every Linux machine (Steam Machine too: would hang the same).
+Told: stage without ROCm (deploy_redist.py --skip-rocm, or
+steam_stage.py moves the ROCm files out of Deployment/Linux).
+- EpubBuilder.sh: the check now runs when libamdhip64.so* is beside the
+  program (the bundled runtime; a system ROCm is not judged) and
+  HIP_VISIBLE_DEVICES is not set: no $here/rocblas -> off ("no ROCm
+  kernels beside the program (rocblas/ missing)"); else the kfd gfx check
+  as in 186 ("no ROCm kernels here for gfx1033"). EPUBUNUM_ROCM_OFF holds
+  the whole reason now. Tested (fake trees): full+deck off, full+machine
+  kept, no kernels + machine / deck off, system ROCm untouched.
+- uBuilder: RocmUnusable also true for libamdhip64.so* beside the program
+  without rocblas/; the env's text used as it is ("ROCm: off - <why>;
+  Vulkan is used."); CheckRocmDlc skips the offer only on a Deck or for
+  "no ROCm kernels here for ..." (no kernels at all is what the DLC
+  brings).
+- README (builder): the ROCm paragraphs.
+NOT COMPILED. NO PACKAGE REBUILD.
+
+## Zip 187 (on top of zip 186): ROCm left out by the program too
+Owner 2026-11-20 21:01 / 21:11: the zip-185 build hung >10 min after
+"ROCm0 total size = 1623.92 MB" (calibration, turbo on ROCm0); with zip
+186 deployed (screenshot: the log-only window) the calibration question
+still listed "CPU, ROCm0, Vulkan0" - the launcher did not hide HIP (not
+known why: old .sh, no rocblas/ there, /sys/class/kfd not seen, or
+HIP_VISIBLE_DEVICES=-1 not honoured in the runtime).
+- uBuilder: RocmUnusable(out Why) = EPUBUNUM_ROCM_OFF set, or
+  SteamOnDeck; IsRocmDevice (Backend ROCm / HIP, or a name starting
+  ROCm). FormCreate after SelectableDevices: debug line "ROCm check:
+  HIP_VISIBLE_DEVICES=..., EPUBUNUM_ROCM_OFF=..., rocblas beside the
+  program: ..., /sys/class/kfd: ..."; when unusable the ROCm devices are
+  taken out of FDevices (LogLine "<name> left out: ROCm cannot run here
+  (why)") - so cbDevice, CalibrationDevicesKey and the calibration
+  thread never see them - and GDefaultDevice := the first GPU left (else
+  the CPU). GDefaultDevice: Default's meaning - DefaultDeviceItem says
+  it; the window's build / job passes it for Default; TBuildThread.Create
+  turns '' into it (old queued jobs).
+- README (builder): the ROCm paragraph.
+ASKED: the debug log's "ROCm check:" line (why the launcher did not act).
+NOT COMPILED. NO PACKAGE REBUILD.
+
+## Zip 186 (on top of zip 185): no ROCm on a GPU without kernels (Steam Deck)
+Owner 2026-11-20 20:55: "it's trying to calibrate rocm on a Steam Deck"
+(zip 185's screenshot: Default = "ROCm0 - the first GPU"). The ROCm
+depot is in the builder's playtest for everyone (no DLC on a Playtest,
+zip 111); ggml-hip lists the Deck's gfx1033 (not a ROCm target - no
+kernels in rocblas/), makes it Default (HIP before Vulkan) and the
+calibration times it.
+- EpubBuilder.sh: when HIP_VISIBLE_DEVICES is not set, $here/rocblas
+  exists and /sys/class/kfd/kfd/topology/nodes exists: each node's
+  gfx_target_version (0 = CPU) -> 'gfx%d%x%x' (major, minor, step; 100303
+  -> gfx1033, 110002 -> gfx1102, 90010 -> gfx90a); usable when find
+  rocblas -name '*gfx*' finds a file. None usable -> export
+  HIP_VISIBLE_DEVICES=-1 (ggml_cuda_init: no device -> no ROCm0) and
+  EPUBUNUM_ROCM_OFF="<gfxs>", stderr line. Mixed (one usable): nothing
+  hidden. Tested here with fake kfd trees (deck / machine / mixed / user
+  set / no rocblas). sh -n clean; still executable (100755).
+- uBuilder: FormCreate logs "ROCm: not for this GPU (...)" when
+  EPUBUNUM_ROCM_OFF is set; CheckRocmDlc offers nothing then, nor on a
+  Steam Deck (SteamOnDeck - no rocblas without the DLC to judge by).
+- The calibration's device key changes on the Deck (no ROCm0): it asks
+  to calibrate again - expected.
+- README (builder): the ROCm DLC section.
+NOT TESTED ON THE DECK (HIP_VISIBLE_DEVICES=-1 -> hipGetDeviceCount
+error / 0 is ggml's "failed to initialize ROCm" path). NOT COMPILED.
+NO PACKAGE REBUILD.
+
+## Zip 185 (on top of zip 184): the builder's Big Picture window = the log
+Owner 2026-11-20 20:49 (a Steam Deck screenshot, Game Mode: the desktop
+window behind the pad's menu, 1300 wide on 1280 - Down cut off; tiny
+text): "The font is too small on a Steam Deck / The form appears too
+large". Asked (scale + tabs / fit + larger text / progress only); owner:
+"We're going to redo the form when displayed in big picture mode. The
+only thing to remain may be the message log (full screen)".
+- uBuilder: BigPictureWindow (from StartPad when FBigPicture): layQueue,
+  splQueue, layBook, splSides, layAudio hidden; layBottom Align Client,
+  every child hidden, SetLogVisible(True), mmLog text 24 (StyledSettings
+  - Size), wide margins; logged. BuildMenu: TMainMenu not parented in Big
+  Picture (as the reader), RecreateOSMenu only when parented (also in
+  CheckRocmDlc). Linux's mnuBar was hidden already. The pairing bar
+  (zip 183) still shows above the log.
+- Desktop: ClientWidth = max(form, min(1300, work area - 16)); height
+  kept within the work area (min 500); a work area of 0 changes nothing.
+  (Screen.WorkAreaWidth / Height - check on FMXLinux.)
+- README (builder): Big Picture.
+NEXT (owner): the Big Picture form redone - "may be" more than the log.
+NOT COMPILED. NO PACKAGE REBUILD.
+
+## Zip 184 (on top of zip 183): transcribed books last; BP home order; BookManager's poll backs off
+Owner 2026-11-20 20:34, three things:
+1. "the already transcribed titles still appear higher on the list in
+   some cases than the new ones. Books that have been successfully
+   transcribed should be at the end of the list marked as transcribed
+   and/or in a different colour" - read as Big Picture's Books list
+   (PadBooks; the desktop's Choose is a file dialog). uBuilder: BookKey
+   (file name, no extension, '_NNN' of DefaultOutput off, lower case),
+   TranscribedBooks (EPUBs in FOutFolder, the jobs' output folders, the
+   cards' Transcribed; + history rows with MatchedPercent >=
+   HISTORY_POOR_MATCH by OutputName). PadBooks sorts not-done first, then
+   done; done rows Dim + value 'transcribed' ('<sub>, transcribed').
+   uPadMenu (reader's src, used by both): TPadMenuItem.Dim (text
+   Faded(FFore, $80)); Item sets it False.
+2. "Add to queue should be 3rd and Queue 4th - the Run Queue button it
+   irrelevant (it appears as the first option on Queue)": PadHome order
+   Book, Audio, Add to queue, Queue, Model, ...; BPC_RUN row gone from
+   home (the command stays for the Queue list); after Add to queue the
+   home list selects Queue (was Run queue).
+3. BookManager, the builder closed: first-chance EIdSocketError 10061 /
+   EIdConnectTimeout every second. TLinkPoller: FFailures - pause 1 s,
+   then 2 / 4 / 8 / 16 / 30 s; FHeard - not polled at all while the
+   finder does not hear the builder (SetHeard from FinderChange; back:
+   at once); Poke. uManager: FHeard, "Not heard (closed or asleep)",
+   status lines on leaving / coming back. The few tries before it is
+   "not heard" (10 s) still raise first-chance exceptions (handled;
+   README: the debugger's ignore list). Transfers still fail at once
+   when it is gone (re-drop: those there are skipped) - OFFERED: hold
+   them until it is heard again.
+READMEs: builder Big Picture list; BookManager Connecting.
+NOT COMPILED. NO PACKAGE REBUILD.
+
+## Zip 183 (on top of zip 182): the builder's pairing bar
+Owner 2026-11-20 20:22: "When I pair with Builder the dialog on builder
+should automatically close. The OK button makes no sense - Only Cancel -
+which should be 'Refuse Connection'". The old box was Ask -> on desktop
+TDialogService.MessageDialog (native, modal: cannot be closed from code).
+- uBuilder: pnlPair (TPanel, Top, made on first use - NOT TRectangle:
+  FMX.Objects' TPath would hide IOUtils' in uBuilder): who asks, the code
+  large ('123 456'), the time left (tmPair, 1 s), Refuse connection.
+  ShowPairing / HidePairing / RefusePairing / tmPairTimer /
+  LinkPairEnded. Closes on LinkPaired, the code's time out
+  (LINK_PAIR_MINUTES), five wrong codes (OnPairEnded), Refuse. Big
+  Picture: also the pad's box (ShowText, one row 'Refuse connection', A
+  and B refuse) unless another question shows; FPairPad - Ask() clears
+  it (a later question replaces the box), HidePairing closes the box only
+  while it is still the pairing's (FPadMode = BPM_ASK).
+- uLink (server): LINK_PAIR_MINUTES public (was PAIR_MINUTES in the
+  implementation); RefusePair (code dropped, FPairRefused: confirm answers
+  403 'the connection was refused on EpubBuilder' until the next /pair);
+  OnPairEnded after the fifth wrong code (answer 'wrong code five times:
+  ask again').
+- BookManager: a refusal or an 'ask again' answer closes the code row.
+- READMEs: builder's "The link", BookManager's "Connecting".
+NOT COMPILED. NO PACKAGE REBUILD.
+
+## Zip 182 (on top of zip 181): BookManager's TPath
+Owner 2026-11-20 20:09: uManager(364, 373, 1437) E2003 'Combine' /
+'GetDocumentsPath' - FMX.Objects' TPath (the shape control, used for the
+drop TRectangle's unit) hides System.IOUtils.TPath. Written
+System.IOUtils.TPath; a note at the uses. Remember for any unit using
+FMX.Objects.
+NOT COMPILED. NO PACKAGE REBUILD.
+
+## Zip 181 (on top of 42d5f27 = zip 180): BookManager (desktop, not Steam)
+Owner 2026-11-20 19:39: "lets do bookmanager (Non Steam)" - zip 175's
+plan: a drop target routing books / audio / pictures / folders, progress
+and log tabs, fetches the books made, space-aware, nothing typed.
+- NEW demos/BookManager: BookManager.dpr / .dproj (gen_projects.py, new
+  key prebuild=True: buildstamp.bat as EpubBuilder's PreBuildEvent -
+  uDebugLog includes BuildStamp.inc), README.md, src/uManager.pas + .fmx
+  (window in code, as the builder's), src/uTransfers.pas, src/uRoute.pas.
+  Units: uDebugLog, uMachine, uEpubUnum, uLink. NO EpubUnum package used
+  (Indy only). EpubUnum.groupproj: BookManager last (edited by hand).
+- uRoute.RouteFiles: file -> its kind's folder ('' dir); folder -> each
+  file with Dir = dropped folder's name + sub folders ('/'); pictures
+  always Covers root, and LEFT OUT beside audio files (folder.jpg - the
+  builder matches covers by the book's name; DECIDE with the owner);
+  hidden, .part, other kinds left out (listed: status + debug log).
+  Order: books, pictures, audio.
+- uTransfers: TLinkTargets (id -> host, port, token; thread safe);
+  TTransferWorker (one at a time, a new TLinkClient per job from the
+  targets - follows a builder that moved; Cancel(id) drops a waiting one
+  or cancels the running one; progress queued at most 5/s);
+  TLinkPoller (1 s: /status + /log?from; /space every 10 s; /books every
+  20 s or on WantBooks; Follow(id) = new generation, log from 0, the
+  round running cancelled). Results by TThread.Queue from per-call
+  helper methods (each closure its own captured copy); freeing a thread
+  cancels its call and drops its queued events.
+- uManager: builder combo (heard peers; the chosen one kept as "not heard
+  now"; auto-choose last id, else the only one), Pair... -> /pair, a code
+  ROW in the window (no InputQuery - its FMX Linux support unknown),
+  token in BookManager.ini [Paired] id=token; a 401 "not paired - ..."
+  from the poll forgets the token. Tabs: Send (TRectangle drop target +
+  the list, Add files / Add folder, Cancel / Cancel all / Clear
+  finished, the builder's room from /space, asks when the drop needs
+  more than free - reserve), Books made (ticks, new / here = same name
+  and size in the fetch folder, Fetch checked / all new, Folder...;
+  default EpubUnum/Transcribed; refuses below 1 GiB free here; a .part
+  is resumed only when its '.part.from' note - size and modified of the
+  build - matches, else deleted: a rebuilt book's bytes never mix), Progress
+  (the builder's /status fields), Log (5000 lines). Close asks when
+  transfers are unfinished.
+- uLink (client side only; builder and reader unchanged in use):
+  TLinkClient.Cancel (thread safe: FCancel + Disconnect of the call's
+  TIdHTTP under a lock - ends a call stuck on a sleeping builder),
+  ELinkCancelled; download size known at WorkBegin (was 0 until the end);
+  progress counts only the transfer's direction; non-HTTP errors become
+  ELinkError 'EpubBuilder at host:port: ...'; Upload(..., AReplace, ...)
+  + Skipped (the check's "there": same name and size -> not sent).
+- READMEs: root (demo 7), BookManager's own.
+CHECK AT FIRST COMPILE: TListBox's OnDrag* events assigned in code; FMX
+file drops on Linux (fallback: Add files / Add folder); TIdHTTP.Disconnect
+from another thread. NOT COMPILED.
+NO PACKAGE REBUILD.
+
+## Zip 179 (on top of zip 178): the reader's cover chooser
+Owner 2026-11-20 12:54: "Reader should also be able to change covers -
+options = current, image from m4b, image from Covers folder"; asked:
+"Reader only" (the library's picture; the book file untouched).
+- uCovers: AudioCoverStream(stream, ext) (AudioCover uses it);
+  TStreamWindow (a read-only part of a stream: a ZIP entry STORED, read
+  where it lies - Mp4Cover seeks through it).
+- uCoverPick.Show(title, AAutoCaption, ...): no Automatic tile when
+  AAutoCaption is '' (the builder passes its text).
+- uMain (reader): uses EpubBuilder's uCovers + uCoverPick (dpr / dproj:
+  ..\EpubBuilder\src\...). ShowCoverChoice: options = the book's own
+  (ReadResource(CoverPath); choice 'book'), the audiobook's (B.AudioFiles
+  -> Zip entry, Method 0: local header at LocalOffset, data at +30 +
+  name + extra -> TStreamWindow -> AudioCoverStream; choice 'audio'),
+  CoverOptions(EpubUnum/Covers, [file name, title]); chosen: 'book' ->
+  the cache deleted and EnsureCover; else SaveImageCover(data,
+  CoverFile(FBookFile)). View > "Cover of this book..." (miCoverClick);
+  pad: MENU_COVER = 9 (MENU_EXIT now 10), PadPress routes to the picker
+  while it shows (Up/Left, Down/Right, Play, Back/Menu).
+- README (reader): "A book's cover in the library". (Its second
+  paragraph, a muddled note on zip 176, was taken out after delivery -
+  goes with the next zip.)
+NOT COMPILED.
+
+## Zip 178 (on top of zip 177): shared EpubUnum folders (uEpubUnum)
+Owner 2026-11-20 12:54: "the user data folder should be named epubunum
+rather than an app's name so things can be shared easier between the
+two"; asked: existing folders -> "Move them in"; the reader's cover
+change -> "Reader only" (next zip, 179).
+- NEW demos/common/uEpubUnum.pas: ConfigBase (%APPDATA% / Application
+  Support / XDG), EpubUnumConfigFolder (<base>/EpubUnum, made),
+  EpubUnumDocsFolder (Documents/EpubUnum), EpubUnumFolder(EU_BOOKS /
+  EU_AUDIO / EU_TRANSCRIBED / EU_COVERS / EU_QUEUES), EpubUnumMove(App) -
+  ONCE per program (marker EpubUnum-moved-<App>.txt in the settings
+  folder, holding what was done): Documents/EpubBuilder renamed to
+  Documents/EpubUnum (both there: children moved, a name taken left);
+  Documents/EpubReader/Books' entries moved into EpubUnum/Books; the
+  old settings folder <base>/<App>: files COPIED (.ini / .json / .csv
+  with the old paths - Documents/EpubBuilder, Documents/EpubReader/Books,
+  <base>/<App> - replaced, also JSON's \\ and '/' forms), folders
+  MOVED (models, Converted, covers, steaminput). Returns the lines.
+- uBuilder: SettingsFile = EpubUnumConfigFolder/EpubBuilder.ini;
+  FormCreate calls EpubUnumMove('EpubBuilder') before DebugLogOpen, logs
+  "folders: ..."; Docs = EpubUnumDocsFolder.
+- uMain (reader): SettingsFile = .../EpubUnum/EpubReader.json;
+  EpubUnumMove('EpubReader') before DebugLogOpen; BooksFolderDefault
+  (non-Steam) and its fallback = EpubUnum/Books; BuilderOutputFolder
+  reads EpubUnum/EpubBuilder.ini (else the old one), default
+  EpubUnum/Transcribed. Steam builds' Books beside the program unchanged.
+- dpr / dproj (both): uEpubUnum. READMEs (both): the folders.
+NOT COMPILED.
+
+## Zip 177 (on top of zip 176): covers - chosen, the audiobook's, Covers folder; zip 175 compile fix
+Owner 2026-11-20 12:02 - 12:13: the MOBI's cover was Word 2000's logo
+(EXTH 201 = 0 -> its first picture, 680 x 510, a calibre 2.30 file; the
+date 0101-01-01 is calibre's "none"). "ok [the audiobook's], but also let
+user change cover art e.g. by transferring image to builder in
+EpubBuilder\Covers"; "The user could pick from the options - show a
+thumbnail and let them choose". Zip 175 compile: uLink(1249) E2250
+TIdHTTP.Get(url, encoding) (no such overload here) -> Get into a
+TStringStream (UTF-8); uInhibit(294) W1002 'delayed' -> {$WARN
+SYMBOL_PLATFORM OFF/ON} around SetProcessInformation.
+- lib/Epub.Writer: TEpubWriter.SetCover(bytes, ext jpg/jpeg/png/gif/webp);
+  TSaveJob.CoverPath ('<pkg>/epubunum-cover.<ext>', FreePath) + CoverId
+  (FreeItemId 'eu-cover'): meta name=cover removed and written anew, the
+  old item's 'cover-image' property taken off, a new item
+  properties="cover-image" (CoverMediaType), the bytes stored.
+- lib/Epub.Mobi: W3cDate - years < 1000 are no date.
+- NEW demos/EpubBuilder/src/uCovers.pas: PictureType, PictureSize (JPEG
+  SOF, PNG IHDR, GIF, WebP VP8/VP8L/VP8X), AudioCover (MP4 moov/udta/
+  meta(+4)/ilst/covr/data(+8); ID3v2.3/2.4 APIC, front cover first, not
+  unsynchronised; FLAC block 6), ChooseCover(folder, names, book cover,
+  audio, AChoice, ...) - choice 'book' / 'audio' / a path, else: Covers
+  folder by name, else audiobook's when no cover or wider than high,
+  else the book's; CoverOptions (book's, audiobook's, Covers pictures -
+  named first, max 30), CoverChoiceText.
+- NEW uCoverPick.pas: TCoverPicker - overlay (TRectangle dimmed, panel,
+  TFlowLayout tiles: TImage Fit + caption; Automatic tile first), frame
+  on the chosen (pad Move / Choose / Hide), click a tile = choose.
+- uBuilder: FCoverFolder (Documents/EpubBuilder/Covers, [Folders]
+  Covers, made at start), GCoverFolder (set before a build),
+  TBuildJob.Cover (queue JSON "cover"), FCoverChoice (job from / to the
+  window; ClearBook ''), TBuildThread.CoverChoice; Execute: book's cover
+  bytes (Book.Zip.ReadBytes(CoverPath)) -> ChooseCover -> Log ->
+  Writer.SetCover. Cover... button (book row), ShowCoverPicker (book via
+  BookAsEpub; audio from lbAudio); Big Picture: BPC_COVER = 16 on the
+  home list when a book is chosen; PadPress routes to the picker while
+  it shows. Link: kind 'cover' (COVER_EXTS) -> FCovers (SetFolders
+  gained ACovers); received cover logged.
+- README (builder): "The cover".
+NOT COMPILED.
+
+## Zip 176 (on top of zip 175): audiobook marks found by time (Epub.Book)
+Owner 2026-11-20 11:59: The Sword of Shannara (from the MOBI, zip 171)
+built at 37.4x, exact 99.1 %, matched 99.8 % - but EpubReader showed no
+chapters, only "End Credits", which played and stopped. Cause: the title
+page's words were read in the end credits ("9 words moved, at
+26:21:16.790"), so the book's FIRST clips start at 26:21; AudioChapterWords
+searched the clips in reading order for the first ClipBegin >= the
+mark's start - clip 0 for all 37 marks -> one word, BuildChapters' "of
+two marks on one word the later is kept" -> "End Credits" only.
+- TEpubBook.AudioChapterWords: per mark, the clip of its audio file with
+  the SMALLEST ClipBegin >= start - 0.25 s, anywhere in the book (audio
+  files numbered once: FileOf). O(marks x clips) - 37 x 228k, fine.
+- Expected now: 37 marks -> the audiobook's chapters; "End Credits" at
+  the title page (its words were read there), first in the list.
+NOT COMPILED.
+
+## Zip 175 (on top of zip 174): the link - builder side (uLink)
+Owner 2026-11-20 11:06 - 11:22: Delphi App Tethering is not on Linux
+(System.Tether.Manager missing - FMXLinux issue 261; Embarcadero lists
+Windows / OS X / iOS / Android) - so our own. Wanted: Reader gets local
+copies of the books made; a BookManager desktop app - a DROP TARGET
+(book -> Books, audio -> Audio, folder -> each file to its place),
+receives the books made, real-time progress and logs (a tab); SPACE-
+AWARE (never fill the build drive); TSteamAPI's remote logger was "hard
+to connect to" - so nothing typed. Defaults taken (owner did not say):
+pairing with a code; order link + builder, BookManager, reader.
+- NEW demos/common/uLink.pas (Indy): LINK_DISCOVERY_PORT 47820 (UDP
+  broadcast every 2 s, a JSON line: link, app, name, id, port),
+  LINK_HTTP_PORT 47821 (+9), LINK_RESERVE 2 GiB. TLinkServer (TIdHTTPServer;
+  TLinkAnnouncer thread): /info (no token), /pair + /pair/confirm (6-digit
+  code, 5 min, 5 tries; token = GUID hex; token=name lines), then token
+  (X-Link-Token) for /space, /books (EPUBs in the outputs), /book?path&
+  offset (MayGet: an .epub inside an output folder), /upload/check and
+  /upload (headers X-Link-Kind / Name / Dir / Size, X-Link-Upload: 1 on
+  the real one: OnCreatePostStream -> TLinkPartStream (.part, renamed
+  when whole) or TLinkRefusedStream (reason; body dropped); SafeName /
+  SafeDir; same name other size -> 'name (2).ext'), /status, /log?from.
+  QueryValue (Params, else QueryParams). Events queued to the main
+  thread. TLinkFinder (TIdUDPServer, ReuseSocket rsTrue; peers seen in
+  10 s). TLinkClient (TIdHTTP; Download resumes a .part; Upload checks
+  first). LinkFreeSpace (GetDiskFreeSpaceEx / Posix.SysStatvfs statvfs -
+  _statvfs, f_bavail * f_frsize), LinkKindOf.
+- uBuilder: FLink; StartLink after RestoreQueue (settings [Link] Id -
+  made once - and Paired = tokens '|'-joined); UpdateLinkFolders (books,
+  audio; outputs: FOutFolder, the jobs' output folders, the cards'
+  Transcribed) also from SaveSettings; UpdateLinkStatus (busy, queue,
+  job, title, percent, time, now, speed) from ShowStatus and
+  UpdateControls; LogLine / ThreadLine / WindowLine -> FLink.AddLog;
+  LinkPairCode (WindowLine + Ask box), LinkPaired (settings), LinkReceived
+  (log). FormClose frees it. The close question no longer says the work
+  is lost (parts kept since zip 169). dpr / dproj: uLink.
+- README (builder): "The link".
+NEXT: BookManager (drop target, transfers, progress + log tabs), then
+the reader's "Get books from EpubBuilder". NOT COMPILED (Indy APIs and
+Posix.SysStatvfs's names from memory - check).
+
+## Zip 174 (on top of zip 173): Epub.Mobi hints
+Owner 2026-11-20 10:47: packages EpubUnum / EpubUnumFMX / dclEpubUnumFMX
+BUILT (Linux64, Win64) with zip 171 - only H2077 for HeaderLen and
+ExthFlags (Epub.Mobi.pas 1155 / 1157: set to 0, then only read inside
+the MOBI-header block that sets them). The two first assignments taken
+out. The MOBI still not in the books list: build of the program /
+Steam deploy to be checked (debug log asked).
+
+## Zip 173 (on top of zip 172): books found in any letter case
+Owner 2026-11-20 10:40: "mobi isn't listed in the books list" (which
+list and which build not known yet - asked; zip 171 needs the EpubUnum
+package rebuilt). Made sturdier anyway: BookFilesIn takes every file
+and keeps .epub / MOBI_EXTS by SameText / IndexText (TDirectory's
+patterns are case-sensitive on Linux); the Choose dialog's filter has
+upper-case patterns too; Big Picture's empty list says "No EPUB or MOBI
+files". NOT COMPILED.
+
+## Zip 172 (on top of zip 171): a book built leaves the queue
+Owner 2026-11-20 10:25: 4 books in the queue, all transcribed - "If a
+book has been transcribed it's no longer queued, it's done."
+- RunNextJob, at the queue's end, after WriteQueueReport: jsDone jobs
+  deleted from FJobs (FEditJob -1), logged "N book(s) built: out of the
+  queue (the queue report lists them)", ShowJobs (-> KeepQueue).
+- LoadQueue (Load... and the kept queue at start): a job saved "done" is
+  not queued - WindowLine "Built already, so not queued: ...". So his 4
+  go at the next start. The saved queue file itself keeps its "done"
+  states (written after each job) - loading it queues the others only.
+- README (builder): Run queue, Update job, Load..., the kept queue.
+NOT COMPILED.
+
+## Zip 171 (on top of zip 170): MOBI -> EPUB 3 (lib Epub.Mobi)
+Owner 2026-11-20 10:12: "Can we transcribe mobi -> epub3?", then a
+copyrighted sample (The Sword of Shannara .mobi - NEVER committed,
+uploaded or quoted). The sample: BOOKMOBI, PalmDOC compression (2),
+encryption 0, MOBI header version 6, UTF-8 (65001), 364 text records,
+1489959 bytes of HTML, no KF8 boundary, 2 JPEG records + FLIS/FCIS/EOF,
+HTML only p / br / font / tt / mbp:pagebreak (28 pages; the last holds
+several chapters - the file has no more page breaks), p with height /
+width / align, no filepos, no img. A Python port of the Pascal text path
+(no FPC here) decoded exactly 1489959 bytes and gave 28 documents, all
+well-formed XML, ~229k words.
+- NEW lib/Epub.Mobi.pas (framework-free; in EpubUnum.dpk / .dproj and
+  tools/gen_projects.py LIB): MobiIsMobi (BOOKMOBI / TEXtREAd at 60),
+  MobiToEpub(mobi, epub, out TMobiInfo), MobiInfoText. Palm database
+  offsets; record 0: compression (1 / 2; 17480 HUFF refused), encryption
+  (<> 0 refused: DRM), text length / records; MOBI header: encoding,
+  version (>= 8 = KF8 only: refused), full name, first picture (108),
+  EXTH flags (128), extra data flags (0xF2) - trailing entries
+  (WithoutTrailing, calibre's rule); EXTH 100 / 101 / 103 / 104 / 106 /
+  121 / 201 / 503 / 524. PalmDocUnpack. WithAnchors: filepos targets get
+  <a id="fpN"> in the raw bytes (moved to a tag's '<'; named by the link's
+  N). SplitPages at <mbp:pagebreak> (body only). CleanHtml: KEEP_TAGS,
+  MAP_FROM / MAP_TO (font -> span, tt -> code, center -> div ...), a
+  stack (blocks close an open p, li closes li), align / width / height ->
+  style (CssSize), filepos -> href '#fpN' then 'docNNNN.xhtml#fpN',
+  recindex -> images/imageNNNNN.ext. Empty pages left out. DocTitle =
+  first words (60). EPUB 3: OEBPS/content.opf (identifier urn:isbn or
+  urn:epubunum:mobi:<crc32>-<size>, dcterms:modified, cover-image,
+  meta epubunum:converted), nav.xhtml, style.css, text/docNNNN.xhtml,
+  images/. TEXtREAd: a paragraph per line.
+- uBuilder: MOBI_EXTS; BookAsEpub (Converted/<name>.epub beside the
+  settings, made again when the MOBI is newer; .new then moved) used by
+  ShowBook (note in mmBook) and TBuildThread.Execute (logged);
+  BookFilesIn (EPUB + MOBI) for Big Picture's books and cards; the
+  Choose dialog's filter.
+- READMEs: root (Epub.Mobi), builder ("MOBI books").
+NEXT (not done): KF8 / AZW3 (skeleton / fragment / FDST rebuild), HUFF/
+CDIC; the reader could open MOBI the same way. NOT COMPILED.
+
+## Zip 170 (on top of zip 169): the time left leaves out sleep
+Owner 2026-11-20 09:22 - 09:26, Steam Machine, build 08:51 (zip 169),
+Project Hail Mary, Steam sleep 1 min. ZIP 169 WORKS: Game Mode found
+(XDG_CURRENT_DESKTOP=gamescope); "logind sleep delay (fd 32); listening
+for PrepareForSleep"; 7 sleeps, each "Paused" within 0.5 s, delay given
+back, real s2idle suspends (journal), "Going on" at the wake; Vulkan fine
+after every resume (parts 2 - 9 at their usual speed); "Paused for the
+system's sleep: 00:12:58 in all"; Cancel kept parts 1 - 9 (partial json
+uploaded, 4.6 MB). The loop the owner saw: Steam asks logind to suspend
+(dbus-send) ~1 min after each wake - its timer counts from the last
+input, not the wake; several wakes 3 - 5 s after suspend entry came from
+outside the program (the pad dropping and coming back each time: "pad: 0
+controller(s)" right after) - not the program's doing. The time left
+climbed: ShowStatus measures from FRateFrom by the wall clock.
+- tmSleepTimer: FSleepWall at going to sleep; at the wake FStarted,
+  FRateFrom (when FRatePercent >= 0) and FAfterFrom move on by the gap.
+- README: the time left; the timer counting from the last button.
+NOT COMPILED.
+
+## Zip 169 (on top of zip 168): Game Mode - sleep paused for; parts kept
+Owner 2026-11-20 03:41 - 03:57, Steam Machine, build 03:32 (zip 168):
+SLEEP black again, "hands off"; log: "redraw: displays (none read)" (the
+Steam runtime container shows no /sys/class/drm connectors - the display
+check is useless in Steam builds), nothing else heard. The 03:40
+SteamShutdown_t was the owner restarting Steam. Owner: refusing sleep is
+the issue - black screen or a Steam menu that does not work, only
+restarting Steam / rebooting helps; a frame of the build flashed when
+sleep began. His idea, approved ("go ahead"): let it sleep, carry on
+after; warn when the queue will not finish before the sleep.
+- uInhibit: GameModeSession(out Why) (XDG_CURRENT_DESKTOP gamescope,
+  GAMESCOPE_WAYLAND_DISPLAY, SteamGamepadUI=1); InhibitSetPauseForSleep
+  / InhibitPauseForSleep; in that mode ikSleep (ikDisplay 0) takes logind
+  Inhibit("sleep", ..., "delay") instead of "sleep:idle" block, and
+  dbus_bus_add_match PrepareForSleep (AddSleepMatch; GMatched).
+  InhibitPoll (main thread): dbus_connection_read_write(0) +
+  pop_message + is_signal -> ssGoingToSleep (GAsleep) / ssWoke (Apply('')
+  takes the delay again; GReason kept). InhibitLetSleep closes the fd.
+  New libdbus imports: dbus_bus_add_match, dbus_connection_read_write,
+  dbus_connection_pop_message, dbus_message_is_signal.
+- uBuilder: GSleepGate (TEvent, manual, set; initialization /
+  finalization) + GBuildPaused. TBuildThread.PausePoint (never on the
+  main thread): waits at the gate, logs "Paused ..." / "Going on after
+  the sleep (paused ...)", adds FPausedSeconds. Called in RunProgress,
+  RunSegment and before each part. DecideSleepMode (AfterShow):
+  GameModeSession, else SteamBigPicture on Linux. tmSleep (250 ms) ->
+  tmSleepTimer: going to sleep -> gate reset, wait for GBuildPaused (or
+  3.5 s, or no build) -> InhibitLetSleep; woke -> gate set, FRedraw.Kick;
+  no wake news 120 s of the program's own clock after letting it sleep
+  -> gate set anyway.
+- Parts kept: PARTIAL_SUFFIX '.transcript-partial.json' (PartialFileOf),
+  keys builder_model / builder_parts_done / builder_language /
+  builder_seconds; SavePartial after each part (written .new then
+  moved); ReadPartial at Transcribe's start (same model, same parts) ->
+  goes on from part Done+1, Params.Language from it when auto. Deleted
+  after SaveTranscript. TranscribeSeconds = FPriorSeconds + this run -
+  FPausedSeconds (history speed right); part lines minus pauses. SIGTERM
+  text: "the parts already transcribed are kept".
+- QueueSleepNote (Run queue, pause mode only): each waiting job's audio
+  length (TWhisperAudioSet on the main thread) x PrepareEstimate ->
+  "This queue takes about ..."; Tell in Big Picture, else LogLine.
+  Steam's sleep time itself is not read (not known where, nor whether
+  the container can see it).
+- README (builder): "Steam's Game Mode: the build pauses for sleep", "A
+  build stopped part way goes on from there", the SIGTERM paragraph.
+TEST (owner): Game Mode, a queue, Steam sleep short: the log at start
+says Game Mode (which variable); Run queue note; sleep -> "Paused";
+wake (button) -> "Going on", the window shown; the build ends with a
+good speed. Exit Game mid-book, start again, Run queue -> "GOING ON FROM
+PART n". NOT COMPILED.
+
+## Zip 168 (on top of zip 167): uRedraw - displays read, full screen
+Owner 2026-11-20 03:15 - 03:29, Steam Machine, build 03:07 (zip 167),
+Big Picture, a queue running, one Steam timer at a time:
+- screen saver: came back (idle and during a build); dim: never dims
+  during a build (the logind sleep:idle inhibitor); SLEEP: black - the
+  culprit. Debug log of the sleep test: NO "redraw:" line between the
+  start and Exit Game (SIGTERM 03:26:55) - no deactivate / activate, no
+  pad press reached the program, no displays line at all; the status line
+  changed every ~0.6 s throughout (the program drew all the time). The
+  screen saver test's log: "a pad press after 280 s" Kick at 03:23:16,
+  "window 1920 x 1080 ... full screen True" - so no size change was made.
+- ReadDisplays: TDirectory.GetFileSystemEntries (the /sys/class/drm
+  entries are symlinks: GetDirectories gave none); none read ->
+  '(none read)', logged once (FDisplays '' only before the first tick).
+- Kick: FullScreen -> FullScreen := False, 500 ms later True (FUnFull);
+  normal -> the 1-pixel size change as before; maximized -> nothing.
+  FRestoreTimer 500 ms. FLastKick = creation time (the first activation
+  at start-up does not toggle full screen).
+- READMEs (both): the full-screen sentence.
+OPEN: Steam's sleep timer, blocked by the inhibitor, leaves Game Mode
+black and the program hears nothing - possibly Steam's own suspend
+sequence. Candidate: org.freedesktop.ScreenSaver.Inhibit during builds
+(the reader's ikDisplay) so Steam's timers do not run - owner to decide
+(keeps the screen on). NOT COMPILED.
+
+## Zip 167 (on top of zip 166): Linux - the window brought back (uRedraw)
+Owner 2026-11-20 02:58 / 03:02, the Steam Machine, a build from 02:46
+(so WITH zip 164): screen saver, then BLACK on return again - drawing the
+whole window every 2 s (Invalidate) is not enough for gamescope.
+- NEW demos/common/uRedraw.pas (both programs' dpr / dproj):
+  TWindowRedraw (owned by the form; does nothing off Linux - REDRAW_ON).
+  Every 2 s: Invalidate; reads /sys/class/drm/card*-*/{status,dpms} of
+  the connected displays - a change logged ("redraw: displays
+  card0-HDMI-A-1=On"), Off -> On = Kick; a tick > 10 s late = Kick.
+  Kick (not more than once in 2 s): logged with the window's size,
+  Active, WindowState, FullScreen; Invalidate; SetBounds height - 1, then
+  300 ms later back (a new frame of a new size). No size change when
+  maximized / full screen (the log line says which).
+  Activated (OnActivate) = Kick; Deactivated (OnDeactivate) = a log line;
+  UserInput (each pad press, both programs) = Kick when the last press
+  was > 60 s ago.
+- uBuilder / uMain (reader): tmRepaint / tmRepaintTimer gone -> FRedraw;
+  FormDeactivated new. READMEs (both) a paragraph.
+TEST (owner): screen saver / display off during a build, come back; the
+debug log's "redraw:" lines say what was heard (display off/on, active /
+not active, a pad press) and the window's state. If still black: send the
+debug log. NOT COMPILED.
+
+## Zip 166 (on top of zip 165): queues - a folder, kept, Big Picture
+Owner 2026-11-20 02:39 "Where do queues go? How do I load one?" -> 02:40
+"Yes do that" (my proposal):
+- FQueueFolder: default Documents/EpubBuilder/Queues, made at start,
+  [Folders] Queues in the settings; Save... / Load... open there (made
+  first) and keep the folder used.
+- KEPT QUEUE: ShowJobs (every change of the queue shows there) calls
+  KeepQueue -> SaveQueue(KeptQueueFile = <settings>-queue.json, i.e.
+  EpubBuilder-queue.json beside EpubBuilder.ini; deleted when empty).
+  FormCreate (after the folders) RestoreQueue: LoadQueue of it (FRestoring
+  - no keeping meanwhile), ShowJobs, "The queue from last time: N job(s),
+  M waiting". A job saved "running" (a crash) loads waiting (LoadQueue's
+  else).
+- Big Picture's Queue list: "Save queue" (PadSaveQueue: queue-yyyy-mm-dd-
+  hhnn.json in the queues folder; FQueueFile; Tell) when there are jobs;
+  "Load a queue ..." (PadQueues, BPM_QUEUES: the folder's *.json newest
+  first, value the time; FPadBooks holds the files; choosing LoadQueue -
+  ADDS - ShowJobs, Tell "N job(s) added").
+COMPILE (owner 02:40): E2003 ShowText - the build had an OLDER
+demos/EpubReader/src/uPadMenu.pas (zip 162's has ShowText): included
+again here. Hints: uMachine.MachineMemory H2077 (Linux) - Result := 0
+only on the platforms that need it; uModels H2443 x6 - Posix.Unistd,
+Posix.Stdio in its implementation uses ({$IFDEF POSIX}); H2219 cbGpu off
+Windows - the field in {$IFDEF MSWINDOWS}. README (builder): Job queue.
+NOT COMPILED.
+
+## Zip 165 (on top of zip 164): the window emptied after Add to queue
+Owner 2026-11-20 02:32: "When a job is added to the queue the book +
+audio fields should reset to blanks ready for adding another book". New
+ClearBook (mmBook, FBookTitle / WrittenBy / Clips, edBook, lbAudio, edOut,
+FAutoOut, chkReuse off, SelectLanguage(''), FEditJob -1 - Update job off
+until a job is clicked), called by AddJob after a NEW job (not Update
+job's replacement, which keeps the window). Model, device, power,
+chapters kept. Big Picture's home list then shows Book / Audio "choose
+..." with Run queue selected. README (builder): Job queue. NOT COMPILED.
+
+## Zip 164 (on top of zip 163): Linux - the window drawn whole
+Owner 2026-11-20 02:22 - 02:25, the Steam Machine, Steam timers at 5 min
+for dim / screen saver / sleep, a build running: the screen went blank
+but the machine STAYED AWAKE - zip 114's question answered: SteamOS Game
+Mode HONOURS logind's Inhibit("sleep:idle", block) (the transcription
+went on). But on waking the display the app stayed BLACK, and Steam
+button > Resume Game black again: gamescope shows a woken display's
+window black until it draws all of itself; FMX draws only what changed
+(the status line - too small to notice). Both programs (Linux only):
+tmRepaint (2 s) -> Invalidate (the whole window), and OnActivate ->
+FormActivated -> Invalidate. tmRepaint / tmRepaintTimer declared in
+{$IF Defined(LINUX) and not Defined(ANDROID)} (no H2219 elsewhere).
+TEST (owner): screen blanks during a build; wake it - the window within
+two seconds; Steam button > Resume Game - at once. The reader the same
+when idle. NOT COMPILED.

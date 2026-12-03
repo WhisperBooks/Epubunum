@@ -1,0 +1,1003 @@
+# CLAUDE.010 - zips 293 - 317
+
+A part of this repository's history, moved out of CLAUDE.md (the files
+were cut to about 60 KB each in zip 614 - archive/INDEX.md lists them
+all). Small enough to read whole; `grep -n "## Zip NNN" archive/CLAUDE.*`
+finds a zip. Nothing here is a rule: the rules are CLAUDE.md's.
+
+In this file, in order:
+- Zip 317 (on top of zip 316): step 2 begun - Android's sound player (uPlayerAndroid)
+- Zip 316 (on top of zip 315): the mobile and TV readers decided; step 1, the reader's sound behind on
+- Zip 315 (on top of zip 314): session 16's findings after 314; this file only
+- Zip 314 (on top of zip 313): ROCm's chip against what ggml-hip is BUILT for (313's rocblas test was 
+- Zip 313 (on top of zip 312): ROCm left out BEFORE it runs (its chip against the kernels); a first ca
+- Zip 312 (on top of zip 311): a ROCm device that ended the program is left out altogether
+- Zip 311 (on top of 854f4fc "1.9.6 updated" = zips to 310 pushed): a backend that ends the program is
+- Zip 310 (on top of zip 309): the website says "24 GB VRAM"
+- Zip 309 (on top of zip 308): "Seconds 120.0x" out of the calibration's summary
+- Zip 308 (on top of zip 307): whisper.cpp 1.9.6 - ggml's libraries are .so.1
+- Zip 307 (on top of zip 306): "Fremont" is the Steam Machine
+- Zip 306 (on top of zip 305): Windows says its performance and efficiency cores
+- Zip 305 (on top of zip 304): Big Picture's menu is never closed while idle
+- Zip 304 (on top of zip 303): Steam's overlay is given frames to draw in
+- Zip 303 (on top of zip 302): "Steam leaderboards" and "Website leaderboards"
+- Zip 302 (on top of zip 301): the machine's model has fallbacks
+- Zip 301 (on top of zip 300): a card's memory on the row of an older best; Lenovo's model
+- Zip 300 (on top of zip 299): FFmpeg's programs are no longer shipped
+- Zip 299 (on top of zip 298): the memory of the device a run was on
+- Zip 298 (on top of zip 297): which machine - model, cores, graphics cores, memory
+- Zip 297 (on top of zip 296): the calibration and the history's estimates by Core ML
+- Zip 296 (on top of zip 295): a Mac's version on the board; Core ML named
+- Zip 295 (on top of zip 294): the website's board from the program, at its own version and row
+- Zip 294 (on top of zip 293): the build history and its estimates by whisper.cpp's version
+- Zip 293 (on top of bf53bf2 = zip 292 pushed): scores and calibrations know whisper.cpp's version
+
+## Zip 317 (on top of zip 316): step 2 begun - Android's sound player (uPlayerAndroid)
+Session 16, owner 2026-11-25 21:07: "Phone - Google Pixel 10a Android
+17 / TV - NVidia Shield TV - Android TV - P2897 - 9.2.4 shield TVOS /
+Delphi Android set up + tested with phone / Also have a FireTV (a
+few) for later". NOT COMPILED - AND NOT YET BUILDABLE AS A WHOLE: this
+is the player only; the reader has never been compiled for Android.
+Files: demos/EpubReader/src/uPlayerAndroid.pas (NEW),
+demos/EpubReader/src/uPlayer.pas, CLAUDE.md. No .dproj, no .dpr (the
+unit is found through the search path src). NO PACKAGE REBUILD for
+the desktop; FOR ANDROID the packages EpubUnum and EpubUnumFMX must be
+built for Android64 first (their .dproj have the platform).
+- THE TEST DEVICES: phone Google Pixel 10a, Android 17; TV NVIDIA
+  Shield TV (P2897, Shield Experience 9.2.4 = Android TV on Android
+  11, API 30); Fire TVs later; a Kindle Fire 8 last. Delphi's Android
+  tools are set up and a Delphi program has run on the phone.
+- uPlayerAndroid.TAndroidReaderPlayer: android.media.MediaPlayer
+  through the JNI bridge, with THIS unit's own imports
+  (JEpubMediaPlayer, JEpubPlaybackParams - not Androidapi.JNI.Media's,
+  whose methods differ between Delphi versions). Open = reset /
+  setDataSource(path) / prepare; Play = seekTo (API 26: SEEK_CLOSEST) +
+  start; the speed by PlaybackParams (API 23) ONLY WHILE PLAYING
+  (setting it starts a prepared player); PlayRange's end and the
+  file's end are seen when the reader asks Position / Ended (its play
+  timer) - a range ends a timer's step late at most; for 400 ms after
+  a seek Position answers the place asked for when the player still
+  says the old one. No OnCompletion / OnSeekComplete listeners yet
+  (they need Java listener objects): add them if the above is not
+  good enough on the phone.
+- uPlayer.ReaderPlayerCreate: ANDROID -> TAndroidReaderPlayer; IOS
+  still raises.
+- THE WAY ON (agreed order, step 2): the owner switches Android64 ON
+  for EpubReader in the IDE (the .dproj rule), builds, and sends the
+  compiler's messages - uMain and the common units have never met the
+  Android compiler; expected to need conditions: the .dpr's
+  FmxLinuxGtkGlobal / FmxWineCanvas / FmxSkiaCanvas (each guards
+  itself by MSWINDOWS / LINUX - should be empty there), uSteam /
+  uSteamPad (nothing outside STEAMBUILD), uQuitSignal (POSIX signals:
+  to be left out on a phone), WriteLn(ErrOutput ...) under POSIX,
+  RegisterOpenWith, TOpenDialog (does nothing on Android), the
+  library's folders (uEpubUnum: the app's own documents folder
+  there). Then: the debug log to logcat on Android (its file is
+  inside the app's private folder), books in by USB, the phone
+  layout and touch.
+- KNOWN: Delphi's Android compiler defines ANDROID and POSIX, NOT
+  LINUX (the RTL writes "Defined(LINUX) or Defined(ANDROID)"), so the
+  sources' {$IFDEF LINUX} parts are left out there as they should be
+  - FROM MEMORY, to be seen in the first build.
+
+## Zip 316 (on top of zip 315): the mobile and TV readers decided; step 1, the reader's sound behind one class
+Session 16, owner 2026-11-25 20:46: "can we do ios, android64 and
+their associated TV builds of reader / The control for TV is their
+respective remotes and for phone/tablet is touch / We can do external
+loading via USB on non-TV devices and via BookManager to their local
+storage is space is available / TV devices can obviously only stream
+- so we need the Sender for them (and optionally phones/tablets)".
+NOT COMPILED. Files: demos/EpubReader/src/uPlayer.pas (NEW),
+demos/EpubReader/src/uPlayerFFmpeg.pas (NEW),
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md, CLAUDE.md.
+NO .dproj AND NO .dpr: the two new units are found through the
+project's search path (src) - add them to the project in the IDE if
+they are wanted in its list. NO PACKAGE REBUILD. EpubReader only.
+- DECIDED (20:54), over the plans of 2026-11-18 (mobile), 11-21 (Apple
+  TV) and 11-23 (BookServer) further down:
+  1. THE SENDER IS BookManager ("BookManager can also do streams etc -
+     we'll need a headless version later"): BookManager serves books
+     to the readers - whole, to a phone's or tablet's storage when
+     there is room, and as a STREAM (a chapter's text and timings, its
+     audio by range) to a TV, optionally to phones and tablets. So NO
+     separate BookServer program: what "BookServer" was to be is
+     BookManager, with a headless form LATER (its pairing through
+     link.epubunum.com stands).
+  2. TWO CODEBASES: Android AND iOS (phone, tablet) AND ANDROID TV from
+     the Delphi reader; ONLY the Apple TV is native Swift ("seems
+     sensible for only Apple TV to be a special case"). The open
+     question of 11-21 (iPhone / iPad from the Swift code) is CLOSED:
+     no.
+  3. THE ORDER ("OK"): (1) the player interface - THIS ZIP; (2) Android
+     phone / tablet: its player, touch, the phone layout; (3) Android
+     TV: the same build with a TV entry in its manifest, the remote's
+     keys onto the reader's pad actions (Up, Down, Left, Right, Play,
+     Back - the Big Picture interface); (4) BookManager sending and
+     streaming, the readers' receiving side; (5) iOS; (6) the Apple TV
+     app (Swift).
+  LOADING: phones and tablets by USB (the app's documents folder; the
+  system's "open with" for .epub) and from BookManager when space
+  allows; TVs stream only.
+  DEVICES (20:54): a phone and a TV are there to test on; a Kindle
+  Fire 8 "on request (but leave it til last)". WHICH phone, TV and
+  Android versions: ASKED.
+- STEP 1, NO CHANGE OF BEHAVIOUR MEANT: uPlayer.TReaderPlayer (Open,
+  Play, PlayRange, Pause, Resume, Position, Ended, LastError,
+  FileName, Description, Note, Speed) is what uMain holds in FPlayer;
+  ReaderPlayerCreate makes the platform's. uPlayerFFmpeg.
+  TFFmpegReaderPlayer owns TFFmpegLibrary and TFFmpegAudioPlayer and
+  hands every call on. uMain no longer uses FFmpeg.API / FFmpeg.Player
+  and has no FFFmpeg field; StartSound logs "sound: making the player"
+  and the description (FFmpeg's and the output's, two lines). On
+  Android / iOS ReaderPlayerCreate raises ("no sound player for this
+  platform yet") - the reader runs silent, as without FFmpeg - until
+  uPlayerAndroid / uPlayerIOS are written. uPlayerFFmpeg is not used
+  there, so FFmpegAPI is not needed to build the reader for a phone.
+- TO SEE on the desktop: the reader plays, pauses, changes speed and
+  highlights as before; the debug log's "sound:" lines.
+- NEXT, STEP 2 (Android): android.media.MediaPlayer through JNI
+  behind TReaderPlayer (PlaybackParams.setSpeed, getCurrentPosition);
+  what else of uMain is desktop only (the Steam units, uInhibit,
+  uQuitSignal, the registry's open-with, the GTK / Wine canvas units
+  in the .dpr) under conditions; Android64 switched on in
+  EpubReader.dproj BY THE OWNER in the IDE (the .dproj rule); the
+  phone layout.
+
+## Zip 315 (on top of zip 314): session 16's findings after 314; this file only
+Session 16, owner 2026-11-25 20:39: "OK, enough testing for today".
+CLAUDE.md ONLY - what the evening's logs showed after zip 314, so
+that it is not in the chat alone. NO PACKAGE REBUILD. No build needed.
+- ZIP 314 SEEN WORKING (the Ally, Windows, "Build: 2026-11-25 18:50",
+  a FIRST start with new settings, 18:54:08): "ROCm0 left out: ROCm
+  cannot run here (ROCm here is built for gfx1030 gfx1100 gfx1101
+  gfx1102 gfx1200 gfx1201, not for this graphics chip (gfx1103))" -
+  the names ARE in ggml-hip.dll in plain text. No end of the program.
+  Reading the library took about 0.7 s of the start (18:54:07.374 ->
+  08.053), on a machine where ROCm names a device only. OFFERED, NOT
+  ANSWERED: keep the answer in the settings by the file's date.
+- THAT RUN: calibration CPU 28.9x / 2.7x, Vulkan0 44.5x / 14.3x (base
+  / turbo), Vulkan0 chosen; the four benchmarks 1:32.139, 3:56.835,
+  6:01.088, 14:54.790; "Website leaderboard - ...: 6th of 9" four
+  times. THE ALLY HAS A WINDOWS ROW ON EVERY 1.9.6 BOARD ("AMD Radeon
+  Graphics", Vulkan, 10138 MB, 12 GB, no power figures - AMD's power
+  on Windows is not read yet): 37 % / 21 % / 32 % / 21 % slower than
+  its SteamOS row (1:07.480, 3:15.696, 4:34.481, 12:19.423). The fast
+  build ran at 32.0x against 44.5x calibrated; the detailed one as
+  estimated.
+- IF WINDOWS GOES ON THE STEAM MACHINE (asked 18:58): its chip is
+  gfx1102 - built for; 314 keeps ROCm0 and the calibration times it
+  against Vulkan0. NOT KNOWN: whether that machine's Windows driver
+  brings amdhip64_7.dll, and what the runtime calls the chip there
+  (the "left out" line would show it). Windows HIP has run on no
+  machine yet.
+- THE IDEAPAD, WITH ITS UBUNTU LOG (20:35; the build of 2026-11-24
+  22:25, calibration 23:53): TWO THINGS, NOT ONE.
+  (1) CUDA on the GTX 1650 is slower than Vulkan on the same card:
+  base, per 30 s window, whisper_print_timings - Ubuntu Vulkan encode
+  74 ms, decode 2.65 ms a token; Windows CUDA encode 255 ms, decode
+  3.45 ms; the card at 29 W in both. That is the fast benchmarks'
+  1.7x. GUESS, NOT CHECKED: half precision under CUDA on a GTX 16xx.
+  (2) Vulkan on the GTX 1650 under Windows: 2.4x / 0.3x (warm-up 10 s
+  / 60 - 70 s) against Ubuntu's 55.3x / 14.4x (warm-up 0.2 / 1.4 s).
+  THE REAL FAULT, CAUSE NOT FOUND; it is why turbo goes to the Iris Xe
+  there (5.7x) and base to CUDA. Drivers: Windows 621.40, Ubuntu
+  580.178.04. Windows on the IdeaPad and the Ally is build 26300 (an
+  Insider build). TO ASK FOR: the top of the debug log to the last
+  "device:" line, a build with 311 or later, under BOTH systems - the
+  "ggml_vulkan: 1 = NVIDIA GeForce GTX 1650 (...) | uma | fp16 | ..."
+  line of each; the same -> a benchmark forced onto Vulkan1 under
+  Windows for its timings.
+- Ubuntu's Linux depot has no CUDA device (CPU, Vulkan0 = Iris Xe,
+  Vulkan1 = GTX 1650): CUDA against Vulkan on Linux is not known.
+- A SPREADSHEET was made at the owner's word (19:30, a Claude Sheets
+  artifact, "ROG Ally benchmarks: SteamOS vs Windows (whisper.cpp
+  1.9.6)"): the boards as read at 19:26, not kept up to date.
+- OUR BOOKS ON A KINDLE (asked 18:43): the text yes (Send to Kindle
+  converts EPUB), the synced audio no - e-ink Kindles play no audio in
+  a book and Amazon takes no read-along books; a Fire tablet could,
+  through a reader of our own (Android).
+- STILL OPEN from this session: TWhisper's CLAUDE.md and HIP.md say the
+  place of the Ally's end "is not known" - it is the first computation
+  on ROCm0, not the loading (its next zip); the pass over LogLine;
+  "Project" says PRIVATE; whether 313's first-calibration fix was in
+  the 18:50 build (the run made a calibration and did not start
+  again).
+
+## Zip 314 (on top of zip 313): ROCm's chip against what ggml-hip is BUILT for (313's rocblas test was wrong)
+Session 16, owner 2026-11-25 18:30, three more logs of the Ally (the
+build of 17:44, which has 311 and 312, not 313): "rocblas has a
+kernel...". NOT COMPILED. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md. No .dproj. NO PACKAGE REBUILD.
+NEEDS A BUILD. REPLACES 313's RocmNoKernels (313's other part, the
+first calibration's version, stays).
+- 313's TEST WOULD NOT HAVE LEFT ROCm OUT: AMD's rocBLAS for Windows
+  brings kernel files for gfx1103 as well (the whole rocblas\library
+  is shipped), so "no kernels of that name" is false on the Ally. What
+  is missing is ggml-hip's OWN code for the chip
+  (WHISPER_DEV_HIP_TARGETS = gfx1030 gfx1100 gfx1101 gfx1102 gfx1200
+  gfx1201). The Linux launcher's rocblas test is right THERE because
+  whisper-dev's bundle_linux.cmake copies the kernels of those targets
+  only.
+- NEW: HipLibraryTargets(file) reads ggml-hip.dll / libggml-hip.so for
+  the names of its code bundle's entries ("...amdhsa--gfx1102" in plain
+  text, one per target; 1 MB at a time). RocmNotBuiltFor(Lib.LoadLog,
+  Why): each "Device ...: ..., gfxNNNN" line's target against that
+  list; ROCm devices named and NONE built for -> "ROCm0 left out: ROCm
+  cannot run here (ROCm here is built for gfx1030 gfx1100 ..., not for
+  this graphics chip (gfx1103))". The library is read only when ROCm
+  names a device (an AMD machine).
+  NOT SEEN: a ggml-hip.dll - the entry names are clang's offload
+  bundle's as known ("hipv4-amdgcn-amd-amdhsa--gfx...."); a COMPRESSED
+  bundle has none in plain text: then nothing is judged and 312's rule
+  (one end, then left out) is what is left. TO SEE in the Ally's log
+  with this zip: the "left out" line at the FIRST start with new
+  settings. If ROCm0 is still calibrated there: the names are not in
+  the file - say so, and whisper-dev writes the targets to a file
+  beside the library instead (its BUILD-INFO.txt has "HIP: targets").
+- ZIP 312 SEEN WORKING (18:23:33 and 18:23:44): "ROCm0 left out: ROCm
+  cannot run here (it ended the program when ggml-base.bin was timed
+  on ROCm0 at the last start; ...)", then "... in an earlier
+  calibration"; the calibration ran on CPU and Vulkan0 (gpu_device 1,
+  ROCm0 still in ggml's registry): base CPU 28.7x, Vulkan0 45.5x. The
+  start of 18:27 had new settings again (a third [Link] Id) and ended
+  on ROCm0 once more - what 312 alone cannot stop.
+- THE ALLY'S SLOW CPU (313's "to look at") WAS THE MACHINE, NOT
+  TWhisper-34: the same build timed base on the CPU at 28.7x (18:23)
+  and 30.2x (18:27), warm-up 0.5 s. The 6.3x / 5.9x of 17:56 / 17:59
+  came minutes after the Steam update. CLOSED.
+- 18:24:55 "whisper_full_with_state: failed to encode" on Vulkan0 with
+  turbo: the calibration was being CANCELLED (pad: Play at 18:24:54,
+  "Calibration cancelled") - not a fault.
+
+## Zip 313 (on top of zip 312): ROCm left out BEFORE it runs (its chip against the kernels); a first calibration no longer put aside
+Session 16, owner 2026-11-25 18:02, the Ally's logs of a build with
+zip 311 (17:56 and 17:59, "Build: 2026-11-25 17:44, 854f4fc"): "Crashed
+at Loading on Rocm.0 ib both versions". NOT COMPILED. Files:
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/src/
+uCalibration.pas, demos/EpubBuilder/README.md, CLAUDE.md. No .dproj.
+NO PACKAGE REBUILD. NEEDS A BUILD.
+- WHAT THE TWO LOGS SHOW: the same end as at 16:09 - NOT in the
+  loading (the backends load, three devices are listed, the
+  introduction is shown) but when base first RUNS on ROCm0 ("IM2COL
+  failed / ROCm error: device kernel image is invalid"). Each of the
+  two starts had NEW settings (the folder was deleted before both: two
+  [Link] Ids) and so no marker of an earlier end: nothing could have
+  left ROCm out, with or without zip 312. Whether that build had 312
+  is NOT KNOWN (311's lines are in it).
+- TWhisper-34 / ZIP 311 SEEN WORKING: "whisper.cpp load:" has each
+  backend loaded once by name, then ggml's own pass naming them again
+  WITHOUT a second registration (three devices, as before);
+  EpubBuilder-backends.txt is left empty.
+- WHAT 311's LINES GAVE: ggml names the chip when ROCm loads -
+  "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 8590 MiB):" /
+  "  Device 0: AMD Radeon Graphics, gfx1103 (0x1103), VMM: no, Wave
+  Size: 32, VRAM: 8590 MiB". So Windows CAN know before the first end
+  (312 said it could not).
+- NEW: RocmNoKernels(Lib.LoadLog, Why) in FormCreate's test, between
+  RocmUnusable and RocmEndedProgram: every "Device ...: ..., gfxNNNN"
+  line's target is looked for under <program>\rocblas (a file or a
+  folder with the target in its name, any depth - what EpubBuilder.sh
+  does with find); when ROCm devices are named and NONE has kernels:
+  "ROCm0 left out: ROCm cannot run here (no ROCm kernels here for
+  gfx1103)". No rocblas folder, or no such line: not judged. NO END AT
+  ALL on the Ally then. 312's rule stays behind it.
+  RESTS ON: whisper-dev shipping rocBLAS's kernels for exactly the
+  targets ggml-hip is built for (WHISPER_DEV_HIP_TARGETS serves both).
+- A FAULT FOUND IN THE VERSION KEEPING (zips 293 - 297):
+  CalibrationForWhisper left at once when there was no settings file -
+  a FIRST START - and so wrote no [Calibration] Whisper=. The
+  calibration of that run was saved without it; the NEXT start read
+  "none written" as 1.9.5, put the new calibration aside as "Whisper
+  1.9.5 Calibration ..." and asked to calibrate again (the Ally: made
+  17:28, put aside 17:56 - its .ini shows it). EVERY new install lost
+  its first calibration at its second start. Now the version is
+  written also when the file is not there yet. A settings file already
+  in that state calibrates once more (and keeps 1.9.6's figures under
+  1.9.5's name - harmless, never brought back unless 1.9.5 returns).
+  PROBABLY PART OF session 15's "the Steam build went straight to the
+  menu / calibrated after the hand edit" - not followed further.
+- TO LOOK AT - THE ALLY'S CPU IN THESE TWO RUNS: base on the CPU 6.3x
+  and 5.9x (warm-up 2.6 s), against 30.0x / 28.4x / 30.2x (warm-up
+  0.5 s) in the three runs of the build before (16:09 with ROCm
+  loaded, 16:26 and 17:27 without). Same threads (16), same CPU
+  backend named (ggml-cpu-cascadelake.dll - the best there is in a
+  Windows build: zen4 is not built with MSVC). NOT EXPLAINED. Either
+  the machine (the two runs are three minutes apart, just after a
+  Steam update) or SOMETHING IN TWhisper-34's LOADING - nothing found
+  by reading. TO SETTLE: the CPU's line of a calibration with this
+  build on a machine whose figure is known (the 5090: base 21.1x; the
+  IdeaPad: 19.6x / 20.2x), and the Ally's once ROCm is left out. IF
+  THE CPU IS SLOW ONLY WITH THE NEW LOADING: back to
+  ggml_backend_load_all_from_path alone in TWhisper, at once.
+- DECIDED (17:35): an APU's graphics keeps the driver's name ("AMD
+  Radeon Graphics" on Windows) - "NO, it's an AGPU so same as CPU I
+  guess"; the machine line names the chip.
+- SETTLED (17:28, ggml-hip.dll renamed, new settings): the Ally's
+  Vulkan0 on Windows runs - base 43.2x, turbo 14.0x (CPU 30.2x / 2.8x),
+  chosen for both. The two ends recorded against Vulkan0 at 15:58 and
+  16:09 came with ROCm loaded in the same run.
+
+## Zip 312 (on top of zip 311): a ROCm device that ended the program is left out altogether
+Session 16, owner 2026-11-25 17:17, the Ally's Windows logs
+(EpubBuilder-debug.log.old of 16:09, the .ini, the calibration and
+diagnostics logs). NOT COMPILED. Files:
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md. No .dproj. NO PACKAGE REBUILD (TWhisper-34 as for 311).
+NEEDS A BUILD, with 311.
+- WHAT THE ALLY'S LOG SHOWS - 311's guess WAS WRONG: nothing ends in
+  the LOADING. ggml-hip loads and lists "ROCm0 - AMD Radeon Graphics
+  (integrated GPU, ROCm, 8.2 of 8.4 GB free)"; the program ends when
+  the first model RUNS on it (16:09:38, base, the warm-up):
+  "ggml_cuda_compute_forward: IM2COL failed / ROCm error: device
+  kernel image is invalid / current device: 0, in function
+  ggml_cuda_compute_forward at .../ggml-cuda.cu:3065" - ggml-hip has
+  no kernels for gfx1103, and ggml aborts. So TWhisper-34's guard file
+  does NOT catch the Ally's case (it stays for a backend that ends the
+  program while loading - none seen yet). TWhisper's CLAUDE.md and
+  HIP.md still say "where is not known": CORRECT THEM IN ITS NEXT ZIP.
+- THE CALIBRATION'S MARKER did its work (16:26: "EpubBuilder ended
+  during the last calibration, while ggml-base.bin was timed on
+  ROCm0") - but pair by pair: one end for base, one more for turbo,
+  and ROCm0 stayed in the device list for a build.
+- NEW: RocmEndedProgram (after SettingsFile): the marker file of the
+  last run names a ROCm device, or [Calibration crashes] has a ROCm
+  key -> FormCreate leaves the ROCm devices out exactly as for
+  RocmUnusable ("ROCm0 left out: ROCm cannot run here (it ended the
+  program when ggml-base.bin was timed on ROCm0 at the last start;
+  Settings > Calibrate, then a new start, tries it again)"). ONE end
+  on such a machine. The marker is read there without being deleted:
+  CheckCalibrationAtStart still files it.
+- NOT EXPLAINED - THE ALLY'S VULKAN: [Calibration crashes] has
+  Vulkan0@ggml-base.bin=15:58 and Vulkan0@ggml-large-v3-turbo.bin=16:09
+  BEFORE ROCm0@ggml-base.bin=16:26. The marker is written just before
+  a pair and deleted after it (read: uCalibration, the loop over
+  FDevices), and the order is CPU, ROCm0, Vulkan0 - so in the first
+  two runs ROCm0 was got past (failed without ending the program?)
+  and the program ended on Vulkan0, and in the third it ended on
+  ROCm0. Those two runs' logs are gone. EITHER Vulkan on this chip
+  ends the program after ROCm has been tried in the same run, OR the
+  Ally's Windows Vulkan driver fails by itself. The same chip's Vulkan
+  works under SteamOS (the boards). AS IT IS the Ally on Windows is
+  CPU ONLY (base 28.4x, turbo 2.7x; the calibration of 16:26 "not
+  timed" Vulkan0 for both models). TO SETTLE: ggml-hip.dll still
+  renamed, Settings > Calibrate (it forgets the list and times Vulkan0
+  again); if the program ends, EpubBuilder-debug.log.old's last lines.
+- NOT DONE: knowing BEFORE the first end that ROCm cannot run on a
+  Windows machine (Linux: EpubBuilder.sh reads the chip's target from
+  /sys/class/kfd; Windows has nothing like it without a list of
+  chips, and ggml does not pass on HIP's gcnArchName).
+
+## Zip 311 (on top of 854f4fc "1.9.6 updated" = zips to 310 pushed): a backend that ends the program is left out (NEEDS TWhisper-34)
+Session 16, owner 2026-11-25 16:35: "Ally now has Windows as well. It
+has an AMD chip but no HIP. It appears to have tried loading the hip
+driver and crashed on several attampts. Renaming ggml-hip.dll got it
+working but the driver should not case the app to crash". Two ways
+offered (1: one backend at a time with a guard file - the program ends
+ONCE; 2: a child process tries it first - never); 16:44 "Yes do (1)".
+NOT COMPILED. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md. No .dproj. NEEDS A BUILD (add
+to the list at the top). TWhisper-34 FIRST (PACKAGE REBUILD there).
+- THE WORK IS IN TWhisper-34 (its CLAUDE.md, "Backend guard"):
+  TWhisperLib loads the backends one at a time in ggml's order, each
+  named in a guard file first; a start that finds a name there leaves
+  that backend out; an error the program survives does the same
+  without ending it.
+- HERE: FormCreate calls WhisperSetBackendGuard(<settings>
+  -backends.txt) (BACKEND_GUARD_SUFFIX) before TWhisperLib.Load; each
+  line of Lib.LoadLog goes to the debug log as "whisper.cpp load: ..."
+  (ggml's own lines about its backends were in NO log until now);
+  Lib.BackendsLeftOut goes through WindowLine. The device list is
+  shorter then, so the calibration's Devices key differs and it asks
+  to calibrate again - right.
+- WHY THE ALLY: Windows' AMD driver brings amdhip64_7.dll, so
+  ggml-hip.dll loads on every AMD chip; the Z1 Extreme (gfx1103) is not
+  a HIP target. RocmUnusable and EpubBuilder.sh look at Linux's files
+  only. WHERE IT ENDED WAS NOT SEEN (no log of such a start) - if the
+  Ally's start still ends more than once with 311, the end is NOT in
+  the loading: send EpubBuilder-debug.log.old (its last lines).
+- TO SEE (Ally, Windows): ggml-hip.dll back under its name; start (it
+  ends - once); start again: the message line says "AMD ROCm
+  (ggml-hip) is left out ...", the devices are CPU and Vulkan0.
+- A new graphics driver: delete EpubBuilder-backends.txt to try again
+  (README). NOT DONE: doing that by itself when the driver's version
+  changes; part 2 (the child process).
+- THE IDEAPAD ON WINDOWS (owner 16:35: "a LOT slower"; its logs 16:44):
+  the four 1.9.6 boards have it twice - Ubuntu 26.04, GTX 1650, Vulkan
+  0:58.4 / 3:36.3 / 4:13.7 / 13:21.9 (Short Fast / Short Detailed / Long
+  Fast / Long Detailed); Windows 11 1:37.3 (CUDA) / 9:24.7 (Iris Xe,
+  Vulkan) / 7:04.9 (CUDA) / 33:55.4 (Iris Xe). Its calibration (twice,
+  10:43 and 15:00, the same within 3 %): base CPU 19.6x, CUDA0 34.1x,
+  Vulkan0 = Iris Xe 26.4x, Vulkan1 = GTX 1650 2.4x; turbo 1.5x / 3.3x /
+  5.7x / 0.3x (Vulkan1's warm-up 60 - 70 s). So the program chose
+  rightly from what it measured; THE GTX 1650 ITSELF IS SLOW UNDER
+  WINDOWS - Vulkan 18x (base) and about 45x (turbo) slower than the
+  same card's Vulkan on Linux (45x / 14x real time in the long builds),
+  CUDA 3.3x on turbo against Linux Vulkan's 14x. CAUSE NOT FOUND: the
+  debug log had none of ggml's lines about the Vulkan devices (311
+  writes them). The first guess (Optimus hiding the card from Vulkan)
+  was WRONG: Vulkan1 is listed. TO ASK FOR: NVIDIA's driver version on
+  both systems; the "whisper.cpp load:" lines of a 311 build on it.
+- The boards are read per version: board.php?benchmark=...&whisper=1.9.6
+  (without whisper= the answer is 1.9.5's).
+
+## Zip 310 (on top of zip 309): the website says "24 GB VRAM"
+Session 15, owner 2026-11-24 21:50: "When quoting GPU RAM size it
+should be marked as VRAM (or GPU RAM)". THE SITE ONLY: files
+web/leaderboard/lib.php (UPLOAD IT; no database change),
+tools/test_leaderboard.py, CLAUDE.md. No program changes.
+- lb_device_memory: '24 GB VRAM' (was '24 GB', beside the machine
+  line's '64 GB'). The API's device_memory_mb is a number, unchanged.
+- THE FIRST 1.9.6 SCORES ARE ON THE SITE (21:45, the 5090, Windows,
+  Vulkan; fetched): Short Detailed 0:00:35.525 (1.9.5's best
+  0:00:34.808), Long Fast 0:01:59.078 (0:01:55.537), Long Detailed
+  0:02:06.725 (0:02:06.159) - one run against the best of several:
+  no difference to speak of. Each board offers 1.9.6 and 1.9.5; the
+  row has the card's memory and the machine line. ZIPS 293 - 302 AND
+  306 WORK END TO END WITH A SECOND VERSION.
+- SHORT TEXT, FAST MODEL HAD NO 1.9.6 SCORE at 21:46 (the three others
+  had): not held as too fast (that is over 400x; it would need 8 s).
+  The owner was asked for the debug log's "Website leaderboard -
+  Short Text, Fast Model:" line - NOT ANSWERED (he went on to the
+  Linux and Mac libraries). TO CHECK.
+
+## Zip 309 (on top of zip 308): "Seconds 120.0x" out of the calibration's summary
+Session 15, 2026-11-24 21:41. NOT COMPILED. Files:
+demos/EpubBuilder/src/uCalibration.pas; CLAUDE.md (with the new
+standing rule of 21:28 at the top: commands in full). No .dproj.
+- THE FIRST 1.9.6 BUILD RUNS ON WINDOWS (the owner's calibration log,
+  21:37, whisper.cpp 1.9.6-dev from the Steam folder, CUDA toolkit
+  13.5 DLLs copied in by hand): base CPU 21.1x, CUDA0 69.4x, Vulkan0
+  134.1x; turbo CPU 6.1x, CUDA0 84.6x, Vulkan0 97.2x - VULKAN STILL
+  THE FASTEST ON THE 5090 (as with 1.9.5); 41 s for both models.
+  WhisperConsole's 30 s timing had said Vulkan 7.88x / CUDA 87x: too
+  short a piece to compare with (owner) - NOT a slower Vulkan.
+  TWhisper-33 COMPILES (WhisperConsole --check: delivery 33, layout
+  check passed, 111 values). Linux's container build: "looks good"
+  (owner; not seen here). macOS: built, dlls seen (libggml.1.dylib).
+- That log's last line: "Device: Vulkan0 - the fastest ... (Seconds
+  120.0x, CPU 6.1x, ...)": CalibrationSummary took the section's
+  'Seconds' key (the stretch's length, since zip 242) for a device.
+  Now left out, with 'CoreML'.
+- WHAT HAPPENED WITH THE CALIBRATION THAT EVENING (three builds, ONE
+  settings file): a Release build without models ran 1.9.6 first and
+  marked it; the Steam build then "went straight to menu - no
+  re-calibration"; the owner set the ini's Whisper back to 1.9.5 by
+  hand and it calibrated. NOT EXPLAINED: Done is written False when a
+  version's calibration is put aside, and CUDA's DLLs coming changed
+  the device list - either should have asked. No debug log of that
+  start was seen. TO FIND when it shows again. (The hand edit will
+  have filed that moment's sections as 1.9.5's, over the real ones.)
+- Steam / SteamDebug builds copy CPU and Vulkan only (postbuild.bat,
+  since 2026-11-17) - LEFT SO (owner 21:34 on the full set: "Lots of
+  files nobody will use"); Windows' Steam depot has no CUDA / HIP
+  until its DLC is made. For a test: tools\redist.bat deploy <the
+  build's folder> (everything), or the four CUDA file patterns alone.
+- THE MESSAGES A PERSON NEEDS ARE STILL LogLine: "put aside:
+  calibrate again", "no model to calibrate: choose one" are not on
+  the window (seen that evening: nothing said why no calibration
+  came). The pass over LogLine was offered again - NOT ANSWERED.
+
+## Zip 308 (on top of zip 307): whisper.cpp 1.9.6 - ggml's libraries are .so.1
+Session 15, owner 2026-11-24 17:42 "OK, whisper-dev time" - 18:38. Files:
+tools/steam_stage.py; CLAUDE.md. No Pascal, no .dproj in the zip.
+- THE OTHER TWO REPOSITORIES (cloned beside this one; each has its own
+  CLAUDE.md with the detail): whisper-dev-23 (pushed, d7f76d6: the
+  submodule at v1.9.6 = 96ec4d9, compared); TWhisper-33 (delivered
+  18:36, NOT YET PUSHED at 18:38: WHISPER_BINDING_VERSION 1.9.6, ggml
+  looked for as .so, .so.1, .so.0; A PACKAGE REBUILD). Both carry the
+  TAG 1.9.5 on the last 1.9.5 commit and, since 18:38, a BRANCH 1.9.6
+  beside main (same commit as main then).
+- WHAT 1.9.6 IS, against the 5922450 that was shipped: whisper.h not
+  one line, whisper.cpp's source five; all else ggml 0.29 -> 1.0.0.
+  THE ONE THING THAT REACHES HERE: ggml's files are libggml.so.1 /
+  libggml-base.so.1 (Mac: libggml.1.dylib, libggml-base.1.dylib),
+  were .so.0 / .0.dylib. Windows' names do not change.
+- NOTHING HERE NAMES THE NUMBER BUT: (1) tools/steam_stage.py's note
+  "has no libggml.so.0" - now .so.1 or .so.0, and a WARNING when both
+  are there (two builds' files in one folder); (2) EpubBuilder.dproj /
+  .deployproj's DeployFile entries (four files, Linux64 and OSXARM64)
+  - NOT EDITED BY HAND: tools/deploy_redist.py writes them from the
+  folder. THE OWNER'S STEPS per platform, after whisper-dev's build:
+  tools/redist.sh collect (it empties redistributable_bin/<platform>
+  first, so no .0 file stays), then python tools/deploy_redist.py
+  (Linux64: with the --skip the owner uses; then --platform OSXARM64)
+  - the .dproj changes by that, on the owner's machine. A DEPLOY
+  FOLDER ON THE TARGET (PAServer's scratch, the Steam content folder)
+  KEEPS OLD FILES: libggml.so.0 left there is not loaded (libwhisper
+  asks for .so.1; TWhisper opens libggml.so first) but ships - clean
+  the folder once. Windows: redist.bat copies by pattern, same names.
+- I said at 17:50 that steam_stage.py "would refuse a 1.9.6 build":
+  WRONG, it only prints a note. Corrected to the owner.
+- NOT DONE HERE, BY ITS NATURE: any build with 1.9.6's libraries. The
+  first one must have zips 293 - 307 (it has: e225fd8 = all to 307,
+  compared 18:39). Boards: Steam's per-version boards
+  (benchmark_x_whisper_1_9_6) are made by the first score; the
+  website's 1.9.6 boards appear with the first run.
+
+## Zip 307 (on top of zip 306): "Fremont" is the Steam Machine
+Session 15, 2026-11-24 17:37 - 17:39. NOT COMPILED. Files:
+demos/common/uMachine.pas; CLAUDE.md. No .dproj.
+- 17:04 the owner pulled and pushed (e78a5bc = everything to zip 306,
+  compared: identical), deployed to Steam, and ran the top three
+  machines. SEEN ON THE SITE: the 5090 "Vulkan, 24 GB", "Legion 9
+  18IAX10 ... 24 cores (8P + 16E) . 64 GB" - ZIPS 300 - 302 AND 306
+  WORK (306 so compiled); the Mac "Mac mini . 10 cores (4P + 6E) .
+  10-core GPU . 16 GB", no device memory (right: shared); the Steam
+  Machine "Vulkan, 8 GB", model "Fremont".
+- The page had not shown the device memory because the host's
+  index.php / lib.php were older than zip 300 / 301 (runs 75 - 84 had
+  24166 MB stored) - uploaded by the owner, then right.
+- CleanModel: Valve's 'Fremont' -> 'Steam Machine' (beside Jupiter and
+  Galileo; ONLY WHEN THE MAKER SAYS Valve - the maker's text of that
+  machine was not seen). Owner: "I'll do a full run after whisper" -
+  THIS GOES INTO THE FIRST 1.9.6 BUILD; every machine is run again
+  then, which fills the three rows still without details.
+- Zips 304 / 305 (the overlay, the menu that stays): deployed, NOT
+  YET SAID whether they work.
+
+## Zip 306 (on top of zip 305): Windows says its performance and efficiency cores
+Session 15, owner 2026-11-24 16:55, a screenshot of the 5090's row in
+`machines` (model "Legion 9 18IAX10", cores 24, threads 24, perf_cores,
+eff_cores and gpu_cores NULL): "Still no cores or GPU memory". NOT
+COMPILED. Files: demos/common/uMachine.pas; CLAUDE.md. No .dproj.
+- ZIP 302's LENOVO NAME WORKS (seen in that row), and cores / threads
+  are stored: 24 / 24 is right for that chip (no hyper-threading).
+- perf_cores / eff_cores were Mac and Linux only. Now Windows too:
+  uMachine.WinCoreKinds reads GetLogicalProcessorInformationEx (own
+  external, WinProcessorInfoEx; the entries read as bytes - the
+  efficiency class is byte 9 of each) - the highest class = the
+  performance cores, the rest efficiency; one class only = both 0.
+  The core count comes from it too (the plain call stops at 64
+  processors). EXPECTED on the 5090: 8 + 16.
+- gpu_cores IS APPLE'S ONLY (a PC's card has no such count): NULL is
+  right there.
+- GPU MEMORY IS NOT IN `machines`: it is runs.device_memory_mb, of the
+  run's device. The owner was given the query to look
+  (SELECT id, created, device_id, device_memory_mb FROM runs ORDER BY
+  id DESC LIMIT 10) - ANSWER AWAITED; a NULL in a run made with zip
+  300 or later means the device text is not as uBuilder.WebScore
+  reads it (then: a line of the debug log's "device: ..." is needed).
+
+## Zip 305 (on top of zip 304): Big Picture's menu is never closed while idle
+Session 15, owner 2026-11-24 16:51: "[B] on that menu also dumps you to
+a menu-less screen - that shouldn't happen either". NOT COMPILED. Files:
+demos/EpubBuilder/src/uBuilder.pas; CLAUDE.md. No .dproj. BUILDER ONLY.
+- PadStays: Big Picture and nothing running (no build, calibration,
+  download or queue). Then back on the first list does nothing, and
+  the menu button goes to the first list from any other (nothing on
+  it). WHILE SOMETHING RUNS the menu still closes, to see the progress
+  behind it - as before.
+- The foot (PadFootParts, for PadFoot and PadFootFor) then names no
+  button to close, and none to go back on the first list.
+- Outside Big Picture nothing changes. A NEW WAY TO HIDE THE MENU MUST
+  ASK PadStays first.
+- 16:49, the owner's screenshot "I thought we got rid of the memo?":
+  it is the progress panel (title "Idle", "Last: ..."), put behind the
+  menu in zip 291 by the owner's choice; told so, offered to hide it
+  while idle - NOT ANSWERED.
+
+## Zip 304 (on top of zip 303): Steam's overlay is given frames to draw in
+Session 15, owner 2026-11-24 16:48: "Are we loading Steam Overlays? It
+appears that getting to Steam menus can be a bit hit + miss". NOT
+COMPILED. Files: demos/common/uSteam.pas;
+demos/EpubBuilder/src/uBuilder.pas; demos/EpubReader/src/uMain.pas;
+CLAUDE.md (with 16:47's note for the non-Steam version, in the
+session's log). No .dproj. BOTH STEAM PROGRAMS.
+- THE OVERLAY IS LOADED (Steam puts it into the program; the frame
+  counter in the owner's 16:18 screenshot is its) - but on Windows it
+  is drawn INTO the program's own frames, and these programs draw on
+  events: the builder, idle, every two seconds (uRedraw); 13 a second
+  during a benchmark. So the overlay opened late and moved in jumps.
+  NOT SEEN, taken from how the overlay works and that screenshot.
+- uSteam.SteamOverlayFollow(form, busy): a timer of the form (16 ms)
+  asks ISteamUtils' BOverlayNeedsPresent (TSteamUtilsPlugin, read in
+  G3DGames/TSteamAPI: the call for programs that draw on events) and
+  Invalidates the form while it says yes. busy (the builder: FBuild
+  or FCalib) -> every sixth tick only, ten frames a second: with
+  Steam's frame counter on the overlay may ask for a frame all the
+  time, and the drawing shares the card with the transcription - A
+  BENCHMARK MUST NOT BE SLOWED BY IT (to check: a benchmark with and
+  without the frame counter). An exception (an older redistributable
+  without the call): logged once, no more asked.
+- Called in both programs' FormCreate beside TWindowRedraw.Create.
+  The debug log: "Steam overlay: followed ..." at the start, and a
+  line each time the overlay begins to need frames.
+- LINUX Game Mode: gamescope draws Steam's overlay itself - nothing
+  is expected to change there (the call then says no).
+
+## Zip 303 (on top of zip 302): "Steam leaderboards" and "Website leaderboards"
+Session 15, owner 2026-11-24 16:44: "The menu lists Leaderboards and
+Website Leaderboards shouldn't the first be Steam Leaderboards" - yes.
+NOT COMPILED. Files: demos/EpubBuilder/src/uBuilder.pas, README.md;
+CLAUDE.md. Texts only: the desktop's Benchmark menu ("Steam
+leaderboards...", "Website leaderboards..."), the pad's Benchmark list
+and the list's title. The website's row was "Website leaderboard"
+(singular) - plural now, as the owner said it and as it opens all
+four. The README's heading "Leaderboards (Steam)" and the log's
+"Website leaderboard - <benchmark>: ..." lines are as they were.
+
+## Zip 302 (on top of zip 301): the machine's model has fallbacks
+Session 15, owner 2026-11-24 16:40: "Are we using fallbacks if the
+more accurate ones aren't populated?" - PARTLY, said field by field;
+the model had none but Lenovo's. NOT COMPILED. Files:
+demos/common/uMachine.pas; CLAUDE.md.
+- The owner's laptop (16:38 - 16:39): a Legion 9i; the registry has
+  SystemManufacturer LENOVO, SystemProductName 83EY, SystemVersion and
+  SystemFamily both "Legion 9 18IAX10" - zip 301's choice is right.
+- THE MODEL, in order - Windows: Lenovo's SystemVersion;
+  SystemProductName; SystemFamily; BaseBoardProduct (a PC built from
+  parts: its board). Linux: Lenovo's product_version; product_name;
+  product_family; board_name. A Mac: the report's "Model Name"; then
+  sysctl hw.model ("Mac16,10"). A maker's placeholder counts as
+  nothing at every step. Then the site's "Unknown".
+- THE OTHERS, as they were: cores -> "N cores (P + E)" when the two
+  kinds are known, else "N cores", else the site says "N threads";
+  the processor's name from the system, '' when not told; the memory
+  as the system counts it; a card's memory from whisper.cpp's device
+  text only (the site then looks at the machine's other runs on that
+  device - zip 301).
+- NO FALLBACK, and none known: an Apple chip's graphics cores (only
+  the report has them); the performance / efficiency split outside a
+  Mac (Intel's hybrid processors: not read on Windows or Linux).
+
+## Zip 301 (on top of zip 300): a card's memory on the row of an older best; Lenovo's model
+Session 15, owner 2026-11-24 16:36: "No GPU info still"; "I looked
+at table (no entry for GPU RAM either)". READ on the live page after
+the 5090's two runs with build 79bd491: its second line is now "83EY
+. Intel(R) Core(TM) Ultra 9 275HX . 24 cores . 64 GB" (zip 298 works:
+the machine's facts arrive) - and no memory after "Vulkan". PASCAL
+NOT COMPILED; the site tested. Files: web/leaderboard/lib.php;
+tools/test_leaderboard.py; demos/common/uMachine.pas; CLAUDE.md.
+- WHY THE PAGE SHOWS NONE: the memory is the RUN's (runs.
+  device_memory_mb - NOT a column of machines, where the owner may
+  have looked: SAID), and a board shows the machine's BEST run - the
+  5090's best is older than the field. lb_page now takes, when the
+  best run has none, what any run of that machine ON THE SAME DEVICE
+  said (COALESCE + a sub-select; the same statement in SQLite).
+- NOT KNOWN: whether today's four runs carry it (the owner's "no
+  entry" - which table?). If runs.device_memory_mb is NULL in the
+  newest rows, build 79bd491 did not send it: then say so - WebScore's
+  reading of '(GPU, Vulkan, 22.7 of 23.6 GB free)' was gone through
+  again and gives 24166.
+- "83EY": Lenovo's SystemProductName is the type's code; the name is
+  SystemVersion (Windows) / product_version (Linux) - used for Lenovo
+  when it is not a placeholder. NOT SEEN: what that value is on the
+  owner's laptop.
+- The owner's SteamPipe deployment folder: he expected it to be known
+  ("Your history knows it"); it is NOT in this file (no absolute
+  paths in tracked files) - ask when it is needed.
+- The second run of the four benchmarks (16:31): 0:27.955, 0:35.404,
+  1:58.928, 2:07.527 - the fast model moved, the detailed did not:
+  spread, as read from the log.
+
+## Zip 300 (on top of zip 299): FFmpeg's programs are no longer shipped
+Session 15, owner 2026-11-24 16:25: "we ship ffmpeg.exe + ffplay.exe
+etc - are those really required?" - NO: looked through every source
+and script - nothing starts ffmpeg.exe, ffplay.exe or ffprobe.exe;
+FFmpeg (and whisper.cpp) are used through their DLLs only. They came
+along because the Windows scripts copy a folder whole. Files:
+tools/postbuild.bat, tools/redist.bat; CLAUDE.md. No source changed.
+- redist.bat collect: robocopy of whisper-dev's folder now leaves out
+  *.exe (ffmpeg-dev's share was *.dll only already); deploy too.
+- postbuild.bat: EpubBuilder's two copies (every backend; CPU and
+  Vulkan for Steam) leave out *.exe. EpubReader's copy was av*.dll /
+  sw*.dll / postproc*.dll only - it never had them.
+- Linux and macOS (redist.sh, deploy_redist.py) copy *.so* / *.dylib
+  only: no programs there.
+- WHAT IS ALREADY THERE STAYS until deleted by hand: the .exe files in
+  redistributable_bin\Win64, in the builder's output folders and in
+  the Steam content folder the depot is built from (robocopy without
+  /purge does not remove). After deleting them there, the next
+  SteamPipe upload drops them from the depot.
+- ALSO 16:17 - 16:23, the owner's test build 79bd491 on the 5090 (the
+  first compile and run of zips 290 - 299; whisper.cpp 1.9.5-dev):
+  "have you altered the benchmarks - they're slower and stall at
+  start". The debug log READ (5398 lines): the right device, the
+  23 November calibration in use, every score sent and answered. THE
+  STALL is each model's FIRST use after the program starts - the first
+  30 s of benchmark 1 took 20 s (encode 1866 ms a run against 6.9
+  after), benchmark 2's (the other model) 6.6 s, benchmarks 3 and 4
+  0.3 / 0.6 s - in the UNTIMED lead-in. THE TIMES: the detailed model
+  within 1 % of its best; the fast model 5 - 8 % behind, with 4 and
+  48 fallbacks (12 s of batched decoding in the long one) - taken for
+  run-to-run spread, NOT PROVEN (benchmarks.csv would show it). The
+  owner ran again: "looks better". Nothing of today's is in the timed
+  part. OPEN: whether the CALIBRATION times a model's first use
+  (not looked at).
+
+## Zip 299 (on top of zip 298): the memory of the device a run was on
+Session 15, owner 2026-11-24 16:02: "There doesn't appear to be GPU
+memory size (unless its cos I've not run with new code yet)" - it was
+NOT in zip 298 (the machine's memory was; a card's own was not).
+PASCAL NOT COMPILED; the site tested. No .dproj. Files:
+demos/common/uWebBoard.pas; demos/EpubBuilder/src/uBuilder.pas,
+README.md; web/leaderboard/lib.php, index.php, schema.sql, README.md,
+api/submit.php, api/board.php; tools/test_leaderboard.py; CLAUDE.md.
+- It is the RUN's, not the machine's (a machine has several devices;
+  the same card is sold with different memory): runs.device_memory_mb
+  - ONE MORE ALTER (README; with zip 298's, before the upload).
+- The builder takes it from the device's text, where the backend is
+  taken from: '... (GPU, Vulkan, 22.7 of 23.6 GB free)' - the figure
+  after "of", x 1024 (WebScore; TWebBoardScore.DeviceMemoryMb; sent as
+  device_memory_mb when > 0). A run on the processor sends none.
+- The page: after the backend, "Vulkan, 24 GB" (whole GB of the 23.6
+  a card reports; under 1 GB in MB). board.php: device_memory_mb.
+- What whisper.cpp reports for graphics that share the system's
+  memory (a Deck, a Mac's Metal) is shown as it is - NOT SEEN.
+
+## Zip 298 (on top of zip 297): which machine - model, cores, graphics cores, memory
+Session 15, owner 2026-11-24 15:50: "My Mac M4 now shows as macOS
+27.0" (zip 296's lib.php is up; the record read "macOS (Version
+27.0.1)"; "Major, minor is fine"). "It would be good to differentiate
+Macs more. Memory and CPU/GPU cores are the big things that tend to
+make a difference. Is there a way to get the model - e.g. Mac Mini,
+Macbook Pro, Mac Studio?" - yes; offered for every machine; 15:52:
+"Seems sensible to do it for everything with fallback to Unknown".
+PASCAL NOT COMPILED (and no Mac here); the site tested. No .dproj.
+Files: demos/common/uMachine.pas, uWebBoard.pas;
+demos/EpubBuilder/src/uBuilder.pas, README.md; web/leaderboard/
+lib.php, index.php, schema.sql, README.md, api/submit.php,
+api/register.php, api/board.php; tools/test_leaderboard.py; CLAUDE.md.
+- uMachine.MachineFacts (read once, kept, safe from any thread; the
+  builder asks first from a thread at start): Model, Cpu, Cores,
+  PerfCores, EffCores, Threads, GpuCores, MemoryGb - '' / 0 = not
+  told. NEVER the computer's or the user's name.
+  * A MAC: sysctlbyname (machdep.cpu.brand_string "Apple M4 Pro",
+    hw.memsize, hw.physicalcpu, hw.perflevel0 / 1 .physicalcpu) and
+    the system's report for what only it has in words:
+    /usr/sbin/system_profiler SPHardwareDataType SPDisplaysDataType -
+    "Model Name: Mac mini", and under "Graphics/Displays:" "Total
+    Number of Cores: 10". The four C calls are declared in the unit
+    (libc, _PU), not taken from the RTL's units. MachineCpu and
+    MachineMemory answer on a Mac now too (they were '' and 0 - the
+    record's cpu and memory_gb were NULL).
+  * WINDOWS: the registry's HARDWARE\DESCRIPTION\System\BIOS
+    SystemProductName (a maker's placeholder - "System Product Name",
+    "To Be Filled By O.E.M." ... - is nothing); the cores from
+    GetLogicalProcessorInformation.
+  * LINUX: /sys/class/dmi/id/product_name (Valve's "Jupiter" /
+    "Galileo" are "Steam Deck" / "Steam Deck OLED"; anything else as
+    the maker wrote it); the cores from /proc/cpuinfo's physical id
+    and core id pairs.
+- THE FIELD IS machine_model, NOT model: a score's `model` is whisper's
+  model file (the tests caught it - "Mac mini" was refused as "not
+  the benchmark's model").
+- THE SITE - THE DATABASE FIRST (README, "Changes to a database
+  already made": one ALTER, six columns on machines), then the five
+  PHP files together. submit.php and register.php keep each fact
+  given (lb_machine_facts: a fact left out is NOT emptied);
+  lb_machine_text makes the line - the model, the processor when the
+  device is not it already, "10 cores (4P + 6E)" / "8 cores" / "16
+  threads", "10-core GPU", "16 GB" - or "Unknown" when nothing is
+  known. The page: a small second line in the "Ran on" cell.
+  board.php: `machine`.
+- EVERY ROW SAYS "Unknown" until that machine sends a score with this
+  build: nothing is filled in from the old records' cpu.
+- Steam's board: the device text ends ", <model>" (after "+ Core ML").
+- NOT SEEN: what any machine reads. To check on each after the build:
+  the row's second line. Doubts: system_profiler's wording on other
+  macOS versions ("Model Name", "Total Number of Cores" under
+  "Graphics/Displays:"); what the Steam Machine and the handhelds
+  have in product_name; a Windows machine with a board maker's
+  placeholder.
+
+## Zip 297 (on top of zip 296): the calibration and the history's estimates by Core ML
+Session 15, owner 2026-11-24 15:41 "yes" to zip 296's question (the
+calibration and the build history's estimates split by Core ML too).
+NOT COMPILED. Files: demos/EpubBuilder/src/uCalibration.pas,
+uHistory.pas, uBuilder.pas, README.md; CLAUDE.md. No .dproj.
+- CALIBRATION: each model section keeps CoreML = 1 / 0.
+  CalibrationForEncoders(settings, Core ML build?, uses(file)) walks
+  the model sections: none written -> the state now is written (only
+  on a Core ML build: nothing is added to the settings of a machine
+  without it); written and not the state now -> the section is put
+  aside as [Core ML on Calibration <model>] / [Core ML off ...] and
+  the one kept for the state now is brought back. The builder's
+  CalibrationEncoders calls it at the end of FillModels (an encoder
+  downloaded: the list is filled again) and after CalibrationSave;
+  NOT before whisper.cpp is loaded (FWhisperText = ''): FCoreML is
+  not known then and every model would look as if it had lost its
+  encoder. A model put aside counts as not calibrated - the
+  program's own way with a model that has no calibration applies.
+  MoveIniSection is shared with CalibrationForWhisper.
+- HISTORY: a 17th column `coreml` ('1', '0', '' = not known / no Core
+  ML on the machine); the header with `whisper` alone (zip 294's,
+  WHISPER_HEADER) is upgraded like the older ones.
+  uHistory.HistoryUsesCoreML (a function reference the builder sets
+  when the library is loaded, nil when the window closes):
+  HistoryExpect leaves out the builds OF THE SAME MODEL made in the
+  other state; a row that does not say counts in either. The table's
+  Device cell and the summary's lines say "+ Core ML".
+- WHAT IS SPLIT NOW, in one place: whisper.cpp's version (the
+  website's boards, Steam's boards, benchmarks.csv, the calibration,
+  the history's estimates and summary) and Core ML (a score's backend
+  and Steam's device text, the calibration per model, the history's
+  estimates). NOT: the website ranks a machine's Core ML and Metal
+  runs as one row (its best); the calibration's crash list.
+- NOT SEEN: any of it on the Mac. To try there: the log's lines at
+  the start; Build history's Device column after a build; download a
+  model's encoder and see "Calibration: the Core ML encoder of ...".
+
+## Zip 296 (on top of zip 295): a Mac's version on the board; Core ML named
+Session 15, owner 2026-11-24 15:35: "If you look at the leaderboard Mac
+only says MacOS, no version. Also that run was CoreML, also not
+specifically identified (as coreml is different speed from Metal)".
+READ on the live page: place 2, "Apple M4 Metal", system "macOS".
+PASCAL NOT COMPILED; the site tested here. No .dproj. Files:
+web/leaderboard/lib.php; tools/test_leaderboard.py;
+demos/common/uMachine.pas; demos/EpubBuilder/src/uBuilder.pas,
+README.md; CLAUDE.md.
+- THE SYSTEM: a board shows what stands before the first bracket of
+  what the program sent; a Mac sent TOSVersion.ToString, whose
+  version is only IN the bracket. (1) The site (lb_os): a name that
+  begins "mac" and has no digit takes "Version N.N" out of the
+  bracket - "macOS 26.1"; the row there now is right as soon as
+  lib.php is uploaded, without a new run. The exact text the Mac sent
+  was NOT SEEN ("macOS (Version ...)" is assumed from Delphi's
+  TOSVersion): if the row still says "macOS", send the machines.os
+  value. (2) uMachine.MachineOs on a Mac: "macOS 26.1 (build N)".
+- CORE ML: WebScore's backend ends " + Core ML" ("Metal + Core ML",
+  "CPU + Core ML") when UsesCoreML(the benchmark's model) - a Core ML
+  build and the model's encoder beside it; Steam's device text and
+  benchmarks.csv's the same. The website ranks a machine's best per
+  benchmark and version, whatever backend: a Mac's Core ML and Metal
+  runs are one row, the faster one, with its label.
+- THE ROW THERE NOW (said by the owner to be Core ML) - by hand, once,
+  in phpMyAdmin; it renames the device of every "Apple M4 / Metal"
+  run so far (all the owner's):
+    UPDATE devices SET backend = 'Metal + Core ML'
+    WHERE description = 'Apple M4' AND backend = 'Metal';
+- NOT SPLIT BY CORE ML, ASKED: the calibration and the build
+  history's estimates (a model's encoder downloaded later changes its
+  speed on the same device; the device there is "MTL0" either way).
+- uMachine is compiled by EpubBuilder and BookManager: MachineOs is
+  only called for the two websites.
+
+## Zip 295 (on top of zip 294): the website's board from the program, at its own version and row
+Session 15, owner 2026-11-24 15:27: "I would also like to add the
+ability to open the website using a URL via a button like happens with
+link. This will need to pass the version of whisper it is running as
+some users may not update. Also opening via a link button would allow
+the user to be positioned on their own score in the leaderboard website
+if some data is passed back from the submission regarding their run id
+for example". PASCAL NOT COMPILED; the site tested here. No .dproj.
+Files: web/leaderboard/index.php, api/submit.php, README.md;
+tools/test_leaderboard.py; demos/common/uLinkSite.pas, uWebBoard.pas,
+uSteam.pas; demos/EpubBuilder/src/uBuilder.pas, README.md; CLAUDE.md.
+- THE PUSH b4201ce "pre whisper version bump" (15:06) = zip 293 (all
+  its files as here); zip 294 was not in it. Zip 293's site is LIVE
+  (read at 15:17: "(whisper.cpp 1.9.5)" on the page, no error) - so
+  the two ALTERs ran in MySQL.
+- ALSO 15:27: the Miix and the Ally are running 1.9.5's benchmarks
+  now (the Miix takes hours). "Do I need to run each test machine
+  with latest before 1.9.6 arrives? I imagine ... missing version
+  will mean 1.9.5" - SAID: no; everywhere a missing version IS 1.9.5
+  (the site, Steam's old board names, a calibration, a history row).
+  The page opening on the newest version as soon as one 1.9.6 score
+  is there: "the action described is fine".
+- THE ADDRESS: WebBoardPage(board, version, machine) (uWebBoard) =
+  https://leaderboard.epubunum.com/?b=<slug>&w=<1.9.6>&m=<N>#you.
+  w = the version THIS program runs. m = the MACHINE's number at the
+  site, not a run's: a run that was not the machine's best has no row,
+  the machine always has one. submit.php now answers `machine` and
+  `run`; the builder keeps the first as [Leaderboard] Machine
+  (FWebMachine) - so a machine is marked only after it has sent a
+  score with THIS build or later (0 = the address has no m).
+- THE PAGE: ?m=N marks that row (id and class "you", the marker's
+  yellow), says "Your computer is in place N, marked below" (or that
+  it has no score on this board), shows the hundred rows around it
+  when it is further down than the first hundred, and keeps m in the
+  benchmark and version links. Not a number: nothing marked.
+- IN THE PROGRAM: Benchmark > "Website leaderboard..." on the
+  desktop's menu (with or without Steam); the pad's Benchmark list:
+  "Website leaderboard" (PADROW_WEB = -13; not in a Big Picture
+  without Steam); each of Steam's board pages: "This board on the
+  website" above Back (FBoardRows is one fewer for it). BoardOpenWeb:
+  Big Picture -> SteamOpenWebPage (uSteam: ISteamFriends'
+  ActivateGameOverlayToWebPage - the wrapper's signature was read in
+  G3DGames/TSteamAPI: (const pchURL: string; eMode)); the desktop ->
+  OpenSitePage (uLinkSite: LinkSiteOpen made general - any of the
+  project's sites, the site given; '#' allowed), and Steam's overlay
+  when that fails. Rows chosen with the actions there are: nothing
+  for Steam Input.
+- NOT SEEN: any of it in a program; whether Steam's overlay browser
+  opens from the pad's menu in Game Mode (it needs the overlay on).
+  The page's window around a row past the first hundred is not in
+  the tests (it needs more than a hundred machines).
+
+## Zip 294 (on top of zip 293): the build history and its estimates by whisper.cpp's version
+Session 15, owner 2026-11-24 15:03, to zip 293's "the build history's
+expected times are not split": "everything should be split as timings
+may alter". NOT COMPILED. Files: demos/EpubBuilder/src/uHistory.pas,
+uBuilder.pas, README.md; CLAUDE.md. No .dproj.
+- <settings>-history.csv: a 16th column `whisper` (HEADER; the header
+  before it is PREV_HEADER and is upgraded on the next write, as the
+  two older ones are). A row without one is 1.9.5
+  (HISTORY_WHISPER_FIRST, HistoryRowWhisper). The builder writes
+  FWhisperVersion.
+- uHistory.HistoryWhisper (a unit variable, set in FormCreate when the
+  library is loaded; '' = every row counts): HistoryExpect and
+  HistorySummary look ONLY at the rows of that version - so the time
+  a build or a benchmark is expected to take (and the align + write
+  share) never mixes versions. After a new version: no builds of it
+  yet -> the expectation is the calibration's (itself made again,
+  zip 293) until the first book is built. The summary ends with how
+  many builds other versions made.
+- The history's table (Build history, and its copied text): a 15th
+  column "Whisper"; every row is shown.
+- A queue's report (.md): its first line ends " - whisper.cpp 1.9.6".
+  Its .csv has NO version column (one long Format with 36 arguments -
+  left alone uncompiled; a report is one session's, so one version's).
+- WHAT IS SPLIT NOW (293 + 294): the website's boards, Steam's boards,
+  the Leaderboards page, benchmarks.csv, the calibration, the build
+  history's estimates and summary. NOT: BookManager and EpubReader
+  (they time nothing); the calibration's crash list ([Calibration
+  crashes] - a pair that crashed under one version is still skipped
+  under another until Re-calibrate tries it; say if that should be
+  split too).
+- RULE from now on: anything that keeps or compares a TIME or a SPEED
+  keeps whisper.cpp's version with it and compares within one version.
+
+## Zip 293 (on top of bf53bf2 = zip 292 pushed): scores and calibrations know whisper.cpp's version
+Session 15, owner 2026-11-24 14:46 "whisper 1.9.6 just came out", 14:55
+"Before new version the leaderboard etc need to be version aware. We
+were aware of this but I don't know if anything has been put in place
+already. For both whisper-dev and twhisper I've version branched them.
+main is now 1.96 then". LOOKED: NOTHING was in place (the version was
+in the log only). Asked and answered: the website "A board per
+version", Steam "New boards per version". PASCAL NOT COMPILED; the
+site tested here (SQLite). Files: web/leaderboard/lib.php, index.php,
+schema.sql, README.md, api/submit.php, api/board.php;
+tools/test_leaderboard.py; demos/common/uWebBoard.pas;
+demos/EpubBuilder/src/uBuilder.pas, uCalibration.pas, README.md;
+CLAUDE.md. No .dproj.
+- THE VERSION is three numbers, '1.9.6' (WhisperVersionNumbers of
+  TWhisper's Lib.Version: 'v1.9.6-dev' is 1.9.6; the site's
+  lb_whisper does the same). FWhisperVersion in the builder.
+  WHISPER_VERSION_FIRST / LB_WHISPER_FIRST = '1.9.5': every score and
+  calibration made before today, and any program that says none.
+- THE SITE - THE DATABASE CHANGES FIRST (web/leaderboard/README.md,
+  "Changes to a database already made": two ALTERs - runs.whisper;
+  bests.whisper INTO ITS PRIMARY KEY and its board index; both default
+  '1.9.5'. NOT RUN AGAINST MySQL), then lib.php, index.php,
+  api/submit.php, api/board.php UPLOADED TOGETHER. A board = a
+  benchmark under one version: bests is (machine, benchmark, whisper);
+  submit.php takes `whisper` and answers that board's place and
+  count; board.php takes `whisper` (none = 1.9.5) and names the
+  versions that have a board (`whispers`); the page opens on the
+  newest version with a score, links to the others (&w=1.9.5; no
+  links while there is one version) and its board links keep the
+  version chosen. tools/test_leaderboard.py: the versions' checks
+  added; all pass.
+- THE DEPLOYED BUILDS send no `whisper`: they stay on 1.9.5's boards,
+  rightly, as long as they ship 1.9.5's libraries.
+- STEAM: SteamBoardName(option) - BOARD_NAMES' name for 1.9.5 (the
+  boards as they are), name + '_whisper_1_9_6' for any other version;
+  used to send, to read, and to match the answers (WebSent and the
+  website's slug keep BOARD_NAMES). uSteamBoard makes a board with
+  the first score sent to it - THEIR NAMES FOR PEOPLE ARE SET ON THE
+  PARTNER SITE BY THE OWNER (four new boards per version). A score's
+  details [3] (was unused) = the version as a number, 1.9.6 = 10906.
+  The Leaderboards page's title ends " - whisper.cpp 1.9.6".
+- THE ORDER THAT MATTERS: this zip must be in the build that first
+  ships 1.9.6's libraries - an older build with 1.9.6's libraries
+  would put 1.9.6's times on 1.9.5's boards (Steam's and the site's).
+- CALIBRATION: CalibrationForWhisper(settings, version), called in
+  FormCreate when the library is loaded: [Calibration] Whisper (none
+  written, a calibration there = 1.9.5) differs -> the model sections
+  are moved to [Whisper <old> Calibration <model>], Done is cleared
+  (the program finds no calibration and asks, as on a new machine),
+  sections kept for the new version are brought back (the owner has
+  both versions as branches). The log says which happened. The
+  history's and the benchmarks' own figures are NOT told apart by
+  version (uHistory's expected times mix them) - not done, say if
+  wanted.
+- benchmarks.csv: a Whisper column at the end (a file begun before
+  has the old heading line and one field more per new row).
+- NOT DONE: EpubReader and BookManager do not show or keep the
+  version; the website does not show a run's version on a row (the
+  board's line says it); 1.9.6 itself was not built or run here - its
+  whisper.h is THE SAME as 1.9.5's (both tags fetched and compared),
+  ggml's headers are not (TWhisper's direct ggml calls, if any, to be
+  checked in its repository), whisper.cpp fixes an assertion in DTW's
+  filter and clamps segment ends to the audio's length.

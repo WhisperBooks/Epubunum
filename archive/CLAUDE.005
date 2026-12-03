@@ -1,0 +1,1026 @@
+# CLAUDE.005 - zips 45 - 52, 54 - 60, 62 - 64, 68 - 71, 73 - 93
+
+A part of this repository's history, moved out of CLAUDE.md (the files
+were cut to about 60 KB each in zip 614 - archive/INDEX.md lists them
+all). Small enough to read whole; `grep -n "## Zip NNN" archive/CLAUDE.*`
+finds a zip. Nothing here is a rule: the rules are CLAUDE.md's.
+
+In this file, in order:
+- Linux port (session 7) - zip 44 (on top of 43)
+- Zip 45 (on top of 44): built books are marked; the builder asks
+- Zip 46 (on top of 45): saved transcripts - opt-in, model checked
+- Zip 47 (on top of 46): closing during a build asks
+- Zip 48 (on top of 47): EpubBuilder job queue
+- Zip 49 (on top of 48): hints of the owner's first build of 42 - 48
+- Zip 50 (on top of ab2c7d6): redistributables collected in Epubunum
+- Zip 51 (on top of 6207694 = zip 50): Linux libraries from the container
+- Zip 52 (on top of 7a6a902): the queue's report
+- Zip 54 (on top of 53): audiobook chapters chosen by a stricter test
+- Zip 55 (on top of 54): the chapter choice, second fix
+- Zip 56 (on top of 55): audiobook chapters - Chapter 1, paragraphs, rules
+- Zip 57 (on top of 56): redist.sh collects ROCm's kernel folders
+- Zip 58 (on top of 57): EpubReader's Linux hint
+- Zip 59 (on top of 58): debug log files
+- Zip 60 (on top of 59): time left from the transcription's rate; Play logged
+- Zip 62 (on top of 61): Linux libraries in Delphi's deployment
+- Zip 63 (on top of 62): release packages of the libraries
+- Zip 64 (on top of 63): deploy_redist.py --skip, sizes
+- Zip 68 (on top of 67): the cover step logged; EPUBREADER_NO_COVERS
+- Zip 69 (on top of 68): the play timer logged
+- Zip 70 (on top of 69): the hang is laying out a big document
+- Zip 71 (on top of 70): fonts looked up once per view (the Linux hang)
+- Zip 73 (on top of e00fb17 = zip 72): review fixes
+- Zip 74 (on top of 73): whisper-dev reviewed; this file only
+- Zip 75 (on top of 74): TWhisper reviewed; this file only
+- Zip 76 (on top of 75): TFFMpegAPI reviewed; this file only
+- Zip 77 (on top of 20fc7ce = zip 76): EpubBuilder calibration
+- Zip 78 (on top of 77): Steam builds; macOS ARM as a test-bed
+- Zip 79 (on top of 78): the builds copy their libraries
+- Zip 80 (on top of 79): first Steam build (owner, 2026-11-17)
+- Zip 81 (on top of 80): postbuild.bat says which copy failed
+- Zip 82 (on top of 81): whisper.cpp's licence; paths tidied
+- Zip 83 (on top of 82): POSIX build of uDebugLog (PACKAGE: EpubUnum)
+- Zip 84 (on top of 4b560d1 = zip 83): EpubBuilder's Linux launcher
+- Zip 85 (on top of 84): the Mac libraries through Delphi's Deploy
+- Zip 86 (on top of 85): Steam Deck crash - diagnostics
+- Zip 87 (on top of 8e306df = zip 86): build stamp
+- Zip 88 (on top of 87): where a crash happened, in the log
+- Zip 89 (on top of 88): FreeType for Steam Linux Runtime 3 - THE DECK FIX
+- Zip 90 (on top of a6ea67b = zip 89): the display, in the logs
+- Zip 91 (on top of 3cefa7f = zip 90): Per Monitor v2 DPI awareness
+- Zip 92 (on top of 91): Big Picture maximises the window
+- Zip 93 (on top of 827bed1 = zips 91 + 92): Big Picture full screen
+
+## Linux port (session 7) - zip 44 (on top of 43)
+Libraries, consoles and the pipeline were built and run on Linux here
+(detail: TWhisper CLAUDE.md, "Linux port (session 7)"): whisper-dev and
+ffmpeg-dev build on Linux (whisper-dev fixed: RUNPATH $ORIGIN, libgomp
+bundled - its zip whisper-dev-01), EpubUnum lib/ + EpubConsole built with
+FPC 3.0 (zips 40-41's lib changes included), audio chapter marks written
+and read back on Moby-Dick (epubcheck 0 / 0), WhisperConsole --from-json
+-> --timings -> EpubConsole --overlay on Linux (epubcheck 0 / 0),
+FFmpegConsole --play: libpulse-simple.so.0 loads; no server here, so the
+silent output with its clock (speed 1.3 too). Delphi side (not compiled
+here): the reader's Linux menu (zip 42), and EpubBuilder's "not
+available" hint names the Linux libraries and LD_LIBRARY_PATH (zip 44).
+.dproj files: Linux64 is already a target of every package (not the
+design packages) and program; the reader deploys libsk4d.so for Linux64.
+NOT deployed by the .dproj (copy by hand / PAServer deployment): FFmpeg's
+.so files, whisper-dev's dlls, EpubReader.sh.
+OWNER'S LINUX STEPS (first Linux box, then the Steam Machine / Deck):
+1. ffmpeg-dev: ./build.sh -> dlls/linux-x64. whisper-dev: install Vulkan
+   (Ubuntu: libvulkan-dev glslc spirv-headers; HIP: ROCm + ROCM_PATH),
+   ./build.sh -> dlls/ (check: readelf -d dlls/libwhisper.so | grep
+   RUNPATH shows $ORIGIN).
+2. Delphi: Linux64 SDK through PAServer; build the packages for Linux64
+   (EpubUnum, EpubUnumFMX; WhisperAPI; FFmpegAPI), then WhisperConsole
+   --check and --bench with both library folders next to it.
+3. EpubReader Linux64: the .so files of both folders + EpubReader.sh
+   (executable) next to it; run it from a terminal (stderr markers):
+   menu bar with full names, library covers, sound through PipeWire /
+   PulseAudio, Open with (~/.local/share/applications/epubreader.desktop).
+4. EpubBuilder Linux64: same folders; Aladdin end to end (Vulkan0).
+5. SteamOS: EpubReader.sh as the launch command in Steam Linux Runtime
+   3.0 (sniper); Game mode full screen; the drawn menu bar.
+
+## Zip 45 (on top of 44): built books are marked; the builder asks
+Owner: "add some tag to the processed epubs marking them as already
+processed by builder allowing the user to not proceed. I accidentally
+tried re-encoding an already built epub". lib: EPUB_WRITER_META =
+'epubunum:writer'; TEpubWriter.WrittenBy (default 'EpubUnum') written as
+<meta name="epubunum:writer" content="..."/> in the package metadata
+(EPUB 2-style name / content meta: epubcheck 5.2.1 0 / 0; any earlier one
+removed, so one per book); TEpubBook.WrittenBy reads it, and is
+'EpubUnum' for a book with the audio chapters item but no meta (zips
+40 - 44). EpubBuilder writes 'EpubBuilder', EpubConsole --overlay
+'EpubConsole'. EpubBuilder: ShowBook keeps FBookWrittenBy / FBookClips and
+says "ALREADY A READ-ALONG BOOK (made by ...)"; Create: a book made here
+(or with clips of its own) -> a warning dialog, No by default, before the
+output check (CheckOutputThenBuild, split out of btnCreateClick). TESTED
+(FPC, Linux): IDPF Moby-Dick '' (40 clips), EpubConsole's result
+'EpubConsole', a zip-40 book 'EpubUnum', written twice -> one meta.
+Seen in that test, not new: a book written by --overlay and written
+again gets 15 new ids (3643 reused) - zip 09 said 0; the 15 are probably
+words whose span was moved inside punctuation in zip 15. Harmless.
+
+## Zip 46 (on top of 45): saved transcripts - opt-in, model checked
+Owner: a proper build "with a saved transcript ... needed to transcribe
+again. Maybe remove the option ... trusting the old results seems
+potentially dangerous"; agreed instead (owner: "Missed the different
+model point - very valid"): (1) chkReuse off at every start and no longer
+in EpubBuilder.ini (the key is deleted on save; chkReuse.OnChange ->
+UpdateControls); (2) the log says in capitals which transcript was used,
+when it was made, with which model; a missing one is logged too ("No
+saved transcript for this output (...)" - the cause of the owner's
+re-transcription is likely another output name); (3) SaveTranscript
+writes "builder_model" (the model's file name) and "builder_made"
+('yyyy-mm-dd hh:nn') after the opening brace (TrimSaved's re-save keeps
+the saved values); ReadSaved refuses a transcript whose model differs
+from the one chosen (file names compared); one without the key (made
+before zip 46) is used, with a note. Create without a model needs the box
+ticked AND the transcript there. NOT COMPILED here (no Delphi).
+
+## Zip 47 (on top of 46): closing during a build asks
+Owner: "an OnClose trap to make sure you don't accidentally close the app
+half-way thru a build". FormCloseQuery (assigned in FormCreate - the .fmx
+is unchanged): with FBuild running, TDialogServiceSync.MessageDialog
+(FMX.DialogService.Sync; desktop platforms) shows the progress and the
+step, says the work is lost (the transcript is saved only when every
+part is done), Yes / No with No the default; No logs "Still building.".
+Yes -> FormClose as before (cancel, wait, free). NOT COMPILED here.
+
+## Zip 48 (on top of 47): EpubBuilder job queue
+Owner: "a jobs list ... queue many books for transcription and leave it
+running overnight ... add to the queue while it was running ... Load/Save
+a Queue ... an Add To Queue button ... a 3rd column ... on the left ...
+the Job Queue with a Run Queue at the bottom of it". uBuilder only:
+- TBuildJob (book, title, audio, model, device by name, output,
+  chapters, reuse, State jsWaiting / jsRunning / jsDone / jsFailed /
+  jsCancelled, Note) in FJobs; layQueue (Align Left, Position.X 0, 300 px,
+  window at least 1300 wide) + splQueue: caption, Load... / Save... /
+  Remove / Up / Down, lbJobs, btnRunQueue (Align Bottom). btnAddJob
+  ("Add to queue") beside Create.
+- Create and Add to queue share CheckThen(AQueue) -> CheckOutputThen
+  (ADevice, AQueue): the built-book and existing-output questions are
+  asked when adding, never while the queue runs; an output a waiting /
+  running job writes already is refused. JobFromWindow takes the window's
+  choices. StartBuild = SaveSettings + log cleared + StartJob(job, -1);
+  StartJob(AJob, AIndex) starts any build (FJob = the queue index, -1 =
+  Create's).
+- Run queue: failed / cancelled -> waiting, FQueueRunning, RunNextJob
+  (first waiting job; none -> "Queue finished: N done, M failed or
+  cancelled"). BuildDone sets the job's state and note (time taken, or
+  the thread's last "FAILED: " line), saves the build's lines (FBuildLog,
+  LogLine writes to it while FLogging) to <output>.log - Create's builds
+  too - and starts the next job through tmQueue (50 ms: the ending
+  thread is still being finished); Cancel (FCancelled) stops the run.
+- The window stays enabled while building (UpdateControls no longer
+  disables the sides / settings): Create only when nothing runs, Add to
+  queue whenever the choices are complete, Run queue when not busy and a
+  job is not done ("Queue running ..." while it runs).
+- Remove / Up / Down keep FJob on the job running (it cannot be removed).
+  Double click: the job's choices back into the window (ShowBook, audio,
+  output, model, device, options).
+- Queue file (JSON, System.JSON): {"epubBuilderQueue": 1, "jobs": [{book,
+  title, audio[], model, device, output, chapters, useSavedTranscript,
+  state ("waiting" for the running one), note}]}. Load ADDS the file's
+  jobs (done ones stay done); entries without book / output / audio are
+  skipped.
+- Closing while the queue runs: the question also says how many jobs
+  wait (Save... keeps them).
+NOT COMPILED here (no Delphi / FMX). TO TEST: two short books queued,
+Run queue, a third added while it runs; Cancel in the middle and Run
+queue again; Save, close, Load, Run; a failing job (a missing audio
+file) - the queue goes on, its note says why.
+
+## Zip 49 (on top of 48): hints of the owner's first build of 42 - 48
+Owner's Win64 build of EpubBuilder and EpubReader with zips 42 - 48: NO
+ERRORS (the queue, library, Linux menu, built-book marker, close guard
+all compiled first time). Hints fixed: H2443 TJSONArray.GetValue not
+inlined - System.Generics.Collections added to both units' uses; H2219
+mnuBar never used on Windows - declared only under LINUX (not ANDROID),
+where it is used.
+
+## Zip 50 (on top of ab2c7d6): redistributables collected in Epubunum
+Owner: "The only applications that need running ATM are in epubunum -
+that's the only one that NEEDS a deploy so placing all redistributables
+there makes sense" (macOS / Linux deploys in view). redistributable_bin/
+(README tracked; the platform folders and libraries are ignored by the
+existing .gitignore) + tools/redist.sh (POSIX sh, LF - NEW SCRIPT: the
+owner sets the executable bit: git update-index --chmod=+x
+tools/redist.sh) and tools/redist.bat (CRLF):
+- collect WHISPER_DEV FFMPEG_DEV: this machine's platform (Linux64;
+  OSXARM64 / OSX64 by uname -m; Windows: Win64) from whisper-dev's dlls
+  (or a folder holding the libraries - TWhisper's redistributable_bin\Win64)
+  and ffmpeg-dev's dlls/<target>, plus licences/ (FFmpeg's LGPL texts,
+  LICENSE.md, BUILD-INFO.txt; whisper.cpp's LICENSE). Windows: robocopy /e
+  without debug\, so HIP's rocblas\library comes along.
+- deploy PLATFORM TARGET: Linux - next to the program, EpubReader.sh too
+  when EpubReader is there (chmod +x); macOS - TARGET.app's
+  Contents/Frameworks, each dylib codesigned (CODESIGN_ID or ad hoc),
+  licences in Contents/Resources/licences; Windows (redist.bat deploy
+  TARGET) - next to the .exe.
+TESTED here (Linux): collect from whisper-dev d8a2183 + ffmpeg-dev
+7566f9c builds -> 42 files + licences; deploy into a folder with the
+FPC-built WhisperConsole / FFmpegConsole: both load every library from
+there (layout check passed), EpubReader.sh copied, executable. macOS
+and Windows paths NOT run here.
+Push ab2c7d6 checked: = zips 42 - 49 (CR LF aside); EpubReader.dproj
+re-saved by the IDE (Cfg_2 blocks for OSX64 / OSXARM64 / Win64 -
+harmless, keep). TWhisper d669a06 = TWhisper-30, whisper-dev d8a2183 =
+whisper-dev-01, ffmpeg-dev 7566f9c = ffmpeg-dev-07, TFFMpegAPI 3edcfa3
+unchanged this session.
+
+## Zip 51 (on top of 6207694 = zip 50): Linux libraries from the container
+redistributable_bin/README.md: Linux libraries are built in whisper-dev's
+container-build (Ubuntu 22.04, glibc 2.35 - whisper-dev-04/05; Docker or
+Podman, documented in whisper-dev's container-build/README.md), so the
+deployed set runs on every Linux with glibc 2.35+; a host build on
+Ubuntu 26.04 needed glibc 2.43.
+Push 6207694 checked: = zip 50 file by file; tools/redist.sh pushed as
+100644 - needs git update-index --chmod=+x tools/redist.sh (until then:
+sh tools/redist.sh ...).
+
+## Zip 52 (on top of 7a6a902): the queue's report
+Owner: "at the end it should output a report summarizing the job run.
+For each transcription all the numbers basically inc time taken size of
+final epub, quality score etc"; "JobQueues will have a filename so just
+call the report same name .md". TBuildSummary (audio length, files,
+parts, saved transcript, transcription time, model, device, language,
+heard words, TWhisperAlignStats, front / back matter words, matched %,
+short verdict, clips, left out, chapter marks, upgraded, error), filled
+by TBuildThread (Execute, LogResults) and read in BuildDone through
+TBuildThread.Summary into the job (+ Started, Seconds, OutputBytes from
+TFile.GetSize). RunNextJob's end -> WriteQueueReport: <queue file>.md
+(table: time, audio, speed, matched, verdict, EPUB MB; totals; a section
+per job with every figure) and <queue file>.csv (34 columns, '.'
+decimals, quoted texts); FQueueFile = the last loaded / saved queue file
+(none: EpubBuilder-report-<yyyy-mm-dd-hhnn> beside the first job's
+output). The queue file is saved after each job while the queue runs.
+Jobs loaded from a file and not run in this session: "Not run in this
+session". NOT COMPILED here (no Delphi).
+
+## Zip 54 (on top of 53): audiobook chapters chosen by a stricter test
+Owner, Night Watch rebuilt from its transcript (75 parts: Opening
+Credits, Chapter 1 - 73, Closing Credits - checked in the transcript JSON
+he sent; structure only): still no chapters in the reader. Cause (by
+reading): BuildChapters counted a contents entry as "read" when any clip
+fell between it and the next entry - Night Watch's front-matter entries
+reach across the whole narrated text to "About the Author", so two of
+them counted and the marks were not used. Now ReadAtStart: the entry's
+first clip within READ_START_WORDS (50) of its first word (a read
+heading). Merged mode keeps the entries not read at their start (title,
+copyright, about the author). Moby-Dick: its chapters start with their
+read headings - unchanged. NOT COMPILED here. TO TEST: Night Watch (the
+rebuilt EPUB - its build log must say "Chapter marks: 75"; inside the
+EPUB: OPS/.../epubunum-audio-chapters.xml): the contents list shows the
+75 marks among the front / back matter entries; Moby-Dick unchanged.
+
+## Zip 55 (on top of 54): the chapter choice, second fix
+Owner's screenshot (zip 54): Night Watch's contents list is Map, Begin
+Reading, About the Author, Praise, Other Books, Copyright, About the
+Publisher - still the contents list. "Begin Reading" is read at its start
+(1), and the Map page (a few words) was followed by the narration on the
+NEXT page within 50 words (2) -> ReadCount 2. Now: ReadAtStart also
+needs the first clip on the entry's own document; and the marks are used
+when K >= 2 and K > ReadCount (more audiobook chapters than read contents
+chapters - Night Watch 75 > 1; Moby-Dick's contents list is its read
+chapters, so it keeps it). FChapterSource shown in the status line when
+"debug": true ("chapters: audiobook marks (75), contents read 1" or
+"contents (N read), M audiobook mark(s)") - tells at once whether the
+marks are in the book. NOT COMPILED here.
+
+## Zip 56 (on top of 55): audiobook chapters - Chapter 1, paragraphs, rules
+Owner's screenshot (zip 55 works: "chapters: audiobook marks (75),
+contents read 3"): (1) the list went Opening Credits, Chapter 2 - the
+credits have no text, so their mark fell on Chapter 1's first word and
+the first entry was kept; (2) "A Chapter starts in the middle of text?"
+- the publisher split the recording at a pause inside a paragraph;
+(3) "It would be nice to have a HR ... between chapters". Now:
+- BuildChapters: a mark's word moves to the first word of its paragraph
+  (WordBlock / FUnitLayout; the audio plays from that word's clip, the
+  same recording); marks are added with FChapterToc -2 and, of two marks
+  on one word, the later one's title is kept (Chapter 1), then made -1;
+  their words go to View1.ChapterBreaks (cleared at the start).
+- TEpubView.ChapterBreaks (public, TArray<Integer> of book words; setter
+  lays out again): LayoutItems leaves 2 lines of room above a block whose
+  first word is one (BreakBefore; not at a document's top) and records
+  TEpubViewItem.RuleY; Draw draws a centred rule there (30 % of the width
+  at most 12 em, the text colour at ~45 % alpha).
+NOT COMPILED here. TO TEST: Night Watch - Chapter 1 in the list, each
+chapter starting at a paragraph, a rule above it; chapter buttons; Moby-
+Dick unchanged (no marks used, no rules).
+
+## Zip 57 (on top of 56): redist.sh collects ROCm's kernel folders
+tools/redist.sh collect copied only *.so* from whisper-dev's dlls/, so
+the rocblas/library and hipblaslt/library folders whisper-dev-02 bundles
+for HIP were left out (HIP fails without them). Now copied (Linux64);
+deploy already copies the whole platform folder. redist.bat used robocopy
+/e already.
+
+## Zip 58 (on top of 57): EpubReader's Linux hint
+uMain's implementation uses Posix.Unistd on POSIX: the cover cache's
+System.SysUtils.DeleteFile is inline there and gave H2443 on Linux64.
+(The same Linux64 build's E2003 on ChapterBreaks was a stale EpubUnumFMX
+Linux64 DCU, from before zip 56: rebuild the packages for Linux64.)
+
+## Zip 59 (on top of 58): debug log files
+demos/common/uDebugLog.pas (new; in EpubBuilder's and EpubReader's .dpr
+and .dproj): DebugLogOpen / DebugLog / DebugLogFile - one file per run
+next to the settings (<program>-debug.log, the previous run's as .old),
+time + thread id per line, opened, appended and closed for every line so a
+native crash (ggml abort, GPU runtime) loses nothing. Builder: every
+thread Log / Status line (straight away - the queued ones die with the
+process), whisper.cpp / ggml lines through TWhisperLib.AddLogListener
+(any thread), the devices, FFmpeg loading, model load / start of the
+transcription; the window's log shows the path. Reader: start up, sound,
+library and each cover, open, chapters, play / stop / clips, closing.
+Owner's Linux test that led to it: EpubBuilder (small.en, CUDA on a 4 GB
+card) aborted in ggml-cuda - "the provided PTX was compiled with an
+unsupported toolchain": the container build had only PTX for sm_75
+(ggml's default 75-virtual) and the driver is older than CUDA 13.5;
+whisper-dev-17 builds the release with CUDA_ALL (SASS for 75/86/89/120).
+EpubReader "not responding" on Linux: not found yet - the log is for it.
+
+## Zip 60 (on top of 59): time left from the transcription's rate; Play logged
+EpubBuilder's "about ... left" came from the time since the build started
+(book, audio, model loading included) and showed 14 - 20 h on the owner's
+GTX 1650 for a 20 min base run. Now measured from the first progress past
+5 % (FRateFrom / FRatePercent), shown after a minute and 1 % of progress;
+"estimating the time left ..." until then. EpubReader: Play's steps in
+the debug log (extracting the clip's audio from the book, with its size;
+opening it in the player; play) - the owner's Linux "not responding" came
+on pressing Play, after the book had loaded.
+
+## Zip 62 (on top of 61): Linux libraries in Delphi's deployment
+tools/deploy_redist.py (new): writes a DeployFile entry (Class File,
+Platform Linux64, RemoteDir .\ or the subfolder) for every file of
+redistributable_bin/Linux64 into EpubBuilder.dproj (all) and
+EpubReader.dproj (libav* / libsw* and licences/FFmpeg-*); EpubConsole
+needs none. Replaces only the entries whose LocalName starts with
+..\..\redistributable_bin\Linux64\ (a second run changes nothing); adds an
+empty <Deployment> when the project has none (EpubBuilder had none).
+Names: libX.so and libX.so.N; libX.so.N.M.P left out when a shorter name
+is there (works on a copied folder where links became files). Owner:
+"I want a proper deploy" - a Clean through PAServer empties scratch-dir.
+The generated entries are not in the delivered .dproj files: they depend
+on the owner's folder; he runs the script on Windows. Tested on a copy
+(twice: 42 / 16 entries, then the same 42 / 16 replaced; XML parses;
+project_check 0).
+
+## Zip 63 (on top of 62): release packages of the libraries
+tools/redist.sh package PLATFORM [VERSION] and tools\redist.bat package
+[VERSION] (-> tools/redist-package.ps1, new): core / cuda / rocm parts in
+redistributable_bin/packages/ (now in .gitignore), each with its licences
+and EpubUnum-libs-<part>.txt, plus SHA256SUMS-<platform>-<version>.txt.
+Linux: GPU parts by ldd of libggml-cuda.so / libggml-hip.so with
+LD_LIBRARY_PATH = the folder, minus the shared core (ggml-base, ggml,
+whisper, gomp); rocblas/ hipblaslt/ with rocm; licences/CUDA-* and ROCm-*
+with their part. Windows: by file name patterns. collect now also copies
+whisper-dev's dlls/licences/ (Linux; whisper-dev-18 collects the bundled
+libraries' Debian copyright files and the CUDA EULA) and, on Windows,
+%CUDA_PATH%\EULA.txt and %HIP_PATH%'s LICENSE / NOTICE files.
+Tested: redist.sh package on a fake folder built with gcc (real NEEDED
+chains): parts and links right. The PowerShell script is untested here
+(no PowerShell).
+
+## Zip 64 (on top of 63): deploy_redist.py --skip, sizes
+The owner's first Deploy with the generated entries (EpubBuilder: 1811
+files, 2287 MB) failed at once in paclient's Clean: "E0009 Range check
+error". Suspects: the total over 2 GiB (a 32-bit size) or the kernel
+files' long names. --skip REGEX (repeatable) leaves files out, and the
+summary gives the longest name, to find which.
+
+## Zip 68 (on top of 67): the cover step logged; EPUBREADER_NO_COVERS
+Owner's Linux debug log before "Force Quit": open, read, chapters
+built, then "cover: <book>" and nothing more - the hang is in EnsureCover
+(the first cover ever made on that machine: the library had no recent
+books), not in Play (the earlier report: Play pressed while it hung).
+Every step of SaveImageCover / SaveTextCover is logged now (decoding with
+the byte count, the picture's size, scaling, saving, saved; a failed
+picture's message). EPUBREADER_NO_COVERS=1 skips making covers (the
+library shows titles) so the reader can be tested meanwhile. Later-tests
+item 5 updated by this.
+
+## Zip 69 (on top of 68): the play timer logged
+Owner's next Linux run: Play heard (clip 0 extracted - 840 MB m4b in
+2.7 s - opened, playing from 116 s) but the page never moved, then "Force
+Quit": the main thread stuck in tmPlayTimer's first highlight. Player
+calls there are cheap (Position / Clock: a lock, no I/O), so the suspect
+is View1.ShowDocument laying out a big document on Linux. Logged now: the
+first clip of a play and every change of document ("clip N at T s
+(document D)", "document D: laying out" / "shown"), and on open the
+book's documents / words / clips and its biggest document's word count.
+Ask the owner to press Wait, not Force Quit: a slow layout ends, a hang
+does not.
+
+## Zip 70 (on top of 69): the hang is laying out a big document
+Owner, EPUBREADER_NO_COVERS=1: the same stop right after the cover step,
+and covers DO work (one was in the library after a restart) - so the
+cover was never it. What follows the cover step on open is RestoreWord
+(the place left) -> GoClip / ShowDocument + ScrollToWord: the layout of
+the document there. Night Watch: 24 documents, the biggest (6) 31851
+words. Every earlier hang fits: open (restore) and Play (the timer
+moving into document 6). TEpubView lays out on ScrollToWord / paint
+(LayoutItems: MakeParagraph per block - a new TSkParagraphBuilder each,
+no shared font collection), so the suspect is Skia's font lookup through
+fontconfig on Linux, repeated per paragraph. Logged now: GoClip /
+RestoreWord / the play timer "laying out" -> "shown (N blocks)" around
+the layout. EPUBREADER_FONT=<family> sets View1.FontFamily (test: a font
+the machine has, e.g. "DejaVu Sans", against the default). If confirmed:
+one shared font collection / typeface cache in TEpubView (package
+change), and laying out only the blocks near the view.
+
+## Zip 71 (on top of 70): fonts looked up once per view (the Linux hang)
+Owner's gdb stack of the hung reader (twice, same place): tmPlayTimer ->
+TEpubView.ScrollToWord -> LayoutItems -> MakeParagraph ->
+ParagraphImpl::layout -> OneLineShaper -> FontCollection::matchTypeface
+-> SkFontMgr_fontconfig::onMatchFamily -> AnyStringMatching (an
+SkTIntroSort of every installed font's names, FcStrCmpIgnoreCase). Each
+paragraph had its own TSkParagraphBuilder (so its own FontCollection:
+no typeface cache between paragraphs), and each asked fontconfig for its
+family again - minutes for one chapter on a machine with many fonts;
+Windows' DirectWrite answers at once. EPUBREADER_FONT made no difference
+(the lookup is per paragraph whatever the name).
+Fix (Epub.FMX.View.pas, PACKAGE EpubUnumFMX): Fonts - a
+TSkTypefaceFontProvider made once (again when FontFamily / MonoFamily
+change) with the text family's regular / bold / italic / bold italic
+(TSkTypeface.MakeFromName; '' = "sans-serif" as before) registered as
+'EpubView Text' and MonoFamily's as 'EpubView Mono'; every
+TSkParagraphBuilder.Create(PS, Fonts, True) (the provider is the
+collection's asset manager, asked before the system's; fallback stays on
+for characters the font lacks); every text style names those families;
+NewParagraphStyle gives the paragraph style's default text style the same
+family. NOT COMPILED here (no Delphi / Skia): the Skia4Delphi names used
+- TSkTypefaceFontProvider, RegisterTypeface(Typeface, FamilyName),
+TSkTypeface.MakeFromName(Name, Style), ISkParagraphStyle.TextStyle, the
+three-argument TSkParagraphBuilder.Create - are from memory of its API.
+Later: lay out only the blocks near the view (Night Watch's document 6:
+31851 words).
+
+## Zip 73 (on top of e00fb17 = zip 72): review fixes
+A code review by reading of e00fb17 along the handover's focus list
+(owner, 2026-11-16: "Pr (code review)", then "y" to a zip with the first
+five). NOT COMPILED (no Delphi, no FPC in that session); pasdoc_check and
+project_check 0 problems.
+1. uBuilder, Transcribe: a part whose transcription fails (ResultCode
+   <> 0, not cancelled) now RAISES. It logged and left the loop, and
+   Execute went on: the cut transcript was saved "for next time", the
+   book written with part of its audio timed, the job reported done.
+2. lib/Epub.Writer (PACKAGE EpubUnum), SaveToFile: written to AFileName +
+   '.tmp', then the old file deleted and the new one renamed. The except
+   deleted AFileName on ANY failure - also one before a byte was written
+   ("No timed words to write") - so a failed rebuild cost the book made
+   before. A file that cannot be replaced (open in the reader on Windows)
+   raises and the old one stays.
+3. uBuilder, LoadQueue: the checks Add to queue makes - a job whose
+   output is its book, and one whose output a job of the queue writes
+   already (both still to build, or both done: a file loaded twice), are
+   left out with a log line; an output that exists gets a "will be
+   replaced" line (nothing can be asked while the queue runs).
+4. TBuildThread.Succeeded (set when the book is written); BuildDone uses
+   it instead of pbBuild.Value >= 100.
+5. uDebugLog: the lock is never freed (no finalization;
+   RegisterExpectedMemoryLeak for ReportMemoryLeaksOnShutdown). A worker
+   between "Lock = nil" and Acquire at shutdown used a freed lock.
+TO TEST: build EpubUnum (Epub.Writer), then the programs; EpubConsole
+--overlay over an existing output, and with timings that match nothing
+(the old output must still be there, no .tmp left); a queue file loaded
+twice; a job with a missing model / a part that fails (job FAILED, no
+transcript kept); close EpubBuilder during a build (no error on exit, no
+leak report).
+FOUND AND NOT FIXED (owner to decide):
+- Repo: CLAUDE.md says PRIVATE, an anonymous clone works - public, and
+  no LICENSE file.
+- TEpubView.Fonts: MakeFromName returning nil for every style registers
+  nothing under 'EpubView Text' -> every paragraph asks the system again
+  (the hang): fall back to TSkTypeface.MakeDefault. Characters the face
+  lacks still go to the system per paragraph (test Greek / CJK / symbols
+  on Linux). The em-space indent needs U+2003 in the font: a placeholder
+  of the indent's width instead. 'monospace' is no Windows family
+  (Consolas / Menlo per platform). MonoFamily, ParagraphSpacing,
+  PageMargin setters do not lay out again. Pictures are read and decoded
+  again on every layout.
+- uBuilder: Cancel reads FRun while the thread may free it; FormClose
+  sets OnLog / OnProgress / OnStatus to nil while the thread copies them
+  (leave them: WaitFor delivers the queued lines while the form lives);
+  the log listener is never removed; StartBuild checks FBuild but not
+  FQueueRunning (a dialog answered in the 50 ms between jobs); SaveQueue
+  writes in place (temp + rename); the report's verdict column is not
+  quoted, an error with a line break splits the Markdown bullet and the
+  job's note, no report after Cancel, ChapterMarks counts every part.
+- uMain: BuildChapters' K > ReadCount (30 read contents chapters and 31
+  audio files -> the marks, the book's titles lost: give a mark the
+  contents title when it is within a few words of a read entry);
+  ClipFromWord and ClipAt are linear (ClipAt scans every clip on each
+  tick in a gap between words); tmPlayTimer's Max(FClip, 0) can start
+  clip 0 when a file ends before a clip matched; extracted audio stays
+  until the reader closes (stored audio could be played in place with
+  FFmpeg's subfile: protocol).
+- tools: redist.sh package - libraries a runtime loads with dlopen are
+  not in ldd's list and land in core (the dangling-link worry of the
+  review was WRONG: whisper-dev bundles the runtimes as plain files
+  under their soname and copies its own libraries - zip 74);
+  deploy_redist.py deploys libX.so and libX.so.N as two full
+  copies after scp (drop equal files by hash - may bring the set under
+  2 GiB).
+- Leftovers: remove EPUBREADER_NO_COVERS; EPUBREADER_FONT -> a "font"
+  setting or remove; deploy entries out of git (a --remove switch, a
+  project_check rule); a Windows default platform.
+
+## Zip 74 (on top of 73): whisper-dev reviewed; this file only
+whisper-dev 9fa21dc reviewed the same way (owner: "Do the same for
+whisper-dev", "y + claude.md"); its fixes are whisper-dev-21, and
+whisper-dev has a CLAUDE.md of its own from that zip (rules, what can be
+tested without the SDKs, the zip's notes and the findings not fixed) -
+whisper-dev's history from 21 on is kept there, 01 - 20 stay here.
+What whisper-dev-21 changes for work in THIS repository:
+- dlls/ is emptied of the previous build by every build, and holds
+  BUILD-INFO.txt (system, glibc, whisper.cpp commit, backends, CUDA
+  toolkit, HIP targets). tools/redist.sh collect does not copy that file
+  yet (it takes *.so*, the kernel folders, licences/): worth adding, as
+  ffmpeg-dev's BUILD-INFO.txt is (offered, not done).
+- patchelf is required for a bundling build (the container has it).
+- The CUDA / HIP backends should no longer carry the builder's folder
+  (to check on the first container build: whisper-dev CLAUDE.md, zip 21
+  item 5).
+Corrected in the zip 73 notes above: redist.sh package cannot make a
+dangling link (the runtimes are plain files under their soname).
+
+## Zip 75 (on top of 74): TWhisper reviewed; this file only
+TWhisper d669a06 reviewed the same way (owner: "Same for TWhisper",
+"y + claude"); its fixes are TWhisper-31 and the notes are in TWhisper's
+CLAUDE.md ("Review fixes (TWhisper-31 ...)", with what was not read and
+what was found and not fixed). What it changes for THIS repository
+(EpubBuilder links TWhisper - rebuild it after TWhisper's packages):
+- Every TWhisperModel now refuses a whisper.cpp library that fails the
+  layout check (TWhisperLib.RequireLayout): EpubBuilder never ran that
+  check. A mismatched library shows as the build's "FAILED: Layout check
+  FAILED ..." line instead of a crash in whisper_full.
+- FillGaps keeps short gap segments ("It was", "Sie") that were dropped
+  as prompt echoes: expect a few more heard words and fewer "not heard"
+  on a book transcribed again (saved transcripts are unchanged - they
+  hold what was kept then).
+- Still open there and here: TBuildThread.Cancel reads FRun while the
+  thread may free it (the same shape as TWhisperBenchmark.Cancel).
+
+## Zip 76 (on top of 75): TFFMpegAPI reviewed; this file only
+TFFMpegAPI 3edcfa3 reviewed the same way (owner: "Same for TFFMpegAPI",
+"y + claude.md"); its fixes are FFmpegAPI-13 and the notes are in its
+CLAUDE.md ("Review fixes (zip 13 ...)"). What it changes for THIS
+repository (EpubReader and EpubBuilder link it - rebuild both after its
+packages):
+- Linux: the end of an audio file should now always be seen (PulseAudio's
+  Drained no longer needs a latency of exactly 0) - tmPlayTimer's
+  FPlayer.Ended is what moves the reader to the next file. Test with a
+  book of two or more audio files.
+- A sound device that goes away while playing: FPlayer.LastError is set,
+  tmPlayTimer stops playing with FSoundNote; the next Play opens the
+  default device afresh (FPlayer.Output is a new object then - uMain
+  only reads it at start-up, for the log).
+- Still open there: a sound server that hangs at start-up hangs the
+  reader (the output's constructor / destructor); every clip jump opens
+  the audio file again.
+
+## Zip 77 (on top of 20fc7ce = zip 76): EpubBuilder calibration
+Owner, 2026-11-17, after Windows tests: "Default" (whisper.cpp chooses)
+picks wrong - the 5090 laptop built Night Watch with large-v3 in 39:20 on
+CUDA (whisper.cpp's first GPU) and in 29:16 on Vulkan, same figures to
+the word; large-v3 failed outright on the Ideapad's 4 GB GTX 1650. Asked
+for: a calibration step, kept in the settings; a start-up question
+(Start calibration / Cancel, "Do not show this again"); the improved 30 s
+benchmark "where there is noise" on Aladdin (media/aladdin.m4a) over all
+devices, the best made the default; the device persisted; Re-calibrate
+in a menu; and the machine and backend in the logs ("The output logs
+give no idea of the machine or backend being used").
+- NEW demos/EpubBuilder/src/uCalibration.pas: TCalibrationThread - ONE
+  TWhisperBenchmark, RunOne per model x device (not Run: a marker file
+  is written before each pair), CALIBRATION_RUNS = 3 (median), 30 s,
+  StartSeconds -1 (WhisperFindSpeech: speech all through, 30 s from both
+  ends - TWhisper zip 26), the build's settings (DTW heads per model,
+  BOOK_PROMPT, NoContext, language 'en'). Cancel under TMonitor (the
+  benchmark is freed in Execute's finally). The storage functions
+  (EpubBuilder.ini: [Calibration] Done / DontAsk / Made / Devices /
+  Audio, [Calibration <model file>] Made / Best / BestSpeed / one key per
+  device = speed or 'failed: ...', [Calibration crashes]
+  device@model = date). BuilderFindDevice / BuilderDeviceText resolve ''
+  to whisper.cpp's own choice (use_gpu: the GPU / IGPU with GpuIndex =
+  gpu_device, else the CPU). OpenBuilderFFmpeg (moved out of
+  TBuildThread.OpenFFmpeg, which calls it). AskCalibration: the
+  start-up form, made in code (TForm.CreateNew, ShowModal).
+- A device whose timed text has under 60 % of the words of the
+  best-heard device of that model is NOT chosen (a backend computing
+  garbage fast would win otherwise) - logged.
+- CRASH MARKER: <settings>-calibrating.txt holds model + TAB + device
+  while a pair runs. Found at start-up: that pair is recorded failed and
+  in [Calibration crashes]; the start-up calibration skips it,
+  Re-calibrate (menu) clears the list and tries it.
+- NEW demos/common/uMachine.pas: MachineText = name - TOSVersion;
+  CPU (N logical processors); N GB of memory. Windows: COMPUTERNAME,
+  registry ProcessorNameString, GlobalMemoryStatusEx. Linux: gethostname,
+  /proc/cpuinfo, /proc/meminfo (read until nothing more comes - /proc
+  files have size 0). macOS: name only (CPU / memory left out).
+  Framework-free (no FMX: Winapi.Windows clashes stay out of uBuilder).
+- uBuilder: menu bar (File > Exit; Tools > Re-calibrate (this model),
+  Re-calibrate every model in its folder (smallest first), Calibration
+  results) - TMainMenu, on Linux an FMX TMenuBar as EpubReader.
+  FormShow -> ForceQueue -> CheckCalibrationAtStart: the marker; done and
+  the same device list -> a log line; the device list changed -> asked
+  again ("The devices have changed ..."); DontAsk -> a log line only.
+  Choosing a model applies its calibrated device (ApplyCalibration).
+  The calibration runs in the main window like a build (Cancel, the Now
+  line, the progress bar; Create / Run queue / the Tools items disabled);
+  its lines also go to <settings>-calibration.log. CheckThen split:
+  CheckCalibrationThen (the model FAILED on this device in the
+  calibration -> asked, No by default) -> CheckBookThen (the old
+  read-along question) -> CheckOutputThen.
+  cbDevice's first item names whisper.cpp's choice ("Default
+  (whisper.cpp chooses: CUDA0 - the first GPU, not always the fastest)").
+- LOGS: every build (Create and each queue job) starts with Machine:,
+  whisper.cpp version + folder, Device: in full (default resolved) and
+  whether the calibration found it fastest for the model ("NOT the
+  fastest ... found Vulkan0"). The thread's "Model: ... on" line resolves
+  the default too. TBuildSummary.Device is the resolved name; new
+  DeviceText and Machine; queue report: "- Machine:" per job, the device
+  in full; CSV + device_text, machine at the end (36 columns).
+- The settings stay EpubBuilder.ini (the owner said settings.json - the
+  builder's file has always been the INI; the reader's is JSON).
+- Device persistence: already there (Build/Device by name); the
+  calibration sets it and SaveSettings keeps it.
+NOT COMPILED (no Delphi here; pasdoc_check, project_check 0 problems).
+Names used from memory, worth a look if the compile complains:
+TForm.CreateNew, TFormPosition.OwnerFormCenter, TStyledSetting.Other,
+TButton.Cancel / Default / ModalResult, Posix.Unistd.gethostname,
+System.Win.Registry TRegistry.OpenKeyReadOnly.
+TO TEST (Windows, then the Ideapad):
+1. Delete [Calibration*] from EpubBuilder.ini (or the file); start: the
+   question; Start with large-v3: CPU, CUDA0, Vulkan0 timed; Vulkan0
+   expected fastest; cbDevice set; EpubBuilder-calibration.log written.
+2. Restart: no question, "Calibrated ..." line.
+3. A build: the log's Machine / Device lines; the queue report's columns.
+4. Ideapad, large-v3: CUDA0 / Vulkan should FAIL (memory) -> the CPU
+   chosen with the "a smaller model may fit" line; Create on CUDA0 asks.
+   If the program dies instead: restart -> the crash line, the pair
+   skipped.
+5. Tools > Re-calibrate every model in its folder (base .. large-v3).
+6. Cancel during a calibration; close during one (no error, no leak).
+Offered, not done: time-left for the calibration; the reader does not
+transcribe, so it needs none; media/aladdin.m4a is not deployed by
+deploy_redist.py (copy it, or a DeployFile entry - owner's call: LibriVox
+recordings are public domain).
+
+## Zip 78 (on top of 77): Steam builds; macOS ARM as a test-bed
+Owner, 2026-11-17: a Steam AppID bought - deploy through Steam; Windows,
+Linux and macOS ARM builds "even if incomplete, make a good test-bed";
+TSteamAPI added, "easy to select or deselect from the build process";
+Reader and Builder both. AppIDs (owner): EpubReader 5639840, EpubBuilder
+5639910. Switch (owner's choice of three): BUILD CONFIGURATIONS, not a
+source define. Owner, mid-turn: "There is a RestartIfRequired in
+TSteamAPI that starts steam etc, there is also a way to run debug code" -
+RestartIfNecessary in Steam (Release child), SetAppIdEnvironment in
+SteamDebug (Debug child), as TSteamAPI's demos (its docs/Launcher.md).
+- NEW demos/common/uSteam.pas: everything Steam, behind STEAMBUILD.
+  Without it the unit uses no Steamworks unit (non-Steam builds need
+  TSteamAPI neither built nor installed). SteamStartup(AppID) in the .dpr
+  after Application.Initialize, before any form: TSteamAPI (FMX, owner
+  nil, freed in the unit's finalization - before the Steamworks units'
+  own); OnRestartRequired sets ATerminate False and the .dpr Exits (no
+  form made, so nothing half-started). OnInitFailed assigned: no message
+  box; the program CARRIES ON without Steam and logs why (ASSUMPTION - the
+  owner did not answer "relaunch, else carry on / else refuse"; neither
+  program uses a Steam feature yet). SteamText / SteamNotes: the forms
+  log them (reader: debug log; builder: window + every build's log).
+- .dpr: STEAM_APP_ID const, uSteam in the uses.
+- .dproj (EpubReader, EpubBuilder; by hand, platforms untouched):
+  configurations Steam (Cfg_3, parent Cfg_2) and SteamDebug (Cfg_4,
+  parent Cfg_1), each declared right after its parent's declaration
+  group (MSBuild reads in order: the parent's flag must be set before its
+  platform groups are read), with a Win64 group; value groups before the
+  first ItemGroup: DCC_Define STEAMBUILD, and on Win64 a PostBuildEvent
+  copying redistributable_bin/steam/win64/steam_api64.dll to $(OUTPUTDIR)
+  (fails the build when missing). DeployFile entries, Configuration
+  Steam / SteamDebug only: steam/linux64/libsteam_api.so (Linux64, .\),
+  steam/osx/libsteam_api.dylib (OSX64, OSXARM64, Contents\MacOS\ - as
+  TSteamAPI's SteamDemo). deploy_redist.py's entries (Linux64\) are
+  untouched by it and it does not touch these.
+- redistributable_bin/steam/{win64,linux64,osx}: copied from TSteamAPI's
+  redistributable_bin (Valve's SDK); git-ignored like the rest.
+NOT COMPILED. TO TEST: Release and Debug still build WITHOUT TSteamAPI's
+packages; SteamDebug Win64 from the IDE with Steam running (log: "Steam
+build, AppID ...: Steam running"; Steam shows the program as running);
+Steam config started by double click (Steam launches it); Steam not
+running / not logged in (the line, the program works); Linux64 /
+OSXARM64 deploy carries libsteam_api.
+If the IDE re-saves a .dproj and moves the new groups: fine, its layout
+wins; check that STEAMBUILD is still in Steam / SteamDebug.
+MACOS ARM (no code needed here for a first build - all three loaders
+look in the bundle's Contents/Frameworks, redist.sh deploy OSXARM64
+fills it): on the Mac whisper-dev (Metal - not built yet) and ffmpeg-dev,
+redist.sh collect, then after each PAServer build redist.sh deploy
+OSXARM64 <scratch dir>/<Program>.app (a Clean empties the bundle;
+deploy_redist.py is Linux64 only). Expected gaps: EpubReader SILENT
+(TFFMpegAPI has no AudioQueue output yet); EpubBuilder's devices are the
+CPU and Metal (the calibration will tell); signing / notarising for Steam
+not looked at.
+NEXT (offered): Steam depots and app build scripts (steamcmd
+app_build / depot_build .vdf, one depot per OS per program - the depot
+IDs from the Steamworks site), and the GPU-backends-as-DLC plan above.
+
+## Zip 79 (on top of 78): the builds copy their libraries
+Owner, 2026-11-17: "For the windows build you are now copying the Steam
+DLL to the output folder. Can you also do that for required DLLs for
+Reader and Builder but with Builder only supply CPU + Vulkan (Mac CPU +
+Metal). The others we'll do as DLC".
+- NEW tools/postbuild.bat PROGRAM CONFIG OUTPUT_FOLDER (CRLF), the
+  Base_Win64 PostBuildEvent of both .dproj (every Win64 configuration;
+  the zip 78 Cfg_3_Win64 / Cfg_4_Win64 copy groups removed - their
+  declaration groups stay): EpubReader av* / sw* / postproc* + FFmpeg
+  licences; EpubBuilder Steam / SteamDebug = everything but the cuda and
+  rocm parts (names as tools/redist-package.ps1: ggml-cuda, cudart64_*,
+  cublas*, nvrtc*, ggml-hip, amdhip64*, amd_comgr*, hiprtc*, hipblas*,
+  rocblas*, rocsolver*, libhipblas*, the rocblas / hipblaslt folders,
+  CUDA-* / ROCm-* licences), Debug / Release = everything (DECISION
+  here: the owner tests CUDA from the IDE; say if Release should be
+  core only too); Steam configs + steam_api64.dll. robocopy (unchanged
+  files not copied again). No redistributable_bin\Win64: Steam fails,
+  Debug / Release warn. NOTE: a Debug / Release output folder now holds
+  the libraries itself (CUDA ~1 GB on the first build), and whisper.cpp
+  is loaded from there before PATH.
+- .gitattributes: *.bat text eol=crlf (cmd misreads labels in LF-only
+  batch files; redist.bat was LF in the repository).
+- tools/redist.sh deploy OSX64 / OSXARM64: by the .app's name - EpubReader
+  FFmpeg only (and its licences); otherwise no *vulkan* / *cuda* / *hip*
+  library (CPU + Metal). Linux64 unchanged (deploy_redist.py still puts
+  everything into EpubBuilder: CUDA on the GTX 1650 is tested that way;
+  a --core switch for Steam Linux depots is the obvious next step).
+NOT RUN (no Windows here): postbuild.bat read through only; the macOS
+filter was run on a dummy folder (EpubBuilder: whisper, ggml-base, -cpu,
+-metal, -blas, FFmpeg; EpubReader: FFmpeg).
+TO TEST: Win64 builds of both in Debug and Steam (the messages in the
+build output; the Steam folder has no ggml-cuda / ggml-hip, its device
+list is CPU + Vulkan); EpubReader plays from its own folder.
+Also noted 2026-11-17:
+- The owner codesigns the Mac builds himself. redist.sh deploy signs
+  Contents/Frameworks (CODESIGN_ID for his identity);
+  libsteam_api.dylib, deployed by Delphi into Contents/MacOS, is not
+  signed by it - sign it with the app.
+- FOR LATER (owner: "a good plan - for later"): CHINESE / JAPANESE.
+  EpubUnum's walker splits words at spaces and dashes only, so a CJK
+  sentence would be one word. Plan: (1) Epub.Layout - every Han
+  character (and kana) a word, punctuation attached as now; (2) TWhisper
+  - Whisper's CJK pieces (already "every whole character piece is a
+  word") split to single characters, and WhisperSplitBookWords the same
+  - the two lists must still agree; (3) reader phrase / sentence steps
+  at 。，！？ etc. (EndsPhrase is ASCII). Test pair: the Analects -
+  LibriVox Chinese (classical text, 2:27:53) and English (Legge),
+  Gutenberg texts of both. Starter book for other languages: Andersen's
+  Princess and the Pea, Emperor's New Clothes, Steadfast Tin Soldier -
+  each recorded on LibriVox in 7 languages (EN, NL, DE, FR, EL, FI + DA
+  or EO); each recording needs the EPUB of the translation its reader
+  used.
+- Steam: Whisper models are MIT (OpenAI; ggml conversions MIT) -
+  licences with them; one model in the base depot (turbo), others as
+  free DLC like the GPU backends; Steam's AI disclosure (live-generated,
+  with a guardrails statement) for EpubBuilder, none for EpubReader.
+
+## Zip 80 (on top of 79): first Steam build (owner, 2026-11-17)
+The owner's dcc64 output for EpubReader, configuration Steam, Win64:
+COMPILED (STEAMBUILD;RELEASE;SKIA defined - the configuration and
+TSteamAPI's units work), then "[Exec Error] The command "call ...
+postbuild.bat" EpubReader Steam ".\Win64\Steam\"" exited with code 1".
+- $(OUTPUTDIR) is RELATIVE (.\Win64\Steam\). postbuild.bat now takes
+  $(PROJECTDIR) as a 4th argument (both .dproj pass it) and makes a
+  relative output folder the project's; the folder is then normalised
+  (%%~f: no ".\", no trailing backslash).
+- The other likely cause: no redistributable_bin\Win64 in Epubunum (the
+  owner's libraries are TWhisper's redistributable_bin\Win64 on PATH -
+  the build log's whisper.cpp / FFmpeg folder) - a Steam build fails
+  then, by design; the message is in the IDE's Output pane. redist.bat
+  collect: FFMPEG_DEV is optional when WHISPER_DEV holds FFmpeg's DLLs
+  too (TWhisper's folder does): tools\redist.bat collect
+  <TWhisper>\redistributable_bin\Win64.
+- uDebugLog: Winapi.Windows in the uses on Windows (H2443 RenameFile),
+  {$WARN SYMBOL_PLATFORM OFF} around RegisterExpectedMemoryLeak (W1002).
+
+## Zip 81 (on top of 80): postbuild.bat says which copy failed
+Owner, run by hand (PowerShell): "postbuild: copying to
+...\Win64\Steam failed" - past the library and folder checks, so a
+robocopy gave 8+ (no step named). Likely: no redistributable_bin\Win64\
+licences (folder filled by hand, not by redist.bat collect) - robocopy
+16. Now: licence texts are optional (:licences - a warning when the
+folder or the copy is missing), and every failure names its step, the
+source, the target and the code (8 = files not copied - in use?; 16 = a
+folder missing). Owner to run it again and send the line.
+
+## Zip 82 (on top of 81): whisper.cpp's licence; paths tidied
+Owner: zip 81's postbuild works (EpubReader Steam: FFmpeg +
+steam_api64.dll copied); "redist.bat collect <TWhisper>\redistributable_bin
+\Win64 <ffmpeg-dev>" gave licences CUDA-EULA + FFmpeg-* but NO
+whisper.cpp-LICENSE (only looked for WHISPER_DEV\whisper.cpp\LICENSE).
+redist.bat collect now also takes it from a licences folder or a
+whisper.cpp-LICENSE.txt beside the DLLs / in WHISPER_DEV, and WARNS when
+none is found (MIT: it must ship with the DLLs - the Steam depot).
+ROOT in redist.bat and postbuild.bat is the full path (messages showed
+tools\..).
+
+## Zip 83 (on top of 82): POSIX build of uDebugLog (PACKAGE: EpubUnum)
+Owner's Linux / macOS build of EpubReader: E2003 RegisterExpectedMemoryLeak
+in uDebugLog (zip 73's fix: the call exists on Windows only - never
+compiled for POSIX since), H2443 RenameFile wants Posix.Stdio.
+- uDebugLog: RegisterExpectedMemoryLeak under {$IFDEF MSWINDOWS};
+  Posix.Stdio beside Posix.Unistd.
+- The same H2443 in the package units (Delphi on POSIX only): Epub.Zip
+  (DeleteFile -> Posix.Unistd), Epub.Writer (DeleteFile, RenameFile ->
+  Posix.Unistd, Posix.Stdio), under {$if defined(POSIX) and not
+  defined(FPC)} - FPC builds of lib/ unchanged. NOT COMPILED here (no
+  FPC / Delphi in this session).
+
+## Zip 84 (on top of 4b560d1 = zip 83): EpubBuilder's Linux launcher
+Owner: "Linux has no shell file - check TSteamAPI demos". TSteamAPI: every
+program Steam may start on Linux ships <program>.sh (the ICU launcher,
+identical but for its name - it starts the program named after it),
+deployed by its .dproj on Linux64 (DeployFile src\<program>.sh), and
+FmxLinuxGtkGlobal in the .dpr (FMX crashes in Steam Linux Runtime 3.0
+without it).
+- NEW demos/EpubBuilder/src/EpubBuilder.sh (= EpubReader.sh, LF, mode
+  755 - OWNER: git update-index --chmod=+x after adding it, the rule),
+  src/FmxLinuxGtkGlobal.pas + src/FmxWineCanvas.pas (unchanged copies of
+  TSteamAPI's, = EpubReader's: md5 checked) in EpubBuilder.dpr / .dproj.
+  No FmxSkiaCanvas (the builder draws nothing with Skia) and no
+  FmxLinuxMenu (its menu is already an FMX TMenuBar on Linux).
+- Both .dproj (edited on the IDE-saved 4b560d1 versions): DeployFile
+  src\<program>.sh for Linux64 in Debug, Release, Steam, SteamDebug
+  (EpubReader's script was only copied by redist.sh deploy before).
+- tools/redist.sh deploy Linux64 copies EpubBuilder.sh too (chmod +x).
+- STEAMWORKS (owner): each app's Linux launch command = <program>.sh.
+  Whether PAServer's deploy keeps the executable bit is not known here:
+  if the script arrives without it, chmod +x (redist.sh deploy does).
+
+## Zip 85 (on top of 84): the Mac libraries through Delphi's Deploy
+Owner, 2026-11-17: Mac set up (repositories on an external drive - the
+home folder's disk is small; PAServer's scratch dir can go there with
+paserver -scratchdir=...); "mac has no dlls" - Deploy put no libraries in
+the .app (only redist.sh deploy, on the Mac, did). Signing (owner): his
+Developer ID taken out of the Steam configuration for now - Steam needs
+no notarization; ad hoc everywhere (a Developer ID app with the hardened
+runtime would refuse ad-hoc / Valve-signed libraries: library validation).
+- tools/deploy_redist.py --platform Linux64 (default) | OSXARM64 | OSX64:
+  macOS entries go to Contents\Frameworks\ (libraries) and
+  Contents\Resources\licences\ (licence texts); EpubBuilder there = no
+  *vulkan* / *cuda* / *hip* file (CPU + Metal), EpubReader = FFmpeg
+  (lib(av|sw|postproc)*.so|dylib + licences/FFmpeg-*) on every platform.
+  Versioned dylib names (libX.N.M.P.dylib) dropped when libX.N.dylib /
+  libX.dylib are there. Each platform's entries replaced on their own.
+  TESTED here on a dummy OSXARM64 folder: 13 / 5 entries, Linux64's 115
+  untouched, a second run replaces, BOM kept, XML valid.
+- Owner's flow: Mac collect -> copy redistributable_bin/OSXARM64 to the
+  Windows checkout -> deploy_redist.py --platform OSXARM64 -> reopen,
+  Deploy. Delphi then signs (ad hoc) a bundle that already holds them.
+
+## Zip 86 (on top of 85): Steam Deck crash - diagnostics
+First Steam builds (owner, 2026-11-17): WINDOWS known; MAC runs and
+loads, no sound (TFFMpegAPI has no AudioQueue - known); STEAM DECK
+(EpubReader, Steam Runtime 3 sniper, SteamOS 3.9.5): the Steam handover
+works (RestartIfNecessary: "Steam is already running ... forwarded"),
+GTK fix and launcher ran, Steam API up, PulseAudio output up, the book
+read (24 documents, 113836 words, 112772 clips), chapters built, cover
+cached - then "Access violation ... accessing address 0000000000000000"
+in a library, twice, both runs' logs ending at "cover: <book>" (the
+cover existed: EnsureCover returned at once). Next in EpubUnum1Opened:
+HideLibrary, RestoreWord (ScrollToWord: the first Skia layout of
+document 6 - 31851 words), RememberBook, then the first paint. Prime
+suspect: Skia's font lookup inside the container (fontconfig there
+finding no face -> a nil typeface in libsk4d), the review's open item
+(no MakeDefault fallback in TEpubView.Fonts).
+- uMain: LogFontProbe at start-up - MakeFromName for EPUBREADER_FONT,
+  sans-serif, serif, monospace, DejaVu Sans, Noto Sans, Liberation Sans
+  (family found or NONE), and on POSIX whether /etc/fonts,
+  /usr/share/fonts, /run/host/fonts, /run/host/user-fonts,
+  /run/host/local-fonts exist, FONTCONFIG_FILE / _PATH. The open sequence
+  after the cover logs each step ("open: cover done ...", "back to word
+  N", "remembering", "done (the page is drawn next)").
+- NEXT, by the log: no face -> bundle a font (OFL / Bitstream Vera
+  licence: Noto Sans or DejaVu Sans) and TSkTypeface.MakeFromFile in
+  TEpubView.Fonts as the last resort; a face found -> the crash is
+  elsewhere (layout of the 31851-word document? the first paint?).
+
+## Zip 87 (on top of 8e306df = zip 86): build stamp
+Owner sent the Deck's debug log of 15:11: the OLD build (no "fonts:"
+line, no "open: cover done" - zip 86 not in that upload); "Can we have a
+build version or something - can't tell if this is new update or not".
+- NEW tools\buildstamp.bat (CRLF): PreBuildEvent of both .dproj ('$(Base)'
+  group: every platform and configuration - Delphi compiles on Windows
+  for Linux / macOS too; IgnoreExitCode true), writes
+  demos\common\BuildStamp.inc (.gitignore): const BUILD_STAMP =
+  'yyyy-mm-dd hh:nn, <git short hash>[+]' ('+' = git status --porcelain
+  --untracked-files=no not empty; "no git" when git is not on PATH; time
+  from PowerShell Get-Date, else %DATE% %TIME%). Always exits 0.
+- uDebugLog: {$I BuildStamp.inc}, BuildStamp function; the log's
+  header has "Build: ..." under the first line. EpubBuilder: "Build:"
+  in the window at start, "EpubBuilder build:" in every build's log
+  (LogMachine) - so the queue's .log files say it too.
+- NOTE: a project that uses uDebugLog needs the pre-build step (or the
+  .inc) - only EpubReader and EpubBuilder do. A command-line build runs
+  PreBuildEvent too.
+NOT COMPILED here. The sample .inc as the batch writes it passes
+pasdoc_check.
+
+## Zip 88 (on top of 87): where a crash happened, in the log
+Deck log of 15:17 (zip 86 build, before zip 87's stamp): FONTS FINE -
+sans-serif -> DejaVu Sans, serif -> DejaVu Serif, monospace -> DejaVu
+Sans Mono, Noto Sans found, Liberation Sans none; /etc/fonts,
+/usr/share/fonts, /run/host/fonts there (host fonts passed in), no
+FONTCONFIG_* set. The open sequence COMPLETES ("open: done (the page is
+drawn next)"; no saved word, so no RestoreWord) - the access violation
+(address 0, in a library) is in the FIRST PAINT: TEpubView's layout /
+paint with Skia (paragraphs, pictures via MakeFromEncoded, the progress
+strip), or FMX's Linux canvas inside the runtime.
+- uDebugLog: DebugLogWhere(Address) - on Linux the file and offset from
+  /proc/self/maps ('libsk4d.so +0x1a2b3c (/path)'); DebugLogException(E,
+  ExceptAddr) - class, message, raised-at address and its place, plus the
+  place of the address an access violation's message names (the faulting
+  instruction). System.SysUtils moved to the interface's uses (Exception
+  in a declaration): DeleteFile / RenameFile there now QUALIFIED
+  (Winapi.Windows, later in the uses, has its own).
+- EpubReader and EpubBuilder: Application.OnException := AppException
+  (DebugLogException, then Application.ShowException as before).
+NEXT: the Deck's "UNHANDLED EAccessViolation ... in <library> +0x..."
+line names the library: libsk4d.so -> Skia (the view's layout / paint:
+try a small book, EPUBREADER_FONT=Noto Sans; then a TEpubView log hook);
+libgtk / libcairo / libgdk -> FMX's canvas in the runtime (try
+TSAPI_FMX_CANVAS - FmxSkiaCanvas); anything else - see.
+
+## Zip 89 (on top of 88): FreeType for Steam Linux Runtime 3 - THE DECK FIX
+Deck log with zip 88 (build "2026-11-17 15:26, 662ddc7"): UNHANDLED
+EAccessViolation at ...F2B7 reading 0 in libfreetype.so.6.17.4 +0x522B7
+(/usr/lib/x86_64-linux-gnu/ - the RUNTIME's FreeType 2.10.4), on the first
+page drawn. ldd: libsk4d.so links libfreetype.so.6 (system's). Test 2
+(FONTCONFIG_FILE with only the runtime's /usr/share/fonts): still
+crashes - not a host font. Test 3: Ubuntu 22.04's FreeType 2.11.1 (+
+libbrotlidec / libbrotlicommon) next to EpubReader and the program's
+folder first on LD_LIBRARY_PATH in EpubReader.sh: "Works fine" (owner).
+- tools/redist.sh collect, Linux64: freetype_for_runtime - docker / podman
+  run ubuntu:22.04, apt-get install libfreetype6, copies
+  libfreetype.so.6, libbrotlidec.so.1, libbrotlicommon.so.1 and the
+  Debian copyright files as licences/FreeType-copyright.txt,
+  licences/brotli-copyright.txt (FTL or GPL; brotli MIT). No docker /
+  podman: a warning, collect goes on.
+- tools/deploy_redist.py: EpubReader's share (reader_file) = FFmpeg +
+  libfreetype / libbrotli* + their licences (EpubBuilder: everything, as
+  before - it gets them too).
+- EpubReader.sh / EpubBuilder.sh (identical to each other, NO LONGER to
+  TSteamAPI's): before exec, when $here/libfreetype.so.6 exists, $here
+  first on LD_LIBRARY_PATH (+ a stderr line). Tested here: without the
+  file nothing changes; with it the folder comes first.
+- TSteamAPI: every FMX + Skia program in SLR 3 has this crash - the same
+  launcher addition belongs there (owner's repository; offered).
+TO DO on the owner's side: redist.sh collect on Linux (with docker), copy
+redistributable_bin/Linux64 to Windows, deploy_redist.py (Linux64), then
+the depot; the Deck test with the depot's files (not the hand-edited
+script).
+
+## Zip 90 (on top of a6ea67b = zip 89): the display, in the logs
+Owner, 2026-11-17: Big Picture / handhelds need a big-screen interface -
+VirtualGamepad's pad overlay menu (hold a button; up / down / accept /
+cancel), touch, keyboard and mouse still working - and sizes from the
+screen's real size (handhelds, big monitors, TVs). Decided (owner):
+EpubReader now, EpubBuilder later; screen detection and the pad menu as
+NEW TSteamAPI units; automatic switch (Big Picture, Deck, small screen)
+with a setting to override. Stage 1 (this zip + TSteamAPI zip Screen1):
+measure and log only, so the numbers from every machine come before any
+layout uses them.
+- demos/common/uSteam.pas: SteamScreenText(Form) - TSteamAPI's
+  SteamScreenInfo(Form).Text in a Steam build (size in units / pixels /
+  mm and where the mm came from, Big Picture, Steam hardware, big-screen
+  yes / no, UI scale, viewing distance); 'not measured (not a Steam
+  build)' otherwise. FMX.Forms in its interface uses.
+- EpubReader uMain: FormShow (OnShow set in FormCreate) logs it once, when
+  the window is on its display (ForceQueue). LogFontProbe Linux only (on
+  the Mac it printed NONE for every name - fontconfig's names - while the
+  text drew fine).
+- EpubBuilder uBuilder: FormShow logs it before the calibration question.
+Mac sound (FFmpegAPI-14, AudioQueue) CONFIRMED by the owner 18:25 - 18:34:
+play / pause, jumps, speed slider, the end of an audio file.
+NEEDS TSteamAPI zip Screen1 (Steamworks.FMX.Screen) in SteamworksFMX for
+the Steam configurations; Debug / Release do not use it.
+
+## Zip 91 (on top of 3cefa7f = zip 90): Per Monitor v2 DPI awareness
+First Windows screen: line (27" 4K monitor at 150 %): "2560 x 1440 units,
+scale 1.00 (2560 x 1440 px)" - the programs had NO DPI awareness in their
+manifest (no AppDPIAwarenessMode: Windows stretched a 96 dpi window, FMX
+saw 2560 x 1440 at scale 1). Owner: "you never set dpi awareness in the
+manifest - v2 fixes that" (and declined a TSteamAPI work-around reading
+the display mode). EpubReader.dproj / EpubBuilder.dproj, Base_Win64:
+AppDPIAwarenessMode PerMonitorV2, AppEnableRuntimeThemes true,
+Manifest_File $(BDS)\bin\default_app.manifest (the IDE's "Auto generate"
+manifest). Expected: a sharp window, and "scale 1.50 (3840 x 2160 px)".
+TSteamAPI pushes checked: d11be14 = Screen1, a58bd1d = Screen3 (Screen2 +
+TDisplay from FMX.Types; compiled on Windows).
+
+## Zip 92 (on top of 91): Big Picture maximises the window
+Owner 20:20, zip 91 build: sharp; screen: "scale 1.50 (3840 x 2160 px)"
+on the 27" 4K monitor (confirmed). Big Picture (Windows) run: "-> big-
+screen interface, UI scale 1.75 (viewing distance 1103 mm)" - but "Big
+Picture: yes - BigPictureWindow bpwMaximized: no form to change": uSteam
+starts TSteamAPI in the .dpr, before any form. Fixed in TSteamAPI (zip
+BigPicture1: the timer applies it once the main form exists, and logs a
+line). uSteam: Steam's lines go straight into the debug log once it is
+open (before: kept as SteamNotes only, so that later line was lost).
+
+## Zip 93 (on top of 827bed1 = zips 91 + 92): Big Picture full screen
+Owner 20:53, zip 92 + TSteamAPI BigPicture1: the late maximise works
+("the main form exists now - TfrmMain maximised"), but "Windows still had
+taskbar, caption, menu etc"; his SRDelphiFMX (LenticularDemoFMX /
+StereoModel) does real full screen on Windows. TSteamAPI zip FullScreen1:
+bpwFullScreen on Windows = that method. Here:
+- uSteam: BigPictureWindow := bpwFullScreen; SteamBigPicture (known from
+  SteamStartup on, before any form).
+- EpubReader BuildMenu: in Big Picture the TMainMenu is made but NOT put
+  on the form (its items still exist - code uses miRecent, miDark, ...);
+  Linux: mnuBar hidden. RefreshMenu only for a menu on the form. Without
+  the menu: Library / Recently Opened / Find / Learn / Exit have keys or
+  the library; Exit only through Steam (or Alt+F4) until the pad menu.
+- EpubBuilder keeps its menu (re-calibration is only there; its big-screen
+  interface comes later) - full screen with a menu bar.
+Pushes checked: 827bed1 = zips 91 + 92 (+ IDE re-saves of EpubConsole and
+the two package .dproj: OSX Cfg_2 groups added by the IDE - fine).
