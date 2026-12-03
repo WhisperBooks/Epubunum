@@ -495,8 +495,10 @@ type
     { The library's covers (Tag = index in FRecent; the first, the
       current book, is drawn large). }
     FCoverImages: TArray<TImage>;
-    { A phone or tablet: the covers are in this box, which a finger
-      scrolls (nil on a desktop: they are in recLibrary). Zip 323. }
+    { The covers are in this box, which scrolls up and down: a finger on
+      a phone or tablet (zip 323), the wheel, the bar or the selection on
+      a desktop (zip 559 - until then a desktop's covers were in
+      recLibrary, all on one screen, smaller with every book). }
     FLibScroll: TVertScrollBox;
     { A line at the library's foot: "Reading new books: 3 of 7",
       "Opening <title> ..." (hidden when there is nothing to say). }
@@ -615,14 +617,18 @@ type
     miGpu: array[0..2] of TMenuItem;
     { The cover chooser (thumbnails; uCoverPick). }
     FCoverPick: TCoverPicker;
-    { The library: the books opened or found, the latest read first (at
-      most LIBRARY_MAX), with their reading positions. File > Recently
-      Opened lists the first RECENT_MAX of them. }
+    { The library: the books opened or found, the latest read first (as
+      many as there are - no limit since zip 558), with their reading
+      positions. File > Recently Opened lists the first RECENT_MAX of
+      them. }
     FRecent: TArray<TRecentBook>;
-    { The books of EpubBuilder's output folder the library has seen (file
-      names, lower case - as RecentIndex matches): ScanTranscribed adds a
-      book only once, so one taken off the list stays off. Kept in the
-      settings ("seen"). }
+    { The "seen" names of the settings file, as they came (lower case).
+      NOT USED since zip 558: until then ScanTranscribed took a book of
+      EpubBuilder's output folder in only once, so that one taken off the
+      list stayed off - and a book the old limit of ten had pushed out of
+      a desktop's library never came back. A book in the folders is in
+      the library now, on every platform. Written back as read (an older
+      build still reads it). }
     FSeen: TArray<string>;
     { The book open now ('' = none): its position is kept for it. }
     FBookFile: string;
@@ -831,6 +837,48 @@ type
     FDiffBook: string;
     { Its places' words (TEpubBook.DifferenceWords). }
     FDiffWords: TEpubWordIndexArray;
+    { Select library > BookManager was chosen with no paired BookManager
+      on the network and none of its books known (zip 560): the library
+      shown stays as it was and the link panel opens; BookManager becomes
+      the library shown once one is paired or comes (LinkPairedHere,
+      LinkCloseWhenUp). Cancel, or the link ending, forgets it. }
+    FLibraryPending: Boolean;
+    { A desktop's window (zip 562): the library's own bar, where the
+      reading tool bar (layTop) is while a page shows - the library's
+      name and count, Back to the book, Select library, Open a book, the
+      order. Nil in a touch build; never shown in Big Picture. }
+    layLibBar: TLayout;
+    { The reading tool bar's first button: the library (zip 562 - File >
+      Library is gone). }
+    btnLibrary: TButton;
+    { The library's bar: Select library. }
+    btnLibSelect: TButton;
+    { The library's bar: Open a book (a file). }
+    btnLibOpen: TButton;
+    { The library's bar: the library's order. }
+    cbLibSort: TComboBox;
+    { The library's bar: "BookManager - 24 books available". }
+    lblLibBarTitle: TLabel;
+    { When the library was built (TThread.GetTickCount64): for
+      LIB_LOOK_MS after it an empty BookManager library says "Looking for
+      BookManager" - not yet "none is heard" (zip 562). }
+    FStartedAt: UInt64;
+    { Draws the empty library again once LIB_LOOK_MS is over. }
+    tmLibLook: TTimer;
+    { Covers drawn with the spinner the last time the library was drawn:
+      books whose state is not sure yet (MarkChecking; zip 569). }
+    FLibChecking: Integer;
+    { The library leaves out the books that cannot be read now - a
+      BookManager's that is not on the network, a card's or drive's that
+      is out (the menu's Show unavailable books: Off; zip 583). False: they
+      are shown, faint, "Unavailable" - as before. }
+    FHideUnavailable: Boolean;
+    { The submenu the main menu shows (MODE_MAIN; zip 587): the MENU_
+      number of the row that opened it + 1; 0 = the menu's own rows. }
+    FSubRow: Integer;
+    { ShowPadMenu keeps FSubRow though the menu is not showing (SelectMain
+      opening the list a row is in). }
+    FSubKeep: Boolean;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1238,8 +1286,9 @@ type
     procedure HideLibrary;
     { The library is showing. }
     function LibraryShowing: Boolean;
-    { Places the covers: a grid as large as fits, the first cover over
-      2 x 2 tiles, centred both ways. }
+    { Places the covers: columns from the library's width (a phone) or
+      its shape (a desktop, LIB_COLS_BASE), rows that scroll, the first
+      cover over 2 x 2 tiles. }
     procedure LayoutLibrary;
     { recLibrary was resized: LayoutLibrary. }
     procedure recLibraryResized(Sender: TObject);
@@ -1364,8 +1413,8 @@ type
     { Index in FRecent of the book with file name AFileName (the name
       without folder decides, for now: owner), -1 when none. }
     function RecentIndex(const AFileName: string): Integer;
-    { EpubBuilder's output folder (Transcribed) looked through: a book not
-      seen there before goes into the library (FRecent) after the book read
+    { EpubBuilder's output folder (Transcribed) looked through: a book there
+      that is not in the library (FRecent) goes into it after the book read
       last, the newest first (owner, 2026-11-22: a benchmark's books kept,
       then "Reader had no content"). Called by ShowLibrary.
       @returns(how many were added) }
@@ -1498,8 +1547,9 @@ type
     { The book AName is left out of the library now: a streamed book of a
       library that is not the one shown; since zip 483 (an iPhone / iPad,
       Android) a book read from a file here while Downloaded is not the
-      one shown - the device's own books are in Downloaded only (owner
-      2026-11-30 05:13; before, they were shown in every library).
+      one shown - the device's own books are in Downloaded (owner
+      2026-11-30 05:13; before, they were shown in every library), and
+      since zip 561 in the library shown when it lists the same book.
       @param(AName  the library's entry's name)
       @returns(the answer) }
     function LibraryHides(const AName: string): Boolean;
@@ -1545,9 +1595,11 @@ type
       owner 2026-11-29 19:32: "add a small marker to the top-left of the
       book saying "Downloaded". As the book cover may be any colour make
       sure it's visible with a 2 colour border"): a small dark label at the
-      top-left with a white border inside a black one.
-      @param(AImg  the cover) }
-    procedure MarkDownloaded(AImg: TImage);
+      top-left with a white border inside a black one. Since zip 586 the
+      same label says "Cached" on a streamed book kept whole in the cache.
+      @param(AImg  the cover)
+      @param(AWord  the label's word) }
+    procedure MarkDownloaded(AImg: TImage; const AWord: string = 'Downloaded');
     { A cover of the touch library held (zip 476): the book selected and
       the library's menu opened for it (its rows first - Open book,
       Download book, Remove the copy ...).
@@ -1749,6 +1801,40 @@ type
       there when playing); text not read - its first word, shown, nothing
       playing (Play starts there). }
     procedure GoDifference(AIndex: Integer);
+    { Makes the library's bar (a desktop; zip 562). }
+    procedure BuildLibraryBar;
+    { The library's bar: its order chosen. }
+    procedure cbLibSortChange(Sender: TObject);
+    { LIB_LOOK_MS after the start: an empty library is worded again. }
+    procedure tmLibLookTimer(Sender: TObject);
+    { A spinner over a cover: at a start, a book that may yet be found -
+      its BookManager not heard so far, or its file gone while a paired
+      BookManager may list it. Not "Unavailable" before that is sure
+      (zip 569, the owner: "show a spinner while unsure of a book's
+      status at startup").
+      @param(AImg  the cover) }
+    procedure MarkChecking(AImg: TImage);
+    { The mouse was used (not a touch build's finger): the keyboard and
+      mouse are the control method now (SetPadKeys; zip 578). }
+    procedure PointerUsed;
+    { The pad menu's OnPointer: a press on it by the mouse. }
+    procedure PadMenuPointer(Sender: TObject);
+    { The library leaves book AName out because it cannot be read now and
+      FHideUnavailable says so (zip 583). Never the open book; never while
+      the start's LIB_LOOK_MS has it under a spinner.
+      @param(AName  the library's entry's name)
+      @returns(the answer) }
+    function UnavailableHidden(const AName: string): Boolean;
+    { The books in Cached: the streamed ones with a whole copy kept here
+      (StreamHasCopy; zip 585).
+      @returns(how many) }
+    function CachedCount: Integer;
+    { Row AId opens a submenu (uReaderMenu's READER_MENU_SUB; zip 587).
+      @param(AId  MENU_...)
+      @returns(the answer) }
+    function IsSubMenu(AId: Integer): Boolean;
+    { From a submenu to the menu it was opened from, on its row. }
+    procedure SubMenuBack;
   end;
 
 var
@@ -1776,7 +1862,7 @@ uses
   // a TV: the remote's OK and Menu given FMX keys (TvKeyMappings)
   FMX.KeyMapping,
   System.UIConsts, System.Generics.Defaults,
-  FmxWineCanvas, FmxSkiaCanvas, uSteam, uInhibit, uQuitSignal, uReaderInput, uCards,
+  FmxWineCanvas, FmxSkiaCanvas, uSteam, uInhibit, uQuitSignal, uReaderInput, uReaderMenu, uCards,
   // zip 416, uMain's first split: its plain routines, unchanged - the
   // reader's files and folders, the covers, "Open with", small helpers
   // (last: they win over a name in a unit above, as uMain's own did)
@@ -1823,80 +1909,10 @@ const
   { The action names, as in tools/gen_reader_input.py's manifest. }
   PAD_ACTIONS: array[0..13] of string = ('Up', 'Down', 'Left', 'Right', 'Play', 'Back', 'Again', 'Dark',
     'SentencePrev', 'SentenceNext', 'ChapterPrev', 'ChapterNext', 'Menu', 'Library');
-  { The pad's menu rows. }
-  MENU_RESUME = 0;
-  { Open a book from the books folder. }
-  MENU_OPEN = 1;
-  { Get books from BookManager (a phone: the link and its panel; owner
-    18:09, "There's no way to re-open bookmanager in Phone menu" - it was
-    only in Books folders; zip 362). Faded elsewhere. }
-  MENU_LINK = 2;
-  { The library. }
-  MENU_LIBRARY = 3;
-  { The library's order (a tap, or left / right, steps through them). }
-  MENU_SORT = 4;
-  { The contents. }
-  MENU_CONTENTS = 5;
-  { Text size (left / right). }
-  MENU_SIZE = 6;
-  { Speed (left / right). }
-  MENU_SPEED = 7;
-  { Dark mode. }
-  MENU_DARK = 8;
-  { What is highlighted while reading aloud: Word, Phrase, Sentence (a
-    tap, or left / right, steps through them; zip 352 / 353). }
-  MENU_HIGHLIGHT = 9;
-  { Highlight type: All / Trailing (only up to the word); faded with
-    Word. }
-  MENU_HIGH_TYPE = 10;
-  { Highlight word: On / Off (the word over the phrase / sentence in its
-    own colour); faded with Word. }
-  MENU_HIGH_WORD = 11;
-  { Learn to read. }
-  MENU_LEARN = 12;
-  { The pad's controls. }
-  MENU_CONTROLS = 13;
-  { The open book's cover (thumbnails to choose from). }
-  MENU_COVER = 14;
-  { Book storage: the store's size (zip 397; left / right, or a tap, a
-    step). }
-  MENU_STORE = 15;
-  { The open book's copy on this device removed - a copy kept of a
-    streamed book, or one BookManager sent - when BookManager has the book
-    (owner 2026-11-28 15:02: "a remove option to delete an on-device
-    copy"; zip 444). Faded when there is none. }
-  MENU_REMOVE = 16;
-  {$IFDEF IOS}
-  { iOS: About is the last row and Exit is not shown - an iOS app does not
-    quit itself (owner 2026-11-28 11:43: "Menu option "Exit" isn't valid
-    on iOS"; zip 418). }
-  MENU_ABOUT = 17;
-  { iOS: past the last row - never shown, never chosen. }
-  MENU_EXIT = 18;
-  {$ELSE}
-  { Exit. }
-  MENU_EXIT = 17;
-  { About: the version and the copyright (the last row; owner, zip 343). }
-  MENU_ABOUT = 18;
-  {$ENDIF}
-  { The library: the book selected opened (the first row with a book
-    selected; owner 2026-11-28 15:21; zip 447). Never on the page. }
-  MENU_OPEN_BOOK = 19;
-  { Play in the background: On / Off (a phone, tablet or TV only; on the
-    page after Highlight word, in the library after Speed - zip 463). }
-  MENU_BACKGROUND = 20;
-  { Download book (zip 474, owner 2026-11-29 19:04): the streamed book
-    kept whole in the reader's Books folder - when its list lets it
-    ("downloadable") and there is room. A phone, tablet or TV; on the page
-    after Book storage, in the library after Open book. }
-  MENU_DOWNLOAD = 21;
-  { Play / Pause - the page's first row, named for what it does now
-    ("Pause" while the book plays; zip 513, owner 2026-11-30 14:07: "The
-    in-book menu's first option should be Play/Pause with the text being
-    the relevant one"); the menu closes and the book plays or pauses. }
-  MENU_PLAY = 22;
-  { The last MENU_ id. }
-  MENU_LAST = 22;
+  { (The menu's rows - MENU_RESUME .. MENU_LAST - their words and each
+    menu's list are uReaderMenu's since zip 581: GENERATED from the
+    tables of tools/gen_reader_menu.py. A row is added, moved or taken
+    out THERE; what it does stays here, by its MENU_ number.) }
   { Who holds the copyright, for About - A PLACEHOLDER until the owner
     says (the repository names no holder; WhisperBooks is its GitHub
     organisation). }
@@ -2014,6 +2030,23 @@ const
   { The touch library: a cover is about this wide (the columns come from
     the window's width). }
   TOUCH_COVER_WIDTH = 130;
+  { A desktop's library (zip 559, owner 2026-12-03 04:41: "We'll need a
+    base number of columns, for example 8, that work on a FullHD / 4k
+    screen in full screen"): the columns across a library as wide for
+    its height as LIB_COLS_ASPECT. A wider one has more, a narrower one
+    fewer, in proportion - so a cover is the same share of the height
+    whatever the window's size. }
+  LIB_COLS_BASE = 8;
+  { The shape LIB_COLS_BASE is for: width / height, 16 : 9. }
+  LIB_COLS_ASPECT = 16 / 9;
+  { The fewest columns (the large cover takes two). }
+  LIB_COLS_MIN = 3;
+  { A desktop: the width kept clear for the scroll box's bar, px. }
+  LIB_SCROLL_BAR = 20;
+  { A desktop: this long after the start an empty BookManager library
+    still says it is looking, ms (the Pi was heard 0.1 s after the
+    library was first drawn - "none is heard" flashed by; zip 562). }
+  LIB_LOOK_MS = 5000;
   { A finger that moved less than this between down and up tapped. }
   TAP_SLOP = 12;
   { A finger held at least this long, ms, on a cover of the library
@@ -2175,6 +2208,116 @@ begin
     FMX.Objects.TPath(AButton.TagObject).Data.Data := AIcon;
 end;
 
+procedure TfrmMain.BuildLibraryBar;
+var
+  Sort: TLibrarySort;
+
+  { A button of the bar, AWidth wide, after the last one. }
+  function BarButton(const AText, AHint: string; AWidth: Single; AOnClick: TNotifyEvent): TButton;
+  begin
+    Result := TButton.Create(Self);
+    Result.Parent := layLibBar;
+    // left-aligned controls are ordered by their X (AddIconButton)
+    Result.Position.X := layLibBar.ChildrenCount * 1000;
+    Result.Align := TAlignLayout.Left;
+    Result.Width := AWidth;
+    Result.Margins.Left := 4;
+    Result.Margins.Top := 6;
+    Result.Margins.Bottom := 6;
+    Result.Text := AText;
+    Result.Hint := AHint;
+    Result.ShowHint := True;
+    Result.OnClick := AOnClick;
+  end;
+
+begin
+  layLibBar := TLayout.Create(Self);
+  layLibBar.Parent := Self;
+  layLibBar.Align := TAlignLayout.Top;
+  layLibBar.Height := layTop.Height;
+  layLibBar.Visible := False;
+  // (no Back to the book since zip 577: a book is opened by its cover -
+  // the open book's too)
+  btnLibSelect := BarButton('Select library...', 'Downloaded, Cached, BookManager or the Public library', 120,
+    miSelectLibraryClick);
+  btnLibOpen := BarButton('Open a book...', 'Open a book from a file (Ctrl+O)', 120, btnOpenClick);
+  cbLibSort := TComboBox.Create(Self);
+  cbLibSort.Parent := layLibBar;
+  cbLibSort.Position.X := layLibBar.ChildrenCount * 1000;
+  cbLibSort.Align := TAlignLayout.Left;
+  cbLibSort.Width := 110;
+  cbLibSort.Margins.Left := 8;
+  cbLibSort.Margins.Top := 9;
+  cbLibSort.Margins.Bottom := 9;
+  cbLibSort.Hint := 'The library''s order';
+  cbLibSort.ShowHint := True;
+  for Sort := Low(TLibrarySort) to High(TLibrarySort) do
+    cbLibSort.Items.Add(LIBRARY_SORT_NAMES[Sort]);
+  cbLibSort.ItemIndex := Ord(FLibrarySort);
+  cbLibSort.OnChange := cbLibSortChange;
+  lblLibBarTitle := TLabel.Create(Self);
+  lblLibBarTitle.Parent := layLibBar;
+  lblLibBarTitle.Position.X := layLibBar.ChildrenCount * 1000;
+  lblLibBarTitle.Align := TAlignLayout.Client;
+  lblLibBarTitle.Margins.Left := 12;
+  lblLibBarTitle.TextSettings.WordWrap := False;
+  lblLibBarTitle.Text := '';
+end;
+
+procedure TfrmMain.cbLibSortChange(Sender: TObject);
+begin
+  // (DrawLibrary sets the box to the order kept: nothing to do then)
+  if (cbLibSort.ItemIndex < 0) or (cbLibSort.ItemIndex > Ord(High(TLibrarySort))) or
+    (TLibrarySort(cbLibSort.ItemIndex) = FLibrarySort) then
+    Exit;
+  SetLibrarySort(TLibrarySort(cbLibSort.ItemIndex));
+end;
+
+procedure TfrmMain.tmLibLookTimer(Sender: TObject);
+begin
+  tmLibLook.Enabled := False;
+  // "Looking for BookManager..." has had its time: why it is empty now
+  // (a desktop - a touch build's empty library is its box of rows); and
+  // the covers still under a spinner are unavailable, or gone (zip 569:
+  // listed again, so a file gone that no library lists is taken off)
+  if not LibraryShowing or FOpening then
+    Exit;
+  if FLibChecking > 0 then
+    ShowLibrary
+  else if lblLibrary.Visible and not TouchBuild then
+    RedrawLibrary;
+end;
+
+procedure TfrmMain.MarkChecking(AImg: TImage);
+var
+  Shade: TRectangle;
+  Spin: TAniIndicator;
+begin
+  // a pale veil, not "Unavailable"'s dark shade: the cover is still to
+  // be seen through it, and the style's dark spinner shows on it
+  Shade := TRectangle.Create(AImg);
+  Shade.Parent := AImg;
+  Shade.Align := TAlignLayout.Client;
+  Shade.Fill.Color := $A0FFFFFF;
+  Shade.Stroke.Kind := TBrushKind.None;
+  Shade.HitTest := False;
+  Spin := TAniIndicator.Create(Shade);
+  Spin.Parent := Shade;
+  Spin.Align := TAlignLayout.Center;
+  if FTV then
+  begin
+    Spin.Width := 64;
+    Spin.Height := 64;
+  end
+  else
+  begin
+    Spin.Width := 40;
+    Spin.Height := 40;
+  end;
+  Spin.HitTest := False;
+  Spin.Enabled := True;
+end;
+
 procedure TfrmMain.BuildToolBar;
 begin
   recLearn := TRectangle.Create(Self);
@@ -2185,6 +2328,9 @@ begin
   recLearn.Fill.Color := LEARN_BAR;
   recLearn.Visible := False;
   recLearn.SendToBack;
+  // the library (zip 562: File > Library is gone - owner 05:45 "Remove")
+  btnLibrary := AddTextButton('Library', 'The library: every book', miLibraryClick);
+  btnLibrary.Width := 64;
   btnPrev := AddIconButton(ICON_FIRST, 'Previous chapter (the audio follows)', btnPrevClick);
   btnPrevClip := AddIconButton(ICON_PREVIOUS, 'Previous sentence', btnPrevClipClick);
   btnPlay := AddIconButton(ICON_PLAY, 'Play / pause (P)', btnPlayClick);
@@ -2426,7 +2572,8 @@ begin
   {$ENDIF}
   M := Item(Bar, '&File', nil);
   Item(M, '&Open...'#9'Ctrl+O', btnOpenClick);
-  Item(M, 'Li&brary', miLibraryClick);
+  // (File > Library: gone in zip 562 - the tool bar's Library button and
+  // the library bar's Back to the book do it)
   // Downloaded or Public (zip 484)
   Item(M, '&Select library...', miSelectLibraryClick);
   S := Item(M, 'Library &order', nil);
@@ -3104,6 +3251,12 @@ begin
   tmScan.Enabled := False;
   tmScan.Interval := SCAN_STEP_MS;
   tmScan.OnTimer := tmScanTimer;
+  FStartedAt := TThread.GetTickCount64;
+  tmLibLook := TTimer.Create(Self);
+  tmLibLook.Interval := LIB_LOOK_MS + 250;
+  tmLibLook.OnTimer := tmLibLookTimer;
+  // (every platform since zip 569: the spinners end with it)
+  tmLibLook.Enabled := True;
   if TouchBuild then
   begin
     // the library's title at its top (zip 396; its size and words are set
@@ -3139,13 +3292,18 @@ begin
     btnLibMenu.Margins.Rect := TRectF.Create(TOUCH_BUTTON_GAP, TOUCH_BUTTON_GAP, 0, TOUCH_BUTTON_GAP);
     btnLibMenu.ShowHint := False;
     btnLibMenu.Visible := False;
-    // the covers fill the width and a finger scrolls them
-    FLibScroll := TVertScrollBox.Create(Self);
-    FLibScroll.Parent := recLibrary;
-    FLibScroll.Align := TAlignLayout.Client;
+    tmLibrary.Interval := TOUCH_OPEN_DELAY;
+  end;
+  // the covers fill the width and scroll (every platform since zip 559)
+  FLibScroll := TVertScrollBox.Create(Self);
+  FLibScroll.Parent := recLibrary;
+  FLibScroll.Align := TAlignLayout.Client;
+  if TouchBuild then
+  begin
+    // a finger: a drag scrolls, a tap is found under it (the covers take
+    // no touches there); a desktop's covers take their own clicks
     FLibScroll.OnMouseDown := LibScrollMouseDown;
     FLibScroll.OnMouseUp := LibScrollMouseUp;
-    tmLibrary.Interval := TOUCH_OPEN_DELAY;
   end;
 end;
 
@@ -3262,6 +3420,10 @@ begin
     // folder) for ScanTranscribed to take in
     WebLook(False);
     ListBooksFolders;
+    // the files are looked for (zip 563, owner 05:51: "Verify downloaded
+    // books are still there"): one gone is read from the library that
+    // lists it, else taken off - until 563 a desktop kept it, faint
+    DropMissingBooks;
   end;
   // EpubBuilder's books not seen before: into the library
   ScanTranscribed;
@@ -3297,7 +3459,10 @@ var
   F: string;
   Tick: Cardinal;
   Order: TArray<Integer>;
-  Here, Away: Integer;
+  Here, Away, Checking: Integer;
+  { The books left out as unavailable (FHideUnavailable; zip 583). }
+  Hidden: Integer;
+  State: TBookState;
   AwayNames: string;
   {$IF Defined(ANDROID) or Defined(IOS)}
   OwnF: string;
@@ -3306,7 +3471,8 @@ var
   {$IF not (Defined(ANDROID) or Defined(IOS))}
   { (zip 488: why the library is empty, on a desktop) }
   Listed: Integer;
-  Shown, Empty: string;
+  Shown, Empty, Where, HeardName: string;
+  Peer: TLinkPeer;
   {$ENDIF}
 begin
   AwayNames := '';
@@ -3318,6 +3484,8 @@ begin
   Order := LibraryOrder;
   Here := 0;
   Away := 0;
+  Checking := 0;
+  Hidden := 0;
   // Android (zip 481) and iOS (zip 482, owner 05:04 "This definition also
   // needs applying to ios"): the reader's own Books folder holds the copies
   // BookManager sent (the link panel, an offer) and Download book's - on
@@ -3337,6 +3505,13 @@ begin
     // library) - the device's own are always shown
     if LibraryHides(FRecent[I].FileName) then
       Continue;
+    // one that cannot be read now, and the menu's Show unavailable books
+    // is Off (zip 583)
+    if UnavailableHidden(FRecent[I].FileName) then
+    begin
+      Inc(Hidden);
+      Continue;
+    end;
     Tick := TThread.GetTickCount;
     EnsureCover(FRecent[I].FileName, nil, FRecent[I].Title);
     // one cover held the window for four seconds at two starts
@@ -3350,8 +3525,9 @@ begin
       Img.Parent := recLibrary;
     Img.WrapMode := TImageWrapMode.Fit;
     // in the touch library the box under the covers takes the finger: a
-    // drag scrolls, a tap is found there (LibScrollMouseUp)
-    Img.HitTest := FLibScroll = nil;
+    // drag scrolls, a tap is found there (LibScrollMouseUp); a desktop's
+    // cover takes its click and shows its hint
+    Img.HitTest := not TouchBuild;
     Img.Cursor := crHandPoint;
     Img.Tag := I;
     Img.Hint := FRecent[I].Title;
@@ -3380,7 +3556,18 @@ begin
         F]));
     // a book no longer there: faint (a click takes it off the list); a
     // streamed one while its BookManager is away too (zip 392)
-    if BookState(FRecent[I].FileName) <> bsHere then
+    State := BookState(FRecent[I].FileName);
+    // at a start, not sure yet (zip 569): its BookManager or web library
+    // has not answered so far, or its file is gone and a paired
+    // BookManager not heard yet may list it - a spinner for LIB_LOOK_MS,
+    // not "Unavailable" (21 covers said so for 0.8 s before the Pi was
+    // heard). A card or drive that is out IS known: unavailable at once
+    if (State in [bsUnreachable, bsGone]) and (TThread.GetTickCount64 - FStartedAt < LIB_LOOK_MS) then
+    begin
+      MarkChecking(Img);
+      Inc(Checking);
+    end
+    else if State <> bsHere then
     begin
       // faded was not enough to see on the TV (owner 2026-11-27 21:59: "2
       // books are unavailable but none are a different colour indicating
@@ -3401,9 +3588,17 @@ begin
     // iPad's Documents, is the device's own - not marked. A streamed book
     // with a copy in the cache is NOT (zip 483, owner 05:13: it stays in
     // its library - the system may empty the cache).
+    // And in BookManager's or a web library's view every book read from a
+    // copy here (zip 561: they are shown there now).
     if not IsStreamName(FRecent[I].FileName) and ((FRecent[I].Stream <> '') or
+      not SameText(ShownLibrary, LIBRARY_DOWNLOADED) or
       (not IsBookAddress(FRecent[I].FileName) and InOwnFolder(FRecent[I].FileName, OwnList))) then
-      MarkDownloaded(Img);
+      MarkDownloaded(Img)
+    // a streamed book kept whole in the cache (zip 586, the owner's
+    // screenshot with the Pi off: three cached books readable and not
+    // marked, "like Ender's Shadow is") - in every library
+    else if IsStreamName(FRecent[I].FileName) and StreamHasCopy(FRecent[I].FileName) then
+      MarkDownloaded(Img, 'Cached');
     FCoverImages := FCoverImages + [Img];
   end;
   // which ones, when that changes
@@ -3419,6 +3614,10 @@ begin
     // its name first on an iPhone / iPad (zip 471: "Public - 2 books
     // available"), on Android (zip 480) and the desktops (zip 484)
     lblLibTitle.Text := LibraryTitle(LibraryName(ShownLibrary), Here, Away);
+    if Hidden > 0 then
+      lblLibTitle.Text := lblLibTitle.Text + Format(' (%d unavailable, not shown)', [Hidden]);
+    if Checking > 0 then
+      lblLibTitle.Text := lblLibTitle.Text + Format(' - checking %d...', [Checking]);
     lblLibTitle.TextSettings.FontColor := View1.TextColor;
     lblLibHint.TextSettings.FontColor := View1.TextColor;
     if FTV then
@@ -3431,9 +3630,24 @@ begin
     end;
     // shown while empty too where it has the Menu button (the only way to
     // the menu with the bar hidden)
-    lblLibTitle.Visible := (Here + Away > 0) or (layTouch <> nil);
+    lblLibTitle.Visible := (Here + Away + Checking + Hidden > 0) or (layTouch <> nil);
   end;
-  lblLibrary.Visible := (Here + Away = 0) and (Length(FScanQueue) = 0) and not FScanReading;
+  // a desktop's library bar (zip 562): the same words, and the order
+  if lblLibBarTitle <> nil then
+  begin
+    lblLibBarTitle.Text := LibraryTitle(LibraryName(ShownLibrary), Here, Away);
+    if Hidden > 0 then
+      lblLibBarTitle.Text := lblLibBarTitle.Text + Format(' (%d unavailable, not shown)', [Hidden]);
+    if Checking > 0 then
+      lblLibBarTitle.Text := lblLibBarTitle.Text + Format(' - checking %d...', [Checking]);
+    if cbLibSort.ItemIndex <> Ord(FLibrarySort) then
+      cbLibSort.ItemIndex := Ord(FLibrarySort);
+  end;
+  FLibChecking := Checking;
+  if Checking > 0 then
+    DebugLog(Format('library: %d book(s) not sure yet (a spinner) - known within %d ms of the start', [Checking,
+      LIB_LOOK_MS]));
+  lblLibrary.Visible := (Here + Away + Checking = 0) and (Length(FScanQueue) = 0) and not FScanReading;
   {$IF not (Defined(ANDROID) or Defined(IOS))}
   // why it is empty (zip 488 - a desktop paired with the BookManager on
   // the same computer showed "No books yet": its 12 books were the
@@ -3443,15 +3657,47 @@ begin
   begin
     Shown := ShownLibrary;
     Listed := LibraryListedCount(Shown);
-    if Shown = LIBRARY_DOWNLOADED then
+    // where Select library is: Big Picture has no menu bar (zip 560 - it
+    // said "File > Select library..." there)
+    if MenuLayout then
+      Where := 'the menu''s Select library'
+    else
+      Where := 'File > Select library...';
+    // a BookManager on the network (paired or not)
+    HeardName := '';
+    if FStreams <> nil then
+      for Peer in FStreams.Finder.Peers do
+        if (Peer.App = LINK_APP_MANAGER) and (HeardName = '') then
+          HeardName := Peer.Name;
+    if Hidden > 0 then
+      // every book it has is left out (zip 583)
+      Empty := Format('None of %s''s %d book(s) can be read now, and unavailable books are not shown (the ' +
+        'menu''s Show unavailable books).', [LibraryName(Shown), Hidden])
+    else if Shown = LIBRARY_CACHED then
+      Empty := Format('Nothing cached: a streamed book is kept here once it has been read, while there is ' +
+        'room (%s for the other libraries).', [Where])
+    else if (Shown = LIBRARY_DOWNLOADED) and MenuLayout then
+      // (its "Open a book" left the menu in zip 582)
+      Empty := 'No books yet: the menu''s Select library for BookManager or the Public library.'
+    else if Shown = LIBRARY_DOWNLOADED then
       Empty := 'No books yet: File > Open... (Ctrl+O) to read one, or File > Select library... for BookManager ' +
         'or the Public library.'
     else if Listed > 0 then
-      Empty := Format('All %d of %s''s books are on this %s already - they are in Downloaded (File > Select ' +
-        'library...).', [Listed, LibraryName(Shown), DeviceWord])
+      Empty := Format('All %d of %s''s books are on this %s already - they are in Downloaded (%s).', [Listed,
+        LibraryName(Shown), DeviceWord, Where])
+    else if (Shown = LIBRARY_BOOKMANAGER) and (HeardName <> '') and not BookManagerUp then
+      // heard, not paired (zip 560: "start it on your computer" with
+      // "BookManager on pi5" heard all the while)
+      Empty := Format('No books from BookManager yet: %s is on this network, but this %s is not paired with ' +
+        'it - %s > BookManager, then choose this %s in BookManager (or its admin program).', [HeardName,
+        DeviceWord, Where, DeviceWord])
+    else if (Shown = LIBRARY_BOOKMANAGER) and (HeardName <> '') then
+      Empty := Format('No books from %s yet - its list has not come, or it has no books.', [HeardName])
+    else if (Shown = LIBRARY_BOOKMANAGER) and (TThread.GetTickCount64 - FStartedAt < LIB_LOOK_MS) then
+      Empty := 'Looking for BookManager on this network...'
     else if Shown = LIBRARY_BOOKMANAGER then
-      Empty := 'No books from BookManager yet: start it on your computer (File > Select library... > ' +
-        'BookManager pairs this ' + DeviceWord + ' with it).'
+      Empty := Format('No books from BookManager yet: none is heard on this network - start it on your ' +
+        'computer (%s > BookManager pairs this %s with it).', [Where, DeviceWord])
     else
       Empty := Format('No books from the %s library yet - its list has not come (is the internet there?).',
         [LibraryName(Shown)]);
@@ -3511,12 +3757,50 @@ end;
 
 procedure TfrmMain.DropMissingBooks;
 var
-  I, N: Integer;
+  I, J, N, Homed: Integer;
+  F, Twin: string;
+  Other: Boolean;
 begin
   N := 0;
+  Homed := 0;
   for I := High(FRecent) downto 0 do
     if BookState(FRecent[I].FileName) = bsGone then
     begin
+      F := FRecent[I].FileName;
+      // a desktop (zip 563): a file whose FOLDER cannot be reached - a
+      // drive unplugged, a share away - is kept, faint, as before; only a
+      // file gone from a folder that is there is gone
+      if not TouchBuild and not IsBookAddress(F) and not TDirectory.Exists(ExtractFileDir(F)) then
+        Continue;
+      // the copy here is gone and a library lists the book (zip 563 - the
+      // owner took his copies away and BookManager's view was 23 covers
+      // "Downloaded" and "Unavailable"): read from that library from now
+      // on, its place kept. Not the open book (closed below, as before)
+      Twin := '';
+      if not IsBookAddress(F) and not ((FBookFile <> '') and SameFileName(FBookFile, F)) then
+        Twin := StreamTwinOf(F);
+      if Twin <> '' then
+      begin
+        Other := False;
+        for J := 0 to High(FRecent) do
+          if (J <> I) and SameText(FRecent[J].FileName, Twin) then
+            Other := True;
+        if not Other then
+        begin
+          DebugLog('library: ' + F + ' is gone - read from ' + StreamFolderName(Twin) + ' from now on (' + Twin +
+            ')');
+          FRecent[I].FileName := Twin;
+          FRecent[I].Stream := '';
+          Inc(Homed);
+          Continue;
+        end;
+      end;
+      // a start: a paired BookManager not heard yet may list it (the Pi
+      // was heard 0.1 s after the first drawing) - kept until one is on
+      // the network or LIB_LOOK_MS is over, so its place is not lost
+      if not IsBookAddress(F) and (FLinkTokens <> '') and not BookManagerUp and
+        (TThread.GetTickCount64 - FStartedAt < LIB_LOOK_MS) then
+        Continue;
       DebugLog('library: ' + FRecent[I].FileName + ' is gone - taken off');
       // the open book itself: closed (its file is no more)
       if (FBookFile <> '') and SameFileName(FBookFile, FRecent[I].FileName) then
@@ -3529,7 +3813,7 @@ begin
       Delete(FRecent, I, 1);
       Inc(N);
     end;
-  if N = 0 then
+  if N + Homed = 0 then
     Exit;
   BuildRecentMenu;
   SaveSettings;
@@ -3563,21 +3847,12 @@ end;
 
 procedure TfrmMain.LayoutLibrary;
 var
-  N, Cols, Rows, BestCols, BestRows, C, K, Row, Col, Free2: Integer;
+  N, Cols, K, Row, Col, Free2: Integer;
   AreaW, AreaH, W, BestW, X0, Y0, TileH: Single;
-
-  { Rows needed for ACols columns: the first cover over 2 x 2 tiles at
-    the top left, the others round it, row by row. }
-  function RowsFor(ACols: Integer): Integer;
-  var
-    Rest: Integer;
-  begin
-    Rest := Max(0, (N - 1) - 2 * (ACols - 2));
-    Result := 2 + (Rest + ACols - 1) div ACols;
-  end;
-
 begin
-  DebugLog('library: layout');
+  // (a desktop's line is below, with what it came to)
+  if TouchBuild then
+    DebugLog('library: layout');
   N := Length(FCoverImages);
   if (N = 0) or not LibraryShowing then
     Exit;
@@ -3585,53 +3860,37 @@ begin
   AreaH := recLibrary.Height;
   if lblLibNote.Visible then
     AreaH := AreaH - LIB_NOTE_HEIGHT;
-  if FLibScroll <> nil then
-  begin
+  if TouchBuild then
     // A phone or tablet (zip 323; owner: "needs to adapt to screen
-    // width"): the columns come from the width, the rows scroll. The
-    // large cover is never taller than the window, so on a screen held
-    // sideways the covers are smaller and more of them go across.
-    Cols := Max(3, Trunc(AreaW / TOUCH_COVER_WIDTH));
-    W := (AreaW - (Cols + 1) * COVER_GAP) / Cols;
-    BestW := ((AreaH - 3 * COVER_GAP) / 2) / COVER_ASPECT;
-    if (BestW > 1) and (W > BestW) then
-    begin
-      W := BestW;
-      Cols := Max(3, Trunc((AreaW - COVER_GAP) / (W + COVER_GAP)));
-    end;
-    if W <= 1 then
-      Exit;
-    TileH := W * COVER_ASPECT;
-    X0 := (AreaW - (Cols * W + (Cols - 1) * COVER_GAP)) / 2;
-    Y0 := COVER_GAP;
-  end
+    // width"): the columns come from the width, the rows scroll.
+    Cols := Max(LIB_COLS_MIN, Trunc(AreaW / TOUCH_COVER_WIDTH))
   else
   begin
-  // the column count that gives the largest tiles
-  BestW := 0;
-  BestCols := 2;
-  BestRows := RowsFor(2);
-  for C := 2 to N + 3 do
+    // A desktop (zip 559): LIB_COLS_BASE columns in a library of 16 : 9,
+    // more in a wider one, fewer in a narrower; the rows scroll. Until
+    // 559 every cover was on the one screen, as small as that needed.
+    AreaW := AreaW - LIB_SCROLL_BAR;
+    if (AreaW <= 1) or (AreaH <= 1) then
+      Exit;
+    Cols := Max(LIB_COLS_MIN, Round(LIB_COLS_BASE * (AreaW / AreaH) / LIB_COLS_ASPECT));
+  end;
+  // The large cover is never taller than the window, so on a screen held
+  // sideways the covers are smaller and more of them go across.
+  W := (AreaW - (Cols + 1) * COVER_GAP) / Cols;
+  BestW := ((AreaH - 3 * COVER_GAP) / 2) / COVER_ASPECT;
+  if (BestW > 1) and (W > BestW) then
   begin
-    Rows := RowsFor(C);
-    W := Min((AreaW - (C + 1) * COVER_GAP) / C, ((AreaH - (Rows + 1) * COVER_GAP) / Rows) / COVER_ASPECT);
-    if W > BestW then
-    begin
-      BestW := W;
-      BestCols := C;
-      BestRows := Rows;
-    end;
+    W := BestW;
+    Cols := Max(LIB_COLS_MIN, Trunc((AreaW - COVER_GAP) / (W + COVER_GAP)));
   end;
-  if BestW <= 1 then
+  if W <= 1 then
     Exit;
-  Cols := BestCols;
-  Rows := BestRows;
-  W := BestW;
   TileH := W * COVER_ASPECT;
-  // the grid centred both ways
   X0 := (AreaW - (Cols * W + (Cols - 1) * COVER_GAP)) / 2;
-  Y0 := (AreaH - (Rows * TileH + (Rows - 1) * COVER_GAP)) / 2;
-  end;
+  Y0 := COVER_GAP;
+  if not TouchBuild then
+    DebugLog(Format('library: layout - %d covers in %d columns, each %.0f x %.0f, the library %.0f x %.0f', [N, Cols,
+      W, TileH, AreaW, AreaH]));
   // the current book: 2 x 2 tiles
   FCoverImages[0].SetBounds(X0, Y0, 2 * W + COVER_GAP, 2 * TileH + COVER_GAP);
   // the others: beside it in the first two rows, then full rows
@@ -3663,6 +3922,7 @@ end;
 procedure TfrmMain.recLibraryMouseWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer;
   var Handled: Boolean);
 begin
+  PointerUsed;
   Handled := True;
 end;
 
@@ -3670,8 +3930,22 @@ procedure TfrmMain.CoverClick(Sender: TObject);
 var
   I: Integer;
 begin
+  // only the mouse comes here (the pad's choice is PadPress's own)
+  PointerUsed;
   I := (Sender as TImage).Tag;
   CoverChosen(I);
+end;
+
+procedure TfrmMain.PointerUsed;
+begin
+  // a touch build's finger is no control method to name keys for
+  if not TouchBuild then
+    SetPadKeys(True);
+end;
+
+procedure TfrmMain.PadMenuPointer(Sender: TObject);
+begin
+  PointerUsed;
 end;
 
 procedure TfrmMain.CoverChosen(AIndex: Integer);
@@ -4043,9 +4317,8 @@ begin
     Exit;
   end;
   // after the book read last (the library shows it large), else first
+  // (no limit to the library's books since zip 558)
   Insert(R, FRecent, Min(1, Length(FRecent)));
-  if Length(FRecent) > LIBRARY_MAX then
-    SetLength(FRecent, LIBRARY_MAX);
   // where it came from, said right (zip 485: a web library's book was
   // logged as EpubBuilder's)
   if IsStreamName(AFileName) then
@@ -4192,8 +4465,6 @@ begin
     PrepList;
   end;
   FScanDone := nil;
-  if Length(FRecent) > LIBRARY_MAX then
-    SetLength(FRecent, LIBRARY_MAX);
   BuildRecentMenu;
   LibraryNote('');
   // kept now: an app on a phone is ended without being closed
@@ -4227,7 +4498,7 @@ var
   I: Integer;
 begin
   Result := 0;
-  if SameText(ALibrary, LIBRARY_DOWNLOADED) then
+  if SameText(ALibrary, LIBRARY_DOWNLOADED) or SameText(ALibrary, LIBRARY_CACHED) then
     Exit;
   for I := 0 to High(FFolderBooks) do
     if SameText(StreamLibraryOf(FFolderBooks[I]), ALibrary) then
@@ -4344,7 +4615,8 @@ begin
     Key := 'Up - the paragraph before'
   else
     Key := 'Down - the next paragraph';
-  DebugLog(Format('tv: remote %s, from clip %d', [Key, C]));
+  // (a TV's remote, and a game pad since zip 570)
+  DebugLog(Format('pad / remote: %s, from clip %d', [Key, C]));
   GoClip(C);
 end;
 
@@ -4760,8 +5032,6 @@ begin
     Delete(FRecent, I, 1);
   end;
   Insert(R, FRecent, 0);
-  if Length(FRecent) > LIBRARY_MAX then
-    SetLength(FRecent, LIBRARY_MAX);
   BuildRecentMenu;
 end;
 
@@ -4801,6 +5071,7 @@ function TfrmMain.CurrentSettings: TReaderSettings;
 begin
   Result := Default(TReaderSettings);
   Result.Dark := FDark;
+  Result.HideUnavailable := FHideUnavailable;
   Result.Debug := FDebug;
   Result.TextSize := View1.FontSize;
   Result.Speed := FPendingSpeed;
@@ -4838,6 +5109,7 @@ begin
   if not ReadReaderSettings(SettingsFile, S) then
     Exit;
   FDark := S.Dark;
+  FHideUnavailable := S.HideUnavailable;
   FDebug := S.Debug;
   FBooksTrees := S.BooksTrees;
   FLinkId := S.LinkId;
@@ -5005,6 +5277,8 @@ begin
     DebugLog('font: ' + View1.FontFamily + ' (EPUBREADER_FONT)');
   end;
   BuildToolBar;
+  if not TouchBuild then
+    BuildLibraryBar;
   BuildFindBar;
   BuildMenu;
   BuildLibrary;
@@ -5086,6 +5360,13 @@ begin
   end;
   // a TV (zip 381; owner 2026-11-27: "The player buttons don't make much
   // sense on TV so hide them ... TV also needs TV Remote to control it"):
+  // THE PAGE TAKES NO KEYS OF ITS OWN, anywhere, since zip 579 (a TV
+  // since zip 385): the view, when it had the focus, took Up / Down
+  // before the form saw them - so they scrolled the book behind an open
+  // menu (the owner 2026-12-03: "When in a menu the up/down/left/right
+  // keys should control the menu") and never reached the reader's own
+  // handling. FormKeyDown has them all now (PageKeys below it)
+  View1.CanFocus := False;
   // the remote is the pad, the page read from across the room
   FTV := TouchBuild and IsTelevision;
   if FTV then
@@ -5228,6 +5509,7 @@ begin
   FPadMenu := TPadMenu.Create(Self, Self);
   FPadMenu.OnChoose := PadMenuChoose;
   FPadMenu.OnClose := PadMenuClose;
+  FPadMenu.OnPointer := PadMenuPointer;
   if SteamBigPicture then
     FPadMenu.FontSize := 30
   else if FTV then
@@ -5411,16 +5693,21 @@ begin
         // books come from)
         else if FMenuMode = MODE_LINK then
           LinkCancel
+        // a submenu (zip 587): closed, the menu it was opened from is
+        // there again - by Menu as by Back (zip 588, the owner's rule:
+        // "Submenus should be stack-like - i.e. close one and the calling
+        // menu is visible")
+        else if (FMenuMode = MODE_MAIN) and (FSubRow > 0) then
+          SubMenuBack
         else
         begin
           FPadMenu.Hide;
           OfferBooksIfEmpty;
         end;
+      // Select / View = Select library since zip 580 (below): from a menu
+      // too - its Back comes back to the main menu when that was open
       PAD_LIBRARY:
-        begin
-          FPadMenu.Hide;
-          miLibraryClick(nil);
-        end;
+        ShowLibraryChooser;
     end;
     Exit;
   end;
@@ -5433,12 +5720,21 @@ begin
       PAD_RIGHT: MoveCover(1, 0);
       PAD_PLAY:
         if (FCoverSel >= 0) and (FCoverSel <= High(FCoverImages)) then
-          CoverClick(FCoverImages[FCoverSel])
+          // (not CoverClick: that is the mouse's - zip 578)
+          CoverChosen(FCoverImages[FCoverSel].Tag)
         else
           MoveCover(0, 0);
-      PAD_BACK, PAD_LIBRARY:
-        if EpubUnum1.Book <> nil then
-          HideLibrary;
+      // Back does nothing in the library since zip 576 (the owner: "Pressing
+      // [B] in book takes you back to library. Pressing it again goes back
+      // to book - this shouldn't happen as [A] opens the book"), nor does
+      // Select / View since zip 577 ("disable those as well") - it is
+      // Select library since zip 580
+      PAD_LIBRARY:
+        begin
+          // (no menu was open: the chooser's Back just closes it)
+          FMenuMode := MODE_LIBRARIES;
+          ShowLibraryChooser;
+        end;
       PAD_MENU: ShowPadMenu;
     end;
     Exit;
@@ -5448,8 +5744,14 @@ begin
   // immediately snapped back to current place again ... Check what TVOS
   // does"): as the Apple TV's - Up / Down the text and the reading with
   // it, Left / Right the sentence back / on (a book with no sound: the
-  // page as before); a pad and the keys elsewhere unchanged
-  if FTV and (AButton in [PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT]) and (EpubUnum1.Book <> nil) and
+  // page as before).
+  // A GAME PAD THE SAME since zip 570 (the owner 2026-12-03 06:56: "When
+  // in Big Picture the controls are a mess. The Joypad's DPad should be
+  // able to step thru the audio with matching highlighting. Use the same
+  // plan as TVOS does to start") - until then its D-pad scrolled and
+  // paged the text and the reading stayed where it was. Only a pad and a
+  // remote come here on a page: a window's keys are FormKeyDown's
+  if (AButton in [PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT]) and (EpubUnum1.Book <> nil) and
     (Length(EpubUnum1.Book.Clips) > 0) then
   begin
     case AButton of
@@ -5472,6 +5774,11 @@ begin
     PAD_LEFT: View1.Page(False);
     PAD_RIGHT: View1.Page(True);
     PAD_PLAY: btnPlayClick(nil);
+    // Back on a page: the library, as the Apple TV's (zip 570; a TV's own
+    // Back is TvKey's)
+    PAD_BACK:
+      if not FTV then
+        miLibraryClick(nil);
     PAD_AGAIN:
       if FLearn then
       begin
@@ -5495,7 +5802,16 @@ begin
       if btnNext.Enabled then
         btnNextClick(nil);
     PAD_MENU: ShowPadMenu;
-    PAD_LIBRARY: miLibraryClick(nil);
+    // Select / View: WHICH library - Select library's rows over the page
+    // (zip 580, the owner: "it may prove a nice way to select the library
+    // to use (which already has a menu)"). A library chosen is shown;
+    // Back closes the rows and the page is as it was. B is the way to the
+    // library itself (zip 570)
+    PAD_LIBRARY:
+      begin
+        FMenuMode := MODE_LIBRARIES;
+        ShowLibraryChooser;
+      end;
   end;
 end;
 
@@ -5659,8 +5975,11 @@ begin
     // on device I get offered "Remove the copy on this device" - that can
     // only happen on the Downloaded library": a BookManager book's
     // streaming cache counted as a copy)
-    MENU_REMOVE: Result := (MenuBook = '') or IsStreamName(MenuBook) or
-      not SameText(ShownLibrary, LIBRARY_DOWNLOADED) or (DeviceCopyFile(MenuBook, Why) = '');
+    // zip 585, the owner: "Library - Book selected and downloaded/cached"
+    // - in whichever library it is shown, the cache's copy of a streamed
+    // book too (527 had left that out); a desktop's own files are the
+    // user's and are never removed here (DeviceCopyFile)
+    MENU_REMOVE: Result := (MenuBook = '') or (DeviceCopyFile(MenuBook, Why) = '');
     // a streamed book its list lets be kept, readable now, not being
     // downloaded (zip 474)
     MENU_DOWNLOAD: Result := not TouchBuild or (MenuBook = '') or not MayDownload(MenuBook);
@@ -5770,6 +6089,7 @@ begin
     MENU_SIZE: Result := Format('%s  %d  %s', [#$2039, Round(View1.FontSize), #$203A]);
     MENU_SPEED: Result := Format('%s  %s  %s', [#$2039, lblSpeed.Text, #$203A]);
     MENU_DARK: Result := ON_OFF[FDark];
+    MENU_UNAVAILABLE: Result := ON_OFF[not FHideUnavailable];
     MENU_BACKGROUND: Result := ON_OFF[FPlayBackground];
     // Select library: the one shown (zip 471; Android zip 480, the
     // desktops zip 484)
@@ -5880,6 +6200,17 @@ begin
   if AKeys = FPadKeys then
     Exit;
   FPadKeys := AKeys;
+  if AKeys then
+    DebugLog('controls: the keyboard and mouse are the control method now - every menu names their keys')
+  else
+    DebugLog('controls: the pad is the control method now - every menu shows its buttons');
+  // the Controls page is the method's own list: made again for the other
+  // one, from its top - the two lists are not row for row (zip 578)
+  if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_CONTROLS) and not FRemoteHelp then
+  begin
+    ShowControlsMenu;
+    Exit;
+  end;
   // only a foot of hints changes over (a folder's line stays)
   if (FPadMenu <> nil) and FPadMenu.Showing and FPadMenu.HasHints then
     RefreshPadFoot;
@@ -5895,31 +6226,15 @@ begin
 end;
 
 procedure TfrmMain.ShowPadMenu;
-const
-  {$IFDEF IOS}
-  // no Exit (zip 418): its text is there, its row never shown
-  // Select library replaces Get books from BookManager (zip 471)
-  TEXTS: array[MENU_RESUME..MENU_LAST] of string = ('Back to the book', 'Open a book',
-    'Select library', 'Library',
-    'Library order', 'Contents', 'Text size',
-    'Speed', 'Dark mode', 'Highlight', 'Highlight type', 'Highlight word', 'Learn to read',
-    'Controls', 'Cover of this book', 'Book storage', 'Remove the copy on this device', 'About', 'Exit',
-    'Open book', 'Play in the background', 'Download book', 'Play');
-  {$ELSE}
-  // Select library on Android (zip 480 - Books folders stays beside it)
-  // and the desktops (zip 484)
-  TEXTS: array[MENU_RESUME..MENU_LAST] of string = ('Back to the book', 'Open a book',
-    'Select library', 'Library',
-    'Library order', 'Contents', 'Text size',
-    'Speed', 'Dark mode', 'Highlight', 'Highlight type', 'Highlight word', 'Learn to read',
-    'Controls', 'Cover of this book', 'Book storage', 'Remove the copy on this device', 'Exit', 'About',
-    'Open book', 'Play in the background', 'Download book', 'Play');
-  {$ENDIF}
 var
   Items: TArray<TPadMenuItem>;
   I, Id, First: Integer;
   Title: string;
 begin
+  // opened anew (not come back to from a row's page): its own rows, not
+  // the submenu it was closed in (zip 587)
+  if not FPadMenu.Showing and not FSubKeep then
+    FSubRow := 0;
   FMenuMode := MODE_MAIN;
   FMainRows := MainMenuIds;
   SetLength(Items, Length(FMainRows));
@@ -5944,8 +6259,12 @@ begin
     // Play / Pause: what it does now (zip 513)
     else if (Id = MENU_PLAY) and FPlaying and not FLearn then
       Items[I] := TPadMenu.Item('Pause', PadMenuValue(Id))
+    // a submenu's row: an arrow for its value (zip 587)
+    else if IsSubMenu(Id) then
+      Items[I] := TPadMenu.Item(READER_MENU_TEXTS[Id], #$203A)
     else
-      Items[I] := TPadMenu.Item(TEXTS[Id], PadMenuValue(Id));
+      // (the rows' words: uReaderMenu's, zip 581)
+      Items[I] := TPadMenu.Item(READER_MENU_TEXTS[Id], PadMenuValue(Id));
     // with the word alone, the highlight's type and word say nothing
     if (Id = MENU_HIGH_TYPE) or (Id = MENU_HIGH_WORD) then
       Items[I].Dim := FHighUnit = huWord;
@@ -5964,9 +6283,18 @@ begin
     Inc(First);
   // the library, a book selected: its title (owner 15:21: "If book
   // selected title should also display selected title")
+  // and a book's menu: the open book's (zip 590, the owner: "In Book -
+  // Menu should be headed with Book Title"). "EpubReader" is left for the
+  // library with no book selected
   Title := 'EpubReader';
-  if LibraryShowing and (MenuBook <> '') then
+  if MenuBook <> '' then
     Title := MenuBookTitle;
+  // a submenu: its row's words
+  // (a book's own submenu keeps the book's title before them)
+  if (FSubRow > 0) and LibraryShowing and (MenuBook <> '') and (FSubRow - 1 = MENU_THIS_BOOK) then
+    Title := MenuBookTitle
+  else if FSubRow > 0 then
+    Title := READER_MENU_TEXTS[FSubRow - 1];
   FPadMenu.Show(Title, Items, First, PadMenuFoot(True));
   RefreshPadFoot;
 end;
@@ -5996,21 +6324,49 @@ type
     A, B: Integer;
     Fallback: string;
   end;
+  { A row of the keyboard and mouse's page: what it does; the menu's
+    action whose keys uReaderInput's table names (-1 = none), or the
+    keys as FormKeyDown and the view take them. }
+  TKeyRow = record
+    Text: string;
+    Action: Integer;
+    Keys: string;
+  end;
 const
+  { The keyboard and mouse (zip 578). The menu's keys come from the table
+    (tools/gen_reader_input.py's MENU_KEYS / MENU_POINTER); the page's are
+    FormKeyDown's and TEpubView's own - still named here and there, the
+    open rule of zip 217: A KEY CHANGED THERE IS CHANGED HERE. }
+  KEY_ROWS: array[0..16] of TKeyRow = (
+    (Text: 'Play / pause'; Action: -1; Keys: 'P'),
+    (Text: 'Paragraph back / on'; Action: -1; Keys: 'Up / Down'),
+    (Text: 'Sentence back / on'; Action: -1; Keys: 'Left / Right'),
+    (Text: 'Read from a word'; Action: -1; Keys: 'click the word'),
+    (Text: 'Page back / on (by hand)'; Action: -1; Keys: 'Page Up / Page Down, Space, wheel'),
+    (Text: 'Library: choose a cover; open'; Action: -1; Keys: 'the arrows; Enter, click'),
+    (Text: 'This menu (on a page)'; Action: -1; Keys: 'Esc'),
+    (Text: 'In a menu: choose'; Action: PAD_PLAY; Keys: ''),
+    (Text: 'In a menu: back, close'; Action: PAD_BACK; Keys: ''),
+    (Text: 'In a menu: up'; Action: PAD_UP; Keys: ''),
+    (Text: 'In a menu: down'; Action: PAD_DOWN; Keys: ''),
+    (Text: 'Dark mode'; Action: -1; Keys: 'D'),
+    (Text: 'Text size'; Action: -1; Keys: 'Ctrl+Plus / Ctrl+Minus'),
+    (Text: 'Speed'; Action: -1; Keys: '[ / ]'),
+    (Text: 'Learn to read; say it again'; Action: -1; Keys: 'L; R'),
+    (Text: 'Find; next / previous'; Action: -1; Keys: 'Ctrl+F; F3 / Shift+F3'),
+    (Text: 'Open a book'; Action: -1; Keys: 'Ctrl+O'));
   NO_BUTTON = -2;
   THE_STICK = -1;
-  ROWS: array[0..10] of TControlRow = (
+  ROWS: array[0..8] of TControlRow = (
     (Text: 'Play / pause; choose'; A: PAD_PLAY; B: NO_BUTTON; Fallback: 'A  /  P, Enter'),
-    (Text: 'Back; close the menu or the library'; A: PAD_BACK; B: NO_BUTTON; Fallback: 'B  /  Esc'),
+    (Text: 'Back: the library; close the menu'; A: PAD_BACK; B: NO_BUTTON; Fallback: 'B  /  Esc'),
     (Text: 'Say it again (Learn to read)'; A: PAD_AGAIN; B: NO_BUTTON; Fallback: 'X  /  R'),
     (Text: 'Dark mode'; A: PAD_DARK; B: NO_BUTTON; Fallback: 'Y  /  D'),
-    (Text: 'Scroll a little'; A: PAD_UP; B: PAD_DOWN; Fallback: 'D-pad up / down'),
-    (Text: 'Page back / on'; A: PAD_LEFT; B: PAD_RIGHT; Fallback: 'D-pad left / right'),
-    (Text: 'Scroll'; A: THE_STICK; B: NO_BUTTON; Fallback: 'Right stick'),
-    (Text: 'Sentence back / on'; A: PAD_SENTENCE_PREV; B: PAD_SENTENCE_NEXT; Fallback: 'LB / RB'),
+    (Text: 'Paragraph back / on (the page follows)'; A: PAD_UP; B: PAD_DOWN; Fallback: 'D-pad up / down'),
+    (Text: 'Sentence back / on'; A: PAD_LEFT; B: PAD_RIGHT; Fallback: 'D-pad left / right'),
     (Text: 'Chapter back / on'; A: PAD_CHAPTER_PREV; B: PAD_CHAPTER_NEXT; Fallback: 'LT / RT'),
     (Text: 'This menu'; A: PAD_MENU; B: NO_BUTTON; Fallback: 'Start  /  Esc'),
-    (Text: 'Library'; A: PAD_LIBRARY; B: NO_BUTTON; Fallback: 'Select'));
+    (Text: 'Select library'; A: PAD_LIBRARY; B: NO_BUTTON; Fallback: 'Select'));
 
   { Action AIndex (or the stick) on the pad in hand. }
   function Origin(AIndex: Integer): TSteamPadOrigin;
@@ -6034,6 +6390,25 @@ begin
     Exit;
   end;
   FMenuMode := MODE_CONTROLS;
+  // THE CONTROL METHOD USED LAST decides what the page lists (zip 578):
+  // the keyboard and mouse - or no pad at all - their keys; a pad its
+  // buttons, as Steam draws them
+  if FPadKeys or (FPad = nil) then
+  begin
+    SetLength(Items, Length(KEY_ROWS));
+    for I := 0 to High(KEY_ROWS) do
+    begin
+      Items[I] := TPadMenu.Item(KEY_ROWS[I].Text);
+      if KEY_ROWS[I].Action >= 0 then
+        Items[I].Value := ReaderMenuKeyNames(PAD_ACTIONS[KEY_ROWS[I].Action], True)
+      else
+        Items[I].Value := KEY_ROWS[I].Keys;
+    end;
+    PadMenuColors;
+    FPadMenu.Show('Controls - keyboard and mouse', Items, 0, PadMenuFoot(False));
+    RefreshPadFoot;
+    Exit;
+  end;
   SetLength(Items, Length(ROWS));
   for I := 0 to High(ROWS) do
   begin
@@ -6068,9 +6443,6 @@ begin
 end;
 
 function TfrmMain.ScanTranscribed: Integer;
-const
-  { Names kept in "seen" at most (the oldest go). }
-  SEEN_MAX = 1000;
 var
   Folders, Files, Found: TArray<string>;
   Times: TArray<TDateTime>;
@@ -6083,25 +6455,12 @@ var
   procedure Consider(const AFile: string; ATime: TDateTime);
   var
     K: Integer;
-    Have: Boolean;
-    N: string;
   begin
-    N := LowerCase(BookFileName(AFile));
-    Have := False;
-    for K := 0 to High(FSeen) do
-      if FSeen[K] = N then
-      begin
-        Have := True;
-        Break;
-      end;
-    // "Seen" keeps a book the user took off the list from coming back.
-    // On a phone the library IS the folder, and nothing takes a book
-    // off but the old limit of ten: a book there and not in the
-    // library goes in (zip 325).
-    if Have and not TouchBuild then
-      Exit;
-    if not Have then
-      FSeen := FSeen + [N];
+    // the library IS its folders on every platform (zip 558; a phone since
+    // zip 325): a book there and not in the library goes in. Until 558 a
+    // desktop took a book in only once ("seen"), so the books the old
+    // limit of ten had pushed out never came back - the owner's Steam
+    // build of 2026-11-24: 10 books shown, 44 names in "seen".
     // already in the library (opened from elsewhere)
     K := RecentIndex(AFile);
     if K >= 0 then
@@ -6195,8 +6554,6 @@ begin
     BuildRecentMenu;
     SaveSettings;
   end;
-  if Length(FSeen) > SEEN_MAX then
-    Delete(FSeen, 0, Length(FSeen) - SEEN_MAX);
   if Length(Found) = 0 then
     Exit;
   // the oldest first: each goes in at the same place, so the newest ends
@@ -6324,7 +6681,7 @@ begin
   Word_.HitTest := False;
 end;
 
-procedure TfrmMain.MarkDownloaded(AImg: TImage);
+procedure TfrmMain.MarkDownloaded(AImg: TImage; const AWord: string);
 var
   Outer, Inner: TRectangle;
   Word_: TLabel;
@@ -6369,7 +6726,7 @@ begin
   Word_.TextSettings.HorzAlign := TTextAlign.Center;
   Word_.TextSettings.VertAlign := TTextAlign.Center;
   Word_.TextSettings.WordWrap := False;
-  Word_.Text := 'Downloaded';
+  Word_.Text := AWord;
   Word_.HitTest := False;
 end;
 
@@ -6832,6 +7189,13 @@ end;
 
 procedure TfrmMain.StopLink(const AWhy: string);
 begin
+  // Select library > BookManager not paired after all (Cancel, the app
+  // left): the library shown stays as it was (zip 560)
+  if FLibraryPending then
+  begin
+    FLibraryPending := False;
+    DebugLog('library: no BookManager paired - ' + LibraryName(ShownLibrary) + ' stays shown');
+  end;
   if not LinkRunning then
     Exit;
   FReaderLink.Stop;
@@ -6980,6 +7344,14 @@ begin
     FReaderLink.Status := 'Paired with ' + AText + ': its books are in the library while it runs, read from ' +
       'the computer - nothing is copied to this ' + DeviceWord + '.';
     FStreams.Look(True);
+    // BookManager was what Select library asked for (zip 560): shown now
+    if FLibraryPending then
+    begin
+      FLibraryPending := False;
+      FLibraryChoice := LIBRARY_BOOKMANAGER;
+      SaveSettings;
+      DebugLog('library: paired - BookManager is the library shown now');
+    end;
     // the panel closes by itself a moment later (zip 432): the pairing's
     // answer goes out first (the server must not be freed under it), and
     // the line above is seen
@@ -7007,6 +7379,14 @@ begin
     Exit;
   FLinkAwaitsManager := False;
   DebugLog('link: a paired BookManager is on the network now - the panel closes by itself');
+  // BookManager was what Select library asked for (zip 560): shown now
+  if FLibraryPending then
+  begin
+    FLibraryPending := False;
+    FLibraryChoice := LIBRARY_BOOKMANAGER;
+    SaveSettings;
+    DebugLog('library: a paired BookManager came - it is the library shown now');
+  end;
   FReaderLink.Status := 'BookManager is on the network: its books are in the library, read from the computer.';
   if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_LINK) then
     ShowLinkPanel;
@@ -7182,7 +7562,8 @@ begin
     Title := FRecent[I].Title;
   // what follows, said before (zip 453)
   if IsStreamName(FRemoveBook) then
-    After := 'It is read from BookManager again while BookManager is on the network, from where you were.'
+    After := Format('It is read from %s again while that can be reached, from where you were.',
+      [LibraryName(StreamLibraryOf(FRemoveBook))])
   else
   begin
     Twin := TwinFor(FRemoveBook);
@@ -7310,69 +7691,100 @@ end;
 function TfrmMain.MainMenuIds: TArray<Integer>;
 var
   L: TArray<Integer>;
-  Id: Integer;
   Book: Boolean;
+  K: Integer;
 
-  { AId a row. }
-  procedure Add(AId: Integer);
+  { A row with conditions AConds, the row AId, is shown here and now. }
+  function RowShown(AId: Integer; const AConds: TReaderMenuConds): Boolean;
   begin
-    L := L + [AId];
+    Result := False;
+    if (mcTouch in AConds) and not TouchBuild then
+      Exit;
+    {$IFDEF IOS}
+    // (an iOS app does not quit itself: no Exit - zip 418)
+    if mcNotIOS in AConds then
+      Exit;
+    {$ENDIF}
+    // state 2's rows: a book selected in the library
+    if (mcBookSelected in AConds) and not Book then
+      Exit;
+    // a submenu's row that is the library's only (zip 587), or a book's
+    // only (zip 592)
+    if (mcLibrary in AConds) and not LibraryShowing then
+      Exit;
+    if (mcPage in AConds) and LibraryShowing then
+      Exit;
+    // a TV's row (Play / Pause: a pad and a keyboard have a button for
+    // it), a phone's or tablet's (Back to the book) - zip 592
+    if (mcTV in AConds) and not FTV then
+      Exit;
+    if (mcFinger in AConds) and (FTV or not TouchBuild) then
+      Exit;
+    // the books folders (Android) - an iPhone / iPad's library is its
+    // books folder already; a desktop's "Open a book" left the menus in
+    // zip 582 (a book is opened by its cover)
+    if (mcFolders in AConds) and not BookFolderSupported then
+      Exit;
+    // a row that can do nothing now: left out (the library - owner
+    // 15:21: "Do not display any options currently disabled on Library
+    // Screen when menu opened"); without the condition ShowPadMenu
+    // shows it faint
+    if (mcOmitWhenOff in AConds) and MenuRowOff(AId) then
+      Exit;
+    Result := True;
+  end;
+
+  { Submenu AId has a row to show other than its Back; True for a row
+    that is no submenu. A submenu with nothing in it is left out (zip
+    588: "This book" when the book selected can be neither downloaded nor
+    removed nor given a cover). }
+  function HasRows(AId: Integer): Boolean;
+  var
+    J: Integer;
+    Sub: Boolean;
+  begin
+    Sub := False;
+    for J := Low(READER_MENU_SUB) to High(READER_MENU_SUB) do
+      if READER_MENU_SUB[J].Parent = AId then
+      begin
+        Sub := True;
+        if (READER_MENU_SUB[J].Id <> MENU_BACK) and RowShown(READER_MENU_SUB[J].Id,
+          READER_MENU_SUB[J].Conds) then
+          Exit(True);
+      end;
+    Result := not Sub;
+  end;
+
+  { The rows of menu ARows that are shown here and now. }
+  procedure AddRows(const ARows: array of TReaderMenuRow);
+  var
+    J: Integer;
+  begin
+    for J := 0 to High(ARows) do
+      if RowShown(ARows[J].Id, ARows[J].Conds) and HasRows(ARows[J].Id) then
+        L := L + [ARows[J].Id];
   end;
 
 begin
+  // WHICH ROWS, IN WHICH ORDER: uReaderMenu's lists (zip 581), generated
+  // from tools/gen_reader_menu.py's tables - nothing of it is written
+  // here any more. The three states: the library with no book selected
+  // (1), with one (2 - the same list, its mcBookSelected rows shown), a
+  // book (3)
   L := nil;
-  if not LibraryShowing then
+  Book := LibraryShowing and (MenuBook <> '');
+  // a submenu open (zip 587): its rows
+  if FSubRow > 0 then
   begin
-    // the page: Play / Pause first (zip 513), then every row as before
-    // (an iPhone / iPad: About the last, no Exit - zip 418); a phone /
-    // tablet / TV: Play in the background after Highlight word (zip 463)
-    Add(MENU_PLAY);
-    for Id := MENU_RESUME to MENU_ABOUT do
-    begin
-      Add(Id);
-      if (Id = MENU_HIGH_WORD) and TouchBuild then
-        Add(MENU_BACKGROUND);
-      // Download book after Book storage (zip 474)
-      if (Id = MENU_STORE) and TouchBuild then
-        Add(MENU_DOWNLOAD);
-    end;
-    Exit(L);
-  end;
-  // the library: no faded rows (owner 15:21: "Do not display any options
-  // currently disabled on Library Screen when menu opened")
-  Book := MenuBook <> '';
-  if Book then
-  begin
-    // (not for a book that cannot be read now: zip 450)
-    if not MenuRowOff(MENU_OPEN_BOOK) then
-      Add(MENU_OPEN_BOOK);
-    if not MenuRowOff(MENU_DOWNLOAD) then
-      Add(MENU_DOWNLOAD);
-    if not MenuRowOff(MENU_REMOVE) then
-      Add(MENU_REMOVE);
-  end;
-  // Select library everywhere (the desktops since zip 484: Downloaded or
-  // Public)
-  Add(MENU_LINK);
-  if Book and not MenuRowOff(MENU_COVER) then
-    Add(MENU_COVER);
-  // the books folders (Android), Open a book (a desktop) - an iPhone /
-  // iPad's library is its books folder already
-  if BookFolderSupported or not TouchBuild then
-    Add(MENU_OPEN);
-  Add(MENU_SORT);
-  Add(MENU_SIZE);
-  Add(MENU_SPEED);
-  if TouchBuild then
-    Add(MENU_BACKGROUND);
-  Add(MENU_DARK);
-  Add(MENU_CONTROLS);
-  Add(MENU_STORE);
-  {$IFNDEF IOS}
-  // the menu's Exit is the only way out on a TV (zip 395)
-  Add(MENU_EXIT);
-  {$ENDIF}
-  Add(MENU_ABOUT);
+    for K := Low(READER_MENU_SUB) to High(READER_MENU_SUB) do
+      if (READER_MENU_SUB[K].Parent = FSubRow - 1) and RowShown(READER_MENU_SUB[K].Id,
+        READER_MENU_SUB[K].Conds) then
+        L := L + [READER_MENU_SUB[K].Id];
+  end
+  else if LibraryShowing then
+    AddRows(READER_MENU_LIBRARY)
+  else
+    AddRows(READER_MENU_PAGE);
   Result := L;
 end;
 
@@ -7386,10 +7798,57 @@ end;
 
 procedure TfrmMain.SelectMain(AId: Integer);
 var
-  I: Integer;
+  I, K, Was, Want: Integer;
+  Rows: TArray<Integer>;
+
+  { AId is a row of the list FSubRow gives now. }
+  function Listed: Boolean;
+  var
+    J: Integer;
+  begin
+    Result := False;
+    Rows := MainMenuIds;
+    for J := 0 to High(Rows) do
+      if Rows[J] = AId then
+        Result := True;
+  end;
+
 begin
   if FMenuMode <> MODE_MAIN then
     Exit;
+  for I := 0 to High(FMainRows) do
+    if FMainRows[I] = AId then
+    begin
+      FPadMenu.Select(I);
+      Exit;
+    end;
+  // not in the list shown: in the menu's own, or in a submenu (zip 587 -
+  // a row's page comes back to the row wherever the table has put it)
+  Was := FSubRow;
+  Want := -1;
+  FSubRow := 0;
+  if Listed then
+    Want := 0
+  else
+    for K := Low(READER_MENU_SUB) to High(READER_MENU_SUB) do
+      if (Want < 0) and (READER_MENU_SUB[K].Id = AId) then
+      begin
+        FSubRow := READER_MENU_SUB[K].Parent + 1;
+        if Listed then
+          Want := FSubRow;
+      end;
+  if (Want < 0) or (Want = Was) then
+  begin
+    FSubRow := Was;
+    Exit;
+  end;
+  FSubRow := Want;
+  FSubKeep := True;
+  try
+    ShowPadMenu;
+  finally
+    FSubKeep := False;
+  end;
   for I := 0 to High(FMainRows) do
     if FMainRows[I] = AId then
     begin
@@ -7416,9 +7875,13 @@ function TfrmMain.MenuBookTitle: string;
 const
   // the box grows with its title: a long one cut
   TITLE_MAX = 40;
+  // what a subtitle begins with (zip 593)
+  SUBTITLE_MARKS: array[0..3] of string = (': ', ' - ', ' (', ' [');
+  // a title is not cut to fewer characters than this at a mark
+  TITLE_MIN = 3;
 var
   B: string;
-  I: Integer;
+  I, K, Cut: Integer;
 begin
   B := MenuBook;
   if B = '' then
@@ -7429,6 +7892,23 @@ begin
     Result := FRecent[I].Title;
   if Result = '' then
     Result := ChangeFileExt(BookFileName(B), '');
+  // too long: the title without its subtitle, when it has one - a
+  // publisher's dc:title often carries its advertising (zip 593, the
+  // owner's "Magician: The Sunday Times..." heading a menu: "The
+  // advertising dc:.... they put in books makes it thru to menus"). A
+  // title that fits is left whole ("2001: A Space Odyssey")
+  if Length(Result) > TITLE_MAX then
+  begin
+    Cut := 0;
+    for K := Low(SUBTITLE_MARKS) to High(SUBTITLE_MARKS) do
+    begin
+      I := Pos(SUBTITLE_MARKS[K], Result);
+      if (I > TITLE_MIN) and ((Cut = 0) or (I < Cut)) then
+        Cut := I;
+    end;
+    if Cut > 0 then
+      Result := Trim(Copy(Result, 1, Cut - 1));
+  end;
   if Length(Result) > TITLE_MAX then
     Result := Trim(Copy(Result, 1, TITLE_MAX - 3)) + '...';
   // why its rows are missing (zip 450)
@@ -7471,8 +7951,8 @@ begin
   // an iPhone / iPad (zip 471), Android phones, tablets and TVs (zip 480)
   {$IF Defined(IOS) or Defined(ANDROID)}
   Result := LowerCase(FLibraryChoice);
-  if (Result = LIBRARY_BOOKMANAGER) or (Result = LIBRARY_DOWNLOADED) or ((Result <> '') and
-    WebLibraryInfo(Result, Info)) then
+  if (Result = LIBRARY_BOOKMANAGER) or (Result = LIBRARY_DOWNLOADED) or (Result = LIBRARY_CACHED) or
+    ((Result <> '') and WebLibraryInfo(Result, Info)) then
     Exit;
   // none chosen (or one no longer offered): BookManager when paired, else
   // Public (notes/Link-protocol.md section 10)
@@ -7484,7 +7964,8 @@ begin
   // a desktop (zip 484): Downloaded (its own books - the default), a web
   // library, or BookManager (zip 487)
   Result := LowerCase(FLibraryChoice);
-  if (Result = LIBRARY_BOOKMANAGER) or ((Result <> '') and WebLibraryInfo(Result, Info)) then
+  if (Result = LIBRARY_BOOKMANAGER) or (Result = LIBRARY_CACHED) or ((Result <> '') and
+    WebLibraryInfo(Result, Info)) then
     Exit;
   Result := LIBRARY_DOWNLOADED;
   {$ENDIF}
@@ -7498,18 +7979,36 @@ begin
     Result := Info.Name
   else if SameText(AId, LIBRARY_DOWNLOADED) then
     Result := 'Downloaded'
+  else if SameText(AId, LIBRARY_CACHED) then
+    Result := 'Cached'
   else
     Result := 'BookManager';
 end;
 
 function TfrmMain.LibraryHides(const AName: string): Boolean;
 var
-  Lib: string;
+  Lib, Twin: string;
 begin
-  // the device's own books: in Downloaded only (zip 483; the desktops too
-  // since zip 484)
+  // the device's own books: in Downloaded (zip 483; the desktops too
+  // since zip 484) - and, since zip 561, in the library that lists the
+  // same book: BookManager's or a web library's view is ALL its books,
+  // the ones with a copy here read from the copy and labelled
+  // "Downloaded". Until 561 a book with a copy here was in Downloaded
+  // only, and a BookManager serving the same books as this computer has
+  // was an empty library ("All 24 of BookManager's books are on this
+  // computer already" - the owner, 05:28: "Hahah...").
+  // Cached (zip 585): the streamed books with a whole copy kept here,
+  // whichever library they are of - and nothing else
+  if SameText(ShownLibrary, LIBRARY_CACHED) then
+    Exit(not (IsStreamName(AName) and StreamHasCopy(AName)));
   if not IsStreamName(AName) then
-    Exit(not SameText(ShownLibrary, LIBRARY_DOWNLOADED));
+  begin
+    if SameText(ShownLibrary, LIBRARY_DOWNLOADED) then
+      Exit(False);
+    // listed by the library now, else where the copy came from
+    Twin := TwinFor(AName);
+    Exit((Twin = '') or not SameText(StreamLibraryOf(Twin), ShownLibrary));
+  end;
   Lib := StreamLibraryOf(AName);
   Result := (Lib <> '') and not SameText(Lib, ShownLibrary);
 end;
@@ -7543,7 +8042,7 @@ var
 begin
   Shown := ShownLibrary;
   // not a web library (Downloaded: zip 483)
-  if (Shown = LIBRARY_BOOKMANAGER) or (Shown = LIBRARY_DOWNLOADED) then
+  if (Shown = LIBRARY_BOOKMANAGER) or (Shown = LIBRARY_DOWNLOADED) or (Shown = LIBRARY_CACHED) then
     Exit;
   Tree := WebTree(Shown);
   // its books are a books folder's (as BookManager's are)
@@ -7588,8 +8087,9 @@ end;
 
 procedure TfrmMain.LibraryChosen(AIndex: Integer);
 var
-  Was: string;
-  W: Integer;
+  Was, Kept: string;
+  W, I: Integer;
+  Known: Boolean;
 begin
   Was := ShownLibrary;
   // BookManager: its books shown; the link panel (pairing, or BookManager
@@ -7597,15 +8097,52 @@ begin
   // shown already (as Get books from BookManager)
   if AIndex = 0 then
   begin
-    FLibraryChoice := LIBRARY_BOOKMANAGER;
-    SaveSettings;
-    DebugLog('library: BookManager chosen');
-    if (Was = LIBRARY_BOOKMANAGER) or not BookManagerUp then
+    // nothing of a BookManager to show yet - none paired on the network,
+    // none of its books in the library: the library shown stays until one
+    // is paired (zip 560 - the owner's Big Picture run: BookManager
+    // chosen, the panel cancelled, and the library was BookManager's and
+    // empty from then on, the page's menu saying "BookManager")
+    Known := False;
+    for I := 0 to High(FRecent) do
+      if SameText(StreamLibraryOf(FRecent[I].FileName), LIBRARY_BOOKMANAGER) then
+        Known := True;
+    // ... or a book here that BookManager's view shows (downloaded from
+    // it: LibraryHides, zip 561) - counted as that library would show it
+    if not Known then
     begin
-      DebugLog('library: no paired BookManager on the network (or it was shown already) - the link panel');
+      Kept := FLibraryChoice;
+      FLibraryChoice := LIBRARY_BOOKMANAGER;
+      Known := ShownBookCount > 0;
+      FLibraryChoice := Kept;
+    end;
+    if (Was <> LIBRARY_BOOKMANAGER) and not BookManagerUp and not Known then
+    begin
+      FLibraryPending := True;
+      DebugLog('library: BookManager chosen - none paired on the network and none of its books known: ' +
+        LibraryName(Was) + ' stays shown until one is paired - the link panel');
       StartLink;
       Exit;
     end;
+    FLibraryChoice := LIBRARY_BOOKMANAGER;
+    SaveSettings;
+    DebugLog('library: BookManager chosen');
+    // shown already and chosen again: the link panel (pairing, Get books
+    // from BookManager). Until zip 591 the panel came whenever no paired
+    // BookManager was on the network too - the owner, 09:20: "It is
+    // POSSIBLE that you already have some content from that BookManager.
+    // It seems more sensible to display that library IF you have
+    // downloads or cached copies ... without this tweak there is no way
+    // to access cached copies". Now its library is shown (Known: it has
+    // books to show); the panel is one more choosing of the row away
+    if Was = LIBRARY_BOOKMANAGER then
+    begin
+      DebugLog('library: BookManager was shown already - the link panel');
+      StartLink;
+      Exit;
+    end;
+    if not BookManagerUp then
+      DebugLog('library: no paired BookManager on the network - its library shown with what is known of it ' +
+        '(choose BookManager again for the link panel)');
     FPadMenu.Hide;
     ShowLibrary;
     Exit;
@@ -7626,10 +8163,26 @@ begin
     ShowLibrary;
     Exit;
   end;
-  // Choose a books folder: the row after Downloaded, Android only (zip
+  // Cached: the row after Downloaded (zip 585); faded with no books in
+  // it - nothing happens, as Downloaded's
+  if AIndex = Length(WEB_LIBRARIES) + 2 then
+  begin
+    if CachedCount = 0 then
+    begin
+      DebugLog('library: Cached has no books - its row is faded');
+      Exit;
+    end;
+    FLibraryChoice := LIBRARY_CACHED;
+    SaveSettings;
+    DebugLog('library: Cached chosen');
+    FPadMenu.Hide;
+    ShowLibrary;
+    Exit;
+  end;
+  // Choose a books folder: the row after Cached, Android only (zip
   // 525); its books are Downloaded's - shown there once one is chosen
   // (ChooseBooksFolder)
-  if BookFolderSupported and (AIndex = Length(WEB_LIBRARIES) + 2) then
+  if BookFolderSupported and (AIndex = Length(WEB_LIBRARIES) + 3) then
   begin
     DebugLog('library: Choose a books folder');
     ChooseBooksFolder;
@@ -8245,6 +8798,18 @@ begin
   Id := MainRowId(AIndex);
   if (Id < 0) or MenuRowOff(Id) then
     Exit;
+  // a submenu's row: its list; its Back: the menu before (zip 587)
+  if IsSubMenu(Id) then
+  begin
+    FSubRow := Id + 1;
+    ShowPadMenu;
+    Exit;
+  end;
+  if Id = MENU_BACK then
+  begin
+    SubMenuBack;
+    Exit;
+  end;
   case Id of
     // Play / Pause (zip 513): the menu closed, the book played or paused
     MENU_PLAY:
@@ -8295,6 +8860,20 @@ begin
         // the library made again is in front: the menu over it again
         ShowPadMenu;
         SelectMain(MENU_SORT);
+      end;
+    MENU_UNAVAILABLE:
+      begin
+        // On / Off - the menu stays, the library behind it made again
+        FHideUnavailable := not FHideUnavailable;
+        if FHideUnavailable then
+          DebugLog('library: Show unavailable books - Off')
+        else
+          DebugLog('library: Show unavailable books - On');
+        SaveSettings;
+        if LibraryShowing then
+          RedrawLibrary;
+        ShowPadMenu;
+        SelectMain(MENU_UNAVAILABLE);
       end;
     MENU_CONTENTS:
       if (EpubUnum1.Book <> nil) and not LibraryShowing then
@@ -8376,6 +8955,12 @@ begin
   // the link panel too (Done ends the link)
   if FMenuMode in [MODE_START, MODE_LINK] then
     Exit;
+  // a submenu: the menu it was opened from (zip 588 - stack-like)
+  if (FMenuMode = MODE_MAIN) and (FSubRow > 0) then
+  begin
+    SubMenuBack;
+    Exit;
+  end;
   FPadMenu.Hide;
   OfferBooksIfEmpty;
 end;
@@ -8625,6 +9210,12 @@ begin
     Key := 0;
     Exit;
   end;
+  // ANY key makes the keyboard the control method (zip 578, the owner:
+  // "The last used control method should be deemed the current control
+  // method") - until 578 only a key in a menu did. Not the system's Back,
+  // not a TV's remote (its keys are the remote's buttons)
+  if not SystemBack and not FTV then
+    SetPadKeys(True);
   // typing in the find box is text, not the reader's keys (P, D, L, R ...)
   if (edFind <> nil) and edFind.IsFocused then
     Exit;
@@ -8706,17 +9297,66 @@ begin
     Key := 0;
     Exit;
   end;
-  // Esc in the library: back to the open book
-  if (Key = vkEscape) and LibraryShowing and (EpubUnum1.Book <> nil) then
-  begin
-    HideLibrary;
-    Key := 0;
-    Exit;
-  end;
+  // (Esc in the library went back to the open book until zip 577: now
+  // only its cover does - the owner, of B, Select / View, Esc and the
+  // bar's button: "disable those as well")
+  // THE ARROWS ARE THE D-PAD (zip 579, the owner: "When reading they
+  // should do what the dpad does"): on a page the paragraph before /
+  // after and the sentence before / after, the reading with them
+  // (PadPress - a book with no sound: the text a little, a page); in the
+  // library the cover chosen, Enter opens it. In a menu they were the
+  // menu's already (above)
+  if not (ssCtrl in Shift) and not (ssAlt in Shift) then
+    case Key of
+      vkUp, vkDown, vkLeft, vkRight:
+        begin
+          case Key of
+            vkUp: PadPress(PAD_UP);
+            vkDown: PadPress(PAD_DOWN);
+            vkLeft: PadPress(PAD_LEFT);
+          else
+            PadPress(PAD_RIGHT);
+          end;
+          Key := 0;
+          KeyChar := #0;
+          Exit;
+        end;
+      vkReturn:
+        if LibraryShowing then
+        begin
+          PadPress(PAD_PLAY);
+          Key := 0;
+          KeyChar := #0;
+          Exit;
+        end;
+    end;
   // the library: the reader's keys (P, D, L, [ ] ...) wait for the page;
   // Ctrl+O still opens a book
   if LibraryShowing and not ((ssCtrl in Shift) and ((KeyChar = 'o') or (KeyChar = 'O') or (Key = Ord('O')))) then
     Exit;
+  // the page moved by hand - the keys TEpubView took itself while it had
+  // the focus (zip 579: it never has now): a page back / on, its top and
+  // its foot
+  case Key of
+    vkNext, vkPrior, vkHome, vkEnd:
+      begin
+        case Key of
+          vkNext: View1.Page(True);
+          vkPrior: View1.Page(False);
+          vkHome: View1.ScrollPos := 0;
+        else
+          View1.ScrollPos := MaxInt;
+        end;
+        Key := 0;
+        Exit;
+      end;
+  end;
+  if (KeyChar = ' ') and not (ssCtrl in Shift) then
+  begin
+    View1.Page(not (ssShift in Shift));
+    KeyChar := #0;
+    Exit;
+  end;
   if (KeyChar = 'p') or (KeyChar = 'P') then
   begin
     btnPlayClick(nil);
@@ -9330,9 +9970,16 @@ begin
 end;
 
 procedure TfrmMain.AutoPlay(const ABook: string);
+const
+  { A new book's start is looked for in this many clips from its first. }
+  FRONT_CLIPS = 500;
+  { A clip this much EARLIER in the audio than the clip before it, s:
+    the narration's start (the clips before it were timed at its end). }
+  FRONT_BACK_S = 60;
 var
   B: TEpubBook;
   From: string;
+  J, S: Integer;
 begin
   B := EpubUnum1.Book;
   if (B = nil) or (Length(B.Clips) = 0) or FLearn or FPlaying or FOpening or LibraryShowing or
@@ -9343,7 +9990,28 @@ begin
   else if FClip >= 0 then
     From := Format('clip %d, where it was paused', [FClip])
   else
-    From := 'from its start';
+  begin
+    // A new book: from where its NARRATION starts (zip 568). The first
+    // clips of a built book can be timed at the audio's END - a title
+    // page's words matched to the closing credits (the owner's Guards!
+    // Guards!: clips 0 - 3 at 47871 s of 47877, so a new book began with
+    // its last seconds and the page went to the last chapter). The last
+    // place in the first FRONT_CLIPS where the audio goes BACK by more
+    // than FRONT_BACK_S is the start; none: clip 0, as before.
+    S := 0;
+    for J := 1 to Min(FRONT_CLIPS, High(B.Clips)) do
+      if (B.Clips[J].AudioPath = B.Clips[J - 1].AudioPath) and
+        (B.Clips[J].ClipBegin < B.Clips[J - 1].ClipBegin - FRONT_BACK_S) then
+        S := J;
+    if S > 0 then
+    begin
+      FSeekClip := S;
+      From := Format('from its start - clip %d at %.1f s; the %d clip(s) before it are timed at %.0f s, the ' +
+        'audio''s end', [S, B.Clips[S].ClipBegin, S, B.Clips[0].ClipBegin]);
+    end
+    else
+      From := 'from its start';
+  end;
   DebugLog('open: playing at once (' + From + ')');
   btnPlayClick(nil);
 end;
@@ -10237,7 +10905,8 @@ var
   I, First: Integer;
   Offset, Size: Int64;
   InBook: Boolean;
-  Url, Kept: string;
+  Url, Kept, KeptFrom: string;
+  Src, Dst: TFileStream;
 begin
   DebugLog(Format('clip %d: opening its audio', [AClip]));
   Result := False;
@@ -10253,6 +10922,7 @@ begin
       // m4b took the phone nine seconds in the window's thread, and
       // Android offered to close the app ("isn't responding").
       InBook := False;
+      KeptFrom := '';
       if AudioInBook(B.Zip, C.AudioPath, Offset, Size) then
         try
           // a book streamed from BookManager (zip 392): its audio streamed
@@ -10266,6 +10936,17 @@ begin
             if InBook then
               DebugLog(Format('clip %d: playing %s from this device''s copy of the book (%d bytes at %d)',
                 [AClip, C.AudioPath, Size, Offset]))
+            else if Kept <> '' then
+            begin
+              // a player of whole files (a desktop's FFmpeg) with the copy
+              // here (zip 565): the audio is copied out of the COPY below,
+              // as a book of this computer's is - not asked of BookManager.
+              // Until 565 it went to BookManager's /slice though "kept here
+              // - read from this copy from now on" had been logged
+              KeptFrom := Kept;
+              DebugLog(Format('clip %d: %s is in this device''s copy of the book (%d bytes at %d) - copied out ' +
+                'for the player', [AClip, C.AudioPath, Size, Offset]));
+            end
             else
             begin
               // a copy kept here while it plays, when there is room
@@ -10323,8 +11004,35 @@ begin
         if not TFile.Exists(Target) then
         begin
           ForceDirectories(FAudioFolder);
-          DebugLog(Format('clip %d: extracting %s to %s', [AClip, C.AudioPath, Target]));
-          B.Zip.Extract(C.AudioPath, Target);
+          if KeptFrom <> '' then
+          begin
+            // out of the copy kept of a streamed book: its bytes as they
+            // lie there (stored - AudioInBook), no network
+            DebugLog(Format('clip %d: copying %s out of %s to %s', [AClip, C.AudioPath, KeptFrom, Target]));
+            try
+              Src := TFileStream.Create(KeptFrom, fmOpenRead or fmShareDenyNone);
+              try
+                Dst := TFileStream.Create(Target, fmCreate);
+                try
+                  Src.Position := Offset;
+                  Dst.CopyFrom(Src, Size);
+                finally
+                  Dst.Free;
+                end;
+              finally
+                Src.Free;
+              end;
+            except
+              // no half file left to be taken for the audio next time
+              System.SysUtils.DeleteFile(Target);
+              raise;
+            end;
+          end
+          else
+          begin
+            DebugLog(Format('clip %d: extracting %s to %s', [AClip, C.AudioPath, Target]));
+            B.Zip.Extract(C.AudioPath, Target);
+          end;
           DebugLog(Format('clip %d: extracted, %d bytes', [AClip, TFile.GetSize(Target)]));
         end;
         DebugLog(Format('clip %d: opening it in the player', [AClip]));
@@ -10523,6 +11231,13 @@ begin
   end
   else
     lblStatus.StyledSettings := lblStatus.StyledSettings + [TStyledSetting.FontColor];
+  if (lblLibBarTitle <> nil) and FDark then
+  begin
+    lblLibBarTitle.StyledSettings := lblLibBarTitle.StyledSettings - [TStyledSetting.FontColor];
+    lblLibBarTitle.TextSettings.FontColor := DARK_PANEL_TEXT;
+  end
+  else if lblLibBarTitle <> nil then
+    lblLibBarTitle.StyledSettings := lblLibBarTitle.StyledSettings + [TStyledSetting.FontColor];
   if FDark then
   begin
     lblSpeed.StyledSettings := lblSpeed.StyledSettings - [TStyledSetting.FontColor];
@@ -10802,6 +11517,7 @@ procedure TfrmMain.View1WordClick(Sender: TObject; AWord: Integer);
 var
   C: Integer;
 begin
+  PointerUsed;
   if FLearn then
   begin
     // the phrase / sentence / paragraph (cbStep) the word is in - a click
@@ -10979,10 +11695,22 @@ begin
     if btnLibMenu <> nil then
       btnLibMenu.Visible := LibraryShowing;
   end;
+  // a desktop's window (zip 562, owner 05:41: "The top toolbar has no
+  // useful functions for the library screen"): the library's own bar
+  // while the library shows, the reading bar with a page
+  if (layLibBar <> nil) and not MenuLayout then
+  begin
+    if layLibBar.Visible <> LibraryShowing then
+    begin
+      layLibBar.Position.Y := layTop.Position.Y;
+      layLibBar.Visible := LibraryShowing;
+      layTop.Visible := not LibraryShowing;
+    end;
+  end;
   if LibraryShowing and TouchBuild then
     S := 'Library - tap a cover to read'
   else if LibraryShowing then
-    S := 'Library - click a cover to read (Esc: back to the open book)'
+    S := 'Library - click a cover to read'
   else if B = nil then
     S := 'No book open'
   else
@@ -11517,6 +12245,12 @@ begin
     DebugLog('library: empty - Downloaded has no books (Select library offered)');
     Exit('Nothing downloaded');
   end;
+  // Cached, empty (zip 585)
+  if SameText(AShown, LIBRARY_CACHED) then
+  begin
+    DebugLog('library: empty - Cached has no books (Select library offered)');
+    Exit('Nothing cached');
+  end;
   // a library whose books are all on this device already (zip 490)
   Listed := LibraryListedCount(AShown);
   if Listed > 0 then
@@ -11590,6 +12324,12 @@ begin
   Result := Result + [TPadMenu.Item('Downloaded', 'Books you''ve copied here')];
   Result[High(Result)].Dim := DownloadedCount = 0;
   if SameText(AShown, LIBRARY_DOWNLOADED) and not Result[High(Result)].Dim then
+    ASel := High(Result);
+  // Cached: the streamed books kept whole in the cache (zip 585); faded
+  // when there are none
+  Result := Result + [TPadMenu.Item('Cached', 'Streamed books kept here')];
+  Result[High(Result)].Dim := CachedCount = 0;
+  if SameText(AShown, LIBRARY_CACHED) and not Result[High(Result)].Dim then
     ASel := High(Result);
   // Choose a books folder: Android's folder picker, the last library row
   // (zip 525, owner 18:43: "Simply make the last option on Select Library
@@ -11672,6 +12412,57 @@ begin
   DebugLog('library: ' + BookFileName(AName) + ' - its BookManager is not on the network');
   Say('Not on the network', Format('"%s" is read from %s, which is not running on the network now. Start ' +
     'BookManager on the computer and its books can be read here again.', [Title, StreamFolderName(AName)]));
+end;
+
+function TfrmMain.UnavailableHidden(const AName: string): Boolean;
+var
+  State: TBookState;
+begin
+  Result := False;
+  if not FHideUnavailable then
+    Exit;
+  // the open book keeps its cover (the way back to it)
+  if (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameBookKey(AName, FBookFile) then
+    Exit;
+  State := BookState(AName);
+  // not sure yet at a start: under its spinner (zip 569), out when
+  // LIB_LOOK_MS is over (tmLibLook draws the library again)
+  if (State = bsUnreachable) and (TThread.GetTickCount64 - FStartedAt < LIB_LOOK_MS) then
+    Exit;
+  // its BookManager or web library not answering, its card or drive out.
+  // A file that is gone is not this: it is taken off, or shown to be
+  Result := State in [bsAway, bsUnreachable];
+end;
+
+function TfrmMain.CachedCount: Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 0 to High(FRecent) do
+    if IsStreamName(FRecent[I].FileName) and StreamHasCopy(FRecent[I].FileName) then
+      Inc(Result);
+end;
+
+function TfrmMain.IsSubMenu(AId: Integer): Boolean;
+var
+  K: Integer;
+begin
+  Result := False;
+  for K := Low(READER_MENU_SUB) to High(READER_MENU_SUB) do
+    if READER_MENU_SUB[K].Parent = AId then
+      Exit(True);
+end;
+
+procedure TfrmMain.SubMenuBack;
+var
+  Was: Integer;
+begin
+  Was := FSubRow - 1;
+  FSubRow := 0;
+  ShowPadMenu;
+  if Was >= 0 then
+    SelectMain(Was);
 end;
 
 end.

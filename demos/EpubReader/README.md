@@ -20,7 +20,7 @@ deploys Skia's library (`sk4d.dll`, `libsk4d.so`, ...) next to the program.
 | | |
 |---|---|
 | File > Open, Ctrl+O | choose a book |
-| File > Library | the covers of the last 10 books (again: back to the page) |
+| Library (the tool bar's first button) | the covers of every book in the library. The library has its own bar there (0.0.562): Select library..., Open a book..., the order, and the library's name and count. File > Library is gone |
 | File > Recently Opened | the last 10 books, each reopened where you left off |
 | File > Exit | close (the place in the book is kept) |
 | Edit > Find, Ctrl+F | the find bar: words or the start of a word, anywhere in the book; Enter / F3 next, Shift+Enter / Shift+F3 previous, Esc closes. A match is lit and Play starts there |
@@ -33,7 +33,8 @@ deploys Skia's library (`sk4d.dll`, `libsk4d.so`, ...) next to the program.
 | speed slider, [ / ] | playing speed 0.5x - 1.5x in steps of 0.1, the pitch kept (FFmpeg's atempo: needs `swscale-9.dll` and `avfilter-11.dll`); click the `1.0x` label for normal speed; the new speed starts when the slider stops moving |
 | click a word | play from there |
 | A- / A+, Ctrl+Minus / Ctrl+Plus | text size |
-| wheel, arrows, Page Up / Page Down, Space, Home / End | scroll |
+| Up / Down, Left / Right | on a page: the paragraph before / after, the sentence before / after - the reading and the highlight go with them, as a pad's D-pad (0.0.579; a book with no sound: a little, a page). In the library: the cover chosen (Enter opens it). In a menu: the menu's rows and values |
+| wheel, Page Up / Page Down, Space, Home / End | move the page by hand |
 
 ### Learn to read
 
@@ -84,7 +85,7 @@ Copy-protected books are refused with a message.
 The reader keeps, in `EpubReader.json` (`%APPDATA%\EpubReader` on
 Windows, `~/Library/Application Support/EpubReader` on macOS,
 `~/.config/EpubReader` on Linux): dark mode, text size, speed, and the
-last 10 books with the place you left each one. `"debug": true` (set by
+library's books with the place you left each one. `"debug": true` (set by
 hand in the file; false otherwise) shows debugging aids such as File >
 Go to Footnote - a list of the book's notes. Any book opens where you
 left it - the sentence lit - and plays from there at once; a book not
@@ -147,15 +148,15 @@ this is needed only when the controls change.
 | Pad | On the page | In the library | In the menu |
 |---|---|---|---|
 | A (bottom face button) | play / pause | open the chosen book | choose |
-| B (right face button) | - | back to the book | back / close |
+| B (right face button) | the library (0.0.570) | - (0.0.576: A opens the book) | back / close |
 | X (left face button) | say it again (Learn to read) | - | - |
 | Y (top face button) | dark mode | - | - |
-| D-pad, left stick | up / down a little, left / right a page | choose a cover | up / down; left / right change a value |
-| Right stick | scroll | - | - |
-| Shoulders | sentence back / on | - | - |
+| D-pad, left stick | up / down the paragraph before / after, left / right the sentence before / after - the reading and the highlight go with it, as the Apple TV's (0.0.570; a book with no sound: up / down a little, left / right a page) | choose a cover | up / down; left / right change a value |
+| Right stick | nothing since 0.0.572 (layout revision 7): the D-pad moves through the text, paused or playing | - | - |
+| Shoulders | nothing since 0.0.571 (layout revision 6): the D-pad steps by sentence. The actions Previous / Next sentence are still there to bind in Steam | - | - |
 | Triggers (full pull) | chapter back / on | - | - |
 | Start / Menu | the menu | the menu | close |
-| Select / View | the library | back to the book | the library |
+| Select / View | Select library: Downloaded, BookManager, Public (0.0.580; B goes to the library itself) | Select library | Select library |
 
 The menu: (on a book's page, since zip 513, first **Play** - or **Pause** while the book
 plays: the menu closes and the book plays or pauses; faded for a book
@@ -227,12 +228,17 @@ hundred KB, so take it soon after the run.)
 ## Library
 
 Started without a book on the command line, the reader shows the
-**library** where the page goes: the covers of the last 10 books, the
-current one (the last read) large, the grid as big as the window allows
-and centred. Click a cover to read that book; with a book open, its own
-cover or Esc goes back to it. File > Library shows it at any time. A
-book that is no longer there is shown faint (a click takes it off the
-list).
+**library** where the page goes: the covers of all its books, the
+current one (the last read) large - two columns and two rows of the
+grid - and the rest beside and below it, in rows that scroll (the wheel,
+the bar, the pad's or the keys' selection). Eight columns in a 16 : 9
+window, more in a wider one, fewer in a narrower. Click a cover to read that book; with a book open, its own
+cover goes back to it (only its cover since 0.0.577 - not Esc, B or
+Select / View). The tool bar's Library button shows it at any time. A
+book whose file is gone is read from the library that lists it
+(BookManager, Public) from then on, its place kept, or taken off the
+library when none does (0.0.563; a file on a drive or share that is not
+there now is kept, faint).
 
 **On a phone, a tablet (and by touch on a TV box) a tap OPENS a cover's
 book, and a hold (a quarter of a second) SELECTS it - the frame goes
@@ -256,11 +262,12 @@ and the menu's title says "- unavailable" (zip 450).
 
 Each time the library shows (at start-up too), EpubBuilder's output
 folder (Transcribed - or the one set in EpubBuilder) is looked through:
-a book the reader has not seen there before is added to the library,
-after the book read last, the newest first - so a book just built, or a
-benchmark's book kept, is there when the reader opens. Each book is
-added once: one taken off the list stays off (the settings keep the
-names seen, "seen"); every book there is still in Open a book.
+a book there that is not in the library is added to it, after the book
+read last, the newest first - so a book just built, or a benchmark's
+book kept, is there when the reader opens. The library has no limit:
+every book of the folder is in it (until 0.0.558 a book was added only
+once and the settings' "seen" names kept it out afterwards; "seen" is
+no longer used).
 
 Covers are cached as PNG in a `covers` folder beside `EpubReader.json`,
 named by a hash of the book's file name, at most 600 px high: the book's
@@ -800,7 +807,19 @@ computer's copy first, so they are in Downloaded and BookManager's view
 is empty - since zip 488 it says so ("All 12 of BookManager's books are
 on this computer already - they are in Downloaded"). An empty desktop
 library always says why (Downloaded: File > Open / Select library;
-BookManager not paired or away; Public's list not come). A phone, tablet or TV
+BookManager not paired or away; Public's list not come). Since 0.0.560
+(every reader) Select library > BookManager with no paired BookManager
+on the network and none of its books known does not change the library
+shown: the link panel opens, naming the BookManagers heard and where the
+pairing is asked from (BookManager's Reader tab; a server with no
+window: its admin program's Devices tab), and BookManager becomes the
+library shown once one is paired - Cancel leaves the library as it was.
+Since 0.0.561 (every reader) a library's view is ALL its books: a book
+BookManager or a web library lists that this device has a copy of is
+shown there too, labelled "Downloaded" and read from the copy (until
+then it was in Downloaded only, and a BookManager serving the same
+books as the computer has was an empty library).
+A phone, tablet or TV
 since zip 490 too: its empty library's box (No books yet) is then "No new
 books in BookManager" - "All N of BookManager's books are on this TV
 already, so they are in the Downloaded library: Select library >

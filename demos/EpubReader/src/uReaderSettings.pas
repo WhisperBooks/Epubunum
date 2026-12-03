@@ -83,6 +83,9 @@ type
   TReaderSettings = record
     { Dark mode. }
     Dark: Boolean;
+    { The library leaves out the books that cannot be read now (the
+      menu's Show unavailable books: Off; zip 583). }
+    HideUnavailable: Boolean;
     { The debug notes menu (written every time, to be set by hand). }
     Debug: Boolean;
     { Text size. }
@@ -130,17 +133,14 @@ type
     StreamSeen: TArray<string>;
     { Another books folder, put in the file by hand (read, never written). }
     BooksFolder: string;
-    { EpubBuilder's books the library has seen (lower case). }
+    { EpubBuilder's books the library had seen (lower case) - not used
+      since zip 558, kept as read. }
     Seen: TArray<string>;
     { The library, the latest read first. }
     Recent: TArray<TRecentBook>;
   end;
 
 const
-  { Books kept in the library (FRecent). It was RECENT_MAX until zip 325:
-    the library grew out of the recent list, and ten was all a phone's
-    library could hold (owner: "seems very low"). }
-  LIBRARY_MAX = 1000;
   { The library's orders as the settings file keeps them (the menus'
     names are uMain's LIBRARY_SORT_NAMES). }
   LIBRARY_SORT_KEYS: array[TLibrarySort] of string = ('recent', 'title', 'author', 'year', 'genre');
@@ -315,6 +315,7 @@ begin
       Result := True;
       O := TJSONObject(V);
       O.TryGetValue<Boolean>('dark', S.Dark);
+      O.TryGetValue<Boolean>('hideUnavailable', S.HideUnavailable);
       O.TryGetValue<Boolean>('debug', S.Debug);
       S.BooksTrees := nil;
       O.TryGetValue<string>('linkId', S.LinkId);
@@ -376,7 +377,7 @@ begin
       S.Recent := nil;
       if O.TryGetValue<TJSONArray>('recent', A) then
         for I := 0 to A.Count - 1 do
-          if (A.Items[I] is TJSONObject) and (Length(S.Recent) < LIBRARY_MAX) then
+          if A.Items[I] is TJSONObject then
           begin
             E := TJSONObject(A.Items[I]);
             R := Default(TRecentBook);
@@ -426,6 +427,7 @@ begin
   O := TJSONObject.Create;
   try
     O.AddPair('dark', TJSONBool.Create(S.Dark));
+    O.AddPair('hideUnavailable', TJSONBool.Create(S.HideUnavailable));
     // written every time, so it can be found and set by hand
     O.AddPair('debug', TJSONBool.Create(S.Debug));
     O.AddPair('textSize', TJSONNumber.Create(S.TextSize));

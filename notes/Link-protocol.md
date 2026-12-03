@@ -121,6 +121,14 @@ panel opens and waits; "Address..." is a row on it.
 ## 5. HTTP (both servers)
 
 - One request a connection (Indy, KeepAlive off: the server closes).
+  EVERY ANSWER MUST SAY SO: `Connection: close` (zip 567). An HTTP/1.1
+  answer without it promises a connection that stays, and FFmpeg 8.1
+  takes the promise: to seek in /slice it reads the REST of the answer -
+  a book's whole audio - to ask again on the same connection, finds it
+  closed and gives up ("Invalid data found when processing input").
+  Indy's servers send the header by themselves; bookmanagerd (FPC's
+  fphttpserver) did not until its delivery 20. A server of the link
+  written anew: send it, or really keep the connection.
 - Every answer is JSON `application/json; charset=utf-8`, UTF-8 whatever
   the header says, except /book and /slice. Errors:
   `{"ok":false,"error":"<text>"}` with 401 (not paired), 403 (pairing:

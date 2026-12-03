@@ -63,7 +63,17 @@ SUMMARY = "EpubReader: reading, listening and its menu."
 #   5 - 2026-11-23: Menu on F5 and Queue ("Library") on F6 (owner: "we
 #       should change F2 -> F5 and F3 -> F6 to avoid potential Reader
 #       issues" - the reader's F3 is find next)
-LAYOUT_REVISION = 5
+#   6 - 2026-12-03: the shoulders unbound (owner: "Unbind the shoulder
+#       button actions - I'd forgotten them"; the D-pad's Left / Right
+#       step by sentence since zip 570). The ACTIONS SentencePrev /
+#       SentenceNext stay in the manifest - a player can bind them in
+#       Steam, and the reader still acts on them - so no interaction is
+#       taken away: LAYOUT_MAJOR as it was
+#   7 - 2026-12-03: the right stick unbound (owner: "Also the stick
+#       scroll - turn that off. When paused the DPad can do the
+#       scrolling"). The analog ACTION Scroll stays in the manifest, as
+#       the sentence actions do
+LAYOUT_REVISION = 7
 # RAISE WHEN AN INTERACTION IS ADDED OR TAKEN AWAY (owner, 2026-11-22: "raise
 # the major revision code as well as defining new interactions"); written
 # into every layout in place of TSteamAPI's "major_revision" "0"
@@ -112,7 +122,8 @@ LOCALIZATION = {"english": [
 ]}
 BINDINGS = {
     "Reader": [
-        ("right_joystick", None, "Scroll"),
+        # (the right stick: unbound since revision 7 - Scroll has no
+        # stick of its own now)
         ("dpad", "dpad_north", "Up"),
         ("dpad", "dpad_south", "Down"),
         ("dpad", "dpad_west", "Left"),
@@ -126,8 +137,8 @@ BINDINGS = {
         ("button_diamond", "button_b", "Back"),
         ("button_diamond", "button_x", "Again"),
         ("button_diamond", "button_y", "Dark"),
-        ("switch", "left_bumper", "SentencePrev"),
-        ("switch", "right_bumper", "SentenceNext"),
+        # (the shoulders: unbound since revision 6 - SentencePrev /
+        # SentenceNext have no button of their own now)
         # a full pull ("click") of a trigger as a button
         ("left_trigger", "click", "ChapterPrev"),
         ("right_trigger", "click", "ChapterNext"),
@@ -137,6 +148,10 @@ BINDINGS = {
 }
 # the left stick moves in steps, like the d-pad
 MODES = {"joystick": "dpad"}
+# Actions of the manifest that NO default layout binds (revisions 6 - 7):
+# a player may bind them in Steam. TSteamAPI's writer refuses an action
+# that is neither bound nor in its profile's "optional" ("... not bound")
+UNBOUND = {"Scroll", "SentencePrev", "SentenceNext"}
 
 # THE MENU'S KEYS (the pad's menu of either program): action, kind, value,
 # what Controls calls it. kind "vk": a virtual key code (System.UITypes'
@@ -429,6 +444,22 @@ def main():
     pr = g.Profile([OUT_DIR], MANIFEST_NAME, "reader_controller_", TITLE, DESCRIPTION, "EpubReader",
                    SETS, LOCALIZATION, BINDINGS, {}, MODES, LAYOUT_REVISION, True, SUMMARY,
                    bound_sources_only=True)
+    # the actions left without a button on purpose (UNBOUND): into the
+    # writer's own table of them - a DICT, action -> what it needs (the
+    # writer reads `pr.optional.get(a)`; zip 573 gave it a set). None: the
+    # action needs nothing - it is simply not bound
+    optional = dict(getattr(pr, "optional", None) or {})
+    for name in sorted(UNBOUND):
+        optional.setdefault(name, None)
+    if hasattr(pr, "_replace"):
+        pr = pr._replace(optional=optional)
+    else:
+        try:
+            pr.optional = optional
+        except Exception:
+            object.__setattr__(pr, "optional", optional)
+    for name in UNBOUND:
+        assert not any(b[-1] == name for rows in BINDINGS.values() for b in rows), f"{name}: bound, yet in UNBOUND"
     # every key and every use of the pointer means an action of the manifest
     actions = {a[1] for _, _, acts in SETS for a in acts}
     for row in MENU_KEYS + MENU_POINTER:

@@ -3613,3 +3613,1008 @@ demos/EpubBuilder/README.md, CLAUDE.md, demos/common/uVersion.pas (555).
   the user renames it). Two books with one main title: _001.
 - TO SEE: Choose... a Kindle book and a dropped folder's jobs - the
   outputs' names.
+
+(Moved from CLAUDE.md in zip 562 - 2026-12-03: zips 480 - 557, sessions 24 - 27.)
+
+## Zips 480 - 489 (2026-11-29 21:50 - 2026-11-30 06:10)
+- Select library, Public and streaming on Android (480), the
+  "Downloaded" label (481 - 482), the Downloaded library (483), the
+  desktops' Select library, Public, pairing and streaming (484 - 489):
+  their sections are in `archive/CLAUDE.002` (moved in zip 501; `grep -n
+  "## Zip 483" archive/CLAUDE.002`).
+
+- 06:12 - 06:25 the owner: "Are we set up for multiple BookManagers on
+  local network?" - told: each pairs and streams (a tree per BookManager
+  id, tokens per name), but all show as ONE "BookManager" library and a
+  file name in two of them is one entry. The owner: "fine for now" -
+  "Multiple BookManagers will have to wait as I'll need to build
+  libraries". Back to Android.
+- 06:28 THE PIXEL, 0.0.489 (Android 17): Public's list by HTTPS (item 1c
+  of Next - works; 14 s after asked, the same second BookManager was
+  first heard - Wi-Fi coming up); Carol played through 127.0.0.1:47840 by
+  MediaPlayer (item 1b - works; open 1.3 s), its 87 MB copy kept in 2.1 s.
+  The debugger's signal at closing (Exception Object Address 0x0) came
+  after "app: left - place and settings saved" - Android ending the
+  process; harmless.
+- 06:40 THE SHIELD, 0.0.489 (adb over the network, 192.168.1.60:5555):
+  "none chosen yet ... Downloaded shown" (its 30 books on the memory card
+  720D-25F6 kept in view); BookManager heard in 2 s, 12 books; OK held =
+  the menu; Select library > Public: list in 0.7 s, both books, covers,
+  prepared; > BookManager: EMPTY, the "No books yet" box stayed - the
+  owner 06:44: "Yes, books are duplicated. After selecting BookManager
+  though and it finding nothing new it just stayed open on the Library
+  selection dialog". He is putting books on new SD cards and spreading
+  them over machines for tests. Not tried on the Shield yet: a Public
+  book played, Download book, a BookManager book played.
+
+## Zips 490 - 501 (2026-11-30 06:48 - 12:41)
+- The empty library's box (490), a download's log line (491), a card or
+  drive taken out keeps its books (492), books folders kept writable
+  (493), notes - Vega OS, Fire TVs, 3D remotes (494), the Android 32-bit
+  build for Fire TVs (495), the log in logcat (496), a downloaded book's
+  cache copy dropped (497), a TV remote on the page as the Apple TV's
+  (498 - 500: Up / Down a paragraph), Select library's rows alone (499),
+  Download to (501): their sections are in `archive/CLAUDE.002` (moved in
+  zip 512; `grep -n "## Zip 498" archive/CLAUDE.002`).
+
+## Zips 502 - 511 (2026-11-30 12:41 - 14:05)
+- The Fire TV remote's model and render_remote.py (502 - 505: all 13
+  pictures right), the pictures git-ignored (506), a TV shows the
+  remote's picture at each press (507 - 508: the .dproj's deployment,
+  Android 32-bit output ignored), the Remote page (509 - 510), Download to
+  names a card or drive as Android does (511): their sections are in
+  `archive/CLAUDE.002` (moved in zip 518; `grep -n "## Zip 507"
+  archive/CLAUDE.002`).
+
+## Zips 512 - 527 (2026-11-30 14:05 - 19:10)
+- The download's bar (512), Play / Pause first in the page's menu
+  (513), the download's dialog with Cancel (514 - 515), never sized
+  ahead (516), books really checked (517 - 519), the empty library and
+  the cover chosen (520 - 521), the code audit (522), Say (523), the
+  empty library = Select library and the cover chooser's Back (524 -
+  525), BookState (526), Remove the copy in Downloaded only (527): their
+  sections - with the owner's words and the Shield's numbers - are in
+  `archive/CLAUDE.002` (moved in zip 528; `grep -n "## Zip 516"
+  archive/CLAUDE.002`).
+- 19:14 the owner: "sync + validate" - b5f420a = zips to 527 (above).
+- 19:15 the owner: "write handover with next lot of fixups listed as
+  next".
+
+## Zip 528 (on top of zip 527): the handover - session 23's state, the fixups next
+NO PACKAGE REBUILD; no .dproj; NO CODE CHANGED. Files: CLAUDE.md,
+archive/CLAUDE.002, demos/common/uVersion.pas (528).
+- CLAUDE.md: Where it stands (19:15) and Next (1 = the audit's fixups
+  4, identity, 2, 6, 5; 2 = the logs owed and the other Android
+  devices; the old 2 - 5 now 3 - 6; the old 6 - uMain's split stage 4 -
+  is 1c); zip sections 512 - 527 moved to archive/CLAUDE.002.
+
+## Session 24 (2026-11-30 19:23 - 22:46) - the fixups, Vega set up
+- One whole-book fetch (529), the cover frame yellow (530), a book's
+  identity by dc:identifier (531, 533), notes/Vega.md (532), the library
+  listed once per event (534, 535, 537), the download's dialog from one
+  list (536): their sections - with the Shield's logs - are in
+  `archive/CLAUDE.002` (moved in zip 538; `grep -n "## Zip 531"
+  archive/CLAUDE.002`).
+- 22:40 the owner: "sync + verify" - c4140a1 = zips to 537.
+- 22:43 the owner: how to turn a Vega stick off - told: it sleeps (hold
+  Home > Sleep); off = unplugged; Settings > My Fire TV > Restart; the
+  Mac's `vega exec vda connect` again afterwards (notes/Vega.md 7).
+- 22:46 the owner: "then write handover - next vega".
+
+## Zip 538 and session 25 (2026-11-30 22:46 - 2026-12-01 21:00) - ReaderVega, notes, the Worker
+- The handover (538); BookManager pairs a reader without a server (539 -
+  the Vega reader); notes: the Android TV shelf (540), every page
+  reachable (541), notes/OtherPlatforms.md (542); 543 not used; the
+  public library's /slice as a Cloudflare Worker (544) and its route
+  (545); ReaderVega zips 01 - 21 (its own CLAUDE.md): their sections are
+  in `archive/CLAUDE.002` (moved in zip 556; `grep -n "## Zip 544"
+  archive/CLAUDE.002`).
+
+## Session 26 (2026-12-01 21:16 - 2026-12-02 00:35) - the builder: drops, differences, names
+- The drop box - folders dropped, EPUBs paired with .m4b audiobooks
+  (546, 547), FastMM5 in debug builds (548) and the leak it found
+  (549, uMachine's gate), where the text and the narration disagree
+  (550: .differences.txt; 551: in the book as eu-differences; 552 - 553:
+  the desktop reader's Differences window; 554: compared word by word
+  after normalising - hyphens, numbers, apostrophes), the output named
+  after the book's title (555): their sections - with the owner's words
+  and runs - are in `archive/CLAUDE.002` (moved in zip 556; `grep -n
+  "## Zip 551" archive/CLAUDE.002`).
+- 00:34 the owner on 555: "Titles are a lot better now".
+- 00:35 the owner: "I'm processing a big queue now so claude.md handover
+  seems like a good idea" - zip 556.
+
+## Zip 556 (on top of zip 555): the handover - session 26's state
+NO PACKAGE REBUILD; no .dproj; NO CODE CHANGED. Files: CLAUDE.md,
+archive/CLAUDE.002, demos/common/uVersion.pas (556).
+- CLAUDE.md: Where it stands (00:35); Next 1 = the builder's open ends
+  (Wool, the differences' results, the offers), the old 1 - 9 now 2 -
+  10, Next 2 (the Vega reader) brought up to date; zip sections 538 -
+  555 and session 25's notes moved to archive/CLAUDE.002.
+
+## Session 27 (2026-12-02 09:10 - ) - a code review, eight findings mended
+- 09:10 the owner: "code review" of the repository. Read: lib/'s ZIP,
+  XML and MOBI readers, uLink's server, both PHP sites, the Worker; the
+  three programs only skimmed (notes/Code-audit.md is the reader's).
+- 09:24 "y" to mending 1 - 4; 11:00 "5-8 next"; 11:13 "just give me the
+  zip and updates for code-audit-20261202.md from now on", "I'll rebuild
+  all books - makes for a good test", "update claude.md and set the
+  build number correctly" - zip 557.
+- The note was first written as code-audit-20260212.md (the owner's
+  typing of the date); renamed by him to code-audit-20261202.md.
+
+## Zip 557 (on top of zip 556): the code review's eight fixes
+
+=====> PACKAGE REBUILD NEEDED <=====
+
+EpubUnum -> EpubUnumFMX -> dclEpubUnumFMX (lib/Epub.Zip, Epub.Mobi,
+Epub.Xml, Epub.Book changed - implementation only, no interface), then
+EpubReader, EpubBuilder, BookManager, EpubConsole. No .dproj. uLink
+(demos/common) is compiled by all three programs. NOTHING BUILT OR RUN.
+Files: demos/common/uLink.pas, demos/common/uVersion.pas (557),
+lib/Epub.Zip.pas, lib/Epub.Mobi.pas, lib/Epub.Xml.pas, lib/Epub.Book.pas,
+web/leaderboard/lib.php, api/register.php, api/submit.php,
+config.sample.php, README.md, web/link/index.php, lib.php,
+config.sample.php, README.md, tools/test_link.py,
+notes/Link-protocol.md, notes/code-audit-20261202.md (new), CLAUDE.md.
+1. uLink /pair: a code still good is not replaced (the same code shown
+   again, its wrong codes kept); after five wrong codes no new code for
+   30 s, doubled to an hour (429), until a pairing works; the code from
+   a GUID's bits, not Random. Was: ask again = five new guesses, without
+   end, from anywhere on the network.
+2. Leaderboard: a steam_id joins no existing person and renames nobody
+   (it is not proven); submit.php renames only a person of one machine.
+3. Epub.Mobi: the full name's and EXTH's lengths checked without a sum
+   that wraps; DecodeBytes never past its bytes; TextLen and the first
+   picture's record held against the file.
+4. Epub.Zip ReadBytes: stored sizes must agree; a deflated entry cannot
+   be over 1032 times its packed size - before anything is allocated.
+5. Link site: the Sign in button carries a mark of the browser it was
+   shown to (cookie link_confirm); a code first SHOWS the program
+   ("Add this program?"), the new action `claim` adds it.
+   tools/test_link.py follows (Browser.mark / confirm, new checks).
+6. Epub.Xml: comments and CDATA searched in place (Pos with a start;
+   FPC 3.2 on).
+7. Epub.Xml: in HTML mode a p / li / dt / dd / tr / td / th / option
+   straight inside an open one of its kind ends it; nothing entered
+   below 256 levels (XML_MAX_DEPTH). A document that closes its tags is
+   read as before. INDEX_VERSION 4, LAYOUT_CACHE_VERSION 2.
+8. Both sites: `trusted_proxies` (optional; without it nothing
+   changes); ln_https() no longer believes X-Forwarded-Proto from
+   anyone, and is true whenever `site` is https.
+- NOT KNOWN UNTIL IT RUNS: everything. Most likely to need a word from
+  the compiler: uLink's IncSecond / Min with Int64, Epub.Xml's
+  three-argument Pos under FPC, Epub.Mobi's Cardinal comparisons.
+- LEFT (the note's last section): /slice's `type` unchecked (Worker and
+  uLink), uploads not stopped at X-Link-Size, the registrations' races,
+  ExtractAll's '..' and no total, TEpubZipWriter.Destroy's Finish;
+  uBuilder.pas has no split plan; no tests for lib/; nothing builds on
+  a push.
+
+
+(Moved from CLAUDE.md in zip 569 - 2026-12-03: zips 558 - 563, session 28.)
+
+## Zip 558 (on top of b2ccf32 "Synch" = zip 557): no limit to the library; a desktop's library is its folders
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, src/uReaderSettings.pas,
+demos/EpubReader/README.md, demos/common/uVersion.pas (558), CLAUDE.md.
+- THE LOG AND EpubReader.json (the Steam build of 2026-11-24, Big
+  Picture): ten covers, all of Documents/EpubUnum/Transcribed; "recent"
+  10 entries, "seen" 44 names. That build cut the library at ten
+  (RECENT_MAX, until zip 325) and wrote every name it met into "seen";
+  a desktop took a "seen" name in never again - so a new build alone
+  would have shown the same ten.
+- uMain ScanTranscribed.Consider: "seen" no longer asked or added to
+  (SEEN_MAX gone) - a book in EpubBuilder's output folder / Transcribed
+  that is not in the library goes in, on every platform (a phone since
+  325). FSeen is only carried: read and written back as it came.
+- LIBRARY_MAX gone (uReaderSettings; AddScanned, ScanBatchDone,
+  RememberBook, ReadReaderSettings): FRecent is as long as the books
+  there are. RECENT_MAX (10) is still File > Recently Opened's length.
+- CHANGED WITH IT, the owner not asked: File > Recently Opened > Clear
+  the list empties the library until it is next shown - the folders'
+  books come back, their places forgotten. A desktop has no way to keep
+  a book of its folders out of its library now (a phone never had).
+- TO SEE (a NEW build - Win64, and the Steam folder staged again): the
+  start's log "Version: 0.0.558"; "library: added from EpubBuilder's
+  output or a books folder - ..." once for each of the books missing
+  (34 by "seen", those still in the folder), then
+  every cover; the title's count; a second start adds none.
+- NOT KNOWN UNTIL IT RUNS: how long the first start waits - a desktop
+  reads the missing books one after another in the window's thread
+  (AddScanned: the header and the cover of each) before the library is
+  drawn; the log's times between the "added" lines say. If it is long:
+  the phones' way (tmScan, one at a time, "Adding books") on the
+  desktops too - the next zip. Hundreds of covers as TImages on a
+  desktop (zip 325's "not thought through for hundreds") - the same.
+- NEXT (ask): the desktop's library after 558's log; then whether the
+  desktops take the phones' layout (MenuLayout: the page alone and the
+  pad menu - Big Picture has it already) and a build against a
+  BookManager / bookmanagerd on another machine.
+
+## Zip 559 (on top of zip 558): a desktop's library scrolls - 8 columns at 16 : 9, by its shape
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (559), CLAUDE.md.
+- 04:41 the owner, of 558 (it compiled and ran - "at least I can see
+  more"; no log sent): "The images should not all be visible at once.
+  They should scroll vertically ... if you had 1000 books they'd all be
+  on the one screen and extremely small. The number of columns should be
+  adaptive to the screen width according to aspect ratio. We'll need a
+  base number of columns, for example 8, that work on a FullHD / 4k
+  screen in full screen. The current books should still occupy a
+  double-sized grid space." And of the whole work (04:31): the order is
+  the layout, then a BookManager on another machine, then code-only
+  pairing (fpcBookManager's notes/code-only.md) - "the UI may alter as
+  we build ... TVOS / Vega are just the closest to good".
+- BuildLibrary: FLibScroll (the TVertScrollBox) on EVERY platform; its
+  mouse down / up (the finger's tap) only in a touch build. DrawLibrary:
+  a cover's HitTest = not TouchBuild (a desktop's cover keeps its click
+  and hint). The selection's frame is in the box and the box follows it
+  (ShowCoverSelection, as a TV's) - Big Picture's pad and the keys.
+- LayoutLibrary: the desktop's "largest tiles that all fit" is gone. A
+  desktop: columns = Round(LIB_COLS_BASE (8) x (width / height) /
+  LIB_COLS_ASPECT (16 : 9)), at least LIB_COLS_MIN (3), of the library's
+  own area (the window less menu, tool bar and LIB_SCROLL_BAR 20 px) -
+  so 8 in full screen on Full HD and 4K alike, a cover about 0.31 of
+  the height, the large one 0.63: three rows and a bit in view. A touch
+  build as before (the width / TOUCH_COVER_WIDTH). Its log line on a
+  desktop: "library: layout - N covers in C columns, each W x H, the
+  library W x H".
+- BY THE FORMULA, the owner's to judge: his 1920 x 1200 screen in Big
+  Picture is 16 : 10 - 7 columns, not 8; a maximised window with the
+  menu and tool bar is wider than 16 : 9 - 9. If 8 is wanted on every
+  full screen the rule is the SCREEN's width, not the shape: say.
+- NOT KNOWN UNTIL IT RUNS: the wheel over a cover (FMX hands a wheel
+  not taken to the parent - the scroll box should get it; recLibrary's
+  own handler only stops it reaching the page); the bar's real width;
+  a finger's drag on the Steam Deck's screen (a desktop build: no
+  LibScrollMouseUp); the place scrolled to after the library is drawn
+  again (the top, as a phone's).
+- STILL: every cover is a TImage loaded when the library is drawn - the
+  time with hundreds not measured (558's log not seen).
+
+## Zip 560 (on top of zip 559): Select library > BookManager with none paired no longer empties the library
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, src/uReaderLink.pas,
+demos/EpubReader/README.md, demos/common/uVersion.pas (560), CLAUDE.md.
+- 05:09 the owner, of 559 in Big Picture (2560 x 1440, three
+  screenshots): "Layout OK, menus need streamlining" - 8 columns, the
+  large cover 2 x 2. A MENU PLAN WAS PUT TO HIM (three short menus -
+  Page: Play / Pause, Back to the book, Contents, Speed, Text size,
+  Reading >, Library; Library: Select library, Library order, Open a
+  book / Books folders, Settings >, Exit; Book: Open book, Download
+  book, Remove the copy, Cover of this book; Reading > = the highlight
+  rows, Dark mode, Play in the background, Learn to read; Settings > =
+  Dark mode, Book storage, Controls / Remote, About; the title
+  "epubunum") - NOT ANSWERED: 05:11 "The libraries are bugged ATM which
+  is why we're starting here", with 559's log. THE LIBRARIES FIRST, the
+  menus after (ask again).
+- THE LOG (0.0.559, Big Picture, 04:53 - 05:04; all read but its 4698
+  equal "Steam overlay: it has something to show" lines): 25 covers, 8
+  columns of 300 x 449 in 2541 x 1439; "BookManager on pi5"
+  (192.168.1.128:47821 - bookmanagerd on the Pi) heard 0.9 s after the
+  start, NOT PAIRED with this reader. Select library > BookManager:
+  FLibraryChoice saved as BookManager AT ONCE, the link panel ("Waiting
+  for BookManager on your computer ... open its Reader tab" - a server
+  has none), Cancel after 4.6 s - and the library was BookManager's and
+  empty from then on ("No books from BookManager yet: start it on your
+  computer (File > Select library...)" - in Big Picture, with one
+  heard), until Downloaded was chosen again. Ender's Shadow opened and
+  played from Downloaded meanwhile (its 449 MB .m4b copied out in 0.9 s).
+- uMain LibraryChosen: BookManager with none paired on the network AND
+  none of its books in the library (and another library shown):
+  FLibraryPending - the choice is NOT kept, the link panel opens;
+  LinkPairedHere / LinkCloseWhenUp make BookManager the library shown;
+  StopLink (Cancel, the app left) forgets it. Every platform. A
+  BookManager paired before and away now is as before (its books faint).
+- uMain DrawLibrary (desktops): the empty library's words - "the menu's
+  Select library" in MenuLayout (Big Picture), "File > Select
+  library..." otherwise; BookManager shown: one heard and not paired
+  (named), one paired with no list / no books, or none heard.
+- uReaderLink FinderChange: while the panel waits it names the
+  BookManagers heard and says where the pairing is asked from ("On this
+  network: BookManager on pi5 (192.168.1.128). Choose this computer
+  there - BookManager's Reader tab; a BookManager server with no window:
+  its admin program's Devices tab, Ask it to pair. The code to type
+  there is then shown here.").
+- TO SEE: Select library > BookManager - the panel's new words, the
+  covers still behind it; Cancel: Downloaded as before, the page menu's
+  Select library "Downloaded"; with the panel open, BookManagerAdmin >
+  Devices > the computer > Ask it to pair, the code typed there:
+  "library: paired - BookManager is the library shown now", the panel
+  closes, the Pi's books (those whose file names this computer does not
+  have - one entry per file name) - then a book of the Pi's opened and
+  PLAYED (never done from a desktop: FFmpeg on the Pi's /slice).
+- NOT KNOWN UNTIL IT RUNS: whether bookmanagerd lists this reader for
+  its admin program while the panel is open (the log's "link: heard
+  BookManager on pi5 - answered directly" says the announcement went);
+  the token kept by BookManager's NAME ("BookManager on pi5").
+- NOT DONE, OFFERED: the pairing still needs the admin program - the
+  reader asking by itself (6a: POST /pair, the code typed on the reader
+  - digits with a pad) or code-only through the link site (the plan's
+  third step); uSteam's overlay line logged at each change (4698 lines
+  in 12 minutes with Steam's FPS counter on) - a STEAM REBUILD of both
+  programs when it is mended.
+
+## Zip 561 (on top of zip 560): a library shows all its books - the ones with a copy here too
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (561), CLAUDE.md.
+- 05:28 the owner, 560 in a window (a screenshot, no log): the library
+  BookManager's - so the pairing with the Pi's bookmanagerd WORKED from
+  the desktop reader (how - the admin program's Ask it to pair? - not
+  said) - and EMPTY: "All 24 of BookManager's books are on this computer
+  already - they are in Downloaded (File > Select library...)". "Hahah..."
+- WHY: zip 483's rule - a book read from a file here is in Downloaded
+  ONLY - and one entry per file name, the device's copy first. The Pi
+  serves the books this computer has.
+- uMain LibraryHides: a book read from a file is hidden in BookManager's
+  or a web library's view only when that library does not list it
+  (TwinFor: StreamTwinOf over the lists by SameBookKey, else the entry's
+  Stream - where its copy came from). DrawLibrary: such a book is
+  labelled "Downloaded" there (MarkDownloaded) and opens from the copy,
+  as before. Downloaded's own view: unchanged. Every platform.
+- CHANGED WITH IT, THE OWNER'S TO JUDGE (483's TO SEE said the
+  opposite): Download book in Public / BookManager no longer takes the
+  book out of that library's view - it stays, labelled; Remove the copy
+  is still Downloaded's row only (MenuRowOff - not looked at for the
+  other views).
+- NOT KNOWN UNTIL IT RUNS: the label on a desktop's cover (drawn for a
+  phone / a TV until now); TwinFor for every book at each drawing
+  (books x the lists' books - fine for dozens, not measured for
+  hundreds); a book with a copy here while its BookManager is away - it
+  stays in BookManager's view, readable (by its kept Stream) only when
+  the copy came from there, else not shown until the list is back.
+- STILL TO HEAR OF 560: a book of the Pi's with NO copy here opened and
+  played from the desktop (FFmpeg on bookmanagerd's /slice).
+- SEEN IN THE SCREENSHOT, not asked: the tool bar's status text runs
+  under Steam's FPS counter in a window; "Added to Open with for .epub
+  files" appended to the library's hint.
+
+## Zip 562 (on top of zip 561): a desktop window's library has its own bar; File > Library gone
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (562), CLAUDE.md, archive/CLAUDE.002.
+- 05:41 the owner, 561's log (0.0.561, a window, 05:35 - 05:40; all
+  read): "What does File > Library do in Desktop? Seems to have no
+  function. The top toolbar has no useful functions for the library
+  screen." Told: a toggle (with no book open it swaps the library for
+  an empty page); the bar is the reading bar. Offered: (1) a library
+  bar, (2) File > Library renamed, (3) "Looking for BookManager" at the
+  start - 05:45: "(2) Remove", and he will take most local copies away
+  "so almost everything is remote".
+- THE LOG: BookManager's view 24 covers (561 works), Downloaded 25,
+  Public's 2 books in 0.5 s; Ender's Shadow opened from BookManager's
+  view = this computer's copy; "library: empty - ... none is heard on
+  this network" 0.1 s before the Pi was heard. NOTHING STREAMED FROM THE
+  PI YET (every book of it has a copy here).
+- uMain: BuildLibraryBar (not in a touch build) - layLibBar (Top, the
+  tool bar's height): Back to the book (btnLibBackClick; off with no
+  book open), Select library..., Open a book..., cbLibSort (the five
+  orders - cbLibSortChange > SetLibrarySort), lblLibBarTitle
+  (LibraryTitle, set in DrawLibrary). UpdateControls: not MenuLayout -
+  the library's bar while the library shows, layTop with a page. The
+  reading bar's first button: Library (btnLibrary > miLibraryClick).
+  File > Library's menu item removed. ApplyTheme: the title's colour.
+- "Looking for BookManager on this network..." for LIB_LOOK_MS (5 s)
+  after the start in an empty BookManager library; tmLibLook words it
+  again after that (desktops).
+- TO SEE (a window): the start - the library's bar, no reading bar; a
+  book opened - the reading bar, Library its first button, back in the
+  library Back to the book lit; the order box; dark and light. Big
+  Picture: no bar at all, as before.
+- NOT KNOWN UNTIL IT RUNS: the two bars' order against the menu bar and
+  the find bar (all Align Top: layLibBar takes layTop's Y when shown);
+  the buttons' widths for their words at the system's scaling; the
+  status text (sound / Open with notes) is not seen in the library now.
+- CLAUDE.md was at 80 KB: zips 480 - 557 moved to archive/CLAUDE.002.
+- NEXT: the owner's run with the local copies gone - a book STREAMED
+  from bookmanagerd on a desktop (FFmpeg on its /slice; the cache
+  copy); then the menus (the plan put to him at 05:09, not answered).
+
+## Zip 563 (on top of zip 562): a desktop looks for its files - one gone is read from its library, or taken off
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+demos/common/uVersion.pas (563), CLAUDE.md.
+- 05:51 the owner, 562 in a window (a screenshot): the library's bar is
+  there and right ("BookManager - 1 book available (23 unavailable)");
+  he took 23 local copies away and BookManager's view is 23 covers
+  labelled "Downloaded" AND "Unavailable": "Verify downloaded books are
+  still there."
+- WHY: a desktop's RefreshBooks never ran RehomeBooks / DropMissingBooks
+  (zip 484: "desktop behaviour kept" - a missing book stayed, faint).
+- uMain RefreshBooks (desktops): DropMissingBooks after the folders are
+  listed. DropMissingBooks (every platform): a book read from a file
+  that is gone, which a library lists now (StreamTwinOf), is read from
+  that library from then on - FileName = the stream's, Stream cleared,
+  the place kept (its index and cover are by identity); only when none
+  lists it is it taken off. A desktop keeps a file whose FOLDER cannot
+  be reached (TDirectory.Exists of its folder - a drive out, a share
+  away), faint, as before. The open book as before (closed, taken off).
+- TO SEE: the start, BookManager shown - "library: ... is gone - read
+  from BookManager on pi5 from now on (bookmanager://...)" 23 times, the
+  title "BookManager - 24 books available", no labels but Ender's
+  Shadow's; Downloaded: its one book. THEN THE FIRST BOOK STREAMED FROM
+  THE PI ON A DESKTOP: opened ("stream:" lines, read by blocks), played
+  ("slice:" lines, FFmpeg on http://192.168.1.128:47821/slice), its copy
+  kept in the cache - the log.
+- A START: the Pi's list comes after the first drawing (0.1 s later in
+  561's log), so a file gone has no twin yet - with a pairing kept
+  (FLinkTokens) and no BookManager on the network it is KEPT for
+  LIB_LOOK_MS (5 s; faint meanwhile), then taken off at the next
+  listing. Every platform.
+- NOT KNOWN UNTIL IT RUNS: a BookManager heard whose LIST has not come
+  when the library is listed (BookManagerUp before its books): the
+  books would be taken off and come back as new, places lost - the log's
+  "is gone - taken off" lines at a start say; Public's books with a copy
+  gone are only re-homed while Public's list is here (it is asked for
+  when Public is shown).
+
+(Moved from CLAUDE.md in zip 578 - 2026-12-03: zips 564 - 570, session 28.)
+
+## Zip 564 (on top of zip 563): notes/ui-design.md - the readers' UI decisions
+NO PACKAGE REBUILD; no .dproj; no code but the version. Files:
+notes/ui-design.md (new), demos/common/uVersion.pas (564), CLAUDE.md.
+- 05:56 the owner: "start a notes/ui-design.md that documents all the
+  decisions we're making here so other players know how to lay things
+  out, how to get the data and what to check (like the existence of
+  local books)".
+- Its sections: the libraries (no limit, all of a library's books, one
+  entry a book, the device's copy first, the choice waits for a
+  pairing), what is checked before a book is shown (the file, its
+  folder, the source, never "gone" for a list not come), the library
+  screen (the grid, 8 columns by shape, the double current book, labels,
+  the title line, a desktop's library bar), the empty library's words,
+  pairing, the menus (PROPOSED only), where each reader stands, what is
+  not decided. ReaderTVOS (5 fixed columns) and ReaderVega (6 fixed) were
+  read for the grid only - the table's "not checked" cells say so.
+- KEEP IT UP: each zip that changes a rule, or has a rule seen running,
+  changes the note (563's "not run" cells when its log comes).
+
+## Zip 565 (on top of zip 564): a desktop plays a streamed book from its kept copy
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (565), CLAUDE.md.
+- 05:59 the owner, 563's log (0.0.563, a window; all read): "Books
+  should auto-play from last reading point (or start if newly opened).
+  My test open wouldn't actually play at all though..."
+- THE LOG: 563 WORKS - 22 books "is gone - read from BookManager on pi5
+  from now on", Wool "taken off" (not on the Pi), BookManager 24 covers,
+  Downloaded 1. THE FIRST BOOK OF THE PI'S OPENED ON A DESKTOP: The
+  Stars My Destination, its text read in 0.25 s (by blocks), "playing
+  at once (from its start)" - and FFmpeg could not open
+  http://<the Pi>:47821/slice?...: "Invalid data found when processing
+  input", 6.2 s after "opening its audio" the first time (the cache copy
+  coming beside it: 232 MB in 4.1 s, 56 MB/s), 4.1 s each of three more
+  Plays - AFTER "kept here - read from this copy from now on".
+- TWO FAULTS. (1) THE READER: with the copy here a desktop still asked
+  the Pi (TFFmpegReaderPlayer has no OpenPart, so OpenClipAudio went on
+  to the URL). MENDED HERE: Kept <> '' and no OpenPart = the audio's
+  bytes copied out of the COPY to the temp audio file (Offset / Size of
+  AudioInBook; a half file deleted), FPlayer.Open - the local book's
+  way. (2) THE PI'S /slice AND FFmpeg - NOT MENDED, cause not proved:
+  4.1 s is the time to read all 232 MB. Tried here (ffmpeg 6.1 against
+  a Python server, an .mp4 with its moov at the end): an answer with
+  NEITHER Content-Range NOR Accept-Ranges makes FFmpeg read the whole
+  stream and then fail; either header alone and it seeks (a 206 without
+  Content-Range, or a 200 for a Range asked, fail at once instead; a
+  server that takes one connection at a time hangs). So bookmanagerd's
+  two SetCustomHeader lines (DoSlice) are not reaching FFmpeg - FPC
+  3.2.2's fphttpserver not sending custom headers as "Name: value"?
+  The Apple TV plays (ReaderTVOS reads ranges itself, RangeAudio.swift).
+  ASKED: the answer's headers by curl (the command in the delivery).
+  THEN a fpcBookManager zip (its own repo; one repository's zips at a
+  time).
+- AUTOPLAY is as the owner says already (OpenPage > AutoPlay, zip 461):
+  written into notes/ui-design.md 3a.
+- TO SEE: a Pi book opened - the first Play fails as before (the
+  toolbar's note); Play again once "cache: ... kept here": "clip N: ...
+  is in this device's copy of the book ... copied out for the player",
+  "copying ... out of ... to ...", "extracted, N bytes", it PLAYS; the
+  same book opened later plays at once from the copy.
+- NOT DONE: Play by itself when the copy arrives after a failed first
+  Play; the copy made BEFORE the first Play on a desktop (4 s on this
+  network) in place of /slice at all - ask once /slice is understood.
+
+## Zip 566 (on top of zip 565): notes/ui-design.md 3b - the look is the user's to choose
+NO PACKAGE REBUILD; no .dproj; no code but the version. Files:
+notes/ui-design.md, demos/common/uVersion.pas (566), CLAUDE.md.
+- 06:08 the owner: "We want to make the grid customisable along with
+  some other look + feel choices the user has. These will include number
+  of columns, double-sized and dark mode (with some more options TBD).
+  It should be noted that the Apple TV + Vega OS are TVs so their default
+  options may vary - but Apple is a bit big ATM I think."
+- Written as DECIDED (the direction) with a PROPOSED table: Columns
+  Auto / 3 - 12, Current book double-sized On / Off, Dark mode; Auto = 8
+  on a desktop, 6 on a TV, by width on a phone, each for 16 : 9 and
+  scaled by the shape; the keys libraryColumns / libraryLarge. ASKED:
+  the TV's number, and where the choices live (a group of the library's
+  menu + a desktop's View menu) - NOT BUILT until answered.
+- STILL OWED BY THE OWNER: curl's headers of the Pi's /slice (565);
+  565's run.
+
+## Zip 567 (on top of zip 566): notes - why FFmpeg could not play the Pi's /slice (Connection: close)
+NO PACKAGE REBUILD; no .dproj; no code but the version. Files:
+notes/Link-protocol.md, notes/ui-design.md, demos/common/uVersion.pas
+(567), CLAUDE.md. WITH fpcBookManager's delivery 20 (the mend itself).
+- ZIP 565'S GUESS WAS WRONG (the two headers not reaching FFmpeg): the
+  owner's curl showed both, for bytes=0-99 and for bytes=242000000-, and
+  the Pi's log no error. PROVED by his `ffprobe -v trace` (n8.1.3, his
+  own build, in his PATH): the first answer right; then "Soft-seeking to
+  offset 239147866 by draining 242375801 remaining byte(s)", the next
+  request sent ON THE SAME CONNECTION, "Error reading HTTP response: End
+  of file"; a new connection for bytes=3232355- answered right, drained
+  again, End of file again; "moov atom not found". bookmanagerd's
+  HTTP/1.1 answers carried no "Connection: close" and fphttpserver
+  closes after each. The 4.1 s of each Play = 242 MB read.
+- THE MEND: fpcBookManager delivery 20 - the header on every answer.
+  Here: Link-protocol.md 5 says every server of the link must send it;
+  ui-design.md 3a.3 corrected.
+- LEARNT (keep): FFmpeg 8.1's http reuses a connection for a seek when
+  the answer does not say close - it DRAINS the answer first, however
+  long; `ffprobe -v trace "<the /slice address>"` shows every request
+  and answer and is the first thing to ask for when a desktop will not
+  play a stream. The Delphi BookManager and the reader's own /slice are
+  Indy (KeepAlive off): they send the header already.
+- TO HEAR: 565 (Play from the kept copy), then delivery 20 on the Pi -
+  ffprobe again, the reader's first Play.
+
+## Zip 568 (on top of zip 567): a new book starts where its narration starts
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (568), CLAUDE.md.
+- THE PI ON 0.0.20 (06:26; it compiled there with deliveries 14 - 19):
+  the owner's ffprobe trace (190 MB - searched, not read whole) -
+  "Connection: close" in every answer, no "Soft-seeking", 4 connections,
+  3.2 MB read, Duration 08:27:47. FFmpeg 8.1 DOES open a new connection
+  a seek once the answer says close (delivery 20's "not known").
+- THE READER'S LOG (0.0.567, 06:31; all read): A DESKTOP STREAMED A BOOK
+  FROM bookmanagerd FOR THE FIRST TIME - Guards! Guards! opened in 1.2 s,
+  "clip 0: streaming ... from BookManager on pi5 (772374077 bytes at
+  5521505)" 0.4 s after "opening its audio", playing; its 741 MB copy
+  kept in 10.3 s (72 MB/s) beside it. 565's copy-out path did not run
+  (the stream was open before the copy was in) - STILL NOT SEEN.
+- SEEN IN IT: "playing at once (from its start)" = "clip 0: play from
+  47871.520 s" - the book's first four clips (document 4, the title
+  page) are timed at the audio's last seconds; six seconds later the
+  page was at clip 96442, document 21, the end. The builder's known
+  fault (Known, not done: TWhisper's aligner front / back edges).
+- uMain AutoPlay, the "from its start" branch: the last J in the first
+  FRONT_CLIPS (500) with the same audio file as J - 1 and ClipBegin more
+  than FRONT_BACK_S (60 s) EARLIER = the start (FSeekClip), logged with
+  the clip, its time and the end's; none = clip 0 as before. Only a new
+  book's autoplay: a place kept, the contents and Play on a page shown
+  are as they were.
+- NOT KNOWN UNTIL IT RUNS: Guards! Guards! opened anew - which clip and
+  second it names; is that the narration's start or the opening credits.
+  A book whose first page is narrated AFTER its first chapter by design
+  would start at the chapter (none known). ReaderTVOS and ReaderVega:
+  the same rule owed (notes/ui-design.md 3a.1).
+- ALSO IN THE LOG, not mended: "library: 22 unavailable" for 0.05 s at
+  the start before the Pi is heard (the covers flash "Unavailable");
+  "library: layout" 7 / 8 columns eight times while a book opens (the
+  note line coming and going); the overlay lines.
+
+## Zip 569 (on top of zip 568): a spinner over a cover while its state is not sure
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (569), CLAUDE.md, archive/CLAUDE.002 (zips
+558 - 563 moved there: CLAUDE.md was past 80 KB).
+- 06:39 the owner, 568's log (all read): Interesting Times streamed from
+  the Pi, sound 0.4 s after Play, its first clip at 14.95 s - 568's rule
+  had nothing to do (NOT SEEN YET: it needs a NEW book whose first clips
+  are timed at the end; Guards! Guards! has a place kept now). After
+  clip 9 no word was lit for 13 s until he closed - ASKED whether the
+  voice went on (an introduction with no text) or stopped; not answered.
+  "library: 21 unavailable" for 0.8 s at the start before the Pi was
+  heard - offered the 5 s wait; 06:42 the owner: "Why not make it show a
+  spinner while unsure of a book's status at startup?"
+- uMain DrawLibrary: BookState once per cover; bsUnreachable or bsGone
+  within LIB_LOOK_MS of the start = MarkChecking (new: a pale veil
+  $A0FFFFFF and a TAniIndicator, 40 units, a TV 64) and counted apart -
+  not in "unavailable"; the title and the library bar add " - checking
+  N..."; the library is not "empty" while there are any; logged.
+  bsAway (a card or drive out) is unavailable at once, as before.
+- tmLibLook on EVERY platform now: at its end, covers still under a
+  spinner = ShowLibrary (listed again: unavailable, or a file no library
+  lists taken off); the desktop's empty library worded again as before.
+- TO SEE: the start with BookManager shown - spinners for the moment
+  before the Pi answers, then the covers; the Pi's server stopped first:
+  spinners for 5 s, then "Unavailable"; the library bar's "checking 21...".
+- NOT KNOWN UNTIL IT RUNS: how the style's TAniIndicator looks on a
+  cover (its colour is the style's - dark on the pale veil is the hope;
+  dark mode?); a click on a cover under a spinner (it is opened as
+  before: "not on the network" said).
+
+## Zip 570 (on top of zip 569): a game pad steps through the reading as the Apple TV's remote
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. NO STEAM INPUT CHANGE (the
+actions and their buttons are as they were - LAYOUT_REVISION stays 5;
+only what Up / Down / Left / Right / Back DO on a page). Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+notes/ui-design.md, demos/common/uVersion.pas (570), CLAUDE.md.
+- 569 SEEN (06:51, the Pi's server stopped to force it): "Yep - that
+  looks much better". Android and iOS get it too (asked 06:44) - not run
+  there.
+- 06:56 the owner: "There are other issues with the reader to address
+  first. When in Big Picture the controls are a mess. The Joypad's DPad
+  should be able to step thru the audio with matching highlighting. Use
+  the same plan as TVOS does to start." (The grid's settings, the menus
+  and code-only pairing wait.)
+- uMain PadPress: the TV's branch of zips 498 - 500 (Up / Down =
+  TvMoveText, a paragraph; Left / Right = btnPrevClipClick /
+  btnNextClipClick, a sentence; nothing lit = the sentence in the middle
+  of the page) no longer asks for FTV: every pad on a page of a book
+  with sound. Back on a page (not a TV, whose Back is TvKey's) = the
+  library. The Controls page's rows reworded; TvMoveText's log line is
+  "pad / remote: ...".
+- 06:58 the owner, while it was being made: "[B] should return to the
+  calling library" - it does: Back = miLibraryClick = ShowLibrary, the
+  library shown when the book was opened (FLibraryChoice is only changed
+  by Select library). If the page's menu > Select library was used
+  meanwhile it is THAT library - say if it must be the book's own.
+- THE LEFT STICK is the D-pad's actions too (Steam Input): it steps the
+  same way now.
+- TO SEE (Big Picture, a pad): a book playing - Down: the next
+  paragraph lit and read from; Up; Left / Right a sentence; held; the
+  right stick still scrolls (and the page comes back to the reading?);
+  B: the library, B again: back to the book; the menu's Controls page.
+- NOT KNOWN UNTIL IT RUNS: how fast a HELD direction or the stick
+  repeats (the pad's own repeat, made for scrolling) - too fast for
+  paragraphs?; Learn to read with the D-pad; what else of "a mess" the
+  owner means - ASK after this one.
+- OWED: notes/ui-design.md 3c is the plan for ReaderVega too (its own
+  keys: not compared).
+
+## Zip 571 (on top of zip 570): the shoulders unbound (layout revision 6 - THE GENERATOR MUST BE RUN); the Controls page as the buttons are
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED.
+
+=====> STEAM REBUILD NEEDED <=====
+
+EpubReader and EpubBuilder - AFTER the generator has been run
+(demos/EpubReader/src/uReaderInput.pas is compiled by both; the Steam
+Input definitions change).
+
+Files: tools/gen_reader_input.py, demos/EpubReader/src/uMain.pas,
+demos/EpubReader/README.md, notes/ui-design.md,
+demos/common/uVersion.pas (571), CLAUDE.md. NOT IN THE ZIP: the
+generated uReaderInput.pas and demos/EpubReader/steaminput/*.vdf - the
+session could not run the generator (it needs TSteamAPI's
+tools/gen_input_mapping.py; fetching G3DGames/TSteamAPI here was not
+allowed). THE OWNER RUNS, in C:\src\epubunum:
+    python tools\gen_reader_input.py
+(it finds TSteamAPI / steamworks beside the repository, else
+--tsteamapi <its folder>), then builds; the log's "layout revision 6"
+says the new layout is the one Steam loaded.
+- 07:02 the owner: "Unbind the shoulder button actions - I'd forgotten
+  them. Make sure the controls menu option reflects the current
+  choices."
+- tools/gen_reader_input.py: the two bumper bindings out of BINDINGS;
+  LAYOUT_REVISION 6. The ACTIONS SentencePrev / SentenceNext stay (a
+  player may bind them in Steam; PadPress still acts on them), so
+  LAYOUT_MAJOR stays 2.
+- uMain ShowControlsMenu: the shoulders' row out (ROWS 0..9) - the page
+  is now: Play / pause; choose - Back: the library; close the menu - Say
+  it again - Dark mode - Paragraph back / on (D-pad up / down) - Sentence
+  back / on (D-pad left / right) - Scroll (the right stick) - Chapter
+  back / on (the triggers) - This menu - Library. A TV's Controls is the
+  Remote page, unchanged.
+- THE RULE (notes/ui-design.md 3c, the owner's): the Controls page lists
+  exactly what the buttons do - a control changed = that page changed in
+  the same zip.
+- UNTIL THE GENERATOR IS RUN the shoulders still step by sentence (the
+  old layout, revision 5) though the Controls page no longer says so.
+- NOT KNOWN: whether a player's OWN saved layout of revision 5 keeps the
+  bumpers bound after 6 (Steam's doing).
+
+## Zip 572 (on top of zip 571): the right stick unbound too (layout revision 7 - THE GENERATOR MUST BE RUN)
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED.
+
+=====> STEAM REBUILD NEEDED <=====
+
+EpubReader and EpubBuilder, after `python tools\gen_reader_input.py` in
+C:\src\epubunum (as zip 571: the generated files are not in the zip).
+
+Files: tools/gen_reader_input.py, demos/EpubReader/src/uMain.pas,
+demos/EpubReader/README.md, notes/ui-design.md,
+demos/common/uVersion.pas (572), CLAUDE.md.
+- 07:04 the owner: "Also the stick scroll - turn that off. When paused
+  the DPad can do the scrolling."
+- tools/gen_reader_input.py: ("right_joystick", None, "Scroll") out of
+  BINDINGS; LAYOUT_REVISION 7 (6 was 571's - one generator run makes
+  both). The analog action Scroll stays in the manifest and tmPadTimer
+  still reads it: unbound it gives nothing; a player may bind it.
+- uMain ShowControlsMenu: the stick's row out (ROWS 0..8).
+- TAKEN TO MEAN, said to the owner: no free scrolling with a pad; the
+  D-pad's steps (a paragraph, a sentence) are what move the page, paused
+  or playing, as 570 made them. IF HE MEANT the D-pad to scroll freely
+  while paused (the reading left where it is) that is another zip - the
+  TV once had it and "it immediately snapped back" (zip 498).
+- THE LEFT STICK is still a second D-pad.
+
+## Zip 573 (on top of zip 572): the generator lets the three actions go unbound
+NO PACKAGE REBUILD; no .dproj. The Steam rebuild of 571 - 572 still
+stands (after the generator runs). Files: tools/gen_reader_input.py,
+demos/common/uVersion.pas (573), CLAUDE.md.
+- 07:09 the owner ran the generator on 572 (TSteamAPI at
+  C:\src\steamworks): "AssertionError: controller_xboxone: Reader.Scroll
+  not bound" (gen_input_mapping.py line 526: `assert a in bound or a in
+  pr.optional`). MY FAULT: 571 - 572 took bindings away without having
+  seen TSteamAPI's writer.
+- tools/gen_reader_input.py: UNBOUND = Scroll, SentencePrev,
+  SentenceNext, added to the profile's `optional` after g.Profile(...)
+  (set on the object; _replace for a named tuple; object.__setattr__ for
+  a frozen one) - and an assert that none of them is in BINDINGS.
+- WRITTEN BLIND: gen_input_mapping.py was not read (TSteamAPI is not in
+  this session) - only its assertion's line. If `optional` is not a
+  collection of action NAMES, or the writer then trips elsewhere: the
+  traceback, and lines 500 - 540 of C:\src\steamworks\tools\
+  gen_input_mapping.py with its Profile's definition, before another
+  guess.
+- IF IT CANNOT BE DONE THIS WAY: the three actions come out of SETS and
+  LOCALIZATION (LAYOUT_MAJOR 3) and out of uMain's PAD_ACTIONS and PAD_
+  numbers - a bigger zip.
+
+## Zip 574 (on top of zip 573): the writer's `optional` is a dict
+NO PACKAGE REBUILD; no .dproj. Files: tools/gen_reader_input.py,
+demos/common/uVersion.pas (574), CLAUDE.md.
+- 07:11 the owner, 573's run: "AttributeError: 'set' object has no
+  attribute 'get'" at gen_input_mapping.py line 513, `need =
+  pr.optional.get(a)` - `optional` is a DICT (action -> what it needs).
+- The three UNBOUND actions go into a copy of that dict with the value
+  None. STILL BLIND: what `need` is compared with (lines 513 - 526) is
+  not known - None may not be a value the writer takes. ASKED, with the
+  zip: if it fails, lines 495 - 535 of C:\src\steamworks\tools\
+  gen_input_mapping.py (the command is in the delivery).
+
+## Zip 575 (on top of zip 574): the generated Steam Input files, layout revision 7 - made here
+NO PACKAGE REBUILD; no .dproj.
+
+=====> STEAM REBUILD NEEDED <=====
+
+EpubReader and EpubBuilder (demos/EpubReader/src/uReaderInput.pas is
+compiled by both).
+
+Files: demos/EpubReader/src/uReaderInput.pas, demos/EpubReader/
+steaminput/epubreader_controllers.vdf and its controllers/
+reader_controller_*.vdf (11), demos/common/uVersion.pas (575),
+CLAUDE.md. THE GENERATOR NEED NOT BE RUN after this zip (running it
+gives the same files).
+- 07:13 the owner: "Have you checked https://github.com/G3DGames/
+  TSteamAPI" - on his word the session cloned it (public; c4aa33f,
+  2026-11-23) and READ tools/gen_input_mapping.py: `optional` is the
+  Profile's dict, action -> a source's name (str) or a count of back
+  buttons (int), read only for actions that ARE bound; line 526 asks no
+  more than `a in pr.optional`. So 574's None values are right, and the
+  generator RAN HERE on 574's tables.
+- CHECKED: against the committed files, ignoring line ends, the only
+  differences are the two bumpers' bindings and the right stick's group
+  gone from every layout, the groups renumbered, "r5" / revision 5 -> 7.
+  The .vdf files are written with CRLF (the writer's), as on Windows.
+- LEARNT (keep): TSteamAPI is public - `add_repo G3DGames/TSteamAPI`,
+  then `python3 tools/gen_reader_input.py --tsteamapi <its clone>` makes
+  the Steam Input files in a session; an action with no button goes in
+  UNBOUND (gen_reader_input.py). 571 - 573 were three zips for want of
+  reading it first.
+- TO SEE: the log's "layout revision 7"; the shoulders and the right
+  stick do nothing; the Controls page's nine rows. NOT KNOWN: a layout
+  a player saved under revision 5.
+
+## Zip 576 (on top of zip 575): Back does nothing in the library
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. No Steam Input change.
+Files: demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+notes/ui-design.md, demos/common/uVersion.pas (576), CLAUDE.md.
+- 07:14 the owner's own generator run on 574: all eleven layouts and
+  uReaderInput.pas written, the manifest unchanged - as the session's.
+  07:21, 570 - 575 built and run in Big Picture (no log): B on a page
+  goes to the library (570 works); "Pressing it again goes back to book
+  - this shouldn't happen as [A] opens the book (same thing)".
+- uMain PadPress, the library: PAD_BACK out of the case - only Select /
+  View (PAD_LIBRARY) returns to the open book there. The keyboard's Esc
+  and a desktop window's Back to the book button are as they were. A
+  TV's Back in the library was nothing already (TvKey).
+- NOT ASKED: Select / View still toggles page and library - the same
+  "same thing" could be said of it.
+- STILL TO HEAR OF 570 - 575: the D-pad's steps and how fast a held
+  direction repeats; "layout revision 7"; the shoulders and the stick.
+
+## Zip 577 (on top of zip 576): nothing but its cover goes back to the open book
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. No Steam Input change.
+Files: demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+notes/ui-design.md, demos/common/uVersion.pas (577), CLAUDE.md.
+- 07:23 the owner, told that Select / View, the keyboard's Esc and the
+  library bar's Back to the book still returned to the book: "Yeah,
+  disable those as well."
+- uMain: PadPress in the library - PAD_LIBRARY out (with 576's
+  PAD_BACK: only the D-pad, A and Start act there); in a menu
+  PAD_LIBRARY goes TO the library, never out of it; FormKeyDown - Esc
+  in the library no longer HideLibrary (it falls to "the library takes
+  no reading keys"); the library bar - btnLibBack, its handler and its
+  Enabled line gone; the status text without "(Esc: back ...)".
+  miLibraryClick itself still toggles: its callers left are all on a
+  page (the reading bar's Library, B, Select / View).
+- THE RULE: notes/ui-design.md 3.13 - from the library a book is opened
+  by its cover, the open book too (CoverClick on it = HideLibrary and
+  AutoPlay, as before).
+- NOT KNOWN UNTIL IT RUNS: Esc in the library in Big Picture with a
+  keyboard - nothing now (the menu is F5 there); a TOUCH build's ways
+  (Android's Back in the library) were not looked at.
+
+## Zip 578 (on top of zip 577): the control method used last names every binding shown
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. No Steam Input change.
+Files: demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (578), CLAUDE.md, archive/CLAUDE.002 (zips
+564 - 570 moved there).
+- 07:28 the owner: "The last used control method should be deemed the
+  current control method. ALL menus should show the correct bindings for
+  the current method. So if the last used control was stick-based we
+  show stick controls everywhere and if it was keyboard / mouse we show
+  keyboard bindings."
+- WHAT WAS THERE (zip 454): FPadKeys / SetPadKeys - the menu's FOOT
+  named keys after a key IN A MENU and the pad's buttons after a pad's
+  press. The Controls page showed the pad's rows always (the keys only
+  as each row's fallback when Steam had no glyph).
+- uMain: FormKeyDown - ANY key (not the system's Back, not a TV's
+  remote) = SetPadKeys(True); the mouse = PointerUsed (new; not a touch
+  build): CoverClick (the pad's own choice now calls CoverChosen, so
+  CoverClick is the mouse's alone), View1WordClick, recLibraryMouseWheel
+  and the pad menu's OnPointer (PadMenuPointer, new - uPadMenu had the
+  event, the reader had not taken it). SetPadKeys logs the change
+  ("controls: ... is the control method now") and makes the Controls
+  page again when it is the one showing.
+- ShowControlsMenu: FPadKeys or no pad = KEY_ROWS (14 rows, "Controls -
+  keyboard and mouse"): the menu's four from uReaderInput's table
+  (ReaderMenuKeyNames with the pointer), the page's ten as FormKeyDown
+  and TEpubView take them - WRITTEN THERE AND HERE (zip 217's open
+  rule): P; a click on a word; wheel / Up / Down / Page Up / Page Down /
+  Space; Esc; D; Ctrl+Plus / Ctrl+Minus; [ / ]; L, R; Ctrl+F, F3 /
+  Shift+F3; Ctrl+O. Else the pad's nine rows as 577 left them.
+- NOT KNOWN UNTIL IT RUNS: ReaderMenuKeyNames' wording in a row; a long
+  value's fit in the box (the scroll row); the mouse merely MOVED does
+  not change the method (only a click or the wheel); a key that Steam
+  sends for a pad's button would flip it (Steam Input gives actions, not
+  keys - so not expected); the toolbar's own buttons clicked are not
+  counted.
+- NOT LOOKED AT: texts that name a control outside the menus (the
+  desktop tool bar's hints name keys - a window is the keyboard's;
+  EpubBuilder's menus - uPadMenu is shared, its own pages are not
+  changed).
+
+## Zip 579 (on top of zip 578): the arrows are the D-pad; the page takes no keys of its own
+NO PACKAGE REBUILD (fmx/ not touched); no .dproj. NOT COMPILED. No Steam
+Input change. Files: demos/EpubReader/src/uMain.pas,
+demos/EpubReader/README.md, notes/ui-design.md,
+demos/common/uVersion.pas (579), CLAUDE.md.
+- 07:39 the owner (which build - 577 or 578 - not said): "When in a
+  menu the up/down/left/right keys should control the menu. When reading
+  they should do what the dpad does. The menu controls option lists the
+  joystick always - in keyboard mode it should list the key bindings."
+  The last is 578's (ASKED whether 578 was the build; its log's
+  "controls: ..." lines say which method it took).
+- WHY THE ARROWS SCROLLED BEHIND A MENU: TEpubView.KeyDown takes Up /
+  Down (and Page Up / Down, Home / End, Space) when the view has the
+  focus - before the form's OnKeyDown. The TV met it in zip 385
+  ("up/down scroll the paused book in the background") and got
+  View1.CanFocus := False; the desktops never did.
+- uMain FormCreate: View1.CanFocus := False on EVERY platform.
+  FormKeyDown (after the menu's own branch): Up / Down / Left / Right
+  without Ctrl / Alt = PadPress(PAD_...) - a page: the D-pad's steps of
+  zip 570; the library: MoveCover, and Enter = PadPress(PAD_PLAY) there.
+  The keys the view took are FormKeyDown's now: Page Up / Page Down,
+  Home / End (ScrollPos 0 / MaxInt - SetScrollPos clamps), Space (Shift:
+  back). The Controls page's keyboard rows follow (17 rows).
+- NOT KNOWN UNTIL IT RUNS: that FMX hands every key to the form's
+  OnKeyDown with nothing focused on a desktop (it does on a TV); the
+  find box (it has the focus while open - its own early Exit); View1.
+  SetFocus after the find bar closes is nothing now; the wheel over the
+  page (the mouse's, not the focus's - expected as before).
+
+## Zip 580 (on top of zip 579): Select / View is Select library
+NO PACKAGE REBUILD; no .dproj. NOT COMPILED. No Steam Input change (the
+action is still "Library" in the manifest - EpubBuilder reads the same
+action as its Queue; Steam's own binding screen still calls it Library).
+Files: demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+notes/ui-design.md, demos/common/uVersion.pas (580), CLAUDE.md.
+- 07:48 the owner: 578 had not been deployed when he saw the pad's list
+  in keyboard mode - "578 may have actually fixed things" (deployed
+  now; nothing more said of it or of 579). 07:52: "The controls menu
+  item still lists View = Library. Although - now I think of it - it may
+  prove a nice way to select the library to use (which already has a
+  menu)".
+- uMain PadPress: PAD_LIBRARY = ShowLibraryChooser on a page (the rows
+  over the page; a library chosen = LibraryChosen > ShowLibrary; Back =
+  the rows closed, the page as it was - FMenuMode set to MODE_LIBRARIES
+  first so that LibraryChooserBack does not go to a main menu that was
+  not open), in the library the same, in a menu ShowLibraryChooser (Back
+  = the main menu when it was that). The Controls page's last pad row:
+  "Select library".
+- TAKEN FROM A "MAY": if it does not prove nice, the row and the three
+  PAD_LIBRARY branches go back to 577's.
+- NOT KNOWN UNTIL IT RUNS: the chooser over a PLAYING page (the book
+  plays on behind it?); BookManager chosen with none paired from a page
+  (the link panel over the page - 560's pending choice).
+
+## Zip 581 (on top of zip 580): the menus from ONE table - tools/gen_reader_menu.py (nothing moved)
+NO PACKAGE REBUILD. A NEW UNIT, demos/EpubReader/src/uReaderMenu.pas
+(GENERATED): it is in EpubReader.dpr (in the zip); THE .dproj IS NOT IN
+THE ZIP - the owner's own (his Platform / Config lines; nothing pushed
+since b2ccf32, fetched 08:10) - the IDE adds its DCCReference when the
+project is opened, or Project > Add to Project. Until it is saved and
+pushed tools/project_check.py says "uReaderMenu.pas is in EpubReader.dpr
+but not in the .dproj" (its ONE new problem). NOT COMPILED.
+Files: tools/gen_reader_menu.py (new), demos/EpubReader/src/
+uReaderMenu.pas (new, generated), notes/reader-menu.md and
+notes/reader-menu.json (new, generated), demos/EpubReader/src/uMain.pas,
+demos/EpubReader/EpubReader.dpr, notes/ui-design.md,
+demos/common/uVersion.pas (581), CLAUDE.md.
+- 07:54 - 07:59 the owner: the Controls display is to be redone "when
+  all these alterations are finalised" - as the TV's Remote page (a
+  model's picture, each button lit): he HAS Xbox and PlayStation pad
+  models, the others (and more TV remotes) are commissioned; they go
+  under art/ when the time comes (render_remote.py's way).
+- 08:05 the owner: the menu's three states (the library with no book
+  selected, with one, a book); "(1) is a subset of (2) and should
+  include no book-related functionality. (3) has too many options so
+  some need to go into submenus. Which options go where is what needs
+  deciding next... This may (and probably will) change. It would be good
+  if we had some structured way to design the menu layout and actions."
+  A table and a generator were proposed (as gen_reader_input.py) with a
+  first cut of the rows - 08:08 "That's what I was looking for"; ReaderVega's
+  menu decisions of 2026-12-01 looked up for him - 08:09 "all are valid"
+  (notes/ui-design.md 6 has them). THE FIRST CUT ITSELF WAS NOT ANSWERED.
+- tools/gen_reader_menu.py: ITEMS (name, words, a book's row?, what it
+  is), CONDS (touch, not_ios, book, folders_or_desktop, omit_off), MENUS
+  ("page" = state 3; "library" = states 1 and 2, its book rows with
+  "book"), ROWS_AIM 8 (said, not refused), MENU_REVISION 1. It REFUSES:
+  a name twice, a row twice in a menu, a row in no menu, an unknown row
+  or condition, a book's row in the library without "book" (it would
+  show in state 1) and a non-book row with it. `--check` writes nothing.
+  Run here: `python3 tools/gen_reader_menu.py` (no outside dependency).
+- uReaderMenu.pas: TReaderMenuCond(s), TReaderMenuRow, MENU_RESUME ..
+  MENU_PLAY (0 .. 22 - EXIT 17 and ABOUT 18 on EVERY platform now; the
+  iOS swap of zip 418 is the condition mcNotIOS), MENU_LAST,
+  READER_MENU_TEXTS, READER_MENU_PAGE (22 rows), READER_MENU_LIBRARY (15).
+- uMain: the MENU_ const block and ShowPadMenu's two TEXTS arrays GONE;
+  MainMenuIds = AddRows(the state's list) applying the conditions
+  (mcOmitWhenOff = MenuRowOff). WHAT A ROW DOES is unchanged (by its
+  MENU_ number: PadMenuChoose, PadMenuStep, PadMenuValue, MenuRowOff).
+- MEANT TO CHANGE NOTHING: the same rows in the same order in all three
+  states on every platform (checked by reading the old MainMenuIds
+  against the tables, not by running).
+- A STANDING RULE FROM NOW: a menu row is added, moved or removed in
+  tools/gen_reader_menu.py and the script run - never in the generated
+  unit, never as a list in uMain; MENU_REVISION raised.
+- NEXT: the layout - submenus (a "current list" in MODE_MAIN: a row that
+  opens another list, Back to the list before), the first cut of 08:05
+  with Autoplay in the library's menu, Text size / Speed out of it, no
+  faded rows on a page. ASK for the owner's marks on the first cut.
+
+## Zip 582 (on top of zip 581): "Open a book" out of the page's menu and a desktop's library menu
+NO PACKAGE REBUILD. No new unit (uReaderMenu.pas of zip 581 still wants
+its .dproj line - see zip 581). NOT COMPILED. Zips 571 - 577 moved to
+archive/CLAUDE.002 with this one (this file's size).
+Files: tools/gen_reader_menu.py, demos/EpubReader/src/uReaderMenu.pas,
+notes/reader-menu.md, notes/reader-menu.json (the three GENERATED),
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (582), archive/CLAUDE.002, CLAUDE.md.
+- 08:15 the owner, of the first cut: "You can't open a book if none are
+  selected (1) or if you're reading one (3)". READ AS: opening is a
+  book's action - its cover, or Open book with one selected (state 2,
+  as it was); the row "Open a book" (a file from the disk / the books
+  list, MODE_BOOKS) is in no menu of a desktop any more, and in no page
+  menu anywhere.
+- The tables: OPEN out of "page"; in "library" its condition is now
+  `folders` (mcFolders, was folders_or_desktop / mcFoldersOrDesktop) -
+  Android only, where the row reads "Books folders" and opens nothing.
+  MENU_REVISION 2. Rows now: page 21, state 1 11 (a desktop 10), state 2 15.
+- uMain.MainMenuIds: the one condition renamed. ShowBooksMenu /
+  MODE_BOOKS and PadMenuChoose's MENU_OPEN branch are LEFT (Android's
+  folders use the branch; SelectMain(MENU_OPEN) finds no row on a
+  desktop and does nothing).
+- WHAT IS LOST, SAID TO THE OWNER: in Big Picture / on the Deck a book
+  that is in no library (a file somewhere on the disk) can no longer be
+  opened from the pad - File > Open on the windowed desktop still does
+  it. If that is wanted back it is a row "Add a book..." of state 1,
+  not "Open".
+- NOT ANSWERED: the rest of the first cut (submenus, Autoplay).
+

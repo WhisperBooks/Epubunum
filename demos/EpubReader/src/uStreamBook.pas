@@ -72,6 +72,12 @@ const
     them; BookManager's and the web libraries' show only their streamed
     books. }
   LIBRARY_DOWNLOADED = 'downloaded';
+  { Select library's "Cached" (zip 585; the owner: "same as Downloaded
+    but only in cache"): the streamed books - BookManager's and the web
+    libraries' - a whole copy of which is kept in StreamCacheFolder
+    (StreamHasCopy), so they can be read with their library away. The
+    system may empty the cache: a book leaves this library when it does. }
+  LIBRARY_CACHED = 'cached';
   { The reader's own /slice for a web library's audio (zip 472) listens on
     127.0.0.1 at the first free port from this one (ten tried; the link's
     are 47821 - 47830). }
@@ -291,6 +297,14 @@ function OpenStreamBook(const AName: string): TStream;
   @param(AName  the book's address)
   @returns(the copy's file) }
 function StreamCachedCopy(const AName: string): string;
+
+{ True when a whole copy of the streamed book AName is in
+  StreamCacheFolder (zip 585) - the file is there; nothing is checked
+  against its library, dropped or marked as used (StreamCachedCopy does
+  that when the book is read).
+  @param(AName  the book's address)
+  @returns(the answer) }
+function StreamHasCopy(const AName: string): Boolean;
 
 { Keeps a whole copy of the streamed book AName in StreamCacheFolder, in a
   thread, when there is room (zip 443): at most half of what is free
@@ -864,6 +878,14 @@ end;
 function CopyFileOf(const AName: string): string;
 begin
   Result := TPath.Combine(StreamCacheFolder, THashMD5.GetHashString(LowerCase(AName)) + '.epub');
+end;
+
+function StreamHasCopy(const AName: string): Boolean;
+var
+  Id, Path: string;
+begin
+  Result := (StreamCacheFolder <> '') and SplitName(AName, Id, Path) and (Path <> '') and
+    FileExists(CopyFileOf(AName));
 end;
 
 function StreamReachable(const AName: string): Boolean;

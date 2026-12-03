@@ -1,0 +1,547 @@
+# The readers' UI: what is decided, and why
+
+For whoever writes or changes a reader: the Delphi reader here (Windows,
+macOS, Linux, Steam Big Picture and the Steam Deck, Android, iOS),
+WhisperBooks/ReaderTVOS (Apple TV, Swift) and WhisperBooks/ReaderVega
+(Fire TV on Vega OS, React Native). The aim (the owner, 2026-12-03): every
+reader has the same UI and the same functions. The Apple TV's and Vega's
+layouts are the closest to what is wanted - a starting point, not the
+specification: rows may be grouped, changed, added or removed as the
+work goes on.
+
+How the data moves is in `Link-protocol.md`; this note says what a reader
+shows, where it gets it and what it must check first. Keep it in step: a
+change to a rule below changes this file in the same delivery.
+
+Each rule carries one of:
+
+- **DECIDED** - the owner asked for it or accepted it.
+- **BUILT** - in the Delphi reader, with the version it came in. "Seen"
+  means the owner ran it; otherwise it has only been written.
+- **PROPOSED** - put to the owner, not answered. Do not build from it.
+- **OPEN** - nobody has decided.
+
+## 1. The libraries
+
+A reader shows ONE library at a time, chosen in Select library:
+
+| Library | What it is | Where its list comes from |
+|---|---|---|
+| Downloaded | the books that are files on this device | the device's own folders (section 3) |
+| BookManager | the books of the paired BookManagers on this network | `/books` of each (Link-protocol 7) |
+| Public (and other web libraries) | free read-along books on the web | the library's `library.json` (Link-protocol 10) |
+
+A reader that keeps no files (Apple TV and Vega today) has no Downloaded.
+
+1. **No limit to the number of books in a library.** DECIDED. BUILT
+   0.0.558 (seen). Nothing may cap the list, and nothing may keep a book
+   that is in the library's source out of the view (the Delphi reader
+   once kept a list of names "seen" that did exactly that).
+2. **A library's view is ALL its books.** DECIDED by the result (an
+   empty BookManager view when the computer had the same books). BUILT
+   0.0.561 (seen). A book that BookManager or a web library lists and
+   that this device also has as a file is shown in that library's view,
+   labelled "Downloaded", and opened from the file. It is in Downloaded's
+   view as well.
+3. **One entry for one book.** BUILT. A book is known by its identity -
+   `dc:identifier` and title, the file name until the package has been
+   read - not by its file name or where it is read from. The reading
+   place, the cover and the index belong to the identity, so they stay
+   when the book is read from another copy.
+4. **The copy on the device is read first.** BUILT. When a book is both
+   a file here and in a library's list, the file is what opens.
+5. **Choosing a library that has nothing to show does not change the
+   library shown.** BUILT 0.0.560. Select library > BookManager with no
+   paired BookManager on the network and none of its books known opens
+   the pairing panel and leaves the view as it was; BookManager becomes
+   the library shown when a pairing is made. Cancel changes nothing.
+6. Download book leaves the book in its library's view, labelled. BUILT
+   0.0.561 as a consequence of rule 2. OPEN: the owner has not said
+   whether a downloaded book should leave the remote library's view (it
+   did before 0.0.561).
+6b. **Cached is a library of its own.** DECIDED 2026-12-03 ("New library
+   marked 'Cached' - same as 'Downloaded' but only in cache"): Select
+   library's row after Downloaded. Its books: the streamed ones -
+   BookManager's and the web libraries' - a whole copy of which is kept
+   in the reader's cache, so they can be read with their library away.
+   What to check: the copy's file is there (nothing else - its size
+   against the library's is checked when the book is read). The row is
+   faded with none. A book stays in its own library as well; the system
+   may empty the cache, and the book leaves Cached when it does. BUILT
+   0.0.585 in the Delphi reader, not seen. Its cover carries the label
+   "Cached" in every library, as a downloaded book's carries
+   "Downloaded" (DECIDED and BUILT 0.0.586: with the server off the
+   cached books were the readable ones and nothing said why).
+6c. **A library with something to show is shown, its server up or
+   not.** DECIDED 2026-12-03 09:20: BookManager chosen while none is on
+   the network used to give the link panel ("Get books from
+   BookManager") and never the library - "without this tweak there is no
+   way to access cached copies". Now: if the reader knows ANY book of
+   that library (streamed before, cached, downloaded from it) the
+   library is shown - what can be read bright, the rest by rule 6a; the
+   link panel is the same row chosen again. With nothing known of it the
+   library shown stays and the panel comes (0.0.560). BUILT 0.0.591 in
+   the Delphi reader, not seen.
+6a. **One cover per book, and the user says whether an unavailable one
+   is shown.** DECIDED 2026-12-03. The owner's Apple TV showed every
+   book three times with only the Pi up: ReaderTVOS keeps each paired
+   BookManager's last list (by its id, for ever) and shows every book of
+   every list - NOT FIXED there yet. The rule for every reader:
+   - the same book (rule 3's identity) listed by several BookManagers is
+     ONE cover, read from one that is on the network now;
+   - a book that only an absent BookManager (or a card that is out) has:
+     "Both are valid - could make it a user choice in the menu 'Show
+     unavailable books?'" - On (the default, as before): shown faint,
+     "Unavailable"; Off: left out, the title saying how many ("... (3
+     unavailable, not shown)"). Never the open book; never while the
+     start's spinner has it (3, the look window).
+   The Delphi reader: one entry per book since 0.0.533 (DropDoubleBooks,
+   RehomeBooks - NOT SEEN with three BookManagers); the choice BUILT
+   0.0.583 (the library menu's row, "hideUnavailable" in the settings),
+   not seen. ReaderVega keeps no BookManager list between runs.
+7. OPEN: several BookManagers. Today they all show as one "BookManager"
+   library. The owner wants to connect to many sources; one entry per
+   source or one merged shelf is not decided.
+
+## 2. What a reader checks before it shows a book
+
+"Check the files are there rather than rely on some list" (the owner,
+2026-11-30) and "Verify downloaded books are still there" (2026-12-03).
+Every time the library is listed - at a start, when the app comes back
+in front, when a library is chosen, when a list arrives:
+
+1. **A book read from a file: does the file exist?** BUILT 0.0.563 on
+   the desktops (the phones and TVs since earlier).
+   - The file is there: shown.
+   - The file is gone and a library lists the same book: the entry is
+     read from that library from now on, its place kept. It no longer
+     carries the "Downloaded" label.
+   - The file is gone and no library lists it: taken off the library.
+   - The file's FOLDER cannot be reached (a card or drive taken out, a
+     share away): the book is kept and shown as unavailable. It is not
+     gone.
+2. **A book read from BookManager or a web library: is the source
+   answering?** BUILT. Not answering: kept, shown as unavailable. No
+   longer in the source's list (and the list was read): taken off.
+3. **Nothing is taken off because a list has not come yet.** BUILT. A
+   source that could not be read is "not known", never "gone". For the
+   first 5 s after a start, with a pairing kept and no BookManager heard
+   yet, a missing file is kept: the BookManager that lists it is usually
+   heard a moment later.
+4. **While a book's state is not sure, its cover shows a spinner - not
+   "Unavailable".** DECIDED (the owner, 2026-12-03). BUILT 0.0.569. At
+   a start the reader does not yet know whether a BookManager
+   or a web library will answer: for the first 5 s a book whose source
+   has not answered, or whose file is gone while a paired BookManager
+   not heard yet may list it, is drawn under a pale veil with a spinner,
+   and the title line says "checking N...". When its source answers the
+   cover is drawn as it is; when the 5 s are over the library is listed
+   again and what is still unanswered is unavailable, or taken off. A
+   card or drive that is out is known at once: no spinner. SEEN
+   2026-12-03 on Windows ("that looks much better").
+5. **A book is never opened to find out it cannot be.** BUILT. The state
+   is one answer for the whole reader - here, away (its volume or
+   folder), unreachable (its source), gone - and every place that shows
+   or opens a book asks for it.
+
+## 3. The library screen
+
+1. **Covers in a grid that scrolls up and down.** DECIDED. BUILT 0.0.559
+   (seen in Big Picture and in a window). Never all the covers on one
+   screen made smaller to fit.
+2. **The number of columns follows the screen's shape.** DECIDED: "a
+   base number of columns, for example 8, that work on a Full HD / 4K
+   screen in full screen". BUILT 0.0.559 on the desktops:
+
+       columns = round(8 x (width / height) / (16 / 9)), at least 3
+
+   of the area the covers have. So 8 on any 16:9 screen in full screen
+   whatever its resolution, 7 at 16:10, more on a wider screen. A cover
+   is then about 0.31 of the height and about three rows show.
+   The phones, tablets and Android TVs still take one column per 130
+   units of width, at least 3. OPEN: whether they move to the rule above
+   (an upright phone would keep 3; an Android TV would have 8).
+3. **The current book - the one read last - takes a double space**: two
+   columns and two rows, at the top left; the others go beside it in the
+   first two rows, then in full rows. DECIDED. BUILT.
+4. A cover's space is 1 wide by 1.5 high; the picture is fitted inside
+   it. The gap between covers and round the grid is 16 units. BUILT.
+5. **The selection** (a pad, a remote, the arrow keys) is a frame round
+   a cover; the grid scrolls just enough to keep the whole selected
+   cover and its frame in view. BUILT.
+6. **Labels on a cover.** BUILT.
+   - "Downloaded": the book is read from a file on this device and the
+     view is BookManager's or a web library's; in Downloaded's own view,
+     only a book that came from a library or sits in the reader's own
+     Books folder.
+   - "Unavailable", over a dark shade: it cannot be read now (section 2).
+     A fade alone was not enough to see on a TV.
+   - A spinner over a pale veil: not sure yet, at a start (2.4).
+7. **The title line**: the library's name and its count -
+   "BookManager - 24 books available (2 unavailable)", the bracket only
+   when there are any. BUILT (a desktop window since 0.0.562).
+8. **The order**: Recent, Title, Author (the Delphi reader also has Year
+   and Genre). Recent puts the book read last first, so it is the large
+   one.
+9. **A book without a cover** gets a made one: its title and author on a
+   plain colour. BUILT.
+
+### A window on a desktop
+
+10. **The library has its own bar; the reading controls are not shown
+    there.** DECIDED: "The top toolbar has no useful functions for the
+    library screen." BUILT 0.0.562 (seen). The bar: Select library,
+    Open a book, the order, the title line (its Back to the book button
+    went in 0.0.577 - rule 13). With a page showing, the reading bar is back, its
+    first button Library.
+11. **No File > Library.** DECIDED ("Remove"). BUILT 0.0.562.
+
+### Getting back to the open book
+
+13. **From the library, a book is opened in ONE way: by choosing its
+    cover - the open book too.** DECIDED (the owner, 2026-12-03: "[A]
+    opens the book (same thing)"; of the other ways, "disable those as
+    well"). BUILT 0.0.576 - 0.0.577 in the Delphi reader: in the library
+    a pad's Back and Select / View, the keyboard's Esc and the library
+    bar do not return to the book. The open book is the large cover, the
+    first one, so it is one press away.
+
+### Phones, tablets and TVs
+
+12. No bar of player buttons in the library; the Menu button is in the
+    title line. A TV: OK held on a cover opens its menu, OK opens the
+    book; Back never leaves the app (the menu's Exit does). A touch
+    screen: a tap opens the book, a hold opens its menu. BUILT.
+
+## 3b. The look is the user's to choose
+
+**DECIDED** (the owner, 2026-12-03): the grid and other look-and-feel
+choices are settings the user changes - the number of columns, the
+double-sized current book, dark mode, "with some more options TBD". A
+TV's defaults may differ from a desktop's; the Apple TV's covers are "a
+bit big" today (5 columns, fixed).
+
+So the rules of section 3 are DEFAULTS, and each reader keeps the
+choices in its own settings, per device. NOTHING OF THIS IS BUILT.
+
+PROPOSED, not answered:
+
+| Setting | Values | Default |
+|---|---|---|
+| Columns | Auto, or a number from 3 to 12 | Auto |
+| Current book double-sized | On / Off | On |
+| Dark mode | On / Off | as today |
+
+Auto is the device's own rule, always for a 16:9 screen and scaled by
+the screen's shape as in 3.2:
+
+| Device | Auto means |
+|---|---|
+| A desktop window, Big Picture, the Steam Deck | 8 |
+| A TV (Apple TV, Vega, Android TV, Fire OS) | 6 - today 5, 6 and by width |
+| A phone or tablet | by width (130 units a cover, at least 3) |
+
+- A number chosen is used as it is, whatever the screen's shape; the
+  large cover is still never taller than the screen.
+- Where the choices live: one group of the library's menu (the menu
+  plan's "Settings >", section 6), and a desktop window's View menu.
+- In the settings file: `libraryColumns` (0 = Auto), `libraryLarge`,
+  `dark`.
+
+OPEN: the TV's number (6 is a guess between today's 5 and 6); whether
+dark mode gains "as the system has it"; the options still to come.
+
+## 3a. Opening a book
+
+1. **A book plays by itself when it is opened: from the place it was
+   left, or from its start when it is new.** DECIDED (the owner,
+   2026-11-29 and again 2026-12-03). BUILT, seen with a book of the
+   computer's own. The same when the open book is chosen again in the
+   library. Not in Learn to read.
+   "Its start" is where the NARRATION starts, not always the first clip:
+   a built book's title page can be timed at the audio's end (its words
+   matched to the closing credits), and a reader that begins at the
+   first clip plays the last seconds and turns to the last chapter. A
+   new book starts at the last place, within its first 500 clips, where
+   the audio's time goes back by more than a minute; when there is none,
+   at the first clip. BUILT 0.0.568 in the Delphi reader, not run.
+2. **A streamed book's sound comes from the copy on the device once
+   there is one**, not from the network. BUILT 0.0.565 on the desktops
+   (their player plays whole files: the audio is copied out of the kept
+   copy); the phones, tablets and TVs play it where it lies in the copy.
+3. A desktop's FIRST Play of a streamed book, before the copy is in,
+   asks BookManager's `/slice`. FFmpeg 8.1 could not play the `/slice`
+   of a bookmanagerd (2026-12-03): the server's answers did not say
+   `Connection: close`, so FFmpeg read the whole 232 MB to ask again on
+   the same connection and found it closed. Mended in bookmanagerd's
+   delivery 20 (not run yet); `Link-protocol.md` section 5 has the rule
+   for every server. With an older bookmanagerd the first Play fails and
+   the next one, a few seconds later, plays from the copy. SEEN
+   2026-12-03 with bookmanagerd 0.0.20: sound 0.4 s after Play.
+
+## 3c. The page with a pad or a remote
+
+**DECIDED** (the owner, 2026-12-03: "The joypad's D-pad should be able to
+step through the audio with matching highlighting. Use the same plan as
+tvOS does to start"). The Apple TV's plan is the one for every pad and
+remote; it may change as it is used.
+
+| Control | On a page |
+|---|---|
+| Up / Down | the paragraph before / the next one: the reading and the highlight move there, and a book that is playing reads on from there. Held, it keeps moving |
+| Left / Right | the sentence before / the next one. Left first goes to the start of the sentence being read; again, or within 1.5 s of its start while playing, to the one before |
+| Play / Pause (a pad: its lower face button) | play, pause |
+| Back (a pad: its right face button) | the library the book was opened from (the owner: "[B] should return to the calling library"). In the library Back does NOTHING - the book is opened by choosing its cover (3.13) |
+| Menu (a remote: Select / OK; a pad: Start) | the page's menu |
+| A pad's Select / View | Select library - the libraries' rows; choosing one shows it, Back closes the rows (the same in the library and in a menu). BUILT 0.0.580, not run; the owner: "it may prove a nice way to select the library to use" |
+
+- Nothing lit yet: the first press lights the sentence in the middle of
+  the page.
+- The step is always to a place that has sound: a paragraph without any
+  (a heading) is passed.
+- The line being read is kept in view; the page is never moved away
+  from the reading by these controls.
+- A book with no sound: Up / Down move the text a little, Left / Right
+  a page.
+
+BUILT: ReaderTVOS (the model); the Delphi reader on Android TV and Fire
+OS since 0.0.498 - 0.0.500; a game pad (Big Picture, the Steam Deck, a
+pad in a window) 0.0.570, not run. The Delphi reader's pad keeps what a
+remote has no button for: the triggers (chapter back / on), the upper
+face button (dark mode), the left face button (say it again, Learn to
+read), Select / View (the library). The shoulders do nothing since
+0.0.571 and the right stick since 0.0.572 (DECIDED: "Unbind the shoulder
+button actions"; "the stick scroll - turn that off. When paused the
+D-pad can do the scrolling"): THERE IS NO FREE SCROLLING with a pad -
+the page moves only with the reading, by the D-pad's steps, paused or
+playing. **The menu's Controls page lists exactly what the buttons do
+now** (DECIDED) - a change to a control changes that page in the same
+delivery. OPEN: Every page reachable (Up at
+a chapter's top = the chapter before - ReaderVega's rule) in the Delphi
+reader and ReaderTVOS.
+
+## 3d. The control method
+
+**DECIDED** (the owner, 2026-12-03): "The last used control method
+should be deemed the current control method. ALL menus should show the
+correct bindings for the current method. So if the last used control was
+stick-based we show stick controls everywhere and if it was keyboard /
+mouse we show keyboard bindings."
+
+1. A reader that can be driven in more than one way keeps ONE current
+   method: the one the last input came from - a pad's button; a key; the
+   mouse (a click on a cover, a word or a menu, the wheel). A TV's remote
+   is its only method; a finger on a touch screen names no keys.
+2. Everything that names a control follows it at once, also while it is
+   on the screen: the hints at a menu's foot (a pad's buttons as the
+   platform draws them - Steam's glyphs - or the keys' names), and the
+   Controls page, which is the method's OWN list (a pad's buttons and
+   what they do; or the keyboard and mouse's keys - they are not the
+   same functions row for row).
+3. Never a button's letter or a key's name written into a text that is
+   shown whatever the method ("press A", "Esc: back").
+
+4. **The same directions do the same thing in every method**
+   (DECIDED: "When in a menu the up/down/left/right keys should control
+   the menu. When reading they should do what the D-pad does"): a
+   keyboard's arrows are the D-pad - in a menu the rows and values, in
+   the library the cover chosen (Enter opens it), on a page the
+   paragraph and the sentence (3c). A key pressed while a menu is open
+   never reaches what is behind the menu. BUILT 0.0.579, not run.
+
+BUILT in the Delphi reader: the foot's hints since 0.0.454 (a key in a
+menu, a pad's press); every key, the mouse and the Controls page 0.0.578,
+not run. ReaderTVOS and ReaderVega have one method each.
+
+## 4. An empty library says why
+
+Never a bare "No books". BUILT 0.0.560 - 0.0.562 on the desktops (the
+phones and TVs word their own box of rows):
+
+| The library shown | What it says |
+|---|---|
+| Downloaded, nothing in it | how to open a book, and that Select library has BookManager and Public |
+| BookManager, in the first 5 s after a start | "Looking for BookManager on this network..." |
+| BookManager, one heard but not paired | its name, and that this device is not paired with it |
+| BookManager, paired, no list or no books | "No books from <name> yet" |
+| BookManager, none heard | that none is heard, and to start it |
+| a web library | that its list has not come |
+
+The words name what the user can actually reach: "File > Select
+library..." only where there is a menu bar; "the menu's Select library"
+in Big Picture and on a TV.
+
+## 5. Pairing with BookManager
+
+What exists (Link-protocol 6 and 6a): a 6-digit code, shown on one side
+and typed on the other.
+
+1. **The panel names the BookManagers it hears and says where the
+   pairing is asked from.** BUILT 0.0.560: BookManager's Reader tab; for
+   a BookManager server with no window, its admin program's Devices tab.
+   The code to type there is then shown on the reader.
+2. **A reader that pairs closes the panel by itself** and shows
+   BookManager's library. BUILT.
+3. PROPOSED, the third step of the plan: one code shown by the reader
+   and entered at link.epubunum.com pairs it with every BookManager of
+   the account - `fpcBookManager/notes/code-only.md`. The 6-digit code
+   stays as the second way in. Its open questions are in that note.
+
+## 6. The menus
+
+**ONE DEFINITION** (DECIDED, the owner 2026-12-03: "It would be good if
+we had some structured way to design the menu layout and actions"): the
+tables of `tools/gen_reader_menu.py` - every row once, and each menu's
+list of rows with their conditions. The script writes the Delphi
+reader's unit (`uReaderMenu.pas`), `notes/reader-menu.md` (the menus as
+they are BUILT - read that, not this section, for what is where) and
+`notes/reader-menu.json` for the readers that are not Delphi. BUILT
+0.0.581 with the menus as they were, nothing moved: the mechanism
+first. A row is added, moved or taken out in the tables only.
+
+**The three states** (DECIDED): a menu is opened (1) in the library with
+no book selected, (2) in the library with a book selected, (3) in a
+book. "(1) is a subset of (2) and should include no book-related
+functionality" - so the library has one list and its book rows are
+marked; the script refuses a book's row in state 1. "(3) has too many
+options so some need to go into submenus" - NOT DONE: which rows go
+where is the next thing to decide, and it will change.
+BUILT 0.0.587 (not seen): the mechanism, and a FIRST CUT that is the
+owner's to change - "Reading" (Highlight, Highlight type, Highlight
+word, Learn to read) in a book's menu; "Settings" (Dark mode, Show
+unavailable books and Book storage in the library only, Play in the
+background on a phone / TV, Controls) in both. How a submenu behaves,
+for every reader: its row shows an arrow; the box's title is the row's
+words; its last row is Back (a finger has no Back button); the pad's B
+/ Esc goes back to the menu on the row that opened it; the Menu button
+closes everything; a menu opened anew always starts at its own rows; a
+row's own page (Controls, say) comes back to the submenu it is in. A
+submenu holds no submenu.
+
+**Submenus are a stack** (DECIDED, the owner 2026-12-03 09:10: "Submenus
+should be stack-like - i.e. close one and the calling menu is visible"):
+whatever closes a submenu - Back, B, Esc, the Menu button, a tap beside
+the box, its Back row - shows the menu it was opened from, on the row
+that opened it; closing THAT closes the menu. BUILT 0.0.588 (587 had the
+Menu button and a tap beside close everything). One level deep today.
+
+**The library with a book selected** (DECIDED 09:10): Open book, then
+"This book" - a submenu of Download book, Remove the copy on this
+device and Cover of this book (each only when it can be done; the
+submenu's row left out when none can) - then the library's own rows.
+BUILT 0.0.588, not seen.
+
+**In a book** (DECIDED 09:14): "Highlighting" - a submenu of Highlight,
+Highlight type and Highlight word. BUILT 0.0.589 (it was 587's
+"Reading", which also held Learn to read - that row is the book menu's
+own again; where it belongs is NOT ANSWERED).
+DECIDED 09:32: "Learn to Read can go into Settings" (shown there only in
+a book). "Play/Pause + Back To Book have little function with
+keyboard/joystick so should be omitted (but the play/pause has uses in
+TV Readers)": a menu does not repeat what a button of the control
+method in use does - Play / Pause is a TV's row only; Back to the book
+is left on a phone or tablet only (OPEN: whether there either). BUILT
+0.0.592, not seen: a desktop's book menu is Contents, Speed, Text size,
+Highlighting, Settings, About, Exit.
+
+**An offline library looks one way** (DECIDED 09:23): choosing a
+library whose server is away shows what the user would see had it gone
+away while they were looking at it (rule 6c).
+
+**Opening** (DECIDED, the owner 2026-12-03: "You can't open a book if
+none are selected (1) or if you're reading one (3)"): opening is a
+book's action. State 2 has Open book (only when it can be opened);
+states 1 and 3 have no row that opens one. BUILT 0.0.582: the Delphi
+reader's "Open a book" (a file from the disk) is out of the page's menu
+and out of a desktop's library menu; Android keeps the row in the
+library's menu because there it is "Books folders" - where the library
+looks, not a book. A desktop's File > Open and the library bar's Open a
+book button are left (not this menu) - OPEN whether the button stays.
+
+**What is not in a book's menu** (DECIDED, the owner 2026-12-03 08:49):
+Select library, Library, Library order, Cover of this book, Book storage
+and Remove the copy on this device are the library's. BUILT 0.0.585 -
+but Library is still in a TOUCH build's page menu until it is seen that
+a phone has another way back to the library. Remove the copy: the
+library, a book selected that is downloaded or cached (in whichever
+library it is shown). Exit is below About in every menu.
+
+**Rules that hold whatever the layout** (DECIDED - found for ReaderVega,
+2026-12-01, and confirmed "all are valid" 2026-12-03):
+
+- Text size and Speed belong in the book's menu only. (BUILT 0.0.584 in
+  the Delphi reader: out of its library menu; not seen.)
+- Autoplay belongs in the library's menu, in every reader. (ReaderVega
+  has it; the Delphi reader and ReaderTVOS do not yet.)
+- No faded rows: a row that can do nothing is left out. (The Delphi
+  reader's page menu still shows some faint.)
+- The menu opened IN a book is headed with that book's title too
+  (DECIDED 2026-12-03 09:15; BUILT 0.0.590, not seen). A submenu is
+  headed with its row's words - "This book" with the book's title.
+- A title heading a menu is the book's dc:title; when that is too long
+  for the box it is cut at its subtitle (the first ": ", " - ", " (" or
+  " [") before it is cut with "..." - publishers put advertising there
+  ("Magician: The Sunday Times..." became "Magician"). A title that
+  fits is whole. BUILT 0.0.593. The library's own records are not
+  changed: the full title is what is sorted and searched.
+- A book's menu is titled with the book, "... - unavailable" when it
+  cannot be opened now; Open book only when it can be.
+- On a TV a book's menu is OK held on its cover; the Menu key is the
+  library's own menu.
+- The aim: no menu longer than 8 rows, so that none scrolls (the script
+  says which are over).
+
+Today the Delphi reader's page menu has 20 rows and scrolls; it carries
+library rows, and the library's menu carries reading rows. The owner:
+"menus need streamlining". PROPOSED 2026-12-03, NOT ANSWERED - three
+short menus, the same in every reader:
+
+| Menu | Rows |
+|---|---|
+| Page (a book open) | Play / Pause, Back to the book, Contents, Speed, Text size, Reading >, Library |
+| Library (no book selected) | Select library, Library order, Open a book (Android: Books folders), Settings >, Exit |
+| Book (a cover selected or held; titled with the book) | Open book, Download book, Remove the copy, Cover of this book |
+
+Reading > : Highlight, Highlight type, Highlight word, Dark mode, Play in
+the background (phones and TVs), Learn to read. Settings > : Dark mode,
+Book storage, Controls (a TV: Remote), About. The title "epubunum".
+
+Already DECIDED and BUILT, whatever the menus become:
+
+- The page menu's first row is Play or Pause, named for what it does now.
+- The library's menu shows no row that does nothing there.
+- Exit is not shown on iOS; on a TV the menu's Exit is the only way out.
+- Every button is shown as its glyph with a pad and as its key with a
+  keyboard; a Steam build defines every button through Steam Input.
+
+## 7. Where each reader stands (2026-12-03)
+
+| | Delphi desktop | Big Picture / Deck | Android, iOS | Apple TV | Vega |
+|---|---|---|---|---|---|
+| No limit (1.1) | 0.0.558 | 0.0.558 | 0.0.558 | not checked | not checked |
+| All of a library's books (1.2) | 0.0.561 | 0.0.561 | 0.0.561, not run | no files kept | no files kept |
+| Files looked for (2.1) | 0.0.563 (seen) | 0.0.563, not run | yes | no files kept | no files kept |
+| Grid scrolls (3.1) | 0.0.559 | 0.0.559 | yes | yes | yes |
+| 8 columns by shape (3.2) | 0.0.559 | 0.0.559 | no - by width | no - 5, fixed | no - 6, fixed |
+| Current book double (3.3) | yes | yes | yes | no - every cover one size | no - every cover one size |
+| Library bar (3.10) | 0.0.562 | no bar - the menu | title line with Menu | its own header | its own header |
+| Choice waits for a pairing (1.5) | 0.0.560 | 0.0.560 | 0.0.560, not run | not checked | not checked |
+| Streams from BookManager | yes (0.0.567 and bookmanagerd 0.0.20, seen) | not run | yes | yes | yes |
+| Streams from Public | yes | yes | yes | yes | yes |
+
+"Not checked" means this note's writer has not read that reader's code
+against the rule - do so before relying on the cell.
+
+## 8. Not decided
+
+- The menus (section 6).
+- Download book and the remote library's view (1.6).
+- Several BookManagers: one library each, or one shelf (1.7).
+- The phones' and TVs' columns (3.2) and the look's settings and
+  defaults (3b).
+- Whether a desktop window takes the page-and-menu layout the phones and
+  Big Picture have, in place of the menu bar, the reading bar and the
+  contents panel beside the page.
+- Code-only pairing (section 5.3).
+- How the library is drawn with hundreds of books: today every cover is
+  loaded when the library is drawn; not measured.

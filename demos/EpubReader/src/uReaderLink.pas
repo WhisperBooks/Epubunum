@@ -327,6 +327,23 @@ begin
     FHeard := Heard;
     if Heard <> '' then
       DebugLog('link: heard ' + Trim(Heard) + ' - answered directly');
+    // the panel names the BookManagers heard and says where the pairing is
+    // asked from (zip 560: with "BookManager on pi5" heard - a server with
+    // no window - the panel still said "open its Reader tab", and the
+    // owner cancelled it after 4 s); only while it waits - not over a
+    // code, "Paired with" or "In touch"
+    if (FCode = '') and not FActive and ((Pos('Waiting for BookManager', FStatus) = 1) or
+      (Pos('On this network: ', FStatus) = 1)) then
+    begin
+      if Heard <> '' then
+        FStatus := 'On this network: ' + Trim(Heard) + '. Choose this ' + FDeviceWord + ' there - ' +
+          'BookManager''s Reader tab; a BookManager server with no window: its admin program''s Devices ' +
+          'tab, Ask it to pair. The code to type there is then shown here.'
+      else
+        FStatus := 'Waiting for BookManager on your computer (on the same Wi-Fi): open its Reader ' +
+          'tab and choose this ' + FDeviceWord + ' there.';
+      DoRefresh;
+    end;
   end;
 end;
 

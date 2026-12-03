@@ -1,0 +1,478 @@
+#!/usr/bin/env python3
+"""EpubReader's menus: which rows there are, and which menu each is in.
+
+    python3 tools/gen_reader_menu.py [--check]
+
+ONE definition (the owner, 2026-12-03: "It would be good if we had some
+structured way to design the menu layout and actions"): the tables below.
+The script writes
+
+* demos/EpubReader/src/uReaderMenu.pas - the rows' numbers and words and
+  each menu's list, which uMain builds its menus from;
+* notes/reader-menu.md - the same as tables, to read;
+* notes/reader-menu.json - the same for the readers that are not Delphi
+  (ReaderTVOS, ReaderVega), to follow.
+
+Never edit those three by hand: change the tables here and run the script
+again. Raise MENU_REVISION whenever a table changes. --check writes
+nothing and fails when a file is not what the tables give.
+
+A menu is opened in one of three states (the owner):
+  1 in the library, no book selected;
+  2 in the library, a book selected;
+  3 in a book.
+State 1 is state 2 without the book's rows - so the library has ONE list
+here (MENUS["library"]) and its book rows carry the condition "book".
+
+SUBMENUS (zip 587; the owner: "Some will be moved to submenus"): a row
+that opens a list of rows of its own, in whichever menu it is put. Each
+ends with BACK (a finger has no Back button). A submenu holds no submenu.
+
+WHAT A ROW DOES is uMain's (PadMenuChoose, PadMenuStep, PadMenuValue,
+MenuRowOff, by the row's MENU_ number); this file says only where it is.
+"""
+import argparse
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+UNIT = os.path.join(ROOT, "demos", "EpubReader", "src", "uReaderMenu.pas")
+NOTE = os.path.join(ROOT, "notes", "reader-menu.md")
+JSON = os.path.join(ROOT, "notes", "reader-menu.json")
+
+# RAISE BY ONE WHENEVER A TABLE BELOW CHANGES
+#   1 - 2026-12-03 (zip 581): the menus as uMain's MainMenuIds made them,
+#       nothing moved - the mechanism only
+#   2 - 2026-12-03 (zip 582): "Open a book" out of the page's menu and,
+#       on a desktop, out of the library's (the owner: "You can't open a
+#       book if none are selected (1) or if you're reading one (3)" - a
+#       book is opened by its cover, or Open book with one selected). The
+#       row stays in the library's menu only where it is "Books folders"
+#       (Android): the condition folders_or_desktop became folders
+#   3 - 2026-12-03 (zip 583): "Show unavailable books" in the library's
+#       menu (the owner, of a book only an absent BookManager has - shown
+#       faint, or left out: "Both are valid - could make it a user choice
+#       in the menu")
+#   4 - 2026-12-03 (zip 584): Text size and Speed out of the library's
+#       menu (the owner: "Text Size + Speed = Only in Book")
+#   5 - 2026-12-03 (zip 585), the owner's list: Select library, Library
+#       order, Cover of this book, Book storage and Remove the copy "Not
+#       in Book" - out of the page's menu; Library too, but KEPT on a touch
+#       build until it is seen that a phone has another way back (a pad's
+#       B, a key's Esc and a desktop's bar button are the way elsewhere);
+#       "Exit below About (All menus)"
+#   6 - 2026-12-03 (zip 587): SUBMENUS - "Reading" (the highlight's
+#       three rows, Learn to read) and "Settings" (Dark mode, Show
+#       unavailable books, Book storage, Play in the background,
+#       Controls). A FIRST CUT, the owner's to change. The condition
+#       "library" (Book storage and Show unavailable books are "Not in
+#       Book"). About and Exit stay the last two rows of both menus
+#   7 - 2026-12-03 (zip 588), the owner, of the library with a book
+#       selected: "Leave Open Book as an option then add a submenu 'This
+#       Book...' -> Download book, Remove the copy, Cover of this book"
+#   8 - 2026-12-03 (zip 589), the owner: "In a book / Highlighting... ->
+#       Submenu Highlight, Highlight Type, Highlight Word" - the submenu
+#       READING is HIGHLIGHTING, those three; Learn to read is a row of
+#       the book's own menu again (where he wants it: asked)
+#   9 - 2026-12-03 (zip 592), the owner: "Learn to Read can go into
+#       Settings / Play/Pause + Back To Book have little function with
+#       keyboard/joystick so should be omitted (but the play/pause has
+#       uses in TV Readers)" - LEARN in SETTINGS (condition "page"); PLAY
+#       only on a TV ("tv"); RESUME only where a finger works the menu
+#       ("finger" - MINE: he did not speak of phones; a tap beside the
+#       box closes it there too, so it may go altogether)
+MENU_REVISION = 9
+
+# The rows. (name, words, about a book, what it is)
+#   name   - MENU_<name> in Pascal; its place here is its number, which is
+#            kept in nothing (rows may be added at the END or anywhere once
+#            uMain has no number written out)
+#   words  - what the menu shows (uMain changes a few as it draws: "Pause"
+#            while playing, "Books folders" on Android, "Remote" on a TV)
+#   book   - True: the row acts on ONE book (the one selected in the
+#            library, or the open one) - never shown in state 1
+#   doc    - for the unit's comment and the note
+ITEMS = [
+    ("RESUME", "Back to the book", False, "Closes the menu: the page again."),
+    ("OPEN", "Open a book", False, "Android: its Books folders (the menu's words there). Not in a desktop's menus."),
+    ("LINK", "Select library", False, "Downloaded, Cached, BookManager or a web library."),
+    ("LIBRARY", "Library", False, "From a page to the library."),
+    ("SORT", "Library order", False, "Recent, Title, Author, Year, Genre (left / right, or chosen: the next)."),
+    ("CONTENTS", "Contents", True, "The open book's chapters."),
+    ("SIZE", "Text size", False, "Left / right."),
+    ("SPEED", "Speed", False, "Left / right."),
+    ("DARK", "Dark mode", False, "On / Off."),
+    ("HIGHLIGHT", "Highlight", False, "Word, Phrase or Sentence."),
+    ("HIGH_TYPE", "Highlight type", False, "All, or Trailing (only up to the word)."),
+    ("HIGH_WORD", "Highlight word", False, "On: the word in its own colour."),
+    ("LEARN", "Learn to read", True, "On / Off, in the open book."),
+    ("CONTROLS", "Controls", False, "What the buttons or keys do (a TV: the remote's page)."),
+    ("COVER", "Cover of this book", True, "Thumbnails to choose the library's picture of it from."),
+    ("STORE", "Book storage", False, "The size of what the reader keeps of the books (left / right)."),
+    ("REMOVE", "Remove the copy on this device", True, "A downloaded book's file, or a streamed book's copy in the cache."),
+    ("EXIT", "Exit", False, "Leaves the reader. Never on iOS."),
+    ("ABOUT", "About", False, "The version, the copyright, the licences."),
+    ("OPEN_BOOK", "Open book", True, "The book selected in the library."),
+    ("BACKGROUND", "Play in the background", False, "On / Off (a phone, a tablet, a TV)."),
+    ("DOWNLOAD", "Download book", True, "A streamed book kept whole on this device."),
+    ("PLAY", "Play", True, "Play, or Pause while it plays - the page's first row."),
+    ("UNAVAILABLE", "Show unavailable books", False, "On: a book that cannot be read now is shown, faint. Off: left out."),
+    ("HIGHLIGHTING", "Highlighting", False, "A submenu: what is lit as the book is read aloud."),
+    ("SETTINGS", "Settings", False, "A submenu: the reader's own choices."),
+    ("THIS_BOOK", "This book", True, "A submenu: what can be done with the book selected, other than opening it."),
+    ("BACK", "Back", False, "A submenu's last row: the menu it was opened from."),
+]
+
+# The conditions a row of a menu may carry. (name, Pascal, what it means)
+CONDS = [
+    ("touch", "mcTouch", "only in a build for a phone, a tablet or a TV (Android, iOS)"),
+    ("not_ios", "mcNotIOS", "not on an iPhone or iPad"),
+    ("book", "mcBookSelected", "only with a book selected in the library (state 2)"),
+    ("folders", "mcFolders", "only where books folders are chosen (Android)"),
+    ("omit_off", "mcOmitWhenOff", "left out when the row can do nothing now (else it is shown faint)"),
+    ("page", "mcPage", "only in a book (state 3) - for a submenu's row, which both menus show"),
+    ("tv", "mcTV", "only on a TV (its remote has no key for it everywhere)"),
+    ("finger", "mcFinger", "only on a phone or tablet (a touch build that is not a TV)"),
+    ("library", "mcLibrary", "only in the library (states 1 and 2) - for a submenu's row, which both menus show"),
+]
+
+# The menus: (row, conditions) in the order shown.
+#   "page"    - state 3
+#   "library" - states 1 and 2 (the rows with "book" only in state 2)
+MENUS = {
+    "page": [
+        ("PLAY", ["tv"]),
+        ("RESUME", ["finger"]),
+        ("CONTENTS", []),
+        ("SPEED", []),
+        ("SIZE", []),
+        ("HIGHLIGHTING", []),
+        ("LIBRARY", ["touch"]),
+        ("DOWNLOAD", ["touch"]),
+        ("SETTINGS", []),
+        ("ABOUT", []),
+        ("EXIT", ["not_ios"]),
+    ],
+    "library": [
+        ("OPEN_BOOK", ["book", "omit_off"]),
+        ("THIS_BOOK", ["book"]),
+        ("LINK", []),
+        ("SORT", []),
+        ("OPEN", ["folders"]),
+        ("SETTINGS", []),
+        ("ABOUT", []),
+        ("EXIT", ["not_ios"]),
+    ],
+}
+# The submenus: the row that opens it -> its rows, in the order shown.
+# A FIRST CUT (zip 587) - move rows between these and MENUS freely.
+SUBMENUS = {
+    "THIS_BOOK": [
+        ("DOWNLOAD", ["omit_off"]),
+        ("REMOVE", ["omit_off"]),
+        ("COVER", ["omit_off"]),
+        ("BACK", []),
+    ],
+    "HIGHLIGHTING": [
+        ("HIGHLIGHT", []),
+        ("HIGH_TYPE", []),
+        ("HIGH_WORD", []),
+        ("BACK", []),
+    ],
+    "SETTINGS": [
+        ("DARK", []),
+        ("LEARN", ["page"]),
+        ("UNAVAILABLE", ["library"]),
+        ("STORE", ["library"]),
+        ("BACKGROUND", ["touch"]),
+        ("CONTROLS", []),
+        ("BACK", []),
+    ],
+}
+# What each menu is, for the unit's comments and the note
+MENU_DOCS = {
+    "page": "In a book (state 3).",
+    "library": "In the library (states 1 and 2: the rows with mcBookSelected only when a book is selected).",
+}
+# The most rows a menu should have, so that it never scrolls - THE AIM
+# (the owner: state 3 "has too many options so some need to go into
+# submenus"). A menu over it is said, not refused, until the menus have
+# been laid out anew.
+ROWS_AIM = 8
+
+
+def check_tables():
+    """The rules. Returns the warnings; exits on a fault."""
+    names = [i[0] for i in ITEMS]
+    conds = [c[0] for c in CONDS]
+    book = {i[0] for i in ITEMS if i[2]}
+    assert len(names) == len(set(names)), "ITEMS: a name twice"
+    used = set()
+    for menu, rows in MENUS.items():
+        assert menu in MENU_DOCS, f"{menu}: no MENU_DOCS entry"
+        seen = [r[0] for r in rows]
+        assert len(seen) == len(set(seen)), f"{menu}: a row twice"
+        for name, cs in rows:
+            assert name in names, f"{menu}: no row {name} in ITEMS"
+            for c in cs:
+                assert c in conds, f"{menu}.{name}: no condition {c} in CONDS"
+            used.add(name)
+    assert SUBMENUS, "SUBMENUS: none (the unit's table cannot be empty)"
+    for parent, rows in SUBMENUS.items():
+        assert parent in names, f"submenu {parent}: no such row in ITEMS"
+        assert parent in used, f"submenu {parent}: its row is in no menu"
+        seen = [r[0] for r in rows]
+        assert len(seen) == len(set(seen)), f"submenu {parent}: a row twice"
+        assert seen and seen[-1] == "BACK", f"submenu {parent}: its last row must be BACK"
+        for name, cs in rows:
+            assert name in names, f"submenu {parent}: no row {name} in ITEMS"
+            assert name not in SUBMENUS, f"submenu {parent}: {name} is a submenu - a submenu holds none"
+            for c in cs:
+                assert c in conds, f"submenu {parent}.{name}: no condition {c} in CONDS"
+            # not in a menu's own list as well as in a submenu of that menu
+            for menu, top in MENUS.items():
+                tops = [r[0] for r in top]
+                assert not (parent in tops and name in tops), f"{name}: in {menu} and in its submenu {parent}"
+            used.add(name)
+    for menu, rows in MENUS.items():
+        assert "BACK" not in [r[0] for r in rows], f"{menu}: BACK is a submenu's row"
+    for name in names:
+        assert name in used, f"{name}: in no menu"
+    # state 1 has nothing of a book: in the library every book row is
+    # state 2's
+    for name, cs in MENUS["library"]:
+        if name in book:
+            assert "book" in cs, f"library.{name}: a book's row without the condition \"book\" - it would show in state 1"
+        else:
+            assert "book" not in cs, f"library.{name}: not a book's row (ITEMS), yet only shown with a book selected"
+    warnings = []
+    for menu, rows in MENUS.items():
+        if menu == "library":
+            n1 = len([r for r in rows if "book" not in r[1]])
+            for state, n in (("state 1", n1), ("state 2", len(rows))):
+                if n > ROWS_AIM:
+                    warnings.append(f"library, {state}: {n} rows at most (the aim is {ROWS_AIM})")
+        elif len(rows) > ROWS_AIM:
+            warnings.append(f"{menu}: {len(rows)} rows at most (the aim is {ROWS_AIM})")
+    for parent, rows in SUBMENUS.items():
+        if len(rows) > ROWS_AIM:
+            warnings.append(f"submenu {parent}: {len(rows)} rows at most (the aim is {ROWS_AIM})")
+    return warnings
+
+
+def pas_string(s):
+    return "'" + s.replace("'", "''") + "'"
+
+
+def unit_text():
+    L = []
+    a = L.append
+    a("(* @abstract(EpubReader's menus: the rows' numbers and words, and the")
+    a("  rows of each menu.) GENERATED by tools/gen_reader_menu.py - never edit")
+    a("  by hand: change the tables there and run it again. Menu revision")
+    a(f"  {MENU_REVISION}.")
+    a("")
+    a("  A menu is opened in the library with no book selected (state 1), in")
+    a("  the library with a book selected (state 2) or in a book (state 3).")
+    a("  State 1 is state 2 without the book's rows: the library has one list")
+    a("  and its book rows carry mcBookSelected. What a row DOES is uMain's,")
+    a("  by its MENU_ number. *)")
+    a("unit uReaderMenu;")
+    a("")
+    a("interface")
+    a("")
+    a("type")
+    a("  { When a row of a menu is shown. }")
+    a("  TReaderMenuCond = (")
+    for k, (_, pas, doc) in enumerate(CONDS):
+        a(f"    {{ {doc[0].upper() + doc[1:]}. }}")
+        a(f"    {pas}" + ("," if k < len(CONDS) - 1 else ");"))
+    a("  { The conditions of a row: all of them must hold. }")
+    a("  TReaderMenuConds = set of TReaderMenuCond;")
+    a("  { A row of a menu. }")
+    a("  TReaderMenuRow = record")
+    a("    { The row: a MENU_ number. }")
+    a("    Id: Integer;")
+    a("    { When it is shown. }")
+    a("    Conds: TReaderMenuConds;")
+    a("  end;")
+    a("  { A row of a submenu. }")
+    a("  TReaderSubRow = record")
+    a("    { The row that opens the submenu: a MENU_ number. }")
+    a("    Parent: Integer;")
+    a("    { The row: a MENU_ number. }")
+    a("    Id: Integer;")
+    a("    { When it is shown. }")
+    a("    Conds: TReaderMenuConds;")
+    a("  end;")
+    a("")
+    a("const")
+    a("  { The tables' revision (tools/gen_reader_menu.py's MENU_REVISION). }")
+    a(f"  READER_MENU_REVISION = {MENU_REVISION};")
+    for n, (name, words, book, doc) in enumerate(ITEMS):
+        note = " A book's row: never in the library with no book selected." if book else ""
+        a(f"  {{ \"{words}\": {doc}{note} }}")
+        a(f"  MENU_{name} = {n};")
+    a("  { The last MENU_ number. }")
+    a(f"  MENU_LAST = {len(ITEMS) - 1};")
+    a("  { The rows' words, by MENU_ number. }")
+    a("  READER_MENU_TEXTS: array[0..MENU_LAST] of string = (")
+    for n, (name, words, _, _) in enumerate(ITEMS):
+        a(f"    {pas_string(words)}" + ("," if n < len(ITEMS) - 1 else ");"))
+    pas_of = {c[0]: c[1] for c in CONDS}
+    for menu, rows in MENUS.items():
+        a(f"  {{ {MENU_DOCS[menu]} }}")
+        a(f"  READER_MENU_{menu.upper()}: array[0..{len(rows) - 1}] of TReaderMenuRow = (")
+        for n, (name, cs) in enumerate(rows):
+            conds = ", ".join(pas_of[c] for c in cs)
+            a(f"    (Id: MENU_{name}; Conds: [{conds}])" + ("," if n < len(rows) - 1 else ");"))
+    flat = [(parent, name, cs) for parent, rows in SUBMENUS.items() for name, cs in rows]
+    a("  { The submenus' rows in the order shown: a row that is a Parent here opens its list (the last: MENU_BACK). }")
+    a(f"  READER_MENU_SUB: array[0..{len(flat) - 1}] of TReaderSubRow = (")
+    for n, (parent, name, cs) in enumerate(flat):
+        conds = ", ".join(pas_of[c] for c in cs)
+        a(f"    (Parent: MENU_{parent}; Id: MENU_{name}; Conds: [{conds}])" + ("," if n < len(flat) - 1 else ");"))
+    a("")
+    a("implementation")
+    a("")
+    a("end.")
+    text = "\n".join(L) + "\n"
+    # a closing brace inside a brace comment ends it (the standing rule)
+    for line in text.split("\n"):
+        s = line.strip()
+        if s.startswith("{"):
+            assert s.count("}") == 1 and s.endswith("}"), "a '}' inside a comment: " + line
+    text.encode("ascii")
+    return text
+
+
+def note_text(warnings):
+    cond_doc = {c[0]: c[2] for c in CONDS}
+    words = {i[0]: i[1] for i in ITEMS}
+    L = []
+    a = L.append
+    a("# The reader's menus")
+    a("")
+    a("GENERATED by `tools/gen_reader_menu.py` (menu revision "
+      f"{MENU_REVISION}) - do not edit: change the tables in that script and run it.")
+    a("`notes/ui-design.md` section 6 says what is decided about the menus;")
+    a("this file is what the Delphi reader is built with. `reader-menu.json`")
+    a("is the same for the other readers.")
+    a("")
+    a("A menu is opened in one of three states: 1 - the library, no book")
+    a("selected; 2 - the library, a book selected; 3 - in a book. State 1 is")
+    a("state 2 without the book's rows.")
+    a("")
+    a("## Which row is where")
+    a("")
+    a("| Row | 1: library | 2: library, a book selected | 3: in a book | A book's row |")
+    a("|---|---|---|---|---|")
+    lib = {r[0]: r[1] for r in MENUS["library"]}
+    page = {r[0]: r[1] for r in MENUS["page"]}
+
+    def cell(cs, state1):
+        if cs is None or (state1 and "book" in cs):
+            return ""
+        extra = [c for c in cs if c != "book"]
+        return "yes" + (" (" + ", ".join(extra) + ")" if extra else "")
+
+    def where(name, menu, state1):
+        # in the menu's own list, else in a submenu of it ("in Settings")
+        direct = cell(menu.get(name), state1)
+        if direct:
+            return direct
+        for parent, rows in SUBMENUS.items():
+            if parent in menu:
+                for sub, cs in rows:
+                    if sub == name and not (menu is page and "library" in cs):
+                        extra = [c for c in cs if c != "library"]
+                        return "in " + words[parent] + (" (" + ", ".join(extra) + ")" if extra else "")
+        return ""
+
+    for name, w, book, _ in ITEMS:
+        a(f"| {w} | {where(name, lib, True)} | {where(name, lib, False)} | {where(name, page, False)} | "
+          f"{'yes' if book else ''} |")
+    a("")
+    a("The conditions: " + "; ".join(f"**{c}** - {cond_doc[c]}" for c in cond_doc) + ".")
+    a("")
+    for menu, rows in MENUS.items():
+        a(f"## {menu.capitalize()} - in order")
+        a("")
+        a(MENU_DOCS[menu])
+        a("")
+        for n, (name, cs) in enumerate(rows, 1):
+            a(f"{n}. {words[name]}" + (f" ({', '.join(cs)})" if cs else ""))
+        a("")
+    for parent, rows in SUBMENUS.items():
+        a(f"## Submenu: {words[parent]} - in order")
+        a("")
+        a("Opened by its row in: " + ", ".join(m for m, top in MENUS.items() if parent in [r[0] for r in top]) + ".")
+        a("")
+        for n, (name, cs) in enumerate(rows, 1):
+            a(f"{n}. {words[name]}" + (f" ({', '.join(cs)})" if cs else ""))
+        a("")
+    a("## What each row is")
+    a("")
+    for name, w, book, doc in ITEMS:
+        a(f"- **{w}** (`MENU_{name}`): {doc}")
+    a("")
+    if warnings:
+        a("## Over the aim")
+        a("")
+        a(f"A menu should have at most {ROWS_AIM} rows, so that it never scrolls:")
+        a("")
+        for w in warnings:
+            a(f"- {w}")
+        a("")
+    text = "\n".join(L)
+    text.encode("ascii")
+    return text
+
+
+def json_text():
+    doc = {
+        "revision": MENU_REVISION,
+        "states": {"1": "library, no book selected", "2": "library, a book selected", "3": "in a book"},
+        "rows": [{"id": name, "text": w, "book": book, "about": doc} for name, w, book, doc in ITEMS],
+        "conditions": {c[0]: c[2] for c in CONDS},
+        "menus": {menu: [{"row": name, "when": cs} for name, cs in rows] for menu, rows in MENUS.items()},
+        "submenus": {parent: [{"row": name, "when": cs} for name, cs in rows] for parent, rows in SUBMENUS.items()},
+    }
+    return json.dumps(doc, indent=2) + "\n"
+
+
+def put(path, text, check):
+    old = None
+    if os.path.isfile(path):
+        with open(path, "rb") as f:
+            old = f.read().replace(b"\r\n", b"\n").decode("ascii")
+    rel = os.path.relpath(path, ROOT)
+    if old == text:
+        print("unchanged", rel)
+        return True
+    if check:
+        print("NOT AS THE TABLES GIVE IT:", rel)
+        return False
+    with open(path, "wb") as f:
+        f.write(text.encode("ascii"))
+    print("wrote", rel)
+    return True
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--check", action="store_true", help="write nothing; fail when a file is not as the tables give it")
+    args = ap.parse_args()
+    warnings = check_tables()
+    ok = True
+    for path, text in ((UNIT, unit_text()), (NOTE, note_text(warnings)), (JSON, json_text())):
+        ok = put(path, text, args.check) and ok
+    for w in warnings:
+        print("over the aim -", w)
+    if not ok:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

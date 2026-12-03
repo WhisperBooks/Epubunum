@@ -1,0 +1,372 @@
+{
+  "revision": 9,
+  "states": {
+    "1": "library, no book selected",
+    "2": "library, a book selected",
+    "3": "in a book"
+  },
+  "rows": [
+    {
+      "id": "RESUME",
+      "text": "Back to the book",
+      "book": false,
+      "about": "Closes the menu: the page again."
+    },
+    {
+      "id": "OPEN",
+      "text": "Open a book",
+      "book": false,
+      "about": "Android: its Books folders (the menu's words there). Not in a desktop's menus."
+    },
+    {
+      "id": "LINK",
+      "text": "Select library",
+      "book": false,
+      "about": "Downloaded, Cached, BookManager or a web library."
+    },
+    {
+      "id": "LIBRARY",
+      "text": "Library",
+      "book": false,
+      "about": "From a page to the library."
+    },
+    {
+      "id": "SORT",
+      "text": "Library order",
+      "book": false,
+      "about": "Recent, Title, Author, Year, Genre (left / right, or chosen: the next)."
+    },
+    {
+      "id": "CONTENTS",
+      "text": "Contents",
+      "book": true,
+      "about": "The open book's chapters."
+    },
+    {
+      "id": "SIZE",
+      "text": "Text size",
+      "book": false,
+      "about": "Left / right."
+    },
+    {
+      "id": "SPEED",
+      "text": "Speed",
+      "book": false,
+      "about": "Left / right."
+    },
+    {
+      "id": "DARK",
+      "text": "Dark mode",
+      "book": false,
+      "about": "On / Off."
+    },
+    {
+      "id": "HIGHLIGHT",
+      "text": "Highlight",
+      "book": false,
+      "about": "Word, Phrase or Sentence."
+    },
+    {
+      "id": "HIGH_TYPE",
+      "text": "Highlight type",
+      "book": false,
+      "about": "All, or Trailing (only up to the word)."
+    },
+    {
+      "id": "HIGH_WORD",
+      "text": "Highlight word",
+      "book": false,
+      "about": "On: the word in its own colour."
+    },
+    {
+      "id": "LEARN",
+      "text": "Learn to read",
+      "book": true,
+      "about": "On / Off, in the open book."
+    },
+    {
+      "id": "CONTROLS",
+      "text": "Controls",
+      "book": false,
+      "about": "What the buttons or keys do (a TV: the remote's page)."
+    },
+    {
+      "id": "COVER",
+      "text": "Cover of this book",
+      "book": true,
+      "about": "Thumbnails to choose the library's picture of it from."
+    },
+    {
+      "id": "STORE",
+      "text": "Book storage",
+      "book": false,
+      "about": "The size of what the reader keeps of the books (left / right)."
+    },
+    {
+      "id": "REMOVE",
+      "text": "Remove the copy on this device",
+      "book": true,
+      "about": "A downloaded book's file, or a streamed book's copy in the cache."
+    },
+    {
+      "id": "EXIT",
+      "text": "Exit",
+      "book": false,
+      "about": "Leaves the reader. Never on iOS."
+    },
+    {
+      "id": "ABOUT",
+      "text": "About",
+      "book": false,
+      "about": "The version, the copyright, the licences."
+    },
+    {
+      "id": "OPEN_BOOK",
+      "text": "Open book",
+      "book": true,
+      "about": "The book selected in the library."
+    },
+    {
+      "id": "BACKGROUND",
+      "text": "Play in the background",
+      "book": false,
+      "about": "On / Off (a phone, a tablet, a TV)."
+    },
+    {
+      "id": "DOWNLOAD",
+      "text": "Download book",
+      "book": true,
+      "about": "A streamed book kept whole on this device."
+    },
+    {
+      "id": "PLAY",
+      "text": "Play",
+      "book": true,
+      "about": "Play, or Pause while it plays - the page's first row."
+    },
+    {
+      "id": "UNAVAILABLE",
+      "text": "Show unavailable books",
+      "book": false,
+      "about": "On: a book that cannot be read now is shown, faint. Off: left out."
+    },
+    {
+      "id": "HIGHLIGHTING",
+      "text": "Highlighting",
+      "book": false,
+      "about": "A submenu: what is lit as the book is read aloud."
+    },
+    {
+      "id": "SETTINGS",
+      "text": "Settings",
+      "book": false,
+      "about": "A submenu: the reader's own choices."
+    },
+    {
+      "id": "THIS_BOOK",
+      "text": "This book",
+      "book": true,
+      "about": "A submenu: what can be done with the book selected, other than opening it."
+    },
+    {
+      "id": "BACK",
+      "text": "Back",
+      "book": false,
+      "about": "A submenu's last row: the menu it was opened from."
+    }
+  ],
+  "conditions": {
+    "touch": "only in a build for a phone, a tablet or a TV (Android, iOS)",
+    "not_ios": "not on an iPhone or iPad",
+    "book": "only with a book selected in the library (state 2)",
+    "folders": "only where books folders are chosen (Android)",
+    "omit_off": "left out when the row can do nothing now (else it is shown faint)",
+    "page": "only in a book (state 3) - for a submenu's row, which both menus show",
+    "tv": "only on a TV (its remote has no key for it everywhere)",
+    "finger": "only on a phone or tablet (a touch build that is not a TV)",
+    "library": "only in the library (states 1 and 2) - for a submenu's row, which both menus show"
+  },
+  "menus": {
+    "page": [
+      {
+        "row": "PLAY",
+        "when": [
+          "tv"
+        ]
+      },
+      {
+        "row": "RESUME",
+        "when": [
+          "finger"
+        ]
+      },
+      {
+        "row": "CONTENTS",
+        "when": []
+      },
+      {
+        "row": "SPEED",
+        "when": []
+      },
+      {
+        "row": "SIZE",
+        "when": []
+      },
+      {
+        "row": "HIGHLIGHTING",
+        "when": []
+      },
+      {
+        "row": "LIBRARY",
+        "when": [
+          "touch"
+        ]
+      },
+      {
+        "row": "DOWNLOAD",
+        "when": [
+          "touch"
+        ]
+      },
+      {
+        "row": "SETTINGS",
+        "when": []
+      },
+      {
+        "row": "ABOUT",
+        "when": []
+      },
+      {
+        "row": "EXIT",
+        "when": [
+          "not_ios"
+        ]
+      }
+    ],
+    "library": [
+      {
+        "row": "OPEN_BOOK",
+        "when": [
+          "book",
+          "omit_off"
+        ]
+      },
+      {
+        "row": "THIS_BOOK",
+        "when": [
+          "book"
+        ]
+      },
+      {
+        "row": "LINK",
+        "when": []
+      },
+      {
+        "row": "SORT",
+        "when": []
+      },
+      {
+        "row": "OPEN",
+        "when": [
+          "folders"
+        ]
+      },
+      {
+        "row": "SETTINGS",
+        "when": []
+      },
+      {
+        "row": "ABOUT",
+        "when": []
+      },
+      {
+        "row": "EXIT",
+        "when": [
+          "not_ios"
+        ]
+      }
+    ]
+  },
+  "submenus": {
+    "THIS_BOOK": [
+      {
+        "row": "DOWNLOAD",
+        "when": [
+          "omit_off"
+        ]
+      },
+      {
+        "row": "REMOVE",
+        "when": [
+          "omit_off"
+        ]
+      },
+      {
+        "row": "COVER",
+        "when": [
+          "omit_off"
+        ]
+      },
+      {
+        "row": "BACK",
+        "when": []
+      }
+    ],
+    "HIGHLIGHTING": [
+      {
+        "row": "HIGHLIGHT",
+        "when": []
+      },
+      {
+        "row": "HIGH_TYPE",
+        "when": []
+      },
+      {
+        "row": "HIGH_WORD",
+        "when": []
+      },
+      {
+        "row": "BACK",
+        "when": []
+      }
+    ],
+    "SETTINGS": [
+      {
+        "row": "DARK",
+        "when": []
+      },
+      {
+        "row": "LEARN",
+        "when": [
+          "page"
+        ]
+      },
+      {
+        "row": "UNAVAILABLE",
+        "when": [
+          "library"
+        ]
+      },
+      {
+        "row": "STORE",
+        "when": [
+          "library"
+        ]
+      },
+      {
+        "row": "BACKGROUND",
+        "when": [
+          "touch"
+        ]
+      },
+      {
+        "row": "CONTROLS",
+        "when": []
+      },
+      {
+        "row": "BACK",
+        "when": []
+      }
+    ]
+  }
+}

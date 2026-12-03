@@ -275,7 +275,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   uOpenWith (RegisterOpenWith), uReaderUtil (TouchBuild, MenuLayout,
   LibraryTitle, sort keys, EndsPhrase, FindKey, LogWifi,
   CleanManagerHost, LogFontProbe); since zip 420 uReaderSettings
-  (TRecentBook, TLibrarySort, THighlightUnit, LIBRARY_MAX, the KEYS,
+  (TRecentBook, TLibrarySort, THighlightUnit, the KEYS,
   TReaderSettings + Read / WriteReaderSettings = EpubReader.json,
   SetBookMeta, LibraryOrderOf, RecentIndexOf); since zip 427
   uReaderStreams (TReaderStreams: the streaming finder, the watcher,
@@ -318,7 +318,12 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   uBonjour, uStreamBook, uReaderStreams, uReaderLink),
   `notes/Vega.md` (zip 532: Vega OS - the devices, the decision, the SDK
   on the Mac, Developer Mode, the stick by TCP/IP, what a Vega reader
-  needs read in Amazon's docs first). OWED (owner 21:34 "I really should
+  needs read in Amazon's docs first), `notes/ui-design.md` (zip 564:
+  THE READERS' UI - every decision on the library, its checks, its
+  layout, pairing and the menus, marked DECIDED / BUILT / PROPOSED /
+  OPEN, and where each reader stands; for ReaderTVOS and ReaderVega
+  too. A CHANGE TO A READER'S UI OR LIBRARY RULES CHANGES IT IN THE
+  SAME ZIP). OWED (owner 21:34 "I really should
   have a TVOS one too"): notes/tvOS.md - the Apple TV reader's notes.
 - `art/remotes/` - the TV remotes' 3D models (the owner's, CC0; its
   README has each model's buttons and coordinates).
@@ -904,180 +909,296 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   BookManager (Books folders stays); (3) the Pixel / Shield not built
   with 459 - 479 yet - write the zip anyway.
 
-## Zips 480 - 489 (2026-11-29 21:50 - 2026-11-30 06:10)
-- Select library, Public and streaming on Android (480), the
-  "Downloaded" label (481 - 482), the Downloaded library (483), the
-  desktops' Select library, Public, pairing and streaming (484 - 489):
-  their sections are in `archive/CLAUDE.002` (moved in zip 501; `grep -n
-  "## Zip 483" archive/CLAUDE.002`).
+(Zips 480 - 557 - sessions 23's zips, 24 - 27, the handovers 528 and 556,
+the code review's zip 557: moved to `archive/CLAUDE.002` in zip 562;
+`grep -n "## Zip 557" archive/CLAUDE.002`.)
 
-- 06:12 - 06:25 the owner: "Are we set up for multiple BookManagers on
-  local network?" - told: each pairs and streams (a tree per BookManager
-  id, tokens per name), but all show as ONE "BookManager" library and a
-  file name in two of them is one entry. The owner: "fine for now" -
-  "Multiple BookManagers will have to wait as I'll need to build
-  libraries". Back to Android.
-- 06:28 THE PIXEL, 0.0.489 (Android 17): Public's list by HTTPS (item 1c
-  of Next - works; 14 s after asked, the same second BookManager was
-  first heard - Wi-Fi coming up); Carol played through 127.0.0.1:47840 by
-  MediaPlayer (item 1b - works; open 1.3 s), its 87 MB copy kept in 2.1 s.
-  The debugger's signal at closing (Exception Object Address 0x0) came
-  after "app: left - place and settings saved" - Android ending the
-  process; harmless.
-- 06:40 THE SHIELD, 0.0.489 (adb over the network, 192.168.1.60:5555):
-  "none chosen yet ... Downloaded shown" (its 30 books on the memory card
-  720D-25F6 kept in view); BookManager heard in 2 s, 12 books; OK held =
-  the menu; Select library > Public: list in 0.7 s, both books, covers,
-  prepared; > BookManager: EMPTY, the "No books yet" box stayed - the
-  owner 06:44: "Yes, books are duplicated. After selecting BookManager
-  though and it finding nothing new it just stayed open on the Library
-  selection dialog". He is putting books on new SD cards and spreading
-  them over machines for tests. Not tried on the Shield yet: a Public
-  book played, Download book, a BookManager book played.
+## Session 28 (2026-12-03 04:00 - ) - the readers to one UI; first the desktops' own library
+- THE OWNER'S AIM (04:15): "epubunum's readers all need a standardised UI
+  and functionality. Android / TVOS have the closest to required layout.
+  The Win / Mac / Linux readers currently only work with local book
+  folders. They need to also be able to use remote book libraries
+  provided by BookManager / fpcBookManager and the remote R2 public
+  library" - then (04:16) "To start with the local library on Windows /
+  Mac / Linux needs attention" and (04:17) "Only 10 out of a larger
+  number of titles are currently visible. There should be no limit to
+  the number of books in a library."
+- TOLD: uMain already has File > Select library..., Public, pairing and
+  BookManager's streaming on a desktop (zips 484 - 489, run on Win64 as
+  far as pairing; never against a BookManager on another machine) - not
+  answered yet whether his build shows otherwise. HIS STEAM INSTALL IS
+  OLD: the log's "Build: 2026-11-24 13:45, bf53bf2" (no Version line) -
+  before zip 325 and before 484 - 489, so it has neither.
+- This session cloned all four repositories (Epubunum, fpcBookManager,
+  ReaderVega, ReaderTVOS) read-only; no Delphi, no FPC, nothing built.
 
-## Zips 490 - 501 (2026-11-30 06:48 - 12:41)
-- The empty library's box (490), a download's log line (491), a card or
-  drive taken out keeps its books (492), books folders kept writable
-  (493), notes - Vega OS, Fire TVs, 3D remotes (494), the Android 32-bit
-  build for Fire TVs (495), the log in logcat (496), a downloaded book's
-  cache copy dropped (497), a TV remote on the page as the Apple TV's
-  (498 - 500: Up / Down a paragraph), Select library's rows alone (499),
-  Download to (501): their sections are in `archive/CLAUDE.002` (moved in
-  zip 512; `grep -n "## Zip 498" archive/CLAUDE.002`).
+(Zips 558 - 563 - this session's first six: no limit, the scrolling grid,
+the BookManager choice, a library's whole view, the library bar, the
+files looked for - moved to `archive/CLAUDE.002` in zip 569; what they
+decided is in `notes/ui-design.md`.)
 
-## Zips 502 - 511 (2026-11-30 12:41 - 14:05)
-- The Fire TV remote's model and render_remote.py (502 - 505: all 13
-  pictures right), the pictures git-ignored (506), a TV shows the
-  remote's picture at each press (507 - 508: the .dproj's deployment,
-  Android 32-bit output ignored), the Remote page (509 - 510), Download to
-  names a card or drive as Android does (511): their sections are in
-  `archive/CLAUDE.002` (moved in zip 518; `grep -n "## Zip 507"
-  archive/CLAUDE.002`).
+(Zips 564 - 570 - notes/ui-design.md begun, the kept copy played, the
+look's settings proposed, FFmpeg and "Connection: close", the
+narration's start, the spinner, the pad's steps: moved to
+`archive/CLAUDE.002` in zip 578.)
 
-## Zips 512 - 527 (2026-11-30 14:05 - 19:10)
-- The download's bar (512), Play / Pause first in the page's menu
-  (513), the download's dialog with Cancel (514 - 515), never sized
-  ahead (516), books really checked (517 - 519), the empty library and
-  the cover chosen (520 - 521), the code audit (522), Say (523), the
-  empty library = Select library and the cover chooser's Back (524 -
-  525), BookState (526), Remove the copy in Downloaded only (527): their
-  sections - with the owner's words and the Shield's numbers - are in
-  `archive/CLAUDE.002` (moved in zip 528; `grep -n "## Zip 516"
-  archive/CLAUDE.002`).
-- 19:14 the owner: "sync + validate" - b5f420a = zips to 527 (above).
-- 19:15 the owner: "write handover with next lot of fixups listed as
-  next".
+## Zip 583 (on top of zip 582): the library menu's "Show unavailable books"
+NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
+NOT COMPILED. Files: tools/gen_reader_menu.py, the three GENERATED
+(uReaderMenu.pas, notes/reader-menu.md, notes/reader-menu.json),
+demos/EpubReader/src/uMain.pas, demos/EpubReader/src/uReaderSettings.pas,
+notes/ui-design.md, demos/common/uVersion.pas (583), CLAUDE.md.
+- 08:20 the owner: "Currently AppleTV has 3 versions of the same library
+  showing when only one is active (Pi5). That needs verifying here soon
+  as well." READ IN THE CODE (nothing run): ReaderTVOS StreamLibrary
+  keeps `lists` by BookManager id for ever and `entries(of:)` shows every
+  book of every list - no merge by identity. THIS reader: one entry per
+  book (DropDoubleBooks, BookKey = id, else the file name) moved to the
+  copy that is there (RehomeBooks). ASKED TO CHECK: BookManager's count
+  in the title against the Pi's; the log's "double(s) taken out" /
+  "now read from another copy". NOT ANSWERED YET.
+- 08:32, of a book only an absent BookManager has (faint, or left out):
+  "Both are valid - could make it a user choice in the menu 'Show
+  unavailable books?'"
+- The table: UNAVAILABLE "Show unavailable books" (MENU_UNAVAILABLE 23),
+  in "library" after SORT, no condition. MENU_REVISION 3. Rows: state 1
+  12, state 2 16.
+- uMain: FHideUnavailable (settings "hideUnavailable", absent = shown,
+  as before); UnavailableHidden(name) - bsAway / bsUnreachable, not the
+  open book, not bsUnreachable within LIB_LOOK_MS (the spinner; tmLibLook
+  draws again and it goes); DrawLibrary skips them (Hidden), both titles
+  "... (N unavailable, not shown)"; an empty library with Hidden says so.
+  The row: On / Off, the menu stays, RedrawLibrary behind it.
+- Also: Big Picture's empty Downloaded said "the menu's Open a book" -
+  the row 582 took out; the words now name Select library only.
+- NOT KNOWN: all of it running; whether the cover selected (the pad's
+  frame) lands sensibly when books leave; a touch build's empty library
+  (its box of rows) says nothing of the hidden ones.
+- OWED: ReaderTVOS - one cover per book across its kept lists, and this
+  choice (its own zip, its own repository); notes/ui-design.md 1 rule 6a
+  is the rule.
 
-## Zip 528 (on top of zip 527): the handover - session 23's state, the fixups next
-NO PACKAGE REBUILD; no .dproj; NO CODE CHANGED. Files: CLAUDE.md,
-archive/CLAUDE.002, demos/common/uVersion.pas (528).
-- CLAUDE.md: Where it stands (19:15) and Next (1 = the audit's fixups
-  4, identity, 2, 6, 5; 2 = the logs owed and the other Android
-  devices; the old 2 - 5 now 3 - 6; the old 6 - uMain's split stage 4 -
-  is 1c); zip sections 512 - 527 moved to archive/CLAUDE.002.
+## Zip 584 (on top of zip 583): Text size and Speed out of the library's menu
+NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
+NOT COMPILED; uMain.pas NOT CHANGED (the table only). Files:
+tools/gen_reader_menu.py, the three GENERATED (uReaderMenu.pas,
+notes/reader-menu.md, notes/reader-menu.json), notes/ui-design.md,
+demos/common/uVersion.pas (584), CLAUDE.md.
+- 08:41 the owner: "Text Size + Speed = Only in Book".
+- The table: SIZE and SPEED out of "library". MENU_REVISION 4. Rows:
+  page 21, state 1 10 (a desktop 9), state 2 14.
+- uMain's branches for the two rows are by MENU_ number and are left:
+  they answer only when the row is in the list (the page's).
+- NOT KNOWN: it running. A desktop's Ctrl +/- and the bar's speed are
+  not the menu and are as they were.
 
-## Session 24 (2026-11-30 19:23 - 22:46) - the fixups, Vega set up
-- One whole-book fetch (529), the cover frame yellow (530), a book's
-  identity by dc:identifier (531, 533), notes/Vega.md (532), the library
-  listed once per event (534, 535, 537), the download's dialog from one
-  list (536): their sections - with the Shield's logs - are in
-  `archive/CLAUDE.002` (moved in zip 538; `grep -n "## Zip 531"
-  archive/CLAUDE.002`).
-- 22:40 the owner: "sync + verify" - c4140a1 = zips to 537.
-- 22:43 the owner: how to turn a Vega stick off - told: it sleeps (hold
-  Home > Sleep); off = unplugged; Settings > My Fire TV > Restart; the
-  Mac's `vega exec vda connect` again afterwards (notes/Vega.md 7).
-- 22:46 the owner: "then write handover - next vega".
+## Zip 585 (on top of zip 584): the library "Cached"; the library's rows out of the page's menu; Exit below About
+NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
+NOT COMPILED. Files: tools/gen_reader_menu.py, the three GENERATED
+(uReaderMenu.pas, notes/reader-menu.md, notes/reader-menu.json),
+demos/EpubReader/src/uMain.pas, demos/EpubReader/src/uStreamBook.pas,
+notes/ui-design.md, demos/common/uVersion.pas (585), CLAUDE.md.
+- 08:49 the owner: "Select Library, Library, Library Order, Cover of
+  this book, Book storage, Remove the copy on this device = Not in Book
+  / Exit below About (All menus) / Remove the copy on this device =
+  Library - Book selected and downloaded/cached / New library marked
+  'Cached' - same as 'Downloaded' but only in cache".
+- The table (MENU_REVISION 5): LINK, SORT, COVER, STORE, REMOVE out of
+  "page"; LIBRARY there with "touch" - MY CAUTION, SAID TO HIM: a pad's
+  B, Esc and a desktop's bar button go back to the library; whether an
+  iPhone / iPad has any way but this row was not found in the code. One
+  line of the table to take it out. ABOUT before EXIT in both menus.
+  Rows: page 16 (a desktop 15), state 1 10, state 2 14.
+- MenuRowOff(MENU_REMOVE) = no book, or DeviceCopyFile gives none: in
+  ANY library, and the cache's copy of a streamed book counts again
+  (527's "only in Downloaded, never a stream" is REVERSED by the owner's
+  line). A desktop's own files: never (DeviceCopyFile, as before).
+  AskRemoveCopy's words name the book's library, not always BookManager.
+- CACHED: uStreamBook LIBRARY_CACHED = 'cached', StreamHasCopy (the
+  file is there - no check, no drop, no "used" mark). uMain: ShownLibrary
+  takes it (both branches), LibraryName 'Cached', LibraryHides (Cached
+  shows the streamed books with a copy and nothing else), CachedCount,
+  LibraryRows' row after Downloaded (faded with none; Android's Choose a
+  books folder is now index +3), LibraryChosen, EmptyLibraryTitle
+  'Nothing cached', the desktop's empty words, WebLook and
+  LibraryListedCount leave it alone, the bar button's hint.
+- NOT KNOWN: all of it running. A desktop's cache is written only while
+  a streamed book is read (StreamCacheBook: "when there is room") - so
+  whether the owner's desktop HAS any cached book is to be seen (the row
+  faded = none). A cached book in Cached with its library away should
+  open (StreamReachable is true with a copy) - not seen. Covers in
+  Cached carry no "Cached" label.
+- OWED: ReaderTVOS / ReaderVega have no Cached library (do they keep
+  whole copies at all? not looked).
 
-## Zip 538 and session 25 (2026-11-30 22:46 - 2026-12-01 21:00) - ReaderVega, notes, the Worker
-- The handover (538); BookManager pairs a reader without a server (539 -
-  the Vega reader); notes: the Android TV shelf (540), every page
-  reachable (541), notes/OtherPlatforms.md (542); 543 not used; the
-  public library's /slice as a Cloudflare Worker (544) and its route
-  (545); ReaderVega zips 01 - 21 (its own CLAUDE.md): their sections are
-  in `archive/CLAUDE.002` (moved in zip 556; `grep -n "## Zip 544"
-  archive/CLAUDE.002`).
+## Zip 586 (on top of zip 585): a cached book's cover says "Cached"
+NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
+NOT COMPILED. Files: demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (586), CLAUDE.md.
+- 08:57 the owner: "Some will be moved to submenus / If server is off
+  Downloaded / Cached don't show but the books do"; 08:58 "If a book is
+  cached do we have all of it?" (YES: FetchWhole into a .part, put in
+  place when whole; its size checked against the library's when read);
+  09:02 a screenshot, BookManager's library with the Pi off: "Foundation,
+  Interesting Times and Guards, Guards are all in cache but not marked
+  like Ender's Shadow is (it is in local library)". (Magician and The
+  Stars My Destination were bright and unmarked too.)
+- MarkDownloaded(AImg, AWord = 'Downloaded'); DrawLibrary: a streamed
+  book with StreamHasCopy gets 'Cached', in every library.
+- SEEN IN THAT SCREENSHOT: the build's grid (7 columns, the current book
+  2x2), Unavailable shades, the Downloaded label. Which build - not said.
+- NOT KNOWN: it running; the label on a cover whose copy is being made
+  appears at the next drawing of the library, not when the copy lands.
+- NEXT: submenus (the owner: "Some will be moved to submenus").
 
-## Session 26 (2026-12-01 21:16 - 2026-12-02 00:35) - the builder: drops, differences, names
-- The drop box - folders dropped, EPUBs paired with .m4b audiobooks
-  (546, 547), FastMM5 in debug builds (548) and the leak it found
-  (549, uMachine's gate), where the text and the narration disagree
-  (550: .differences.txt; 551: in the book as eu-differences; 552 - 553:
-  the desktop reader's Differences window; 554: compared word by word
-  after normalising - hyphens, numbers, apostrophes), the output named
-  after the book's title (555): their sections - with the owner's words
-  and runs - are in `archive/CLAUDE.002` (moved in zip 556; `grep -n
-  "## Zip 551" archive/CLAUDE.002`).
-- 00:34 the owner on 555: "Titles are a lot better now".
-- 00:35 the owner: "I'm processing a big queue now so claude.md handover
-  seems like a good idea" - zip 556.
+## Zip 587 (on top of zip 586): submenus - "Reading" and "Settings" (a first cut)
+NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
+NOT COMPILED. Zips 578 - 580 moved to archive/CLAUDE.002 with this one.
+Files: tools/gen_reader_menu.py, the three GENERATED (uReaderMenu.pas,
+notes/reader-menu.md, notes/reader-menu.json),
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (587), archive/CLAUDE.002, CLAUDE.md.
+- 08:57 the owner: "Some will be moved to submenus"; 09:03, of two more
+  cached books in his screenshot, "Yeah, missed them :)". WHICH ROWS GO
+  WHERE HE HAS NOT SAID: the layout here is MINE, to be marked up.
+- The table (MENU_REVISION 6): SUBMENUS {parent row: rows}, each ending
+  BACK; new rows READING 24, SETTINGS 25, BACK 26; new condition
+  "library" (mcLibrary). The script refuses: a submenu in a submenu, no
+  BACK last, a row in a menu AND in that menu's submenu, BACK in a
+  menu's own list. Generated: TReaderSubRow, READER_MENU_SUB (flat:
+  Parent, Id, Conds); the note's table says "in Settings".
+  page: Play, Back to the book, Contents, Speed, Text size, Reading >,
+  Library (touch), Download book (touch), Settings >, About, Exit = 9 on
+  a desktop, 11 at most. library: Open book, Download book, Remove,
+  Cover (the four with a book), Select library, Library order, Books
+  folders (Android), Settings >, About, Exit = 5 / 9 on a desktop.
+  Reading: Highlight, Highlight type, Highlight word, Learn to read,
+  Back. Settings: Dark mode, Show unavailable books and Book storage
+  (library), Play in the background (touch), Controls, Back.
+- uMain: FSubRow (the parent's MENU_ + 1; 0 = none), FSubKeep;
+  MainMenuIds (RowShown; a submenu's rows from READER_MENU_SUB);
+  ShowPadMenu (FSubRow := 0 when the menu was not showing; the arrow;
+  the title); SelectMain OPENS the list the row is in when it is not in
+  the one shown (so every "ShowPadMenu; SelectMain(MENU_X)" in the unit
+  lands on its row wherever the table puts it); PadMenuChoose
+  (IsSubMenu, MENU_BACK); PadPress: B / Esc in a submenu = SubMenuBack,
+  Menu closes.
+- NOT KNOWN: all of it running. A KNOWN EDGE: the menu closed inside a
+  submenu, then Select / View (the chooser, not ShowPadMenu) and Back -
+  LibraryChooserBack's SelectMain(MENU_LINK) puts it right in the
+  library; elsewhere the stale submenu could show once.
+- A STANDING RULE: a submenu and its rows are the tables' (SUBMENUS);
+  uMain knows no submenu by name.
 
-## Zip 556 (on top of zip 555): the handover - session 26's state
-NO PACKAGE REBUILD; no .dproj; NO CODE CHANGED. Files: CLAUDE.md,
-archive/CLAUDE.002, demos/common/uVersion.pas (556).
-- CLAUDE.md: Where it stands (00:35); Next 1 = the builder's open ends
-  (Wool, the differences' results, the offers), the old 1 - 9 now 2 -
-  10, Next 2 (the Vega reader) brought up to date; zip sections 538 -
-  555 and session 25's notes moved to archive/CLAUDE.002.
+## Zip 588 (on top of zip 587): the submenu "This book"; a submenu closed shows its caller
+NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
+NOT COMPILED. Files: tools/gen_reader_menu.py, the three GENERATED,
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (588), CLAUDE.md.
+- 09:10 the owner: "Library, book selected / Leave Open Book as an
+  option then add a submenu 'This Book...' -> Download book, Remove the
+  copy, Cover of this book / Rule - Submenus should be stack-like - i.e.
+  close one and the calling menu is visible."
+- The table (MENU_REVISION 7): THIS_BOOK "This book" (MENU_THIS_BOOK 26;
+  BACK is 27 now - the numbers are the generator's, never written in
+  uMain), a book's row; library: OPEN_BOOK, THIS_BOOK [book], LINK ...;
+  SUBMENUS THIS_BOOK: DOWNLOAD, REMOVE, COVER (each omit_off), BACK.
+  Rows on a desktop: state 1 5, state 2 7, page 9. Its words are "This
+  book" (the row's arrow in place of his "...").
+- uMain: MainMenuIds.HasRows - a submenu's row is left out when none of
+  its rows but Back would show; the box's title in "This book" is the
+  book's; STACK: PadPress Menu as Back = SubMenuBack in a submenu,
+  PadMenuClose (a tap beside) too.
+- NOT KNOWN: it running. The stack is ONE deep (FSubRow; the script
+  refuses a submenu in a submenu) - deeper needs a list of parents.
 
-## Session 27 (2026-12-02 09:10 - ) - a code review, eight findings mended
-- 09:10 the owner: "code review" of the repository. Read: lib/'s ZIP,
-  XML and MOBI readers, uLink's server, both PHP sites, the Worker; the
-  three programs only skimmed (notes/Code-audit.md is the reader's).
-- 09:24 "y" to mending 1 - 4; 11:00 "5-8 next"; 11:13 "just give me the
-  zip and updates for code-audit-20261202.md from now on", "I'll rebuild
-  all books - makes for a good test", "update claude.md and set the
-  build number correctly" - zip 557.
-- The note was first written as code-audit-20260212.md (the owner's
-  typing of the date); renamed by him to code-audit-20261202.md.
+## Zip 589 (on top of zip 588): the book's submenu is "Highlighting" (three rows)
+NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
+NOT COMPILED; uMain.pas NOT CHANGED (it names no submenu but
+MENU_THIS_BOOK, for the title). Files: tools/gen_reader_menu.py, the
+three GENERATED, notes/ui-design.md, demos/common/uVersion.pas (589),
+CLAUDE.md.
+- 09:14 the owner: "In a book / Highlighting... -> Submenu Highlight,
+  Highlight Type, Highlight Word / = smaller menu".
+- The table (MENU_REVISION 8): READING renamed HIGHLIGHTING
+  ("Highlighting", MENU_HIGHLIGHTING 24), its rows the three and Back;
+  LEARN back in "page" after it. page on a desktop: Play, Back to the
+  book, Contents, Speed, Text size, Highlighting >, Learn to read,
+  Settings >, About, Exit = 10 (12 at most on a touch build).
+- ASKED: where Learn to read goes (the book's menu is over 8 with it).
 
-## Zip 557 (on top of zip 556): the code review's eight fixes
+## Zip 590 (on top of zip 589): a book's menu is headed with its title
+NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
+NOT COMPILED. Files: demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (590), CLAUDE.md.
+- 09:15 the owner: "In Book - Menu should be headed with Book Title".
+- ShowPadMenu: Title := MenuBookTitle whenever MenuBook <> '' (the open
+  book on a page - MenuBook gives FBookFile there; it was the library's
+  selected book only). Cut at 40 characters, as before. Submenus:
+  their row's words ("This book": the book's title).
+- NOT KNOWN: it running. Learn to read's place: still not answered.
 
-=====> PACKAGE REBUILD NEEDED <=====
+## Zip 591 (on top of zip 590): BookManager chosen while it is away shows its library when books of it are known
+NO PACKAGE REBUILD. No new unit, no .dproj (581's still owed its line).
+NOT COMPILED. Files: demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (591), CLAUDE.md.
+- 09:20 the owner: "If you select a library (BookManager) that is
+  offline you get the 'Get books from BookManager' screen. It is
+  POSSIBLE that you already have some content from that BookManager. It
+  seems more sensible to display that library IF you have downloads or
+  cached copies (the Get Books can remain I guess - you can just cancel
+  it to get at the cached books this way) ... without this tweak there
+  is no way to access cached copies". (Which build he ran - not said;
+  585's Cached library is another way, if he has it.)
+- LibraryChosen, row 0: Known also counts what BookManager's view would
+  show (ShownBookCount with the choice set for the count); the link
+  panel only when BookManager was the library shown ALREADY (chosen
+  again) - or, as before, with nothing known and none up (the library
+  shown stays, FLibraryPending). Else: the choice kept, ShowLibrary.
+- NOT KNOWN: it running. With "Show unavailable books" Off and nothing
+  cached, the library shown is empty and says so (583's words).
 
-EpubUnum -> EpubUnumFMX -> dclEpubUnumFMX (lib/Epub.Zip, Epub.Mobi,
-Epub.Xml, Epub.Book changed - implementation only, no interface), then
-EpubReader, EpubBuilder, BookManager, EpubConsole. No .dproj. uLink
-(demos/common) is compiled by all three programs. NOTHING BUILT OR RUN.
-Files: demos/common/uLink.pas, demos/common/uVersion.pas (557),
-lib/Epub.Zip.pas, lib/Epub.Mobi.pas, lib/Epub.Xml.pas, lib/Epub.Book.pas,
-web/leaderboard/lib.php, api/register.php, api/submit.php,
-config.sample.php, README.md, web/link/index.php, lib.php,
-config.sample.php, README.md, tools/test_link.py,
-notes/Link-protocol.md, notes/code-audit-20261202.md (new), CLAUDE.md.
-1. uLink /pair: a code still good is not replaced (the same code shown
-   again, its wrong codes kept); after five wrong codes no new code for
-   30 s, doubled to an hour (429), until a pairing works; the code from
-   a GUID's bits, not Random. Was: ask again = five new guesses, without
-   end, from anywhere on the network.
-2. Leaderboard: a steam_id joins no existing person and renames nobody
-   (it is not proven); submit.php renames only a person of one machine.
-3. Epub.Mobi: the full name's and EXTH's lengths checked without a sum
-   that wraps; DecodeBytes never past its bytes; TextLen and the first
-   picture's record held against the file.
-4. Epub.Zip ReadBytes: stored sizes must agree; a deflated entry cannot
-   be over 1032 times its packed size - before anything is allocated.
-5. Link site: the Sign in button carries a mark of the browser it was
-   shown to (cookie link_confirm); a code first SHOWS the program
-   ("Add this program?"), the new action `claim` adds it.
-   tools/test_link.py follows (Browser.mark / confirm, new checks).
-6. Epub.Xml: comments and CDATA searched in place (Pos with a start;
-   FPC 3.2 on).
-7. Epub.Xml: in HTML mode a p / li / dt / dd / tr / td / th / option
-   straight inside an open one of its kind ends it; nothing entered
-   below 256 levels (XML_MAX_DEPTH). A document that closes its tags is
-   read as before. INDEX_VERSION 4, LAYOUT_CACHE_VERSION 2.
-8. Both sites: `trusted_proxies` (optional; without it nothing
-   changes); ln_https() no longer believes X-Forwarded-Proto from
-   anyone, and is true whenever `site` is https.
-- NOT KNOWN UNTIL IT RUNS: everything. Most likely to need a word from
-  the compiler: uLink's IncSecond / Min with Int64, Epub.Xml's
-  three-argument Pos under FPC, Epub.Mobi's Cardinal comparisons.
-- LEFT (the note's last section): /slice's `type` unchecked (Worker and
-  uLink), uploads not stopped at X-Link-Size, the registrations' races,
-  ExtractAll's '..' and no total, TEpubZipWriter.Destroy's Finish;
-  uBuilder.pas has no split plan; no tests for lib/; nothing builds on
-  a push.
+## Zip 592 (on top of zip 591): Learn to read in Settings; Play / Pause a TV's row, Back to the book a phone's
+NO PACKAGE REBUILD. No new unit. THE .dproj: uReaderMenu.pas (zip 581,
+now in archive/CLAUDE.002 with 582) is in the .dpr - the owner built
+581 - 586 at 09:26, so his .dproj has it; not pushed yet (project_check
+says so here until it is). NOT COMPILED. Files:
+tools/gen_reader_menu.py, the three GENERATED,
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (592), archive/CLAUDE.002, CLAUDE.md.
+- 09:23, of 591: "this is consistent with what the user sees if a
+  library is disconnected while they are viewing it" (ui-design 6).
+  09:25 "going to try out the latest batch then if that's all OK I'll do
+  a full Steam build and deploy across platforms"; 09:26 "581-586 are
+  already in" (BUILT by him - nothing said against them).
+- 09:32: "Learn to Read can go into Settings / Play/Pause + Back To Book
+  have little function with keyboard/joystick so should be omitted (but
+  the play/pause has uses in TV Readers)".
+- The table (MENU_REVISION 9): conditions page (mcPage), tv (mcTV),
+  finger (mcFinger); PLAY [tv]; RESUME [finger] - MINE, said to him;
+  LEARN in SETTINGS [page]. A desktop's page: Contents, Speed, Text
+  size, Highlighting >, Settings >, About, Exit = 7.
+- uMain.MainMenuIds.RowShown: the three conditions (FTV; TouchBuild and
+  not FTV; not LibraryShowing).
+- NOT KNOWN: it running; 587 - 591 not reported on yet.
+
+## Zip 593 (on top of zip 592): a long title heading a menu is cut at its subtitle
+NO PACKAGE REBUILD. No new unit, no .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (593), CLAUDE.md.
+- 09:35 the owner: "Download is valid for some Android devices (e.g.
+  ShieldTV)" - OWED: omit_off on the page's DOWNLOAD (no faded rows),
+  held until he has tried the batch.
+- 09:39 a screenshot - SEEN: 592 BUILT AND RUNNING (so 587 - 592
+  compile): a desktop's book menu, keyboard, 7 rows (Contents, Speed,
+  Text size, Highlighting >, Settings >, About, Exit), headed
+  "Magician: The Sunday Times..." - "The advertising dc:.... they put in
+  books makes it thru to menus".
+- MenuBookTitle: longer than TITLE_MAX (40) -> cut at the first of
+  ': ', ' - ', ' (', ' [' (not within the first 3 characters), then
+  "..." if still too long. The library's record is not touched.
+- NOT KNOWN: it running. The same title elsewhere (a desktop's window
+  caption, notes, the Remove question) is as it was.
 
 
-Last number used: 557
+Last number used: 593

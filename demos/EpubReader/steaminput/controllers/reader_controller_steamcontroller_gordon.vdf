@@ -2,11 +2,11 @@
 {
 	"version"		"3"
 	"revision"		"1"
-	"title"		"EpubReader - Steam Controller (2015) (r5)"
-	"description"		"Default layout for the Steam Controller (2015) (reader_controller_steamcontroller_gordon.vdf, revision 5) - EpubReader: reading, listening and its menu."
+	"title"		"EpubReader - Steam Controller (2015) (r7)"
+	"description"		"Default layout for the Steam Controller (2015) (reader_controller_steamcontroller_gordon.vdf, revision 7) - EpubReader: reading, listening and its menu."
 	"controller_type"		"controller_steamcontroller_gordon"
 	"major_revision"		"2"
-	"minor_revision"		"5"
+	"minor_revision"		"7"
 	"Timestamp"		"0"
 	"actions"
 	{
@@ -44,8 +44,8 @@
 	{
 		"english"
 		{
-			"title"		"EpubReader - Steam Controller (2015) (r5)"
-			"description"		"Default layout for the Steam Controller (2015) (reader_controller_steamcontroller_gordon.vdf, revision 5) - EpubReader: reading, listening and its menu."
+			"title"		"EpubReader - Steam Controller (2015) (r7)"
+			"description"		"Default layout for the Steam Controller (2015) (reader_controller_steamcontroller_gordon.vdf, revision 7) - EpubReader: reading, listening and its menu."
 			"Set_Reader"		"Reading"
 			"Action_Scroll"		"Scroll the page"
 			"Action_Up"		"Up (menu, library) / scroll up"
@@ -70,32 +70,6 @@
 		"mode"		"switches"
 		"inputs"
 		{
-			"left_bumper"
-			{
-				"activators"
-				{
-					"Full_Press"
-					{
-						"bindings"
-						{
-							"binding"		"game_action Reader SentencePrev"
-						}
-					}
-				}
-			}
-			"right_bumper"
-			{
-				"activators"
-				{
-					"Full_Press"
-					{
-						"bindings"
-						{
-							"binding"		"game_action Reader SentenceNext"
-						}
-					}
-				}
-			}
 			"button_escape"
 			{
 				"activators"
@@ -346,23 +320,6 @@
 			}
 		}
 	}
-	"group"
-	{
-		"id"		"6"
-		"mode"		"joystick_move"
-		"inputs"
-		{
-		}
-		"settings"
-		{
-			"virtual_mode"		"1"
-			"deadzone_inner_radius"		"0"
-		}
-		"gameactions"
-		{
-			"Reader"		"Scroll"
-		}
-	}
 	"preset"
 	{
 		"id"		"0"
@@ -375,7 +332,6 @@
 			"3"		"right_trigger active"
 			"4"		"joystick active"
 			"5"		"left_trackpad active"
-			"6"		"right_trackpad active"
 		}
 	}
 	"settings"

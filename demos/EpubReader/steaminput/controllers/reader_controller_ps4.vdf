@@ -2,11 +2,11 @@
 {
 	"version"		"3"
 	"revision"		"1"
-	"title"		"EpubReader - PlayStation 4 (r5)"
-	"description"		"Default layout for the PlayStation 4 (reader_controller_ps4.vdf, revision 5) - EpubReader: reading, listening and its menu."
+	"title"		"EpubReader - PlayStation 4 (r7)"
+	"description"		"Default layout for the PlayStation 4 (reader_controller_ps4.vdf, revision 7) - EpubReader: reading, listening and its menu."
 	"controller_type"		"controller_ps4"
 	"major_revision"		"2"
-	"minor_revision"		"5"
+	"minor_revision"		"7"
 	"Timestamp"		"0"
 	"actions"
 	{
@@ -44,8 +44,8 @@
 	{
 		"english"
 		{
-			"title"		"EpubReader - PlayStation 4 (r5)"
-			"description"		"Default layout for the PlayStation 4 (reader_controller_ps4.vdf, revision 5) - EpubReader: reading, listening and its menu."
+			"title"		"EpubReader - PlayStation 4 (r7)"
+			"description"		"Default layout for the PlayStation 4 (reader_controller_ps4.vdf, revision 7) - EpubReader: reading, listening and its menu."
 			"Set_Reader"		"Reading"
 			"Action_Scroll"		"Scroll the page"
 			"Action_Up"		"Up (menu, library) / scroll up"
@@ -70,32 +70,6 @@
 		"mode"		"switches"
 		"inputs"
 		{
-			"left_bumper"
-			{
-				"activators"
-				{
-					"Full_Press"
-					{
-						"bindings"
-						{
-							"binding"		"game_action Reader SentencePrev"
-						}
-					}
-				}
-			}
-			"right_bumper"
-			{
-				"activators"
-				{
-					"Full_Press"
-					{
-						"bindings"
-						{
-							"binding"		"game_action Reader SentenceNext"
-						}
-					}
-				}
-			}
 			"button_escape"
 			{
 				"activators"
@@ -289,22 +263,6 @@
 	"group"
 	{
 		"id"		"5"
-		"mode"		"joystick_move"
-		"inputs"
-		{
-		}
-		"settings"
-		{
-			"virtual_mode"		"1"
-		}
-		"gameactions"
-		{
-			"Reader"		"Scroll"
-		}
-	}
-	"group"
-	{
-		"id"		"6"
 		"mode"		"dpad"
 		"inputs"
 		{
@@ -373,8 +331,7 @@
 			"2"		"left_trigger active"
 			"3"		"right_trigger active"
 			"4"		"joystick active"
-			"5"		"right_joystick active"
-			"6"		"dpad active"
+			"5"		"dpad active"
 		}
 	}
 	"settings"
