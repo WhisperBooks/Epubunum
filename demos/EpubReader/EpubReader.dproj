@@ -399,6 +399,7 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="..\common\uBonjour.pas"/>
         <DCCReference Include="src\uLicences.pas"/>
         <DCCReference Include="src\uReaderInput.pas"/>
+        <DCCReference Include="src\uReaderMenu.pas"/>
         <DCCReference Include="..\common\uSteam.pas"/>
         <DCCReference Include="src\uReaderUtil.pas"/>
         <DCCReference Include="src\uReaderFiles.pas"/>
@@ -1944,6 +1945,23 @@ $(PreBuildEvent)]]></PreBuildEvent>
                 </DeployFile>
                 <DeployFile LocalName="Linux64\Steam\EpubReader" Configuration="Steam" Class="ProjectOutput">
                     <Platform Name="Linux64">
+                        <RemoteName>EpubReader</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="OSXARM64\Debug\EpubReader.entitlements" Configuration="Debug" Class="ProjectOSXEntitlements">
+                    <Platform Name="OSXARM64">
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="OSXARM64\Debug\EpubReader.info.plist" Configuration="Debug" Class="ProjectOSXInfoPList">
+                    <Platform Name="OSXARM64">
+                        <RemoteName>Info.plist</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="OSXARM64\Debug\EpubReader" Configuration="Debug" Class="ProjectOutput">
+                    <Platform Name="OSXARM64">
                         <RemoteName>EpubReader</RemoteName>
                         <Overwrite>true</Overwrite>
                     </Platform>

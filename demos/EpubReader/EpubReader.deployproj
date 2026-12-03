@@ -4,8 +4,8 @@
         <ProjectFileVersion>12</ProjectFileVersion>
     </ProjectExtensions>
     <PropertyGroup>
-        <DeviceId Condition="'$(Platform)'=='Android'">G071CQ0414340VX1</DeviceId>
-        <DeviceId Condition="'$(Platform)'=='Android64'">G071CQ0414340VX1</DeviceId>
+        <DeviceId Condition="'$(Platform)'=='Android'"/>
+        <DeviceId Condition="'$(Platform)'=='Android64'"/>
         <DeviceId Condition="'$(Platform)'=='iOSDevice64'"/>
         <DeviceId Condition="'$(Platform)'=='iOSSimARM64'"/>
     </PropertyGroup>
@@ -2102,6 +2102,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="OSXARM64\Debug\EpubReader.entitlements" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader.app\..\</RemoteDir>
+            <RemoteName>EpubReader.entitlements</RemoteName>
+            <DeployClass>ProjectOSXEntitlements</DeployClass>
+            <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\licences\FFmpeg-BUILD-INFO.txt">
             <RemoteDir>EpubReader.app\Contents\Resources\licences\</RemoteDir>
             <RemoteName>FFmpeg-BUILD-INFO.txt</RemoteName>
@@ -2161,6 +2170,15 @@
             <RemoteName>libavfilter.dylib</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="OSXARM64\Debug\EpubReader.info.plist" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader.app\Contents\</RemoteDir>
+            <RemoteName>Info.plist</RemoteName>
+            <DeployClass>ProjectOSXInfoPList</DeployClass>
+            <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -2264,6 +2282,16 @@
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="OSXARM64\Debug\EpubReader" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader.app\Contents\MacOS\</RemoteDir>
+            <RemoteName>EpubReader</RemoteName>
+            <DeployClass>ProjectOutput</DeployClass>
+            <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+            <Required>True</Required>
         </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\steam\osx\libsteam_api.dylib" Condition="'$(Config)'=='SteamDebug'">
             <RemoteDir>EpubReader.app\Contents\MacOS\</RemoteDir>

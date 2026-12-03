@@ -6,7 +6,7 @@
         <AppType>Package</AppType>
         <MainSource>EpubUnum.dpk</MainSource>
         <Base>True</Base>
-        <Config Condition="'$(Config)'==''">Release</Config>
+        <Config Condition="'$(Config)'==''">Debug</Config>
         <Platform Condition="'$(Platform)'==''">Win64</Platform>
         <TargetedPlatforms>169107</TargetedPlatforms>
         <ProjectName Condition="'$(ProjectName)'==''">EpubUnum</ProjectName>
