@@ -663,6 +663,35 @@ then this section and "Next".
       - the Cached library, the labels, the spinner, "Getting books"
         (the phones' own "Adding books", reworded), the 60 % box;
       - a remote / the system's Back in the submenus (the stack).
+   b2. THE MAC ON INTEL (OSX64) - THE READER ONLY (the owner, 20:42
+      "How easy / hard would MacIntel be?", 20:43 "Reader only for
+      MacIntel"; not EpubBuilder - Whisper has no Metal there). After
+      Android unless he says otherwise. FOUND, nothing built:
+      - every .dproj lists OSX64 already; notes/Building-distributions.md
+        has dccosx64 and redistributable_bin/OSX64/ (parts 4c, 5, 13);
+        no CPU-specific code in the reader, demos/common, lib/ or fmx/;
+      - NEEDED: FFmpeg's libraries built for x86_64 (tools/redist.sh
+        collect uses the machine's OWN architecture - an Intel Mac, or
+        a cross build that is not set up); TSteamAPI's packages for
+        OSX64; the deployment's OSX64 entries (his .dproj /
+        .deployproj); on Steam ONE UNIVERSAL APP, not a second depot
+        (DECIDED 20:44: "Universal") - the program and every library in
+        the bundle holding both architectures (lipo joins an arm64 and
+        an x86_64 file; FFmpeg's dylibs each need it, and Steam's own
+        library must be universal too - LOOK). Delphi is believed to
+        have a project option that makes the universal program when
+        both platforms are built ("Generate macOS universal binary
+        file", under the OSXARM64 platform) - NOT CHECKED: look it up
+        in his Delphi 13 before planning round it;
+      - TO CHECK: the least macOS the app says it runs on (Intel Macs
+        stop at an older macOS than his 27); a real Intel Mac to try it
+        (Rosetta on his shows only that it starts and plays);
+        uMacWindow's full screen there.
+      - "MAYBE MANAGER" (20:43): BookManager for the Intel Mac too -
+        NOT DECIDED, and which one not said: demos/BookManager (Delphi;
+        its .dproj lists OSX64) or fpcBookManager's bookmanagerd + admin
+        (FPC / Lazarus, its own repository - built on the Mac itself).
+        What either needs there has NOT been looked at. ASK.
    c. OWED OR OFFERED, his to choose (none urgent):
       - a settings version + a "Reset settings" row (a changed default
         never reaches an old settings file - the Deck's Highlight word);
@@ -1146,5 +1175,29 @@ archive/INDEX.md (new), demos/common/uVersion.pas.
 - notes/: the largest are under the size too (ui-design.md the one to
   watch); none cut.
 
+## Zip 615 (on top of zip 614, f0d17f9 "Synch"): notes only - the Mac on Intel, the reader only, into "Next"
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 615, nothing else of the
+programs changed. Files: CLAUDE.md ("Next" 0 b2), demos/common/uVersion.pas.
+- 20:40 the owner: "OK, synch + verify" - origin/main f0d17f9 fetched
+  and compared file by file with this session's work: 220 files the
+  same, 15 the same but for line ends, 8 different - his .dproj /
+  .deployproj (EpubReader.dproj HAS uReaderMenu.pas and uMacWindow.pas
+  now); nothing missing either way; pasdoc_check 0, project_check only
+  FastMM5 (no submodule in this clone), both generators give his files
+  again. ALL OF 558 - 614 IS PUSHED.
+- 20:42 - 20:43: the Mac on Intel asked about, then "Reader only for
+  MacIntel".
 
-Last number used: 614
+## Zip 616 (on top of zip 615): notes only - "Maybe Manager" beside the Intel Mac's reader
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 616. Files: CLAUDE.md
+("Next" 0 b2), demos/common/uVersion.pas.
+- 20:43 the owner, after "Reader only for MacIntel": "Maybe Manager".
+
+## Zip 617 (on top of zip 616): notes only - the Intel Mac's build is ONE UNIVERSAL app
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 617. Files: CLAUDE.md
+("Next" 0 b2), demos/common/uVersion.pas.
+- 20:44 the owner, of a second Steam depot or one universal app:
+  "Universal".
+
+
+Last number used: 617
