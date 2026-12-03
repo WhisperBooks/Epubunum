@@ -1,5 +1,5 @@
 {
-  "revision": 9,
+  "revision": 11,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -161,6 +161,24 @@
       "text": "Settings",
       "book": false,
       "about": "A submenu: the reader's own choices."
+    },
+    {
+      "id": "COLUMNS",
+      "text": "Columns",
+      "book": false,
+      "about": "The library's columns: Auto (the screen's rule) or 3 to 12."
+    },
+    {
+      "id": "BIG_BOOK",
+      "text": "Current book larger",
+      "book": false,
+      "about": "On: the current book's cover is twice the size. Off: as the others."
+    },
+    {
+      "id": "FONT",
+      "text": "Font",
+      "book": false,
+      "about": "The page's font: the device's default, or a reading font found on it."
     },
     {
       "id": "THIS_BOOK",
@@ -336,9 +354,27 @@
         "when": []
       },
       {
+        "row": "FONT",
+        "when": [
+          "page"
+        ]
+      },
+      {
         "row": "LEARN",
         "when": [
           "page"
+        ]
+      },
+      {
+        "row": "COLUMNS",
+        "when": [
+          "library"
+        ]
+      },
+      {
+        "row": "BIG_BOOK",
+        "when": [
+          "library"
         ]
       },
       {

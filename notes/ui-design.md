@@ -82,6 +82,18 @@ A reader that keeps no files (Apple TV and Vega today) has no Downloaded.
    link panel is the same row chosen again. With nothing known of it the
    library shown stays and the panel comes (0.0.560). BUILT 0.0.591 in
    the Delphi reader, not seen.
+6d. **A library's first loading shows its progress.** DECIDED
+   2026-12-03 13:31: a BookManager just paired has every book's title
+   and cover fetched before the library is shown - 24 books took 21 s
+   on the Mac with nothing on the screen ("a lengthy pause with no sign
+   of what's going on ... infinitely better if progress and detail was
+   shown"). Every reader: a box over the library, titled "Getting books
+   from <the library's name>", a bar, and "Book n of N - fetching
+   <name>" (the file's name until the title is known). The window is
+   never held while a book is fetched (one at a time, off the window's
+   thread); the covers appear together when all are in. BUILT 0.0.599
+   on the desktops (the phones' "Adding books" of 0.0.394, now theirs
+   too), not seen.
 6a. **One cover per book, and the user says whether an unavailable one
    is shown.** DECIDED 2026-12-03. The owner's Apple TV showed every
    book three times with only the Pi up: ReaderTVOS keeps each paired
@@ -155,6 +167,14 @@ in front, when a library is chosen, when a list arrives:
 
        columns = round(8 x (width / height) / (16 / 9)), at least 3
 
+   and no more than leave each column 230 wide (in the screen's own
+   units, after its scaling): columns = min(the above, width / 230), at
+   least 3. DECIDED 2026-12-03 from the Steam Deck (1280 x 800, a 7 inch
+   screen): the shape alone gave 7, too small to read - "Might need to
+   be less columns"; this gives 5 there, still 8 on Full HD and on 4K,
+   and fewer in a small window. BUILT 0.0.594 in the Delphi reader, not
+   seen.
+
    of the area the covers have. So 8 on any 16:9 screen in full screen
    whatever its resolution, 7 at 16:10, more on a wider screen. A cover
    is then about 0.31 of the height and about three rows show.
@@ -222,7 +242,30 @@ TV's defaults may differ from a desktop's; the Apple TV's covers are "a
 bit big" today (5 columns, fixed).
 
 So the rules of section 3 are DEFAULTS, and each reader keeps the
-choices in its own settings, per device. NOTHING OF THIS IS BUILT.
+choices in its own settings, per device.
+
+BUILT 0.0.595 in the Delphi reader (not seen), in the library's Settings
+submenu: **Columns** - Auto, 3 .. 12, stepped left / right and round
+again; a number is used as it is whatever the screen (the rows scroll;
+the rule that keeps the large cover on the screen is NOT applied to
+it); **Current book larger** - On (2 x 2 tiles) / Off (one tile like
+the rest). Kept as "libraryColumns" (0 = Auto) and "libraryPlain". The
+library behind the menu is laid out anew at each step, so the user sees
+the choice as it is made. Dark mode was there already. The table below
+was the proposal; a TV's own Auto is still OPEN.
+
+**Font** (DECIDED 2026-12-03 13:00: "Could go in settings to keep it
+out of the way"; BUILT 0.0.598 in the Delphi reader, not seen): Settings'
+row in a book - Default (the device's own), then the reading fonts FOUND
+ON THE DEVICE, stepped left / right; the page behind the menu is set
+anew at each step. What to check: a font is offered only when the
+system gives a face under that very name (asked for an unknown name it
+gives a stand-in - not offered). None is shipped with the reader yet, so
+the list differs by device and may be empty (OPEN: shipping a few open
+fonts - a reading serif, a sans, one for dyslexia - so that every device
+has the same list). The book's own fonts and its bold / italic are as
+they were. Kept as "font" ('' = Default); a name not found on this
+device (settings from another) reads as Default.
 
 PROPOSED, not answered:
 

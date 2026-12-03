@@ -879,6 +879,23 @@ type
     { ShowPadMenu keeps FSubRow though the menu is not showing (SelectMain
       opening the list a row is in). }
     FSubKeep: Boolean;
+    { The library's columns as the user set them (Settings' Columns; zip
+      595): LIB_COLS_MIN .. LIB_COLS_MAX; 0 = Auto, the screen's rule. }
+    FLibColumns: Integer;
+    { The current book's cover is one tile like the others (Settings'
+      Current book larger: Off; zip 595). False: 2 x 2 tiles, as before. }
+    FLibPlain: Boolean;
+    { macOS, Big Picture: how often the window was found not full screen
+      and made so (tmPadTimer; PAD_FULL_TRIES = left alone). Zip 596. }
+    FFullTries: Integer;
+    { The last such look (ms). }
+    FFullTick: UInt64;
+    { How often the window, full screen once, was found out of it again
+      and the tries begun anew (PAD_FULL_ROUNDS at most; zip 597). }
+    FFullRounds: Integer;
+    { The page's font family as the user set it (Settings' Font; zip
+      598); '' = the device's default. Not EPUBREADER_FONT's. }
+    FReadFont: string;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1835,6 +1852,14 @@ type
     function IsSubMenu(AId: Integer): Boolean;
     { From a submenu to the menu it was opened from, on its row. }
     procedure SubMenuBack;
+    { Settings' Columns stepped: Auto, LIB_COLS_MIN .. LIB_COLS_MAX and
+      round again; the library laid out anew, the setting kept (zip 595).
+      @param(ADelta  +1 / -1) }
+    procedure StepLibColumns(ADelta: Integer);
+    { Settings' Font stepped: Default, then ReaderFonts' and round again;
+      the page laid out anew in it, the setting kept (zip 598).
+      @param(ADelta  +1 / -1) }
+    procedure StepReadFont(ADelta: Integer);
   end;
 
 var
@@ -1862,7 +1887,7 @@ uses
   // a TV: the remote's OK and Menu given FMX keys (TvKeyMappings)
   FMX.KeyMapping,
   System.UIConsts, System.Generics.Defaults,
-  FmxWineCanvas, FmxSkiaCanvas, uSteam, uInhibit, uQuitSignal, uReaderInput, uReaderMenu, uCards,
+  FmxWineCanvas, FmxSkiaCanvas, uSteam, uInhibit, uQuitSignal, uReaderInput, uReaderMenu, uMacWindow, uCards,
   // zip 416, uMain's first split: its plain routines, unchanged - the
   // reader's files and folders, the covers, "Open with", small helpers
   // (last: they win over a name in a unit above, as uMain's own did)
@@ -2002,6 +2027,25 @@ const
   PAD_SCROLL_SPEED = 1500;
   { The stick's dead zone. }
   PAD_STICK_DEAD = 0.15;
+  { macOS: full screen asked for while the window is being made does not
+    stay (the owner's Mac, 2026-12-03, Big Picture: full screen for 50 ms,
+    then the window again - as EpubBuilder's of 2026-11-22, zip 247), so
+    it is asked for through Cocoa once the window is there (uMacWindow). }
+  PAD_FULL_AGAIN = {$IFDEF MACOS} True {$ELSE} False {$ENDIF};
+  { Looked at this often, PAD_FULL_MS apart: the Mac's full screen the
+    first times, the window over the whole screen the last; then left
+    alone (the user may have left full screen on purpose). }
+  PAD_FULL_TRIES = 4;
+  { Between two looks, ms. }
+  PAD_FULL_MS = 1500;
+  { The first look comes this soon after the pad's timer starts, ms (zip
+    597: 596's 1500 left the window on show for a second and a half). }
+  PAD_FULL_FIRST_MS = 300;
+  { Full screen once and found out of it again (the Mac's log of
+    2026-12-03: a key, and FMX had the window back - Esc leaves FMX's full
+    screen): the tries begin anew, this often at most in one run. Big
+    Picture has no use for a window. }
+  PAD_FULL_ROUNDS = 20;
   // The tool bar's icons: SVG path data in a 24 by 24 box (Sprite3D's
   // transport icons; the folder is new). FMX.Objects' TPath (the shape)
   // hides System.IOUtils' TPath (file names): both are written qualified.
@@ -2041,6 +2085,13 @@ const
   LIB_COLS_ASPECT = 16 / 9;
   { The fewest columns (the large cover takes two). }
   LIB_COLS_MIN = 3;
+  { A desktop's library has no more columns than leave each this wide
+    (zip 594): 8 across a Full HD screen as before (237 each), 5 across
+    a Steam Deck's 1280 (the owner's screenshots of 7 there: "Might need
+    to be less columns"), fewer in a small window whatever its shape. }
+  LIB_COL_MIN_WIDTH = 230;
+  { The most columns the user can set (Settings' Columns; zip 595). }
+  LIB_COLS_MAX = 12;
   { A desktop: the width kept clear for the scroll box's bar, px. }
   LIB_SCROLL_BAR = 20;
   { A desktop: this long after the start an empty BookManager library
@@ -3849,6 +3900,8 @@ procedure TfrmMain.LayoutLibrary;
 var
   N, Cols, K, Row, Col, Free2: Integer;
   AreaW, AreaH, W, BestW, X0, Y0, TileH: Single;
+  { The user's own number of columns is in force (FLibColumns). }
+  Own: Boolean;
 begin
   // (a desktop's line is below, with what it came to)
   if TouchBuild then
@@ -3873,12 +3926,22 @@ begin
     if (AreaW <= 1) or (AreaH <= 1) then
       Exit;
     Cols := Max(LIB_COLS_MIN, Round(LIB_COLS_BASE * (AreaW / AreaH) / LIB_COLS_ASPECT));
+    // ... and none narrower than LIB_COL_MIN_WIDTH: a small screen or
+    // window has fewer (zip 594)
+    Cols := Max(LIB_COLS_MIN, Min(Cols, Trunc(AreaW / LIB_COL_MIN_WIDTH)));
   end;
+  // the user's own number (Settings' Columns, zip 595 - the owner, of the
+  // Steam Deck: "This is why we need user-adjustable columns"): that many,
+  // whatever the screen; the rows scroll, so nothing is lost
+  Own := (FLibColumns >= LIB_COLS_MIN) and (FLibColumns <= LIB_COLS_MAX);
+  if Own then
+    Cols := FLibColumns;
   // The large cover is never taller than the window, so on a screen held
-  // sideways the covers are smaller and more of them go across.
+  // sideways the covers are smaller and more of them go across. (Not
+  // with the user's own number: it is kept.)
   W := (AreaW - (Cols + 1) * COVER_GAP) / Cols;
   BestW := ((AreaH - 3 * COVER_GAP) / 2) / COVER_ASPECT;
-  if (BestW > 1) and (W > BestW) then
+  if not Own and (BestW > 1) and (W > BestW) then
   begin
     W := BestW;
     Cols := Max(LIB_COLS_MIN, Trunc((AreaW - COVER_GAP) / (W + COVER_GAP)));
@@ -3891,6 +3954,16 @@ begin
   if not TouchBuild then
     DebugLog(Format('library: layout - %d covers in %d columns, each %.0f x %.0f, the library %.0f x %.0f', [N, Cols,
       W, TileH, AreaW, AreaH]));
+  // every cover one tile (Settings' Current book larger: Off; zip 595)
+  if FLibPlain then
+  begin
+    for K := 0 to N - 1 do
+      FCoverImages[K].SetBounds(X0 + (K mod Cols) * (W + COVER_GAP), Y0 + (K div Cols) * (TileH + COVER_GAP), W,
+        TileH);
+    if FCoverSel >= 0 then
+      ShowCoverSelection;
+    Exit;
+  end;
   // the current book: 2 x 2 tiles
   FCoverImages[0].SetBounds(X0, Y0, 2 * W + COVER_GAP, 2 * TileH + COVER_GAP);
   // the others: beside it in the first two rows, then full rows
@@ -5072,6 +5145,9 @@ begin
   Result := Default(TReaderSettings);
   Result.Dark := FDark;
   Result.HideUnavailable := FHideUnavailable;
+  Result.LibColumns := FLibColumns;
+  Result.LibPlain := FLibPlain;
+  Result.ReadFont := FReadFont;
   Result.Debug := FDebug;
   Result.TextSize := View1.FontSize;
   Result.Speed := FPendingSpeed;
@@ -5110,6 +5186,17 @@ begin
     Exit;
   FDark := S.Dark;
   FHideUnavailable := S.HideUnavailable;
+  FLibColumns := S.LibColumns;
+  FLibPlain := S.LibPlain;
+  // the page's font (zip 598) - EPUBREADER_FONT, when set, is a test's
+  // and wins for this run
+  FReadFont := S.ReadFont;
+  if (GetEnvironmentVariable('EPUBREADER_FONT') = '') and (View1.FontFamily <> FReadFont) then
+  begin
+    View1.FontFamily := FReadFont;
+    if FReadFont <> '' then
+      DebugLog('font: ' + FReadFont + ' (Settings'' Font)');
+  end;
   FDebug := S.Debug;
   FBooksTrees := S.BooksTrees;
   FLinkId := S.LinkId;
@@ -5564,6 +5651,8 @@ begin
   tmPad.Interval := 16;
   tmPad.OnTimer := tmPadTimer;
   FPadTick := TThread.GetTickCount64;
+  // (the Mac's full screen is first looked at PAD_FULL_FIRST_MS from now)
+  FFullTick := FPadTick - PAD_FULL_MS + PAD_FULL_FIRST_MS;
   tmPad.Enabled := True;
 end;
 
@@ -5594,6 +5683,46 @@ begin
     if (Abs(Y) > PAD_STICK_DEAD) and not FPadMenu.Showing and not LibraryShowing and
       (EpubUnum1.Book <> nil) then
       View1.ScrollBy(-Y * PAD_SCROLL_SPEED * (Now_ - FPadTick) / 1000);
+    // macOS, Big Picture: the window made full screen once it is there -
+    // its real state read from Cocoa (zip 596; EpubBuilder's zip 247)
+    // ... and looked at for as long as it runs: out of full screen again
+    // (zip 597), the tries anew
+    if PAD_FULL_AGAIN and SteamBigPicture and (FFullTries >= PAD_FULL_TRIES) and
+      (FFullRounds < PAD_FULL_ROUNDS) and (Now_ - FFullTick > PAD_FULL_MS) then
+    begin
+      FFullTick := Now_;
+      if not MacIsFullScreen(Self) then
+      begin
+        Inc(FFullRounds);
+        FFullTries := 0;
+        DebugLog(Format('Big Picture: the window has left full screen (%d of %d) - asked for again',
+          [FFullRounds, PAD_FULL_ROUNDS]));
+        // at once, not PAD_FULL_MS on
+        FFullTick := Now_ - PAD_FULL_MS;
+      end;
+    end;
+    if PAD_FULL_AGAIN and SteamBigPicture and (FFullTries < PAD_FULL_TRIES) and
+      (Now_ - FFullTick >= PAD_FULL_MS) then
+    begin
+      FFullTick := Now_;
+      if MacIsFullScreen(Self) then
+      begin
+        if FFullTries > 0 then
+          DebugLog(Format('Big Picture: the window is full screen (after %d of %d)', [FFullTries,
+            PAD_FULL_TRIES]));
+        FFullTries := PAD_FULL_TRIES;
+      end
+      else
+      begin
+        Inc(FFullTries);
+        if FFullTries < PAD_FULL_TRIES then
+          DebugLog(Format('Big Picture: the window is not full screen (%d of %d) - %s', [FFullTries,
+            PAD_FULL_TRIES, MacMakeFullScreen(Self)]))
+        else
+          DebugLog(Format('Big Picture: macOS did not make the window full screen (%d of %d) - %s',
+            [FFullTries, PAD_FULL_TRIES, MacCoverScreen(Self)]));
+      end;
+    end;
   except
     on E: Exception do
       DebugLog('pad: ' + E.ClassName + ': ' + E.Message);
@@ -6090,6 +6219,17 @@ begin
     MENU_SPEED: Result := Format('%s  %s  %s', [#$2039, lblSpeed.Text, #$203A]);
     MENU_DARK: Result := ON_OFF[FDark];
     MENU_UNAVAILABLE: Result := ON_OFF[not FHideUnavailable];
+    MENU_COLUMNS:
+      if FLibColumns < LIB_COLS_MIN then
+        Result := Format('%s  Auto  %s', [#$2039, #$203A])
+      else
+        Result := Format('%s  %d  %s', [#$2039, FLibColumns, #$203A]);
+    MENU_BIG_BOOK: Result := ON_OFF[not FLibPlain];
+    MENU_FONT:
+      if FReadFont = '' then
+        Result := Format('%s  Default  %s', [#$2039, #$203A])
+      else
+        Result := Format('%s  %s  %s', [#$2039, FReadFont, #$203A]);
     MENU_BACKGROUND: Result := ON_OFF[FPlayBackground];
     // Select library: the one shown (zip 471; Android zip 480, the
     // desktops zip 484)
@@ -6449,6 +6589,9 @@ var
   I, J, Rehomed: Integer;
   Name, T: string;
   D: TDateTime;
+  { The books found are read one at a time behind "Adding books" (a
+    touch build; a desktop when a library's are among them). }
+  Queued: Boolean;
 
   { Book AFile (a path, or a chosen folder's address) found: into Found
     unless the library or the queue has it already. }
@@ -6571,7 +6714,17 @@ begin
       end
       else
         Break;
-  if TouchBuild then
+  // A desktop too when a library's books are among them (zip 599): each
+  // is read over the network - the Mac's log of 2026-12-03, a BookManager
+  // just paired: 24 books, 21 s of a window that did nothing; the owner:
+  // "a lengthy pause with no sign of what's going on ... It would be
+  // infinitely better if progress and detail was shown". A desktop's own
+  // files are read at once, as before.
+  Queued := TouchBuild;
+  for I := 0 to High(Found) do
+    if IsStreamName(Found[I]) then
+      Queued := True;
+  if Queued then
   begin
     // A phone: one at a time from a timer, the library showing meanwhile
     // (zip 323: seven new books were ten seconds of a window that did
@@ -6579,6 +6732,7 @@ begin
     // yet.
     // A batch copied to a phone has no order worth showing in its files'
     // times: by name (zip 331; the owner saw a "random-looking order").
+    // (A library's books have no times either.)
     for I := 1 to High(Found) do
       for J := I downto 1 do
         if CompareText(BookFileName(Found[J - 1]), BookFileName(Found[J])) > 0 then
@@ -8861,6 +9015,37 @@ begin
         ShowPadMenu;
         SelectMain(MENU_SORT);
       end;
+    // the library's columns: a step, back by the value's arrow back (as
+    // Library order); the menu stays, the library behind it laid out anew
+    MENU_COLUMNS:
+      begin
+        if FPadMenu.TapBack then
+          StepLibColumns(-1)
+        else
+          StepLibColumns(1);
+        SetMainValue(MENU_COLUMNS);
+      end;
+    // the page's font: a step, as Columns
+    MENU_FONT:
+      begin
+        if FPadMenu.TapBack then
+          StepReadFont(-1)
+        else
+          StepReadFont(1);
+        SetMainValue(MENU_FONT);
+      end;
+    MENU_BIG_BOOK:
+      begin
+        FLibPlain := not FLibPlain;
+        if FLibPlain then
+          DebugLog('library: Current book larger - Off')
+        else
+          DebugLog('library: Current book larger - On');
+        SaveSettings;
+        if LibraryShowing then
+          LayoutLibrary;
+        SetMainValue(MENU_BIG_BOOK);
+      end;
     MENU_UNAVAILABLE:
       begin
         // On / Off - the menu stays, the library behind it made again
@@ -9002,6 +9187,10 @@ begin
         StepStore(ADelta);
         Exit;
       end;
+    MENU_COLUMNS:
+      StepLibColumns(ADelta);
+    MENU_FONT:
+      StepReadFont(ADelta);
     MENU_SORT:
       begin
         SetLibrarySort(TLibrarySort((Ord(FLibrarySort) + ADelta + Ord(High(TLibrarySort)) + 1) mod
@@ -10118,7 +10307,8 @@ begin
   // over the library only (owner 2026-11-28: "only required on Library
   // screen as if updated while reading the user won't even be aware");
   // not over a menu the user has open, nor over "Opening book"
-  Want := TouchBuild and Busy and LibraryShowing and not FOpening and
+  // (a desktop too since zip 599: a library's books are read this way)
+  Want := Busy and LibraryShowing and not FOpening and
     not ((FProgress <> nil) and FProgress.Active) and not ((FPadMenu <> nil) and FPadMenu.Showing);
   if not Want then
   begin
@@ -10137,7 +10327,17 @@ begin
   if not FScanProgress.Active then
   begin
     ProgressColours(FScanProgress);
-    FScanProgress.Start('Adding books', 'New books found - they join the library when all are read');
+    // a library's books: said so (zip 599)
+    if IsStreamName(FScanCurrent) or ((Length(FScanQueue) > 0) and IsStreamName(FScanQueue[0])) then
+    begin
+      Name := FScanCurrent;
+      if Name = '' then
+        Name := FScanQueue[0];
+      FScanProgress.Start('Getting books from ' + StreamFolderName(Name),
+        'Each book''s title and cover are fetched - they join the library when all are in');
+    end
+    else
+      FScanProgress.Start('Adding books', 'New books found - they join the library when all are read');
     DebugLog(Format('library: "Adding books" shown (%d to read)', [Max(FScanTotal, 1)]));
   end;
   // read of those found (those already in the library count as read)
@@ -10145,8 +10345,12 @@ begin
   Done := EnsureRange(FScanTotal - Length(FScanQueue) - Ord(FScanReading), 0, Total);
   if FScanReading then
   begin
-    Name := ChangeFileExt(BookFileName(FScanCurrent), '');
-    Stage := Format('Reading "%s" - book %d of %d', [Name, Min(Done + 1, Total), Total]);
+    // (a file's name stands for the title until the book is read)
+    Name := StringReplace(ChangeFileExt(BookFileName(FScanCurrent), ''), '_', ' ', [rfReplaceAll]);
+    if IsStreamName(FScanCurrent) then
+      Stage := Format('Book %d of %d - fetching "%s"', [Min(Done + 1, Total), Total, Name])
+    else
+      Stage := Format('Reading "%s" - book %d of %d', [Name, Min(Done + 1, Total), Total]);
   end
   else
     Stage := Format('%d of %d read', [Done, Total]);
@@ -12463,6 +12667,69 @@ begin
   ShowPadMenu;
   if Was >= 0 then
     SelectMain(Was);
+end;
+
+procedure TfrmMain.StepLibColumns(ADelta: Integer);
+var
+  N: Integer;
+begin
+  // Auto (0), LIB_COLS_MIN .. LIB_COLS_MAX, and round again
+  N := FLibColumns;
+  if (N < LIB_COLS_MIN) or (N > LIB_COLS_MAX) then
+    N := 0;
+  if ADelta >= 0 then
+  begin
+    if N = 0 then
+      N := LIB_COLS_MIN
+    else if N >= LIB_COLS_MAX then
+      N := 0
+    else
+      Inc(N);
+  end
+  else if N = 0 then
+    N := LIB_COLS_MAX
+  else if N <= LIB_COLS_MIN then
+    N := 0
+  else
+    Dec(N);
+  FLibColumns := N;
+  if N = 0 then
+    DebugLog('library: Columns - Auto')
+  else
+    DebugLog(Format('library: Columns - %d', [N]));
+  SaveSettings;
+  if LibraryShowing then
+    LayoutLibrary;
+end;
+
+procedure TfrmMain.StepReadFont(ADelta: Integer);
+var
+  Fonts: TArray<string>;
+  I, At, N: Integer;
+begin
+  // Default ('') first, then the fonts found here; the one set that is
+  // not found here (settings from another machine) counts as Default
+  Fonts := ReaderFonts;
+  N := Length(Fonts) + 1;
+  At := 0;
+  for I := 0 to High(Fonts) do
+    if SameText(Fonts[I], FReadFont) then
+      At := I + 1;
+  if ADelta >= 0 then
+    At := (At + 1) mod N
+  else
+    At := (At + N - 1) mod N;
+  if At = 0 then
+    FReadFont := ''
+  else
+    FReadFont := Fonts[At - 1];
+  if FReadFont = '' then
+    DebugLog('font: Default (Settings'' Font)')
+  else
+    DebugLog('font: ' + FReadFont + ' (Settings'' Font)');
+  SaveSettings;
+  // the page behind the menu is laid out anew in it
+  View1.FontFamily := FReadFont;
 end;
 
 end.

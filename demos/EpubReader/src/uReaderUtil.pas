@@ -76,14 +76,36 @@ function CompareSortKeys(const X, Y: string): Integer;
 { A title as sorted: without case, and without a leading The / A / An. }
 function TitleSortOf(const ATitle: string): string;
 
+{ The font families the page's text can be set in on this device
+  (Settings' Font; zip 598): those of READER_FONTS that Skia finds here
+  under that very name - looked for once, then remembered. The device's
+  own default is not in the list (the menu's "Default", the name '').
+  @returns(the names, in READER_FONTS' order; may be empty) }
+function ReaderFonts: TArray<string>;
+
 implementation
 
 uses
-  {$IFDEF LINUX}
-  // LogFontProbe: the faces Skia finds
+  // LogFontProbe, ReaderFonts: the faces Skia finds
   System.Skia,
-  {$ENDIF}
   Epub.Layout, uDebugLog, uSteam;
+
+const
+  { The families looked for (ReaderFonts): faces made for reading that
+    the systems carry or their users often add - serif first, then sans,
+    then two some readers with dyslexia ask for. Only those found are
+    offered; none is shipped with the reader. }
+  READER_FONTS: array[0..31] of string = ('Georgia', 'Palatino', 'Palatino Linotype', 'Book Antiqua',
+    'Charter', 'Iowan Old Style', 'Baskerville', 'Cambria', 'Constantia', 'Times New Roman', 'Literata',
+    'Bookerly', 'Noto Serif', 'DejaVu Serif', 'Liberation Serif', 'Verdana', 'Segoe UI', 'Tahoma', 'Calibri',
+    'Helvetica Neue', 'Avenir Next', 'Arial', 'Roboto', 'Open Sans', 'Noto Sans', 'DejaVu Sans',
+    'Liberation Sans', 'Ubuntu', 'Atkinson Hyperlegible', 'Lexend', 'OpenDyslexic', 'Comic Sans MS');
+
+var
+  { ReaderFonts' answer, once looked for. }
+  GReaderFonts: TArray<string>;
+  { GReaderFonts has been made. }
+  GReaderFontsKnown: Boolean;
 
 function TouchBuild: Boolean;
 begin
@@ -263,6 +285,37 @@ begin
     Result := Copy(Result, 4, MaxInt)
   else if Result.StartsWith('a ') then
     Result := Copy(Result, 3, MaxInt);
+end;
+
+function ReaderFonts: TArray<string>;
+var
+  I: Integer;
+  T: ISkTypeface;
+  Line: string;
+begin
+  if GReaderFontsKnown then
+    Exit(GReaderFonts);
+  GReaderFontsKnown := True;
+  GReaderFonts := nil;
+  Line := '';
+  for I := Low(READER_FONTS) to High(READER_FONTS) do
+    try
+      T := TSkTypeface.MakeFromName(READER_FONTS[I], TSkFontStyle.Create(TSkFontWeight.Normal,
+        TSkFontWidth.Normal, TSkFontSlant.Upright));
+      // (a name not known gives none, or the system's stand-in under
+      // another name: neither is that font)
+      if (T <> nil) and SameText(T.FamilyName, READER_FONTS[I]) then
+      begin
+        GReaderFonts := GReaderFonts + [READER_FONTS[I]];
+        Line := Line + READER_FONTS[I] + '; ';
+      end;
+    except
+      on E: Exception do
+        DebugLog(Format('fonts: %s - %s: %s', [READER_FONTS[I], E.ClassName, E.Message]));
+    end;
+  DebugLog(Format('fonts: %d of %d reading fonts found here - %s', [Length(GReaderFonts),
+    Length(READER_FONTS), Line]));
+  Result := GReaderFonts;
 end;
 
 end.

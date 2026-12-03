@@ -82,7 +82,13 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #       only on a TV ("tv"); RESUME only where a finger works the menu
 #       ("finger" - MINE: he did not speak of phones; a tap beside the
 #       box closes it there too, so it may go altogether)
-MENU_REVISION = 9
+#  10 - 2026-12-03 (zip 595): Settings' "Columns" and "Current book
+#       larger" (the library's; the owner, of 7 then 5 columns on the
+#       Steam Deck: "This is why we need user-adjustable columns")
+#  11 - 2026-12-03 (zip 598): Settings' "Font", in a book (the owner: "A
+#       friend ... mentioned Fonts - great idea... Could go in settings
+#       to keep it out of the way")
+MENU_REVISION = 11
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -120,6 +126,9 @@ ITEMS = [
     ("UNAVAILABLE", "Show unavailable books", False, "On: a book that cannot be read now is shown, faint. Off: left out."),
     ("HIGHLIGHTING", "Highlighting", False, "A submenu: what is lit as the book is read aloud."),
     ("SETTINGS", "Settings", False, "A submenu: the reader's own choices."),
+    ("COLUMNS", "Columns", False, "The library's columns: Auto (the screen's rule) or 3 to 12."),
+    ("BIG_BOOK", "Current book larger", False, "On: the current book's cover is twice the size. Off: as the others."),
+    ("FONT", "Font", False, "The page's font: the device's default, or a reading font found on it."),
     ("THIS_BOOK", "This book", True, "A submenu: what can be done with the book selected, other than opening it."),
     ("BACK", "Back", False, "A submenu's last row: the menu it was opened from."),
 ]
@@ -182,7 +191,10 @@ SUBMENUS = {
     ],
     "SETTINGS": [
         ("DARK", []),
+        ("FONT", ["page"]),
         ("LEARN", ["page"]),
+        ("COLUMNS", ["library"]),
+        ("BIG_BOOK", ["library"]),
         ("UNAVAILABLE", ["library"]),
         ("STORE", ["library"]),
         ("BACKGROUND", ["touch"]),

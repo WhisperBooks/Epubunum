@@ -86,6 +86,12 @@ type
     { The library leaves out the books that cannot be read now (the
       menu's Show unavailable books: Off; zip 583). }
     HideUnavailable: Boolean;
+    { The library's columns as the user set them; 0 = Auto (zip 595). }
+    LibColumns: Integer;
+    { The current book's cover is one tile like the others (zip 595). }
+    LibPlain: Boolean;
+    { The page's font family; '' = the device's default (zip 598). }
+    ReadFont: string;
     { The debug notes menu (written every time, to be set by hand). }
     Debug: Boolean;
     { Text size. }
@@ -316,6 +322,9 @@ begin
       O := TJSONObject(V);
       O.TryGetValue<Boolean>('dark', S.Dark);
       O.TryGetValue<Boolean>('hideUnavailable', S.HideUnavailable);
+      O.TryGetValue<Integer>('libraryColumns', S.LibColumns);
+      O.TryGetValue<Boolean>('libraryPlain', S.LibPlain);
+      O.TryGetValue<string>('font', S.ReadFont);
       O.TryGetValue<Boolean>('debug', S.Debug);
       S.BooksTrees := nil;
       O.TryGetValue<string>('linkId', S.LinkId);
@@ -428,6 +437,9 @@ begin
   try
     O.AddPair('dark', TJSONBool.Create(S.Dark));
     O.AddPair('hideUnavailable', TJSONBool.Create(S.HideUnavailable));
+    O.AddPair('libraryColumns', TJSONNumber.Create(S.LibColumns));
+    O.AddPair('libraryPlain', TJSONBool.Create(S.LibPlain));
+    O.AddPair('font', S.ReadFont);
     // written every time, so it can be found and set by hand
     O.AddPair('debug', TJSONBool.Create(S.Debug));
     O.AddPair('textSize', TJSONNumber.Create(S.TextSize));
