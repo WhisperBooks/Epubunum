@@ -30,3 +30,4 @@ its row in the same zip.
 | CLAUDE.019 | 61 | 528, 538, 544 - 569 | (the first lines of the old CLAUDE.003); Zips 480 - 489 (2026-11-29 21:50 - 2026-11-30 06:10); Zips 490 - 501 (2026-11-30 06:48 - 12:41); Zips 502 - 511 (2026-11-30 12:41 - 14:05); Zips 512 - 527 (2026-11-30 14:05 - 19:10); Session 24 (2026-11-30 19:23 - 22:46) - the fixups, Vega set up ... |
 | CLAUDE.020 | 58 | 570 - 604 |  |
 | CLAUDE.021 | 56 | 605 - 641 | Before session 28 (session 27 - the code review; session 26 - the builder's queue) |
+| CLAUDE.022 | 6 | 642 - 646 | session 30: the Author order, editions, "Private", the library's title, the count |

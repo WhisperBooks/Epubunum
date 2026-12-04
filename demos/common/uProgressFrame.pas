@@ -142,6 +142,11 @@ const
     604; the owner, of "Opening book" on a desktop: "way too small. Make
     it 60% screen width at least but keep its aspect ratio"). }
   FRAME_SHARE = 0.6;
+  { ... and the box is this share of the window's width, made WIDER only
+    - its words keep the size FRAME_SHARE gives them (zip 649; the owner
+    on a Steam Deck: "The dialog is fine - size wise but the dialog should
+    be wider - lets's make it 80%"). }
+  FRAME_WIDE = 0.8;
   { Left free round the box. }
   FRAME_EDGE = 16;
   { The count's width (px). }
@@ -259,6 +264,8 @@ begin
   if Height > 2 * FRAME_EDGE then
     S := Min(S, (Height - 2 * FRAME_EDGE) / H);
   S := Max(S, 0.5);
+  // wider at that scale: FRAME_WIDE of the window, never past its edges
+  W := Max(W, Min(FRAME_WIDE * Width, Width - 2 * FRAME_EDGE) / S);
   FPanel.Scale.X := S;
   FPanel.Scale.Y := S;
   FPanel.SetBounds(Round((Width - W * S) / 2), Round((Height - H * S) / 2), W, H);

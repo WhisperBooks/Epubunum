@@ -55,13 +55,25 @@ Constants (uLink.pas unless said):
 - A program's NAME: BookManager is "BookManager on <machine>" (plain
   "BookManager" when the machine's name is not known). A reader is the
   device's name (`PhoneName`: "iPad", "SHIELD Android TV" ...).
+- A program's NICK (zip 650; DECIDED 2026-12-04 22:07, the owner: "This
+  is only the displayed name, it's nickname which need have no internal
+  relation to anything ... The server should just advertise itself as AKA
+  e.g. "Bedroom server". This nickname can default to the current default
+  but be changed by the user"): `"nick"` in its announcements and /info,
+  only when its owner gave one. A reader SHOWS a program by its nick,
+  else its name (uLink's LinkPeerShown); nothing finds a program by it -
+  the id and the name stay as above. BookManager: Library > "Shown to
+  readers as" ([Link] Nick), at once. bookmanagerd: OWED (its admin's
+  Rename changes the NAME today).
 - App names: `BookManager`, `EpubReader`, `EpubBuilder`.
 
 ## 3. Announcements (UDP 47820)
 
 One UTF-8 JSON object a datagram, every 2 s:
 
-    {"link":1,"app":"BookManager","name":"BookManager on MONSTER","id":"<id>","port":47821}
+    {"link":1,"app":"BookManager","name":"BookManager on MONSTER","nick":"Bedroom server","id":"<id>","port":47821}
+
+- `nick` only when the owner gave one (section 2).
 
 - `port` is the sender's HTTP port; 0 = no server (BookManager's
   TLinkBeacon, sent only when its server could not start - a reader can
@@ -148,7 +160,7 @@ panel opens and waits; "Address..." is a row on it.
 
 | Call | Token | Answer |
 | --- | --- | --- |
-| GET /info | no | `{"link":1,"app":..,"name":..,"id":..,"paired":<the token sent is good>,"ticket":<takes link-site tickets>}` |
+| GET /info | no | `{"link":1,"app":..,"name":..,"nick":<when given>,"id":..,"paired":<the token sent is good>,"ticket":<takes link-site tickets>}` |
 | POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (shown again, its wrong codes kept); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works |
 | POST /pair/confirm?client=NAME&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}`; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
 | POST /pair/ticket?client=ID&ticket=T | no | pairing by the link site: EpubBuilder (BookManager its client), BookManager since zip 636 (a reader its client - 6b); 404 when the server is in no account |
@@ -190,7 +202,15 @@ So the reader finds the token for a BookManager BY ITS NAME
 (TReaderStreams.TokenFor: the last line whose value is the name heard in
 /info or an announcement), and BookManager finds the token for a reader
 by its id. A BookManager renamed (another machine name) is not paired any
-more.
+more - EXCEPT in the Delphi reader since zip 649: it also keeps
+`linkIds` (id=token, learnt when a BookManager is heard by its name, and
+at once for a pairing by ticket) and finds a BookManager heard under a
+new name by its id, its `linkTokens` line given the new name
+(TfrmMain.StreamTokenOf) - for a machine renamed, or bookmanagerd's admin
+Rename. The name a user GIVES a BookManager is its nick (section 2), not
+its name: no pairing depends on it (zip 650 took 649's BookManager
+Rename back). ReaderTVOS and ReaderVega still lose the pairing when the
+NAME changes (OWED).
 
 A reader that only streams (a TV, the iPad; an Android phone since zip
 480) closes the panel by itself 1.5 s after a pairing (zip 432) - after

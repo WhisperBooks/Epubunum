@@ -81,6 +81,12 @@ function AuthorSortOf(const AName: string): string;
   @returns(the key, '' = no author) }
 function AuthorKeyOf(const AAuthor, AStored: string): string;
 
+{ A BookManager's name without "BookManager on " before it (zip 649):
+  "BookManager on pi5" -> "pi5"; a name its owner gave stays as it is.
+  @param(AName  the name)
+  @returns(the name to show) }
+function ServerShortName(const AName: string): string;
+
 { The year in a dc:date ('1951', '2012-03-01', 'March 1951'): its first
   four digits in a row, 0 when none. }
 function YearOf(const ADate: string): Integer;
@@ -316,6 +322,16 @@ begin
     Result := First + ', ' + Trim(Parts[1]).TrimRight([';', ' '])
   else
     Result := AuthorSortOf(First);
+end;
+
+function ServerShortName(const AName: string): string;
+const
+  { What BookManager's own name begins with. }
+  PREFIX = 'BookManager on ';
+begin
+  Result := Trim(AName);
+  if (Length(Result) > Length(PREFIX)) and SameText(Copy(Result, 1, Length(PREFIX)), PREFIX) then
+    Result := Trim(Copy(Result, Length(PREFIX) + 1, MaxInt));
 end;
 
 function YearOf(const ADate: string): Integer;

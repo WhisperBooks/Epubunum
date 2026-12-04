@@ -2698,18 +2698,18 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="..\..\art\pads\render\xbox-x.png">
+        <DeployFile Include="..\..\art\pads\render\ps5-a.png">
             <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
-            <RemoteName>xbox-x.png</RemoteName>
+            <RemoteName>ps5-a.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="..\..\art\pads\render\ps5-a.png">
+        <DeployFile Include="..\..\art\pads\render\xbox-x.png">
             <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
-            <RemoteName>ps5-a.png</RemoteName>
+            <RemoteName>xbox-x.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>

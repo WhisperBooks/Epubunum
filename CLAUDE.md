@@ -1233,104 +1233,9 @@ site - SEEN WORKING with the Mac's and the Pi's BookManager; 640
 BookManager's Library tab - seen; 641 the Steam overlay's log line: moved
 to the archive in zip 645.)
 
-## Zip 642 (on top of zip 641): the library's Author order by one key per author
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
-demos/EpubReader/src/uReaderUtil.pas, uReaderSettings.pas,
-demos/common/uVersion.pas (642), CLAUDE.md.
-- 15:15 - 15:28: THE PI PAIRED BY TICKET too (its /info "ticket":true,
-  0.0.20; the library had its books beside the Mac's). The owner's whole
-  library stitched together: "sorted by Author (it says) but plainly this
-  is not true".
-- FOUND: the order compared TRecentBook.AuthorSort - the book's OWN
-  file-as when it has one, else AuthorSortOf(the first creator). The
-  publishers' file-as differ: "Isaac Asimov" (two Foundation books under
-  I), "Cixin Liu" (The Dark Forest under C, the others under L), a Card
-  and a Pratchett group after Sanderson (file-as not inverted, or
-  "Scott Card"-like) - the same author in two or three places.
-- uReaderUtil.AuthorKeyOf(Author, AuthorSort): the FIRST creator's name as
-  shown, surname first (AuthorSortOf); "Asimov, Isaac" (a one-word first
-  part) kept as it is; no creators: the old AuthorSort. LibraryOrderOf
-  uses it for Author and as Year's / Genre's second key. Computed at
-  sorting - nothing stored changes, no book read again. AuthorSortOf:
-  a trailing ';' dropped ("Andy Weir;"), a particle goes with the
-  surname (Le Guin, van Vogt, de Camp, du Maurier).
-- ASKED: the overlap - the same book from the Mac and the Pi shows twice
-  when the two files differ (another edition: another dc:identifier, so
-  another identity - Guards! Guards!, Foundation and Empire, Second
-  Foundation; The Stars My Destination twice with the same cover).
-
-## Zip 643 (on top of zip 642): one cover per book across editions
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
-demos/EpubReader/src/uMain.pas, demos/common/uVersion.pas (643),
-CLAUDE.md.
-- 15:35 the owner, of the library with the Mac's and the Pi's books: "It's
-  also got duplicates" - taken as the answer to 642's question: the same
-  title by the same author is ONE cover, whichever edition.
-- uMain.DrawLibrary: EditionsShown(Order) before the covers - entries of
-  one EditionKey (the title cut at ':', ' (' or ' [', TitleSortOf; '|';
-  AuthorKeyOf - '' without a title or an author: never merged) shown
-  once; the best by EditionBetter: the open book, then one readable now
-  (BookState bsHere), then one on this device (its own file or a whole
-  cached copy), then the one read last (LastOpen). The others stay in the
-  library (FRecent), each with its own place in its book; when the copy
-  shown cannot be read and another can, the next drawing shows the other.
-  BookKey / identities / index files unchanged (two editions' words
-  differ - never one index).
-- NOT KNOWN until run: whether every double in his picture goes (The Stars
-  My Destination twice with one cover - same title and author, so yes);
-  a book whose two editions are named differently stays twice.
-
-## Zip 644 (on top of zip 643): "Private" for BookManager's library; the library's title in Big Picture
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
-demos/EpubReader/src/uMain.pas, uReaderUtil.pas, notes/ui-design.md
-(section 1), demos/common/uVersion.pas (644), CLAUDE.md.
-- 15:44 the owner: "In Select Library in Reader we're referring to a
-  Library by it's program name, BookManager. It would be better to call it
-  "Private" then we'll have Private, Public and Downloaded libraries. This
-  is only a cosmetic change." / "When Reader is in a Library you're never
-  quite sure which one it is. Let's add a header to the Library with it's
-  Title and Count - e.g. Public - 2 Books or Private - 40 Books".
-- LibraryName(LIBRARY_BOOKMANAGER) = 'Private' (Select library's row -
-  "Your own books, from BookManager" -, the menu's value, the titles, an
-  empty library's "No books in Private"); the id "bookmanager" in the
-  settings unchanged; the program's own name stays where the program is
-  meant ("BookManager is not here"). The log's lines unchanged.
-- LibraryTitle: "<name> - <n> Books" / "1 Book" (" (<m> unavailable)"
-  kept) - was "... books available". lblLibTitle made where
-  TouchBuild OR MenuLayout (Big Picture had no title: the window's
-  library bar is hidden there), 28 / 64 high in Big Picture as a TV's;
-  btnLibMenu still touch only.
-- OWED: the same names and title in ReaderTVOS and ReaderVega (their own
-  repositories), with the code-only linking.
-
-## Zip 645 (on top of zip 644): notes/ui-design.md caught up
-NO PACKAGE REBUILD. Notes only. Files: notes/ui-design.md, CLAUDE.md (a
-standing rule: every UI change into ui-design.md in the same zip),
-demos/common/uVersion.pas (645), archive/CLAUDE.021 + INDEX.md (zips
-638 - 641 moved there).
-- 15:46 the owner: "All UI changes belong in notes/ui-design.md - I hope
-  you're updating this". 638 / 639 (5.3) and 644 (section 1) had been;
-  640, 642 and 643 had NOT. Now: 1.6a across editions (643), 1.7 one
-  shelf "Private" (seen with the Mac and the Pi - was OPEN), 3.7 the title
-  line (644), 3.8 Author by one key (642), section 7's rows (names,
-  author key, editions, code-only pairing), section 8 without the two
-  now decided, and a new section 9 for BookManager's own window (the
-  Library tab, 640 - seen; Account...'s place, OPEN).
-
-## Zip 646 (on top of zip 645): the library's count - a book once
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
-demos/EpubReader/src/uMain.pas, notes/ui-design.md (1.6a; section 8 the
-link site's pages OPEN), demos/common/uVersion.pas (646), CLAUDE.md.
-- 15:49 the owner: "That web page still needs simplifying but that can
-  come a little later" - in ui-design section 8, OPEN.
-- 15:59 the owner: "The book count appears to include duplicates?" -
-  ASKED which build ran (643 skips another copy BEFORE the count of
-  readable books: a 642 or older build counts every copy). FOUND one way
-  643 still did: with Show unavailable books Off, a faint copy of a book
-  shown from another BookManager was counted "(N unavailable, not
-  shown)". DrawLibrary: the copy check now before UnavailableHidden;
-  EditionsShown takes the faint copies too (EditionBetter puts a readable
-  one first) - another copy is in no count.
+(Zips 642 - 646 - the Author order by one key, one cover per book
+across editions, "Private" and the library's title, ui-design.md caught
+up, the count a book once: moved to archive/CLAUDE.022 in zip 649.)
 
 ## Zip 647 (on top of zip 646): the time at the library's top; the page's foot - title / author left, time right
 
@@ -1392,4 +1297,77 @@ uVersion.pas (648), CLAUDE.md.
   "downloads" - not removable on a desktop (download it again... it is
   there: delete the file by hand, or say if it matters).
 
-Last number used: 648
+## Zip 649 (on top of e8ef736 "Start code-only Steam"): the progress box 80 % wide, "Getting books from pi5"; renaming a BookManager
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Made on e8ef736 (the owner's
+push of 638 - 648 with the pads' Deploy entries; fetched first). Files:
+demos/common/uProgressFrame.pas (EpubReader's only), demos/EpubReader/src/
+uMain.pas, uReaderStreams.pas, uReaderSettings.pas, uReaderUtil.pas,
+demos/BookManager/src/uManager.pas, notes/ui-design.md (Getting books,
+the box, 9.3), notes/Link-protocol.md (6), demos/common/uVersion.pas
+(649), CLAUDE.md, archive/CLAUDE.022 (new: zips 642 - 646) + INDEX.md.
+- 21:52 the owner (the Steam Deck: "Steam Deck layout - looks good..."):
+  "The dialog is fine - size wise but the dialog should be wider - lets's
+  make it 80%" / "The title has ellipses - we don't really need the
+  "BookManager on" text so those would say "Getting books from Pi5" (and
+  Simons-Mac-mini-2.local)." / "The network name is fine for a default
+  but it would be better if you could name the server(s). To do this
+  both BookManager and the headless fpc server should have the ability
+  to be renamed as the user decides".
+- uProgressFrame.Place: the scale as before (60 %), then the box widened
+  to FRAME_WIDE = 80 % of the window at that scale - its words not
+  larger. Every progress box (Opening book, Getting books, a download).
+- "Getting books from " + ServerShortName(...) (uReaderUtil: "BookManager
+  on " cut off; a given name as it is).
+- RENAMING: FOUND the readers find a BookManager's token BY ITS NAME
+  (TokenFor) - a rename unpaired every reader (the fpc admin's Rename has
+  warned so). Now TReaderStreams.OnTokenOf -> TfrmMain.StreamTokenOf: by
+  the name, teaching FLinkIds (id=token, "linkIds"); not by the name: by
+  the id, the linkTokens line renamed, logged "link: BookManager "<old>"
+  is called "<new>" now ... still paired". TicketPaired records the id at
+  once. bookmanagerd ALREADY renames (admin > Rename; server SetName) -
+  NO fpc change; its warning now true only for TVOS / Vega (OWED there).
+- BookManager: Library tab's first row "This BookManager's name:" (edName,
+  60 chars) + Rename -> FNameGiven, [Link] Name; read in FormCreate
+  BEFORE FTargets / the server / the beacon / Bonjour take FClientName;
+  "close BookManager and start it again to use it" (live renaming would
+  touch uLink's threads - not done).
+- NOT KNOWN until run: the box at 80 % on a phone (its own width there -
+  the same box); the Steam Deck's "Getting books from pi5".
+- TAKEN BACK IN 650 (the owner 22:07: a nickname, not a rename):
+  BookManager's Rename. The reader's id fallback stays.
+
+## Zip 650 (on top of zip 649): a NICKNAME readers show a BookManager by - 649's rename taken back
+
+=====> STEAM REBUILD NEEDED <===== (EpubReader and EpubBuilder - uLink
+is demos/common). NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/common/uLink.pas, demos/BookManager/src/uManager.pas,
+demos/EpubReader/src/uReaderStreams.pas, uMain.pas,
+notes/Link-protocol.md (2, 3, 5, 6), notes/ui-design.md (9.3),
+demos/common/uVersion.pas (650), CLAUDE.md. WITH IT: fpcBookManager-21
+(its own repository - the Pi's nick).
+- 22:07 the owner: "Sorry, I worded that poorly. There is no need to
+  rename a server. This is only the displayed name, it's nickname which
+  need have no internal relation to anything. The server can still be
+  referenced internally as it's GUID, IP address, network name or
+  whatever is best. The server should just advertise itself as AKA e.g.
+  "Bedroom server". This nickname can default to the current default but
+  be changed by the user." / "This then allows the server to have a
+  friendly name when shown to the user".
+- uLink: TLinkPeer.Nick (announcements' and /info's "nick", read by the
+  finder and the /info probe; a nick changed is a change - Heard);
+  TLinkServer.Nick (under FLock; any thread) announced and in /info
+  when not ''; LinkPeerShown(P) = Nick else Name.
+- Reader: StreamServerHeard gets LinkPeerShown(P) - every place a reader
+  names a BookManager (Getting books from <nick>, the empty library's
+  words via HeardName); tokens still by the name (and 649's id
+  fallback - KEPT: a machine renamed, the Pi's old admin Rename).
+- BookManager: 649's Rename and FNameGiven GONE (FClientName is the
+  machine's again); Library's first row "Shown to readers as:" + Set ->
+  FNick, [Link] Nick ([Link] Name of 649 deleted at the next save),
+  FServer.Nick at once and at StartServer. The machine's own name or
+  nothing = no nick.
+- fpcBookManager-21: settings "nick", announced / /info / admin state,
+  /admin/config {"nick"}; the admin's Rename became "Set" of the nick.
+- OWED: ReaderTVOS, ReaderVega show the nick (and keep pairings by id).
+
+Last number used: 650

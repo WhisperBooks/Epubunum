@@ -121,6 +121,10 @@ type
     LinkId: string;
     { The link: the BookManagers paired. }
     LinkTokens: string;
+    { The link: each paired BookManager's id with its token, id=token a
+      line (zip 649) - a BookManager renamed is found by its id. Settings
+      key "linkIds". }
+    LinkIds: string;
     { The link site (link.epubunum.com; zip 638): this reader's key there,
       which Register gave ('' = not made known yet). A SECRET: never
       logged. Settings key "siteKey". }
@@ -346,6 +350,7 @@ begin
       S.BooksTrees := nil;
       O.TryGetValue<string>('linkId', S.LinkId);
       O.TryGetValue<string>('linkTokens', S.LinkTokens);
+      O.TryGetValue<string>('linkIds', S.LinkIds);
       O.TryGetValue<string>('siteKey', S.SiteKey);
       O.TryGetValue<Boolean>('siteClaimed', S.SiteClaimed);
       O.TryGetValue<string>('siteTokens', S.SiteTokens);
@@ -481,6 +486,8 @@ begin
       O.AddPair('linkId', S.LinkId);
     if S.LinkTokens <> '' then
       O.AddPair('linkTokens', S.LinkTokens);
+    if S.LinkIds <> '' then
+      O.AddPair('linkIds', S.LinkIds);
     // the link site (zip 638): the key, whether an account has this
     // reader, the tokens that came by its tickets
     if S.SiteKey <> '' then

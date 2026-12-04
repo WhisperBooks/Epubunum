@@ -121,6 +121,10 @@ type
     App: string;
     { The machine's name. }
     Name: string;
+    { The name its owner gave it to be shown by ("Bedroom server"; zip
+      650 - announcements' and /info's "nick"; '' = none: Name is shown).
+      Only shown - nothing finds it by this (LinkPeerShown). }
+    Nick: string;
     { Its address. }
     Host: string;
     { Its HTTP port. }
@@ -219,6 +223,8 @@ type
     FTicketCheck: TLinkTicketCheck;
     { Backing field of TakesTickets (under FLock). }
     FTakesTickets: Boolean;
+    { Backing field of Nick (under FLock). }
+    FNick: string;
     { Tickets refused since FTicketSince. }
     FTicketWrong: Integer;
     { When the minute FTicketWrong counts in began. }
@@ -256,6 +262,10 @@ type
     FOnTaken: TLinkTakenEvent;
     { TakesTickets' getter. }
     function GetTakesTickets: Boolean;
+    { Nick's getter. }
+    function GetNick: string;
+    { Nick's setter. }
+    procedure SetNick(const AValue: string);
     { TakesTickets' setter. }
     procedure SetTakesTickets(AValue: Boolean);
     { Answers a call. }
@@ -336,6 +346,11 @@ type
       of the link site. /info says so; /pair/ticket answers 404 while it
       is False. May be changed at any time, from any thread. }
     property TakesTickets: Boolean read GetTakesTickets write SetTakesTickets;
+    { The name to be SHOWN by (zip 650; "Bedroom server"): announced and in
+      /info as "nick" when not ''; the name and the id stay what programs
+      know it by. May be changed at any time, from any thread - the next
+      announcement carries it. }
+    property Nick: string read GetNick write SetNick;
     { A program asks to pair: show the code. }
     property OnPairCode: TLinkPairCodeEvent read FOnPairCode write FOnPairCode;
     { A program was paired: keep the tokens (TokensText). }
@@ -649,6 +664,12 @@ function LinkNetworkBroadcast: string;
   find BookManager (zip 409). Found as LinkNetworkBroadcast finds it: a
   computer with virtual adapters has others too (LinkLocalAddresses). }
 function LinkPrimaryAddress: string;
+
+{ How a program heard is shown to its user (zip 650): the name its owner
+  gave it ("nick"), else its own name.
+  @param(APeer  the program heard)
+  @returns(the name to show) }
+function LinkPeerShown(const APeer: TLinkPeer): string;
 
 { Says goodbye on the network: an announcement with "bye" (AApp, AName,
   AId, port 0) to 255.255.255.255, LinkBroadcastTargets and AHosts directly
@@ -1112,6 +1133,13 @@ begin
   end;
 end;
 
+function LinkPeerShown(const APeer: TLinkPeer): string;
+begin
+  Result := Trim(APeer.Nick);
+  if Result = '' then
+    Result := APeer.Name;
+end;
+
 procedure LinkSayBye(const AApp, AName, AId: string; const AHosts: TArray<string>);
 var
   O: TJSONObject;
@@ -1557,12 +1585,17 @@ end;
 function TLinkServer.Announcement: string;
 var
   O: TJSONObject;
+  Nick: string;
 begin
   O := TJSONObject.Create;
   try
     O.AddPair('link', TJSONNumber.Create(LINK_VERSION));
     O.AddPair('app', FApp);
     O.AddPair('name', FName);
+    // the name to be shown by, when its owner gave one (zip 650)
+    Nick := GetNick;
+    if Nick <> '' then
+      O.AddPair('nick', Nick);
     O.AddPair('id', FId);
     O.AddPair('port', TJSONNumber.Create(FPort));
     Result := O.ToJSON;
@@ -1624,6 +1657,26 @@ begin
   FLock.Enter;
   try
     Result := FTokens.Text;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TLinkServer.GetNick: string;
+begin
+  FLock.Enter;
+  try
+    Result := FNick;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TLinkServer.SetNick(const AValue: string);
+begin
+  FLock.Enter;
+  try
+    FNick := Trim(AValue);
   finally
     FLock.Leave;
   end;
@@ -1999,6 +2052,9 @@ begin
       O.AddPair('link', TJSONNumber.Create(LINK_VERSION));
       O.AddPair('app', FApp);
       O.AddPair('name', FName);
+      // the name to be shown by (zip 650)
+      if GetNick <> '' then
+        O.AddPair('nick', GetNick);
       O.AddPair('id', FId);
       O.AddPair('paired', TJSONBool.Create(TokenOk(Token)));
       // it takes a ticket of the link site in place of the code
@@ -2590,6 +2646,7 @@ begin
       Exit;
     TJSONObject(V).TryGetValue<string>('app', P.App);
     TJSONObject(V).TryGetValue<string>('name', P.Name);
+    TJSONObject(V).TryGetValue<string>('nick', P.Nick);
     TJSONObject(V).TryGetValue<Integer>('port', P.Port);
     Bye := False;
     TJSONObject(V).TryGetValue<Boolean>('bye', Bye);
@@ -2653,8 +2710,9 @@ begin
       Inc(I);
     if I <= High(FPeers) then
     begin
-      // heard before: a change only when it moved
-      Changed := (FPeers[I].Host <> P.Host) or (FPeers[I].Port <> P.Port);
+      // heard before: a change only when it moved (or is shown by another
+      // name now - zip 650)
+      Changed := (FPeers[I].Host <> P.Host) or (FPeers[I].Port <> P.Port) or (FPeers[I].Nick <> P.Nick);
       FPeers[I] := P;
     end
     else
@@ -2944,6 +3002,7 @@ begin
       O.TryGetValue<string>('app', App);
       O.TryGetValue<string>('id', Peer.Id);
       O.TryGetValue<string>('name', Peer.Name);
+      O.TryGetValue<string>('nick', Peer.Nick);
       if (App = LINK_APP_MANAGER) and (Peer.Id <> '') then
         Found := True
       else

@@ -37,6 +37,10 @@ type
   { The tokens this reader holds, token=name a line (the form's
     linkTokens). }
   TReaderTokensEvent = function: string of object;
+  { The token for the BookManager AId called AName ('' = not paired) -
+    the form's: by its name, or by its id when it was renamed (zip 649).
+    @returns(the token) }
+  TReaderTokenOfEvent = function(const AId, AName: string): string of object;
   { A paired BookManager is on the network: the form puts its books
     folder ATree in the library when it is not there.
     @returns(@false when its books were taken off the library by hand -
@@ -77,6 +81,8 @@ type
     FOnBack: TReaderTreeEvent;
     { Backing field of OnUnpaired. }
     FOnUnpaired: TReaderPeerEvent;
+    { Backing field of OnTokenOf. }
+    FOnTokenOf: TReaderTokenOfEvent;
     { Backing field of OnListChanged. }
     FOnListChanged: TReaderStreamsEvent;
     { Backing field of OnUpChanged. }
@@ -151,6 +157,9 @@ type
     { At every look, each BookManager heard that is not paired (zip 639:
       paired by a ticket of the link site). }
     property OnUnpaired: TReaderPeerEvent read FOnUnpaired write FOnUnpaired;
+    { The token for a BookManager heard (zip 649: by its id too - a
+      BookManager renamed stays paired); unassigned, TokenFor its name. }
+    property OnTokenOf: TReaderTokenOfEvent read FOnTokenOf write FOnTokenOf;
     { A BookManager's list of books came. }
     property OnListChanged: TReaderStreamsEvent read FOnListChanged write FOnListChanged;
     { A paired BookManager came or went. }
@@ -330,8 +339,13 @@ begin
     // a BookManager that serves (zip 391 on: a port)
     if (P.App <> LINK_APP_MANAGER) or (P.Port <= 0) then
       Continue;
-    Token := TokenFor(P.Name);
-    StreamServerHeard(P.Id, P.Name, P.Host, P.Port, Token);
+    if Assigned(FOnTokenOf) then
+      Token := FOnTokenOf(P.Id, P.Name)
+    else
+      Token := TokenFor(P.Name);
+    // shown by the name its owner gave it, when it has one (zip 650; the
+    // token is still found by its own name and id above)
+    StreamServerHeard(P.Id, LinkPeerShown(P), P.Host, P.Port, Token);
     // not paired with this TV: not called - the form may pair by a ticket
     // of the link site (zip 639)
     if Token = '' then

@@ -285,6 +285,14 @@ type
     tabLibrary: TTabItem;
     { The library's folders, each with its books' count. }
     lbLibrary: TListBox;
+    { Library > Shown to readers as (zip 650). }
+    edName: TEdit;
+    { The name readers SHOW this BookManager by ("Bedroom server"; zip
+      650 - the owner: "This is only the displayed name, it's nickname
+      which need have no internal relation to anything"); '' = none, its
+      own name is shown. [Link] Nick in the settings; announced and in
+      /info as "nick" (TLinkServer.Nick). }
+    FNick: string;
     { The folders added to the library (zip 640; the owner: "Some machines
       have limited drive space ... allow Delphi Manager to add extra
       library locations ... remote storage"), beside FFetchFolder. }
@@ -574,6 +582,13 @@ type
     procedure btnLibRemoveClick(Sender: TObject);
     { Library > Count again. }
     procedure btnLibRefreshClick(Sender: TObject);
+    { Library > Set (zip 650): the name readers show this BookManager by -
+      at once (the next announcement). The machine's own name, or none,
+      takes it away. }
+    procedure btnNickClick(Sender: TObject);
+    { The name readers show this BookManager by: FNick, else its own.
+      @returns(the name) }
+    function LinkShownName: string;
     { Fetches the books AIndexes of FBooks (those here are skipped). }
     procedure Fetch(const AIndexes: TArray<Integer>);
     { The file a fetched book AName becomes. }
@@ -905,6 +920,7 @@ begin
         if Trim(Ini.ReadString('Library', 'Folder' + IntToStr(I), '')) <> '' then
           FLibFolders := FLibFolders + [Trim(Ini.ReadString('Library', 'Folder' + IntToStr(I), ''))];
       FSiteId := Ini.ReadString('Link', 'Id', '');
+      FNick := Trim(Ini.ReadString('Link', 'Nick', ''));
       FSiteKey := Ini.ReadString('Link', 'Key', '');
       FSiteClaimed := Ini.ReadBool('Link', 'Claimed', False);
     finally
@@ -951,6 +967,12 @@ begin
       Ini.WriteInteger('Library', 'Count', Length(FLibFolders));
       for I := 0 to High(FLibFolders) do
         Ini.WriteString('Library', 'Folder' + IntToStr(I + 1), FLibFolders[I]);
+      // the name readers show (zip 650; '' = its own); 649's Name gone
+      Ini.DeleteKey('Link', 'Name');
+      if FNick <> '' then
+        Ini.WriteString('Link', 'Nick', FNick)
+      else
+        Ini.DeleteKey('Link', 'Nick');
       // the link site: nothing is written until Account... was used
       if FSiteId <> '' then
       begin
@@ -1445,8 +1467,24 @@ begin
   tabLibrary.Parent := tcMain;
   tabLibrary.Text := TAB_NAMES[3];
   AddBack(3, tabLibrary);
+  // the name the readers show it by (zip 650; filled in LoadSettings' end)
   Row := AddRow(tabLibrary);
   Row.Margins.Top := GAP;
+  L := TLabel.Create(Self);
+  L.Parent := Row;
+  L.Align := TAlignLayout.Left;
+  L.Width := 170;
+  L.Text := 'Shown to readers as:';
+  edName := TEdit.Create(Self);
+  edName.Parent := Row;
+  edName.Align := TAlignLayout.Left;
+  edName.Position.X := 100000;
+  edName.Width := 320;
+  edName.MaxLength := 60;
+  edName.Text := FClientName;
+  B := AddButton(Row, 'Set', btnNickClick, 90);
+  B.Margins.Left := GAP;
+  Row := AddRow(tabLibrary);
   AddButton(Row, 'Add folder...', btnLibAddClick, 120);
   AddButton(Row, 'Remove', btnLibRemoveClick, 90);
   AddButton(Row, 'Count again', btnLibRefreshClick, 110);
@@ -1796,6 +1834,7 @@ begin
   FClientName := 'BookManager on ' + MachineName;
   if MachineName = '' then
     FClientName := 'BookManager';
+
   FTokens := TStringList.Create;
   FPairedNames := TStringList.Create;
   FClientSeen := TDictionary<string, UInt64>.Create;
@@ -1804,6 +1843,8 @@ begin
   FTargets := TLinkTargets.Create(FClientName);
   BuildWindow;
   LoadSettings;
+  // the name readers show it by (zip 650)
+  edName.Text := LinkShownName;
   // dark unless turned off, before the first frame
   chkDark.IsChecked := FDark;
   chkDark.OnChange := chkDarkChange;
@@ -1961,6 +2002,8 @@ var
   Said: string;
 begin
   FServer := TLinkServer.Create(LINK_APP_MANAGER, FClientName, FManagerId);
+  // the name readers show it by (zip 650)
+  FServer.Nick := FNick;
   FServer.OnRequest := ServerRequest;
   FServer.OnClient := ServerClient;
   FServer.OnTaken := ServerTaken;
@@ -3477,6 +3520,35 @@ end;
 procedure TfrmManager.btnLibRefreshClick(Sender: TObject);
 begin
   CountLibrary;
+end;
+
+function TfrmManager.LinkShownName: string;
+begin
+  Result := FNick;
+  if Result = '' then
+    Result := FClientName;
+end;
+
+procedure TfrmManager.btnNickClick(Sender: TObject);
+var
+  Wanted: string;
+begin
+  Wanted := Trim(edName.Text);
+  // none, or its own name: shown by its own name
+  if (Wanted = '') or SameText(Wanted, FClientName) then
+    Wanted := '';
+  if Wanted = FNick then
+  begin
+    edName.Text := LinkShownName;
+    Exit;
+  end;
+  FNick := Wanted;
+  SaveSettings;
+  if FServer <> nil then
+    FServer.Nick := FNick;
+  edName.Text := LinkShownName;
+  DebugLog(Format('name: shown to readers as "%s" (its own name "%s" unchanged)', [LinkShownName, FClientName]));
+  SetStatus(Format('Readers show this BookManager as "%s" now.', [LinkShownName]));
 end;
 
 procedure TfrmManager.CheckPart(I: Integer);

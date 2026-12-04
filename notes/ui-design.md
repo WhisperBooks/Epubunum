@@ -100,7 +100,10 @@ OWED to ReaderTVOS, ReaderVega.
    on the Mac with nothing on the screen ("a lengthy pause with no sign
    of what's going on ... infinitely better if progress and detail was
    shown"). Every reader: a box over the library, titled "Getting books
-   from <the library's name>", a bar, and "Book n of N - fetching
+   from <the BookManager's name>" - its OWN name, without "BookManager
+   on" (DECIDED 2026-12-04 21:52, the owner: "we don't really need the
+   "BookManager on" text so those would say "Getting books from Pi5"";
+   BUILT 0.0.649) -, a bar, and "Book n of N - fetching
    <name>" (the file's name until the title is known). The window is
    never held while a book is fetched (one at a time, off the window's
    thread); the covers appear together when all are in. BUILT 0.0.599
@@ -301,6 +304,10 @@ as well (this kind of thing is already in VegaOS)"). Every reader:
   words and bar grow with it (DECIDED 19:33, of the desktop's: "OK but
   way too small"; BUILT 0.0.604 for every progress box of the Delphi
   reader - Opening book, Getting books, a download).
+- and then WIDENED to 80 % of the screen's width, its words the size
+  above (DECIDED 2026-12-04 21:52, of the Steam Deck's: "The dialog is
+  fine - size wise but the dialog should be wider - lets's make it
+  80%"; BUILT 0.0.649 - uProgressFrame's FRAME_WIDE - every box).
 
 The Delphi reader had this on phones, tablets and TVs (0.0.327 - 0.0.390);
 BUILT 0.0.600 on the desktops and Big Picture too - the same path - not
@@ -863,3 +870,20 @@ UI changes belong in notes/ui-design.md").
    Creator tab - since 0.0.636 it is also what lets READERS pair by
    ticket, so its place there misleads (the owner asked "The account
    button is on the Builder page - that one?"). OPEN: where it belongs.
+3. **The name readers show it by - a nickname** (DECIDED 2026-12-04
+   21:52 - 22:07, the owner: "it would be better if you could name the
+   server(s) ... both BookManager and the headless fpc server" / "There
+   is no need to rename a server. This is only the displayed name, it's
+   nickname which need have no internal relation to anything ... The
+   server should just advertise itself as AKA e.g. "Bedroom server".
+   This nickname can default to the current default but be changed by
+   the user" / "This then allows the server to have a friendly name when
+   shown to the user"): the Library tab's first row - "Shown to readers
+   as:", the name (its own, "BookManager on <machine>", until one is
+   given), Set - at once (the next announcement, every 2 s). The
+   machine's own name, or nothing, takes the nick away. Readers show it
+   wherever they name a BookManager ("Getting books from Bedroom
+   server", the library's words). BUILT 0.0.650 (649 had renamed the
+   NAME, from the next start - taken back). bookmanagerd: OWED - its
+   admin program's Rename changes its NAME (readers other than the
+   Delphi reader then lose the pairing); it should set the nick.

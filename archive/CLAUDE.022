@@ -1,0 +1,103 @@
+# CLAUDE.md - archive 022
+
+Sections moved out of CLAUDE.md (see archive/INDEX.md). In this file, in
+order: zips 642 - 646 (session 30, 2026-12-04).
+
+## Zip 642 (on top of zip 641): the library's Author order by one key per author
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uReaderUtil.pas, uReaderSettings.pas,
+demos/common/uVersion.pas (642), CLAUDE.md.
+- 15:15 - 15:28: THE PI PAIRED BY TICKET too (its /info "ticket":true,
+  0.0.20; the library had its books beside the Mac's). The owner's whole
+  library stitched together: "sorted by Author (it says) but plainly this
+  is not true".
+- FOUND: the order compared TRecentBook.AuthorSort - the book's OWN
+  file-as when it has one, else AuthorSortOf(the first creator). The
+  publishers' file-as differ: "Isaac Asimov" (two Foundation books under
+  I), "Cixin Liu" (The Dark Forest under C, the others under L), a Card
+  and a Pratchett group after Sanderson (file-as not inverted, or
+  "Scott Card"-like) - the same author in two or three places.
+- uReaderUtil.AuthorKeyOf(Author, AuthorSort): the FIRST creator's name as
+  shown, surname first (AuthorSortOf); "Asimov, Isaac" (a one-word first
+  part) kept as it is; no creators: the old AuthorSort. LibraryOrderOf
+  uses it for Author and as Year's / Genre's second key. Computed at
+  sorting - nothing stored changes, no book read again. AuthorSortOf:
+  a trailing ';' dropped ("Andy Weir;"), a particle goes with the
+  surname (Le Guin, van Vogt, de Camp, du Maurier).
+- ASKED: the overlap - the same book from the Mac and the Pi shows twice
+  when the two files differ (another edition: another dc:identifier, so
+  another identity - Guards! Guards!, Foundation and Empire, Second
+  Foundation; The Stars My Destination twice with the same cover).
+
+## Zip 643 (on top of zip 642): one cover per book across editions
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, demos/common/uVersion.pas (643),
+CLAUDE.md.
+- 15:35 the owner, of the library with the Mac's and the Pi's books: "It's
+  also got duplicates" - taken as the answer to 642's question: the same
+  title by the same author is ONE cover, whichever edition.
+- uMain.DrawLibrary: EditionsShown(Order) before the covers - entries of
+  one EditionKey (the title cut at ':', ' (' or ' [', TitleSortOf; '|';
+  AuthorKeyOf - '' without a title or an author: never merged) shown
+  once; the best by EditionBetter: the open book, then one readable now
+  (BookState bsHere), then one on this device (its own file or a whole
+  cached copy), then the one read last (LastOpen). The others stay in the
+  library (FRecent), each with its own place in its book; when the copy
+  shown cannot be read and another can, the next drawing shows the other.
+  BookKey / identities / index files unchanged (two editions' words
+  differ - never one index).
+- NOT KNOWN until run: whether every double in his picture goes (The Stars
+  My Destination twice with one cover - same title and author, so yes);
+  a book whose two editions are named differently stays twice.
+
+## Zip 644 (on top of zip 643): "Private" for BookManager's library; the library's title in Big Picture
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, uReaderUtil.pas, notes/ui-design.md
+(section 1), demos/common/uVersion.pas (644), CLAUDE.md.
+- 15:44 the owner: "In Select Library in Reader we're referring to a
+  Library by it's program name, BookManager. It would be better to call it
+  "Private" then we'll have Private, Public and Downloaded libraries. This
+  is only a cosmetic change." / "When Reader is in a Library you're never
+  quite sure which one it is. Let's add a header to the Library with it's
+  Title and Count - e.g. Public - 2 Books or Private - 40 Books".
+- LibraryName(LIBRARY_BOOKMANAGER) = 'Private' (Select library's row -
+  "Your own books, from BookManager" -, the menu's value, the titles, an
+  empty library's "No books in Private"); the id "bookmanager" in the
+  settings unchanged; the program's own name stays where the program is
+  meant ("BookManager is not here"). The log's lines unchanged.
+- LibraryTitle: "<name> - <n> Books" / "1 Book" (" (<m> unavailable)"
+  kept) - was "... books available". lblLibTitle made where
+  TouchBuild OR MenuLayout (Big Picture had no title: the window's
+  library bar is hidden there), 28 / 64 high in Big Picture as a TV's;
+  btnLibMenu still touch only.
+- OWED: the same names and title in ReaderTVOS and ReaderVega (their own
+  repositories), with the code-only linking.
+
+## Zip 645 (on top of zip 644): notes/ui-design.md caught up
+NO PACKAGE REBUILD. Notes only. Files: notes/ui-design.md, CLAUDE.md (a
+standing rule: every UI change into ui-design.md in the same zip),
+demos/common/uVersion.pas (645), archive/CLAUDE.021 + INDEX.md (zips
+638 - 641 moved there).
+- 15:46 the owner: "All UI changes belong in notes/ui-design.md - I hope
+  you're updating this". 638 / 639 (5.3) and 644 (section 1) had been;
+  640, 642 and 643 had NOT. Now: 1.6a across editions (643), 1.7 one
+  shelf "Private" (seen with the Mac and the Pi - was OPEN), 3.7 the title
+  line (644), 3.8 Author by one key (642), section 7's rows (names,
+  author key, editions, code-only pairing), section 8 without the two
+  now decided, and a new section 9 for BookManager's own window (the
+  Library tab, 640 - seen; Account...'s place, OPEN).
+
+## Zip 646 (on top of zip 645): the library's count - a book once
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (1.6a; section 8 the
+link site's pages OPEN), demos/common/uVersion.pas (646), CLAUDE.md.
+- 15:49 the owner: "That web page still needs simplifying but that can
+  come a little later" - in ui-design section 8, OPEN.
+- 15:59 the owner: "The book count appears to include duplicates?" -
+  ASKED which build ran (643 skips another copy BEFORE the count of
+  readable books: a 642 or older build counts every copy). FOUND one way
+  643 still did: with Show unavailable books Off, a faint copy of a book
+  shown from another BookManager was counted "(N unavailable, not
+  shown)". DrawLibrary: the copy check now before UnavailableHidden;
+  EditionsShown takes the faint copies too (EditionBetter puts a readable
+  one first) - another copy is in no count.
