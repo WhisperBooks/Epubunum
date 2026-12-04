@@ -151,7 +151,7 @@ panel opens and waits; "Address..." is a row on it.
 | GET /info | no | `{"link":1,"app":..,"name":..,"id":..,"paired":<the token sent is good>,"ticket":<takes link-site tickets>}` |
 | POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (shown again, its wrong codes kept); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works |
 | POST /pair/confirm?client=NAME&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}`; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
-| POST /pair/ticket?client=NAME&ticket=T | no | pairing by the link site (EpubBuilder only; 404 elsewhere) |
+| POST /pair/ticket?client=ID&ticket=T | no | pairing by the link site: EpubBuilder (BookManager its client), BookManager since zip 636 (a reader its client - 6b); 404 when the server is in no account |
 | GET /space | yes | `{"books":{"folder":..,"free":<bytes>},"audio":{..},"reserve":<bytes>}` |
 | GET /books | yes | `{"books":[{"path","name","folder","size","modified","downloadable","streamable"}],"offers":[{"path","name","size"}]}` |
 | GET /book?path=P&offset=N | yes | the book from byte N to its end, `application/epub+zip`, headers `X-Link-Size` (the whole size), `X-Link-Offset` |
@@ -223,6 +223,43 @@ by a typed address and GET /info, section 4):
 
 A code asked for again replaces the one before. Any device on the network
 can make the box appear; only the code typed on the device pairs it.
+
+### 6b. A reader paired through the link site - code-only (zip 636 on)
+
+DECIDED (the owner, 2026-12-04 01:07 - 01:15; the proposal is
+fpcBookManager's notes/code-only.md): a reader joins the owner's account
+at https://link.epubunum.com by ONE code, and is then paired with every
+BookManager of that account it hears, with nothing typed anywhere else.
+The site's calls are web/link's README ("The endpoints").
+
+- THE IDS: a BookManager is known to the site by the id it announces
+  (`id` in its announcement, its Bonjour TXT and /info) - lower case, no
+  braces (uLinkSite's LinkSiteId). The Delphi BookManager since zip 636
+  (a BookManager made known before under another id is made known again,
+  Account... once more); fpcBookManager's bookmanagerd always. A reader
+  is known by its reader id (the one `client` carries in 6a).
+- JOINING (once): the reader registers (`register.php`, its reader id,
+  `app` = its program: `EpubReader`, `ReaderTVOS`, `ReaderVega`), keeps
+  the key (a secret: never in a log), asks `code.php` and SHOWS the code
+  (`ABCD-EFGH`) with the site's address (and a QR code of `url` where it
+  can); it asks `status.php` every `interval` s until `claimed`.
+- PAIRING (whenever an unpaired BookManager is heard): `status.php`
+  gives the account's installations; for a heard BookManager whose id is
+  among them and whose /info says `"ticket":true`: `ticket.php`
+  (`server` = its id), then `POST /pair/ticket?client=<reader id>&ticket=<T>`
+  on that BookManager -> `{"ok":true,"token":"<32 hex>"}`. BookManager
+  keeps `readerId=token` as for a code; the reader keeps the token for
+  BookManager's NAME as for a code. Then neither needs the site.
+- FIRST WAY IN (DECIDED): with no BookManager paired, the reader offers
+  the link site's code first; the 6-digit code (6, 6a) stays the second
+  way - no account, no internet, a guest's device.
+- SIGN OUT (DECIDED): the reader's "Sign out of the link site" calls
+  `release.php` and FORGETS ITS OWN TOKENS of BookManagers paired by
+  ticket. A reader removed on the site keeps working until it signs out;
+  BookManager ending such pairings by itself is not built.
+- 404 from /pair/ticket: that BookManager takes no tickets (in no
+  account, or older) - the 6-digit code then. 403: the ticket is not
+  good (another account, too late). 429: too many refused in a minute.
 
 ## 7. Streaming (a TV, the iPad, an Android phone since zip 480, the desktop reader since zip 487 - and the Apple TV)
 

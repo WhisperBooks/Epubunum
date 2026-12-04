@@ -25,7 +25,7 @@ uses
   // FMX.Objects has a TPath (a shape) that hides System.IOUtils.TPath:
   // that one is written in full here
   FMX.Controls.Presentation, FMX.TabControl, FMX.Objects, FMX.Styles.Objects,
-  uDebugLog, uVersion, uMachine, uEpubUnum, uLink, uLinkSite, uRoute, uTransfers, uBonjour;
+  uDebugLog, uVersion, uMachine, uEpubUnum, uLink, uLinkSite, uRoute, uTransfers, uBonjour, System.SyncObjs;
 
 type
   { Where a transfer is. }
@@ -767,6 +767,76 @@ var
   { The window is closing or gone: an answer of the link site that comes
     after that (its threads are not waited for) touches nothing. }
   GManagerGone: Boolean = False;
+  { Guards GSiteId / GSiteKey: the server's threads read them
+    (ManagerTicketCheck, zip 636). }
+  GSiteGate: TCriticalSection = nil;
+  { This BookManager's id at the link site, for the server's threads. }
+  GSiteId: string = '';
+  { Its key there ('' = none: no ticket is good). }
+  GSiteKey: string = '';
+
+{ The link site's id and key handed to the server's threads.
+  @param(AId  the id)
+  @param(AKey  the key) }
+procedure SiteShare(const AId, AKey: string);
+begin
+  GSiteGate.Enter;
+  try
+    GSiteId := AId;
+    GSiteKey := AKey;
+  finally
+    GSiteGate.Leave;
+  end;
+end;
+
+{ uLink's TicketCheck (zip 636 - code-only linking: a READER of the same
+  account pairs without the code): asks the link site whether ATicket,
+  handed over by a reader, is good - it is when the reader is an
+  installation of this BookManager's account. Called in one of the
+  server's threads. As EpubBuilder's SiteTicketCheck.
+  @param(ATicket  the ticket)
+  @param(AClient  what the site calls the reader)
+  @param(AWhy  why not)
+  @returns(True when the reader may be paired) }
+function ManagerTicketCheck(const ATicket: string; out AClient, AWhy: string): Boolean;
+var
+  Id, Key: string;
+  Site: TLinkSite;
+  Install: TLinkSiteInstall;
+begin
+  Result := False;
+  AClient := '';
+  AWhy := '';
+  GSiteGate.Enter;
+  try
+    Id := GSiteId;
+    Key := GSiteKey;
+  finally
+    GSiteGate.Leave;
+  end;
+  if Key = '' then
+  begin
+    AWhy := 'this BookManager is in no account of the link site: pair with the code';
+    Exit;
+  end;
+  Site := TLinkSite.Create('BookManager', Id, Key);
+  try
+    try
+      Install := Site.Check(ATicket);
+      AClient := Install.Shown;
+      Result := True;
+      DebugLog('pair: a ticket of the link site is good - ' + Install.Shown + ' (' + Install.InstallId + ')');
+    except
+      on E: Exception do
+      begin
+        AWhy := E.Message;
+        DebugLog('pair: a ticket of the link site refused - ' + E.Message);
+      end;
+    end;
+  finally
+    Site.Free;
+  end;
+end;
 
 { TfrmManager }
 
@@ -1684,6 +1754,19 @@ begin
     FManagerId := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').ToLower;
     SaveSettings;
   end;
+  // the link site knows this BookManager by the id it announces (zip 636:
+  // a reader of the account matches the id it hears with the account's
+  // list). Made known under another id before: made known again, and the
+  // code typed again (Account...)
+  if (FSiteId <> '') and (FSiteId <> LinkSiteId(FManagerId)) then
+  begin
+    DebugLog('link site: this BookManager was made known under another id than it announces - made known ' +
+      'again under its own at the next Account... (the old one can be removed on the site)');
+    FSiteId := '';
+    FSiteKey := '';
+    FSiteClaimed := False;
+    SaveSettings;
+  end;
   // the books here served to the readers (a TV streams them); its
   // announcement says BookManager is here - the beacon only when it could
   // not start
@@ -1811,6 +1894,11 @@ begin
   FServer.OnPairCode := ServerPairCode;
   FServer.OnPaired := ServerPaired;
   FServer.OnPairEnded := ServerPairEnded;
+  // a reader of the same link-site account pairs with a ticket, no code
+  // (zip 636; set before Start - TakesTickets follows the account)
+  SiteShare(FSiteId, FSiteKey);
+  FServer.TicketCheck := ManagerTicketCheck;
+  FServer.TakesTickets := FSiteClaimed and (FSiteKey <> '');
   ServeSettings;
   Said := FServer.Start;
   DebugLog('serve: ' + Said);
@@ -2313,8 +2401,9 @@ procedure TfrmManager.AskSite(AWantCode: Boolean);
 var
   Id, Key: string;
 begin
+  // the id it announces (zip 636; a new GUID before)
   if FSiteId = '' then
-    FSiteId := LinkSiteId(TGUID.NewGuid.ToString);
+    FSiteId := LinkSiteId(FManagerId);
   Id := FSiteId;
   Key := FSiteKey;
   FSiteBusy := True;
@@ -2347,10 +2436,9 @@ begin
             begin
               if E.Status <> 401 then
                 raise;
-              // the site no longer knows this one: made known again, as
-              // a new installation
+              // the site no longer knows this one: made known again,
+              // under the same id (the one it announces - zip 636)
               FreeAndNil(Site);
-              Id := LinkSiteId(TGUID.NewGuid.ToString);
               Key := '';
               Site := TLinkSite.Create('BookManager', Id, '');
               Site.Register('');
@@ -2399,10 +2487,15 @@ begin
   end;
   FSiteClaimed := AClaimed;
   SaveSettings;
+  // the server takes readers' tickets while in an account (zip 636)
+  SiteShare(FSiteId, FSiteKey);
+  if FServer <> nil then
+    FServer.TakesTickets := FSiteClaimed and (FSiteKey <> '');
   if AClaimed then
   begin
     HideSite;
     SetStatus(Format('This BookManager is in your account at link.epubunum.com (with %d other installations): ' +
+      'a reader of the same account pairs itself without a code; ' +
       'Pair... needs no code with an EpubBuilder of the same account.', [AOthers]));
     Exit;
   end;
@@ -4630,5 +4723,11 @@ begin
   end;
   FillPhoneBooks;
 end;
+
+initialization
+  GSiteGate := TCriticalSection.Create;
+
+finalization
+  FreeAndNil(GSiteGate);
 
 end.

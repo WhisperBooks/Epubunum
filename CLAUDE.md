@@ -486,7 +486,31 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-12-03 20:18, END OF SESSION 28 - the readers to one UI: the desktops, Big Picture, the Deck)
+## Where it stands (2026-12-04 11:10, END OF SESSION 29 - the Controls page done; code-only linking begun)
+
+- SESSION 29 (2026-12-03 22:00 - 2026-12-04 01:15, the handover 11:10):
+  zips 612 - 637. The desktops tested to 619 with no issues (Mac,
+  Linux, SteamOS, Windows); the Mac's Big Picture start mended (618).
+- THE CONTROLS PAGE - DONE AND SEEN (630 on Windows in Big Picture, all
+  three pads): Settings > Controls shows the control in use - the pad's
+  rendered picture ABOVE the rows (628), the selected row's button lit
+  in the readers' amber (630), the D-pad's arm only (631), whole rows
+  (632), following a pad swapped mid-page (633), the keyboard and
+  mouse's page drawn (621); the Deck always its own page (629). The
+  pads' pictures: tools/render_pad.py run by Blender from the owner's
+  GLBs (art/pads/, the reader's logo on the centre button since 627) -
+  THE ROUND TRIP IS notes/pad-renders.md (a hand-copied build takes
+  pads\ with it). Several pads: the pad in use is the last one used,
+  one always assigned (635). 632 - 635 NOT YET SEEN RUNNING (the owner
+  was to build and Steam-deploy them: ask).
+- CODE-ONLY LINKING - BEGUN (the owner 01:07: "one last thing that it
+  would be wise to get working before the other platforms are modified
+  to match"): DECIDED and written up in notes/Link-protocol.md 6b and
+  notes/ui-design.md 5.3; 636 = the Delphi BookManager takes readers'
+  tickets (not compiled). THE READER SIDE IS NEXT ("Next" 0 a3).
+- NOT ANDROID YET: Android (Next 0 b) comes after code-only linking.
+
+### Before session 29 - where it stood (2026-12-03 20:18, END OF SESSION 28 - the readers to one UI: the desktops, Big Picture, the Deck)
 
 READ FIRST: `notes/ui-design.md` (every decision of the session, for
 every reader), `notes/reader-menu.md` (the menus as BUILT - generated),
@@ -641,8 +665,9 @@ then this section and "Next".
       (a book with no sound), 603 (the Mac's Esc; Tab on a windowed
       desktop), 607 (the menu's right click; the keys left), 604 (the
       box on a 21:9 screen - an upper limit was offered).
-   a2. THE CONTROLS PAGE - BEFORE ANDROID (the owner 22:25: "Controls
-      page first"). IN HAND (session 29): zip 621 = the one table
+   a2. DONE (zips 621 - 635, seen 2026-12-04 00:45 - see "Where it
+      stands"). WAS: THE CONTROLS PAGE - BEFORE ANDROID (the owner 22:25:
+      "Controls page first"). IN HAND (session 29): zip 621 = the one table
       (gen_reader_input.py CONTROLS / KEYBOARD) + the keyboard and
       mouse's page (drawn). NEXT: the pads' pictures - the owner's GLBs
       (22:31: XBoxOne_Animated, PS5_Animated, SteamController_Animated;
@@ -680,6 +705,52 @@ then this section and "Next".
         place - better generated from the tables (gen_reader_input.py's
         actions, a new table of the page's keys) than written twice.
       - It is the Settings submenu's Controls row on every platform.
+   a3. CODE-ONLY LINKING, THE DELPHI READER (desktops first) - BEFORE
+      ANDROID. The design: notes/Link-protocol.md 6b (DECIDED 01:15: the
+      site's code FIRST, the 6-digit code second; Sign out of the link
+      site = the reader forgets the tokens it got by ticket; tested
+      against the Pi's fpcBookManager - takes tickets already - AND the
+      Delphi BookManager - 636). FIRST: did 636 compile, and is the
+      owner's BookManager claimed again (Account..., its log's "made
+      known again" line; /info "ticket":true)? FOUND for the reader:
+      - uLinkSite (demos/common, TLinkSite: Register / Status(installs)
+        / AskCode / Ticket(server id) / Release; LinkSiteId lower-cases)
+        is NOT in EpubReader.dpr yet - add it there by its path
+        (..\common\uLinkSite.pas) and say the IDE adds the DCCReference
+        (or PULL the .dproj first). It uses System.Net.HttpClient: fine
+        on every platform.
+      - THE MODEL TO COPY: the Delphi BookManager's own account flow -
+        uManager AskSite (register, status, AskCode in a thread; the
+        key kept whatever follows; 401 = made known again) and
+        SiteAnswered / tmSite (the code shown until claimed, polled every
+        code.Interval s), and PairWithTicket (TLinkClient.Info "ticket",
+        TLinkSite.Ticket(server id), TLinkClient.PairTicket).
+      - THE READER'S IDS: its site install id = its reader id (S.LinkId,
+        uReaderSettings - "linkId"); it passes client=<reader id> to
+        /pair/ticket (BookManager keeps readerId=token, ServerPaired);
+        it keeps the token for BookManager's NAME in S.LinkTokens
+        ("token=name" lines, as for a code - uReaderStreams.TokenFor).
+        New settings: the site key (a secret - never logged) and
+        claimed; perhaps the BookManager names paired BY TICKET (Sign
+        out forgets those - or all, if simpler: ASK).
+      - WHERE THE PAIRING HAPPENS: uReaderStreams.Look sees every heard
+        BookManager (TLinkPeer: Name, Id, Host, Port; Token '' when not
+        paired) - an unpaired one whose LinkSiteId(Id) is in the
+        account's installs (status.php, cached for a while) -> a thread:
+        Info (ticket?) -> Ticket -> PairTicket -> the token stored ->
+        the library refreshed. Once per BookManager per run when it
+        fails (404 / 403 logged), not every Look.
+      - THE UI: notes/ui-design.md 5.3 and reader-menu (gen_reader_menu.py
+        - the ONE table): Select library > BookManager with none paired
+        shows the SITE'S CODE (ABCD-EFGH + link.epubunum.com) first,
+        "Pair with a 6-digit code" the second row; Settings gains "Sign
+        out of the link site" (only while in an account) and perhaps the
+        account's state. A pad / TV can only show the code (no QR
+        generator in the Delphi code - a desktop shows the address).
+      - ZIPS: (1) the site account (register, code page, status poll,
+        Sign out); (2) the pairing by ticket in Look; then the other
+        readers (ReaderTVOS, ReaderVega, Android - the same 6b), each in
+        its own repository / session.
    b. THEN ANDROID (a phone, a tablet, the Shield / Fire TV) with the
       whole of 558 - 610 - none of it has run there. To look at, said
       or asked during the session:
@@ -1194,93 +1265,46 @@ the archive in zip 634.)
 (Zip 630 - render_pad.py: the readers' amber exact; the pads copied with
 a hand-copied build: moved to the archive in zip 635.)
 
-## Zip 631 (on top of zip 630): render_pad.py - the D-pad's arm only, the middle not lit
-NO PACKAGE REBUILD. NO BUILD - render the three again. Files:
-tools/render_pad.py, notes/pad-renders.md, demos/common/uVersion.pas
-(631), CLAUDE.md, archive/CLAUDE.021 + INDEX.md (zip 627 moved there).
-- 00:45 the owner sent 630's Steam Controller page: THE AMBER RIGHT now;
-  the D-pad's "down" lit with a point into the middle (the quarter of the
-  middle square the diagonal cut gives it). Offered three, 00:47 "Do them
-  in order": (1) the arm only - this zip; (2) the rows a whole number
-  (631 + 1); (3) the page following a pad swap.
-- render_pad.py: pad_middle also measures where the arms begin - the
-  half width of the up / down arms and of the left / right ones (the
-  D-pad's points beyond 0.6 of its reach), the smaller, never more than
-  ARM_INNER_MAX (0.35) of the reach (the Xbox's disc has no arms: a ring
-  of its wedge lit); cut_dpad cuts there too (four more planes, one
-  across each arm); an arm = its quarter BEYOND that cut. Log: "the
-  D-pad - reach R, arms a / b wide each side; lit from x (n % of the
-  reach)".
-- NOT KNOWN until rendered: the measure on each model (a D-pad whose
-  bone also carries a base under the cross gives the 35 % cap).
+(Zip 631 - render_pad.py: the D-pad's arm only: moved to the archive in
+zip 636.)
 
-## Zip 632 (on top of zip 631): the pad menus - a whole number of rows, never half of the last
-NO PACKAGE REBUILD. =====> STEAM REBUILD NEEDED <===== (EpubReader and
-EpubBuilder - uPadMenu is both programs'). No .dproj. NOT COMPILED.
-Files: demos/EpubReader/src/uPadMenu.pas, notes/ui-design.md,
-demos/common/uVersion.pas (632), CLAUDE.md, archive/CLAUDE.021 +
-INDEX.md (zip 628 moved there).
-- The second of the three (00:47 "Do them in order"): 630's Controls
-  page showed 7.5 rows, the last cut in half at the foot.
-- uPadMenu.Show: when the box's height H is cut to MaxH (85 % of the
-  window), the rows' room is made a whole number of RowStep - the
-  fixed part (H less its rows) plus Floor((MaxH - fixed) / RowStep) rows.
-  Every pad menu so cut, not only the Controls page; NextHeightShare
-  (the builder's leaderboards) still wins after it.
-- NOT KNOWN until run: whether H's fixed part is exact (if a sliver of a
-  row still shows, it is not - the title / rule / picture margins).
+(Zips 632 - 635 - the menus' whole rows, the Controls page following a pad
+swap, the owner's three hints, the pad in use with several pads: moved to
+the archive in zip 637.)
 
-## Zip 633 (on top of zip 632): the Controls page follows a pad swapped while it is open
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas, notes/ui-design.md,
-demos/common/uVersion.pas (633), CLAUDE.md.
-- The third of the three (00:47 "Do them in order"; owed since 23:17).
-- FControlsPad (the pad's name + '|' + model the page was made for; ''
-  for the keyboard's page and a TV's); the pad's poll, after the presses,
-  calls ControlsFollowPad while the Controls page shows a pad: another
-  name or model (and a model at all) -> "controls: the pad changed - A
-  to B (the page made again, row N)", ShowControlsMenu, Select(N).
-- NOT KNOWN until run: whether PadName / PadModel change at the other
-  pad's FIRST press (they follow TSteamPad's active pad - set by a press);
-  a second pad of the same kind and name is not a change (nothing to
-  show differently).
+## Zip 636 (on top of zip 635): code-only linking, 1 of N - the Delphi BookManager takes readers' tickets
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. BookManager only. Files:
+demos/BookManager/src/uManager.pas, notes/Link-protocol.md (6b new, the
+/pair/ticket row), notes/ui-design.md (5.3 DECIDED),
+demos/common/uVersion.pas (636), CLAUDE.md, archive/CLAUDE.021 + INDEX.md
+(zip 631 moved there).
+- 01:07 the owner: "one last thing that it would be wise to get working
+  before the other platforms are modified to match ... code-only
+  linking". Asked, 01:15 answered: the site's code FIRST (the 6-digit
+  second); Sign out = the reader forgets its ticket tokens; test against
+  the Pi's fpcBookManager AND the Delphi BookManager.
+- THE PLAN (Link-protocol 6b): 636 this; next the Delphi reader - its
+  site account (register with its reader id, the code shown, status,
+  Sign out) and the automatic pairing by ticket of every heard
+  BookManager of the account; then ReaderTVOS / ReaderVega / Android.
+- uManager: ManagerTicketCheck (as the builder's SiteTicketCheck; the
+  site's id / key for the server's threads in GSiteId / GSiteKey under
+  GSiteGate - made in initialization) set as FServer.TicketCheck before
+  Start; TakesTickets = claimed with a key, again at every SiteAnswered;
+  logs "pair: a ticket of the link site is good - <who> (<id>)" /
+  "refused - <why>". The site id is now the id BookManager ANNOUNCES
+  (LinkSiteId(FManagerId)) - a reader matches what it hears with the
+  account's list; one made known under another id (a GUID before 636)
+  is forgotten at the start (logged) and Account... makes it known again.
+  ServerPaired keeps readerId=token as for a code.
+- NOT KNOWN until run: the owner's BookManager re-claimed (Account...,
+  the code typed on the site); /info "ticket":true once claimed.
 
-## Zip 634 (on top of zip 633): the owner's three hints cleared
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas, demos/common/uVersion.pas (634),
-CLAUDE.md, archive/CLAUDE.021 + INDEX.md (zip 629 moved there).
-- 00:54 the owner's Win64 build of 633: "Success" with three hints -
-  H2164 'E' never used (FormCreate), H2077 'Esc' never used
-  (FormKeyDown), H2219 View1MouseDown never used.
-- The first two: PAD_FULL_AGAIN is a constant False off the Mac, so
-  "if PAD_FULL_AGAIN and ..." is never compiled there - the Mac's cover
-  at the start (618) and the Esc kept from Cocoa (603) now in {$IFDEF
-  MACOS}, Esc declared only there. The third: View1MouseDown (unwired
-  since 606) deleted, its declaration with it.
-- 633 COMPILED (the hints were all); not yet seen running.
+## Zip 637 (on top of zip 636): the session 29 handover
+NO PACKAGE REBUILD. Notes only. Files: CLAUDE.md, archive/CLAUDE.021 +
+INDEX.md (zips 632 - 635 moved there), demos/common/uVersion.pas (637).
+- 11:08 the owner: "Is a session change a good idea now?" - yes: the
+  Controls page is done and code-only linking's reader side is a fresh
+  piece. "Where it stands" (session 29) and Next 0 a2 / a3 written.
 
-## Zip 635 (on top of zip 634): several pads - the pad in use is the last one used, always one assigned
-NO PACKAGE REBUILD. =====> STEAM REBUILD NEEDED <===== (EpubReader and
-EpubBuilder - uSteamPad is demos/common). No .dproj. NOT COMPILED.
-Files: demos/common/uSteamPad.pas, notes/ui-design.md (3d 3a),
-demos/common/uVersion.pas (635), CLAUDE.md, archive/CLAUDE.021 +
-INDEX.md (zip 630 moved there).
-- 01:03 the owner: several pads connected "is rare but valid ... the
-  current control method should be the pad that last provided input ...
-  The default can be any of the pads discovered ... having one assigned
-  is far better than no defined value".
-- FOUND: FActivePad was already set by a press and TargetPad fell back to
-  the first pad - but a press was "new" by the buttons' SHARED held state
-  (a button held on one pad hid the same button pressed on another), the
-  sticks never counted, and FActivePad itself stayed 0 until a press.
-- TSteamPad.Poll: FActivePad assigned at every Poll - kept while its pad
-  is connected, else the first connected, 0 with none; a press is new
-  PER PAD (FPadDown, each pad's buttons at the last Poll, matched by
-  handle; a pad just connected with a button down counts); a stick
-  pushed past STICK_IN_USE (0.5) makes its pad the one in use; a change
-  logs "pad: in use now - <name> (N connected)". The repeats (FHeld)
-  unchanged. The reader's Controls page follows it (633).
-- NOT KNOWN until run: two pads' presses in the same Poll (the later in
-  Steam's list wins - harmless).
-
-Last number used: 635
+Last number used: 637

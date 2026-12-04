@@ -574,10 +574,16 @@ and typed on the other.
    The code to type there is then shown on the reader.
 2. **A reader that pairs closes the panel by itself** and shows
    BookManager's library. BUILT.
-3. PROPOSED, the third step of the plan: one code shown by the reader
-   and entered at link.epubunum.com pairs it with every BookManager of
-   the account - `fpcBookManager/notes/code-only.md`. The 6-digit code
-   stays as the second way in. Its open questions are in that note.
+3. CODE-ONLY LINKING - DECIDED (the owner, 2026-12-04 01:07 - 01:15:
+   "one last thing that it would be wise to get working before the other
+   platforms are modified to match"): one code shown by the reader and
+   entered at link.epubunum.com pairs it with every BookManager of the
+   account (Link-protocol 6b; the proposal fpcBookManager's
+   notes/code-only.md). The site's code is the FIRST way in; the 6-digit
+   code the second. Signing out of the site forgets the tokens paired by
+   ticket. Tested against both BookManagers (the Pi's takes tickets
+   already; the Delphi one since 0.0.636). Desktops first, then the
+   other readers.
 
 ## 6. The menus
 
