@@ -148,6 +148,10 @@ type
     BooksTrees: TArray<string>;
     { A TV: the BookManagers whose books were put in the library. }
     StreamSeen: TArray<string>;
+    { The files Download book wrote (zip 648, whole paths): what a
+      desktop's This book > Remove the copy may delete - the desktop's
+      other books are the user's own files. Settings key "downloads". }
+    Downloads: TArray<string>;
     { Another books folder, put in the file by hand (read, never written). }
     BooksFolder: string;
     { EpubBuilder's books the library had seen (lower case) - not used
@@ -350,6 +354,11 @@ begin
       O.TryGetValue<string>('downloadTo', S.DownloadTo);
       S.StoreMB := 0;
       O.TryGetValue<Integer>('storeMB', S.StoreMB);
+      S.Downloads := nil;
+      if O.TryGetValue<TJSONArray>('downloads', A) then
+        for I := 0 to A.Count - 1 do
+          if (A.Items[I] is TJSONString) and (TJSONString(A.Items[I]).Value <> '') then
+            S.Downloads := S.Downloads + [TJSONString(A.Items[I]).Value];
       S.StreamSeen := nil;
       if O.TryGetValue<TJSONArray>('streamSeen', A) then
         for I := 0 to A.Count - 1 do
@@ -500,6 +509,14 @@ begin
       O.AddPair('streamSeen', A);
       for I := 0 to High(S.StreamSeen) do
         A.Add(S.StreamSeen[I]);
+    end;
+    // the files Download book wrote (zip 648)
+    if Length(S.Downloads) > 0 then
+    begin
+      A := TJSONArray.Create;
+      O.AddPair('downloads', A);
+      for I := 0 to High(S.Downloads) do
+        A.Add(S.Downloads[I]);
     end;
     O.AddPair('speed', TJSONNumber.Create(S.Speed));
     if S.StoreMB > 0 then

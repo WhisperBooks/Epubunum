@@ -1359,4 +1359,37 @@ demos/EpubReader/src/uMain.pas, README.md (the view), notes/ui-design.md
   reader. MINE: no clock on a phone, a tablet or a desktop window (their
   own clock is in sight) - said in ui-design 3.10.
 
-Last number used: 647
+## Zip 648 (on top of zip 647): This book - Download and Remove on a desktop too
+NO PACKAGE REBUILD (647's still needed if not done). No .dproj. NOT
+COMPILED. EpubReader only. Files: demos/EpubReader/src/uMain.pas,
+uReaderSettings.pas, notes/ui-design.md (6, This book), demos/common/
+uVersion.pas (648), CLAUDE.md.
+- 16:08 - 16:20: 647's "Undeclared identifier: 'FooterRight'" = the
+  program built against the OLD EpubUnumFMX (the package not rebuilt for
+  Win64) - told. "pads does not appear to be deployed to Mac and Linux?"
+  - the reader's .dproj has NO pads entries (a84fce6): tools  deploy_redist.py --media-only was never run (pad-renders.md section 3)
+  - told to run it, reopen, deploy, push the .dproj.
+- 16:31 the owner: "In Libraries. Menu -> This Book. If you've
+  downloaded a book you should be able to remove it. If it's not been
+  downloaded you should be able to download a copy. There may be
+  restrictions later".
+- FOUND: MenuRowOff(MENU_DOWNLOAD) was "not TouchBuild or ..." - a
+  desktop never had Download; DeviceCopyFile refused every file on a
+  desktop ("read where it is").
+- NOW: Download wherever MayDownload (streamed, "downloadable" - the
+  later restrictions go there -, size known, readable, not downloading):
+  a desktop's goes to FBooksFolder (one place: DownloadBookTo). Remove:
+  a desktop removes a file in its Books folder ONLY when Download book
+  wrote it - FDownloads ("downloads" in EpubReader.json, added in
+  BookDownloaded, dropped in RemoveDeviceCopy): on the owner's MONSTER
+  Documents/EpubUnum/Books is ALSO EpubBuilder's books folder (its
+  untimed inputs, the same identity as the books made from them -
+  RehomeBooks' Stream mark would have offered them). Cached copies:
+  removable everywhere, as before. The page's menu: Download still touch
+  only ("touch" in gen_reader_menu.py - not asked).
+- NOT KNOWN until run: the download's bar / note on a desktop (built for
+  the phones, zip 536); a book downloaded BEFORE 648 is not in
+  "downloads" - not removable on a desktop (download it again... it is
+  there: delete the file by hand, or say if it matters).
+
+Last number used: 648

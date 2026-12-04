@@ -404,6 +404,9 @@ type
       saved as "streamSeen"): one taken off the books folders by hand is
       not put back (pairing again does). }
     FStreamSeen: TArray<string>;
+    { The files Download book wrote (saved as "downloads"; zip 648): a
+      desktop removes those, never its user's other files. }
+    FDownloads: TArray<string>;
     { A changed list of BookManager's books waits for the library to show
       it (a menu was over it). }
     FStreamPending: Boolean;
@@ -1775,6 +1778,10 @@ type
       @param(ABook  the library's entry's name)
       @returns(the answer) }
     function MayDownload(const ABook: string): Boolean;
+    { AFile is a copy Download book wrote (FDownloads; zip 648).
+      @param(AFile  a path)
+      @returns(the answer) }
+    function DownloadedHere(const AFile: string): Boolean;
     { Download book (zip 474): the room checked first - refused with a note
       when it would leave less than 1 GB free - then the book fetched into
       the Books folder in the background (a note says so); the library
@@ -5550,6 +5557,7 @@ begin
   Result.StoreMB := FStoreMB;
   Result.BooksTrees := FBooksTrees;
   Result.StreamSeen := FStreamSeen;
+  Result.Downloads := FDownloads;
   Result.BooksFolder := FBooksFolder;
   Result.Seen := FSeen;
   Result.Recent := FRecent;
@@ -5594,6 +5602,7 @@ begin
   FDownloadTo := S.DownloadTo;
   FStoreMB := S.StoreMB;
   FStreamSeen := S.StreamSeen;
+  FDownloads := S.Downloads;
   FLibrarySort := S.LibrarySort;
   FHighUnit := S.HighUnit;
   FHighTrailing := S.HighTrailing;
@@ -6539,7 +6548,10 @@ begin
     MENU_REMOVE: Result := (MenuBook = '') or (DeviceCopyFile(MenuBook, Why) = '');
     // a streamed book its list lets be kept, readable now, not being
     // downloaded (zip 474)
-    MENU_DOWNLOAD: Result := not TouchBuild or (MenuBook = '') or not MayDownload(MenuBook);
+    // every reader since zip 648 (the owner: "If it's not been downloaded
+    // you should be able to download a copy") - a desktop's copy goes to
+    // its Books folder; the page's menu still has it on a touch build only
+    MENU_DOWNLOAD: Result := (MenuBook = '') or not MayDownload(MenuBook);
     // in an account of the link site, or still holding a pairing made by
     // its ticket (removed on the site: kept until signed out - zip 638)
     MENU_SIGN_OUT: Result := not FSiteClaimed and (FSiteTokens = '');
@@ -9187,7 +9199,10 @@ begin
   Mine := Mine or SameText(Copy(ExpandFileName(ABook), 1, Length(Own)), Own);
   {$ENDIF}
   // a desktop's books are the user's files (Open a book): not removed here
-  if not Mine or not TouchBuild or not FileExists(ABook) then
+  // - but a copy Download book wrote is (zip 648, the owner: "If you've
+  // downloaded a book you should be able to remove it"); the Books folder
+  // also holds EpubBuilder's books on its computer, never removed
+  if not Mine or not FileExists(ABook) or (not TouchBuild and not DownloadedHere(ABook)) then
   begin
     AWhy := 'read where it is';
     Exit;
@@ -9271,6 +9286,10 @@ begin
   if System.SysUtils.DeleteFile(F) then
   begin
     DebugLog('library: the copy on this device removed - ' + F);
+    // no longer one of Download book's (zip 648)
+    for I := High(FDownloads) downto 0 do
+      if SameFileName(ExpandFileName(FDownloads[I]), ExpandFileName(F)) then
+        Delete(FDownloads, I, 1);
     I := RecentIndexOf(FRecent, Book);
     if (Twin <> '') and (I >= 0) and not IsStreamName(FRecent[I].FileName) then
     begin
@@ -9876,6 +9895,18 @@ end;
 
 { --- Download book (zip 474) }
 
+function TfrmMain.DownloadedHere(const AFile: string): Boolean;
+var
+  F: string;
+begin
+  Result := False;
+  if AFile = '' then
+    Exit;
+  for F in FDownloads do
+    if SameFileName(ExpandFileName(F), ExpandFileName(AFile)) then
+      Exit(True);
+end;
+
 function TfrmMain.MayDownload(const ABook: string): Boolean;
 var
   Down, Stream: Boolean;
@@ -9945,6 +9976,13 @@ begin
     Exit;
   end;
   DebugLog('download: ' + ATitle + ' is on this device - the library reads it from ' + AFile + ' from now on');
+  // a copy of this reader's: This book > Remove the copy may take it
+  // away again, a desktop's too (zip 648)
+  if not DownloadedHere(AFile) then
+  begin
+    FDownloads := FDownloads + [ExpandFileName(AFile)];
+    SaveSettings;
+  end;
   // as a book BookManager sent: the library shows it from its file (its
   // entry moves to it - its place, index and cover with it; the open book
   // is read from where it is until it is opened again); not through

@@ -703,6 +703,20 @@ Menu button and a tap beside close everything). One level deep today.
 device and Cover of this book (each only when it can be done; the
 submenu's row left out when none can) - then the library's own rows.
 BUILT 0.0.588, not seen.
+**Download / Remove on EVERY reader** (DECIDED 2026-12-04 16:31, the
+owner: "In Libraries. Menu -> This Book. If you've downloaded a book you
+should be able to remove it. If it's not been downloaded you should be
+able to download a copy. There may be restrictions later"): a streamed
+book its list lets be kept ("downloadable" - the restrictions to come
+go there) and that can be read now: Download book; a downloaded copy,
+or a whole copy in the cache: Remove the copy on this device. Until
+0.0.648 a desktop (and Big Picture) had neither for a downloaded book:
+Download was a touch build's only, and a desktop never removed a file
+("the user's own"). BUILT 0.0.648: a desktop downloads into its Books
+folder (Documents/EpubUnum/Books) and removes ONLY the files Download
+book wrote (the settings' "downloads") - that folder also holds
+EpubBuilder's books on its computer, which are never removed here. The
+page's menu keeps Download on a touch build only. Not seen.
 
 **In a book** (DECIDED 09:14): "Highlighting" - a submenu of Highlight,
 Highlight type and Highlight word. BUILT 0.0.589 (it was 587's
