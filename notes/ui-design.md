@@ -482,6 +482,14 @@ mouse we show keyboard bindings."
    same functions row for row).
 3. Never a button's letter or a key's name written into a text that is
    shown whatever the method ("press A", "Esc: back").
+3a. **Several pads at once** (DECIDED, the owner 2026-12-04 01:03:
+   "rare but valid ... the current control method should be the pad
+   that last provided input"): THE PAD IN USE is the one whose button
+   was pressed (or stick pushed) last; until any is used, or once that
+   one is disconnected, the first connected - one is always assigned
+   while any pad is connected. Its glyphs, its name and its picture are
+   the ones every menu and the Controls page show. BUILT 0.0.635, not
+   run (TSteamPad: a press is new per pad; "pad: in use now - <name>").
 
 4. **The same directions do the same thing in every method**
    (DECIDED: "When in a menu the up/down/left/right keys should control
@@ -493,7 +501,49 @@ mouse we show keyboard bindings."
 
 BUILT in the Delphi reader: the foot's hints since 0.0.454 (a key in a
 menu, a pad's press); every key, the mouse and the Controls page 0.0.578,
-not run. ReaderTVOS and ReaderVega have one method each.
+not run.
+
+**THE CONTROLS PAGE** (the owner, 2026-12-03 22:25: the "proper control
+page" before Android). DECIDED: a picture beside the rows - the selected
+row's button or keys lit - for every method; its rows come from ONE
+table (tools/gen_reader_input.py's CONTROLS: a row per use, with its pad
+actions, its keys and mouse, the parts lit), so the pad's page and the
+keyboard's can never say different things. The pads' models: Xbox
+Series, PS5 (DualSense), the Steam Controller (the owner's GLBs, one
+armature and a press animation per button). WHICH PAD SHOWS WHICH
+(DECIDED, the owner 22:33): "Any Playstation = PS5; Steam Controller =
+itself + Steam Deck; XBox = itself + anything else" (Switch, generic
+...) - every pad has a picture. A TV keeps its Remote page (0.0.509).
+BUILT 0.0.621, not run: the table, and the keyboard and mouse's page - a
+keyboard (the main block, Home / End / PgUp / PgDn, the arrows) and a
+mouse DRAWN by the reader on the left of the rows, the keys it uses
+named, the others faint, the selected row's keys and mouse button lit in
+the readers' amber. BUILT 0.0.622, not run: the pad's page with the pad's
+picture on the left (the model by the pad in hand, one PNG per button
+rendered in Blender by tools/render_pad.py: the pad posed at the press,
+the button lit amber - the D-pad's arm only); a row of two buttons
+shows them in turn; the picture is the DEFAULT layout's button (a player
+who rebinds in Steam sees Steam's glyph for his binding in the row, the
+default's in the picture). No pictures rendered or staged: the rows
+alone, as before. ReaderTVOS and ReaderVega have one method each.
+LAYOUT (DECIDED, the owner 2026-12-03 23:59 - the Shield's Remote page
+as the model: "The right pane scrolls while the left pane highlights
+button. This will need laying out differently owing to image aspect
+ratio"; chosen: "Picture above, rows below"): ONE box, its title, the
+picture across its width, the rows under it scrolling, the foot's
+hints; the box 80 % of the window's width (no wider than 1.3 heights),
+the picture at most 42 % of the window's height. The tall TV remote
+keeps its picture BESIDE the rows. BUILT 0.0.628, not run (uPadMenu's
+NextPictureHeight / PictureArea). SEEN 0.0.630 (Windows, Big Picture, the
+three pads). A box the window cuts short shows a WHOLE number of rows,
+never half of the last (every pad menu; BUILT 0.0.632, not run). A pad
+swapped while the page is open: the page is made again for it, on the
+same row (BUILT 0.0.633, not run). (The page following a pad swap:
+0.0.633, below.)
+THE STEAM DECK (DECIDED, the owner 2026-12-04 00:18: the keyboard and
+mouse page is "not relevant for Steam Deck anyway"): on the Deck the
+Controls page is ALWAYS its own controls' page, whatever was used last.
+BUILT 0.0.629, not run.
 
 ## 4. An empty library says why
 

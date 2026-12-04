@@ -29,4 +29,4 @@ its row in the same zip.
 | CLAUDE.018 | 62 | 507 - 527, 529 - 543 | Session 24 (2026-11-30 19:23 - ); Session 25 (2026-11-30 23:03 - ) - ReaderVega started |
 | CLAUDE.019 | 61 | 528, 538, 544 - 569 | (the first lines of the old CLAUDE.003); Zips 480 - 489 (2026-11-29 21:50 - 2026-11-30 06:10); Zips 490 - 501 (2026-11-30 06:48 - 12:41); Zips 502 - 511 (2026-11-30 12:41 - 14:05); Zips 512 - 527 (2026-11-30 14:05 - 19:10); Session 24 (2026-11-30 19:23 - 22:46) - the fixups, Vega set up ... |
 | CLAUDE.020 | 58 | 570 - 604 |  |
-| CLAUDE.021 | 8 | 605 - 610 |  |
+| CLAUDE.021 | 36 | 605 - 630 |  |

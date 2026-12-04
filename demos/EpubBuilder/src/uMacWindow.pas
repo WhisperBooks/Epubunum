@@ -15,6 +15,11 @@
   the window covers the screen with the menu bar and the Dock hidden
   (MacCoverScreen).
 
+  Since zip 618 Big Picture's window covers the display from the start
+  instead (MacCoverAtStart, from OnCreate - never seen as a window, no
+  animation); the programs' later looks then find it full screen and
+  ask for nothing.
+
   Game Mode does not do it: macOS turns Game Mode on for a game that is
   already full screen; it does not make a window full screen.
 
@@ -48,11 +53,25 @@ function MacMakeFullScreen(AForm: TCommonCustomForm): string;
   @returns(a line for the debug log) }
 function MacCoverScreen(AForm: TCommonCustomForm): string;
 
+{ macOS, Big Picture: AForm's window made to cover the display BEFORE it
+  is first shown (called from the form's OnCreate), so it is never seen
+  as a window and no full-screen animation is played: no frame, the
+  display's whole size, placed by the program and not by the system, the
+  menu bar and the Dock hidden while the program is in front. Not
+  ordered to the front: FMX shows it as usual. MacIsFullScreen answers
+  True for it from then on. Zip 618 (the owner, 2026-12-03 21:45: "Mac
+  still goes windowed before full screen" - zip 597's first look, 300 ms
+  after the start, came after the window had been seen, and after FMX's
+  own full screen of 50 ms).
+  @param(AForm  the form, not yet shown)
+  @returns(a line for the debug log) }
+function MacCoverAtStart(AForm: TCommonCustomForm): string;
+
 implementation
 
 uses
   {$IF Defined(MACOS) and not Defined(IOS)}
-  Macapi.AppKit, Macapi.CocoaTypes, FMX.Platform.Mac, FMX.Types,
+  Macapi.AppKit, Macapi.CocoaTypes, FMX.Platform.Mac, FMX.Types, System.Types,
   {$ENDIF}
   System.SysUtils;
 
@@ -168,6 +187,47 @@ begin
   GCovered := AForm;
   Result := Format('the window covers the display (%.0f x %.0f points), menu bar and Dock hidden',
     [F.size.width, F.size.height]);
+  {$ELSE}
+  Result := 'not macOS';
+  {$ENDIF}
+end;
+
+function MacCoverAtStart(AForm: TCommonCustomForm): string;
+{$IF Defined(MACOS) and not Defined(IOS)}
+var
+  W: NSWindow;
+  F: NSRect;
+  R: TRectF;
+  Framed: string;
+{$ENDIF}
+begin
+  {$IF Defined(MACOS) and not Defined(IOS)}
+  if AForm = nil then
+    Exit('no form');
+  // the menu bar and the Dock hidden while this program is in front - set
+  // first: a window may then cover the menu bar's strip too
+  MacApp.setPresentationOptions(MAC_HIDE_DOCK or MAC_HIDE_MENU_BAR);
+  // placed where it is told, not where the system would put a new window
+  AForm.Position := TFormPosition.Designed;
+  // no title bar or frame (FMX may make the window again for it: it is
+  // looked up after)
+  AForm.BorderStyle := TFmxFormBorderStyle.None;
+  // the whole display, in FMX's units (points, from the top left)
+  R := Screen.DisplayFromForm(AForm).BoundsRect;
+  AForm.SetBounds(Round(R.Left), Round(R.Top), Round(R.Width), Round(R.Height));
+  // ... and Cocoa's frame the display's own as well, when the window
+  // knows its display already
+  Framed := 'Cocoa''s frame left to FMX';
+  W := WindowOf(AForm);
+  if (W <> nil) and (W.screen <> nil) then
+  begin
+    F := W.screen.frame;
+    W.setFrame(F, False);
+    Framed := Format('Cocoa''s frame %.0f x %.0f', [F.size.width, F.size.height]);
+  end;
+  GCovered := AForm;
+  Result := Format('the window covers the display before it is shown (%.0f x %.0f, %s), menu bar and Dock hidden',
+    [R.Width, R.Height, Framed]);
   {$ELSE}
   Result := 'not macOS';
   {$ENDIF}

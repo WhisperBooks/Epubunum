@@ -4289,6 +4289,19 @@ begin
   Line := QuitSignalLast(ChangeFileExt(SettingsFile, QUIT_NOTE_SUFFIX));
   if Line <> '' then
     DebugLog(Line);
+  // macOS, Big Picture: the window covers the display before it is first
+  // shown - never seen as a window (zip 618: TSteamAPI no longer asks for
+  // FMX's full screen on the Mac, uSteam). tmPadTimer's looks then find it
+  // full screen.
+  {$IF Defined(MACOS) and not Defined(IOS)}
+  if SteamBigPicture then
+    try
+      DebugLog('Big Picture: ' + MacCoverAtStart(Self));
+    except
+      on E: Exception do
+        DebugLog('Big Picture: the window not covered at the start - ' + E.ClassName + ': ' + E.Message);
+    end;
+  {$ENDIF}
   // a crash in a library (Steam Deck, 2026-11-17): logged with where it was
   Application.OnException := AppException;
   FJob := -1;

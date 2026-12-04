@@ -23,10 +23,12 @@ REGEX, e.g. --skip "^(rocblas|hipblaslt)/" or --skip "^libcublasLt"
 (for testing what a deploy can take; the entries written before are
 replaced either way).
 
---media-only replaces only EpubBuilder's media entries (the repository's
-media/ folder: the reference texts) - for Linux64 and OSXARM64, or the
-one --platform names - and leaves every library entry as it is; no
-redistributable_bin needed. Run it on Windows whenever media/ changes.
+--media-only replaces only the media entries - EpubBuilder's (the
+repository's media/ folder: the reference texts) and EpubReader's (the
+pads' pictures, art/pads/render - zip 622) - for Linux64 and OSXARM64,
+or the one --platform names - and leaves every library entry as it is;
+no redistributable_bin needed. Run it on Windows whenever media/ changes
+or the pads are rendered again.
 
 Run it after tools/redist.sh collect (on Linux) or after copying
 redistributable_bin/Linux64 to the Windows machine (sftp turns the
@@ -51,7 +53,10 @@ What each program gets:
                Configuration (Bundled with Game)" names them (not on
                macOS: the reader writes them beside its settings there)
                EpubBuilder gets the same Steam Input files (its pad uses
-               the reader's actions; zip 148)
+               the reader's actions; zip 148). Every platform: the pads'
+               pictures (art/pads/render, rendered by tools/render_pad.py)
+               as pads/ beside the program (macOS Contents/Resources/pads)
+               for Settings > Controls (zip 622)
   EpubConsole  nothing (no libraries)
 
 The entries it writes are the DeployFile entries whose LocalName starts
@@ -118,10 +123,15 @@ OWN_FOLDERS = {
                                              "steaminput")],
 }
 
-# program -> its media folder (the reference texts), deployed on every
-# platform: (folder in the repository, prefix of its entries' LocalName)
+# program -> its media folders, deployed on every platform: (folder in the
+# repository, prefix of its entries' LocalName, the folder's name beside
+# the program - in a Mac bundle Contents/Resources/<name>): EpubBuilder's
+# reference texts; the reader's pads' pictures (zip 622 - rendered by
+# tools/render_pad.py into the git-ignored art/pads/render: run this
+# after rendering)
 MEDIA_FOLDERS = {
-    "demos/EpubBuilder/EpubBuilder.dproj": ("media", "..\\..\\media\\"),
+    "demos/EpubBuilder/EpubBuilder.dproj": [("media", "..\\..\\media\\", "media")],
+    "demos/EpubReader/EpubReader.dproj": [("art/pads/render", "..\\..\\art\\pads\\render\\", "pads")],
 }
 
 # libX.so.N.M.P / libX.N.M.P.dylib: the stem and the version
@@ -266,16 +276,17 @@ def update(dproj, files, own=(), libraries=True):
 
 
 def media_files(dproj):
-    """(local prefix, remote base, [relative paths]) of the program's media
-    folder - every file in it but dot files - or None when it has none."""
-    if dproj not in MEDIA_FOLDERS:
-        return None
-    folder_rel, prefix = MEDIA_FOLDERS[dproj]
-    found = [r for r, _ in collect(os.path.join(ROOT, folder_rel))
-             if not os.path.basename(r).startswith(".")]
-    if not found:
-        print("WARNING: %s has no files - EpubBuilder gets no reference texts" % folder_rel)
-    return (prefix, folder_rel.rsplit("/", 1)[-1], found)
+    """[(local prefix, remote base, [relative paths])] of the program's
+    media folders - every file in them but dot files; [] when it has none."""
+    out = []
+    for folder_rel, prefix, remote_base in MEDIA_FOLDERS.get(dproj, []):
+        path = os.path.join(ROOT, folder_rel)
+        found = [r for r, _ in collect(path) if not os.path.basename(r).startswith(".")] \
+            if os.path.isdir(path) else []
+        if not found:
+            print("WARNING: %s has no files - %s gets none of them" % (folder_rel, os.path.basename(dproj)))
+        out.append((prefix, remote_base, found))
+    return out
 
 
 def media_only(platforms):
@@ -284,10 +295,10 @@ def media_only(platforms):
     global PLATFORM
     for PLATFORM in platforms:
         for dproj in MEDIA_FOLDERS:
-            own = [media_files(dproj)]
+            own = media_files(dproj)
             removed = update(dproj, [], own, libraries=False)
             print("%s, %s: %d media file(s) (replacing %d earlier entries)"
-                  % (dproj, PLATFORM, len(own[0][2]), removed))
+                  % (dproj, PLATFORM, sum(len(o[2]) for o in own), removed))
 
 
 def main():
@@ -349,9 +360,7 @@ def main():
             for folder_rel, prefix, remote_base in OWN_FOLDERS.get(dproj, []):
                 found = collect(os.path.join(ROOT, folder_rel))
                 own.append((prefix, remote_base, [r for r, _ in found]))
-        media = media_files(dproj)
-        if media is not None:
-            own.append(media)
+        own += media_files(dproj)
         removed = update(dproj, [r for r, _ in mine], own)
         # the count includes the own folders' files
         mine = mine + [(prefix + r, 0) for prefix, _, rels in own for r in rels]

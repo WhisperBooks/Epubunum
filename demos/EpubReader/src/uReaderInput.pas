@@ -13,7 +13,8 @@
   the one definition of every button and key is the generator's tables.
   A program asks ReaderMenuKeyAction / ReaderMenuPointerAction which
   ACTION of the manifest a key or a click means, and acts on the action
-  as it does for a pad. }
+  as it does for a pad. Settings > Controls is READER_CONTROLS and
+  READER_KEYBOARD (the drawn keyboard and mouse of the keyboard page). }
 unit uReaderInput;
 
 interface
@@ -37,6 +38,50 @@ type
     Action: string;
     { What was done, as uPadMenu reports it ('right click'). }
     Gesture: string;
+  end;
+
+  { One row of Settings > Controls (tools/gen_reader_input.py's CONTROLS). }
+  TReaderControl = record
+    { What it does. }
+    Text: string;
+    { The pad's action for it ('' = not on the pad's page). }
+    PadA: string;
+    { A second pad action ('' = none). }
+    PadB: string;
+    { The keys and the mouse, as the keyboard page names them ('' = not
+      on that page). }
+    Keys: string;
+    { The ids of READER_KEYBOARD lit for it, separated by spaces. }
+    Lit: string;
+    { The pad's buttons' names when Steam gives none. }
+    Fallback: string;
+  end;
+
+  { One action's picture on the pad page. }
+  TReaderPadPic = record
+    { The action's name in the manifest ('Play'). }
+    Action: string;
+    { Its button's picture's name ('a'). }
+    Pic: string;
+  end;
+
+  { One key or part of the mouse in the keyboard page's picture, in key
+    widths from its top left. }
+  TReaderKeyCap = record
+    { The id READER_CONTROLS' Lit names ('' = a key not used: faint). }
+    Id: string;
+    { The name written on it ('' = none). }
+    Caption: string;
+    { Left. }
+    X: Single;
+    { Top. }
+    Y: Single;
+    { Width. }
+    W: Single;
+    { Height. }
+    H: Single;
+    { Some row lights it (drawn as a key in use). }
+    Used: Boolean;
   end;
 
 const
@@ -70,6 +115,154 @@ const
     (Action: 'Back'; Gesture: 'right click'),
     (Action: 'Up'; Gesture: 'wheel up'),
     (Action: 'Down'; Gesture: 'wheel down'));
+  { Settings > Controls, one row per use: the pad's page lists the rows
+    with PadA, the keyboard and mouse's page the rows with Keys. }
+  READER_CONTROLS: array[0..16] of TReaderControl = (
+    (Text: 'Play / pause; choose'; PadA: 'Play'; PadB: ''; Keys: 'Enter'; Lit: 'enter';
+      Fallback: 'A'),
+    (Text: 'Back: the library; close the menu'; PadA: 'Back'; PadB: ''; Keys: 'Backspace'; Lit: 'backspace';
+      Fallback: 'B'),
+    (Text: 'This menu'; PadA: 'Menu'; PadB: ''; Keys: 'Esc'; Lit: 'esc';
+      Fallback: 'Start'),
+    (Text: 'Select library'; PadA: 'Library'; PadB: ''; Keys: 'Tab'; Lit: 'tab';
+      Fallback: 'Select'),
+    (Text: 'Paragraph back / on (the page follows)'; PadA: 'Up'; PadB: 'Down'; Keys: 'Up / Down'; Lit: 'up down';
+      Fallback: 'D-pad up / down'),
+    (Text: 'Sentence back / on'; PadA: 'Left'; PadB: 'Right'; Keys: 'Left / Right'; Lit: 'left right';
+      Fallback: 'D-pad left / right'),
+    (Text: 'Chapter back / on'; PadA: 'ChapterPrev'; PadB: 'ChapterNext'; Keys: 'Page Up / Page Down'; Lit: 'pgup pgdn';
+      Fallback: 'LT / RT'),
+    (Text: 'The start of the book'; PadA: ''; PadB: ''; Keys: 'Home'; Lit: 'home';
+      Fallback: ''),
+    (Text: 'Contents (the chapters)'; PadA: ''; PadB: ''; Keys: 'End'; Lit: 'end';
+      Fallback: ''),
+    (Text: 'Say it again (Learn to read)'; PadA: 'Again'; PadB: ''; Keys: ''; Lit: '';
+      Fallback: 'X'),
+    (Text: 'Dark mode'; PadA: 'Dark'; PadB: ''; Keys: ''; Lit: '';
+      Fallback: 'Y'),
+    (Text: 'Library: choose a cover; open'; PadA: ''; PadB: ''; Keys: 'the arrows; Enter, click'; Lit: 'up down left right enter mouse-left';
+      Fallback: ''),
+    (Text: 'In a menu: choose'; PadA: ''; PadB: ''; Keys: 'Enter, left click'; Lit: 'enter mouse-left';
+      Fallback: ''),
+    (Text: 'In a menu: back'; PadA: ''; PadB: ''; Keys: 'Backspace, Esc, right click'; Lit: 'backspace esc mouse-right';
+      Fallback: ''),
+    (Text: 'In a menu: up / down'; PadA: ''; PadB: ''; Keys: 'Up / Down, wheel'; Lit: 'up down mouse-wheel';
+      Fallback: ''),
+    (Text: 'In a menu: change a value'; PadA: ''; PadB: ''; Keys: 'Left / Right'; Lit: 'left right';
+      Fallback: ''),
+    (Text: 'Move the page by hand (paused)'; PadA: ''; PadB: ''; Keys: 'wheel'; Lit: 'mouse-wheel';
+      Fallback: ''));
+  { The pad page's pictures: an action -> the picture of its button
+    pressed (<model>-<Pic>.png - tools/render_pad.py), by the default
+    layouts' bindings. }
+  READER_PAD_PICS: array[0..11] of TReaderPadPic = (
+    (Action: 'Up'; Pic: 'up'),
+    (Action: 'Down'; Pic: 'down'),
+    (Action: 'Left'; Pic: 'left'),
+    (Action: 'Right'; Pic: 'right'),
+    (Action: 'Play'; Pic: 'a'),
+    (Action: 'Back'; Pic: 'b'),
+    (Action: 'Again'; Pic: 'x'),
+    (Action: 'Dark'; Pic: 'y'),
+    (Action: 'ChapterPrev'; Pic: 'lt'),
+    (Action: 'ChapterNext'; Pic: 'rt'),
+    (Action: 'Menu'; Pic: 'menu'),
+    (Action: 'Library'; Pic: 'view'));
+  { The keyboard page's picture: its width, in key widths. }
+  READER_KEYBOARD_WIDTH = 21.5;
+  { ... its height, in key widths. }
+  READER_KEYBOARD_HEIGHT = 6.25;
+  { The keyboard page's picture: the keys and the mouse's parts, in
+    the order they are drawn. }
+  READER_KEYBOARD: array[0..87] of TReaderKeyCap = (
+    (Id: 'esc'; Caption: 'Esc'; X: 0; Y: 0; W: 1; H: 1; Used: True),
+    (Id: ''; Caption: ''; X: 2; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 3; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 4; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 5; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 6.5; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 7.5; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 8.5; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 9.5; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 11; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 12; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 13; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 14; Y: 0; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 0; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 1; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 2; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 3; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 4; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 5; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 6; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 7; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 8; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 9; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 10; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 11; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 12; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: 'backspace'; Caption: 'Backspace'; X: 13; Y: 1.25; W: 2; H: 1; Used: True),
+    (Id: 'tab'; Caption: 'Tab'; X: 0; Y: 2.25; W: 1.5; H: 1; Used: True),
+    (Id: ''; Caption: ''; X: 1.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 2.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 3.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 4.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 5.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 6.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 7.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 8.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 9.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 10.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 11.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 12.5; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 13.5; Y: 2.25; W: 1.5; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 0; Y: 3.25; W: 1.75; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 1.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 2.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 3.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 4.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 5.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 6.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 7.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 8.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 9.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 10.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 11.75; Y: 3.25; W: 1; H: 1; Used: False),
+    (Id: 'enter'; Caption: 'Enter'; X: 12.75; Y: 3.25; W: 2.25; H: 1; Used: True),
+    (Id: ''; Caption: ''; X: 0; Y: 4.25; W: 2.25; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 2.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 3.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 4.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 5.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 6.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 7.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 8.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 9.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 10.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 11.25; Y: 4.25; W: 1; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 12.25; Y: 4.25; W: 2.75; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 0; Y: 5.25; W: 1.25; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 1.25; Y: 5.25; W: 1.25; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 2.5; Y: 5.25; W: 1.25; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 3.75; Y: 5.25; W: 6.25; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 10; Y: 5.25; W: 1.25; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 11.25; Y: 5.25; W: 1.25; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 12.5; Y: 5.25; W: 1.25; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 13.75; Y: 5.25; W: 1.25; H: 1; Used: False),
+    (Id: ''; Caption: ''; X: 15.25; Y: 1.25; W: 1; H: 1; Used: False),
+    (Id: 'home'; Caption: 'Home'; X: 16.25; Y: 1.25; W: 1; H: 1; Used: True),
+    (Id: 'pgup'; Caption: 'PgUp'; X: 17.25; Y: 1.25; W: 1; H: 1; Used: True),
+    (Id: ''; Caption: ''; X: 15.25; Y: 2.25; W: 1; H: 1; Used: False),
+    (Id: 'end'; Caption: 'End'; X: 16.25; Y: 2.25; W: 1; H: 1; Used: True),
+    (Id: 'pgdn'; Caption: 'PgDn'; X: 17.25; Y: 2.25; W: 1; H: 1; Used: True),
+    (Id: 'up'; Caption: 'Up'; X: 16.25; Y: 4.25; W: 1; H: 1; Used: True),
+    (Id: 'left'; Caption: 'Left'; X: 15.25; Y: 5.25; W: 1; H: 1; Used: True),
+    (Id: 'down'; Caption: 'Down'; X: 16.25; Y: 5.25; W: 1; H: 1; Used: True),
+    (Id: 'right'; Caption: 'Right'; X: 17.25; Y: 5.25; W: 1; H: 1; Used: True),
+    (Id: 'mouse'; Caption: ''; X: 19; Y: 1.25; W: 2.5; H: 5; Used: False),
+    (Id: 'mouse-left'; Caption: ''; X: 19; Y: 1.25; W: 1.25; H: 2; Used: True),
+    (Id: 'mouse-right'; Caption: ''; X: 20.25; Y: 1.25; W: 1.25; H: 2; Used: True),
+    (Id: 'mouse-wheel'; Caption: ''; X: 20; Y: 1.6; W: 0.5; H: 1; Used: True));
 
 { The action a key of the menu means.
   @param(AKey  the virtual key of a key event (0 = none))

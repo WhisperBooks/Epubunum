@@ -31,6 +31,12 @@ are tabled here beside the actions (MENU_KEYS, MENU_POINTER) and generated
 into the same unit: the programs ask it which ACTION a key means and act
 on the action as for a pad - no key is named in their own code.
 
+The CONTROLS PAGE (Settings > Controls) is tabled here too (CONTROLS,
+KEYBOARD - zip 621): what every control does for the pad, the keyboard
+and the mouse, and the drawn keyboard the keyboard page lights - one
+table for both pages, generated into the same unit. It changes no
+layout: no LAYOUT_REVISION for it.
+
 Never edit the generated files by hand: change the tables here and run
 the script again. Raise LAYOUT_REVISION whenever a layout or a key table
 changes, and LAYOUT_MAJOR with it when an interaction is added or taken
@@ -188,6 +194,106 @@ MENU_POINTER = [
     ("Down", "wheel down"),
 ]
 
+# THE CONTROLS PAGE (Settings > Controls; zip 621): what every control does,
+# ONE row per use, for every way of holding it - the pad's page lists the
+# rows with pad actions (their buttons as Steam draws them), the keyboard
+# and mouse's page the rows with keys, and lights the row's parts in the
+# drawn keyboard (KEYBOARD's ids, the mouse's "mouse-left" / "mouse-right"
+# / "mouse-wheel"). Fields: what it does; the pad's actions (0 - 2, of
+# SETS); the keys and the mouse as the keyboard page names them ("" = not
+# on that page); the parts lit; the pad's names when Steam gives none.
+# The page's keys are FormKeyDown's and TEpubView's own (the open rule of
+# zip 217): A KEY CHANGED THERE IS CHANGED HERE, in the same delivery.
+CONTROLS = [
+    ("Play / pause; choose", ["Play"], "Enter", "enter", "A"),
+    ("Back: the library; close the menu", ["Back"], "Backspace", "backspace", "B"),
+    ("This menu", ["Menu"], "Esc", "esc", "Start"),
+    ("Select library", ["Library"], "Tab", "tab", "Select"),
+    ("Paragraph back / on (the page follows)", ["Up", "Down"], "Up / Down", "up down", "D-pad up / down"),
+    ("Sentence back / on", ["Left", "Right"], "Left / Right", "left right", "D-pad left / right"),
+    ("Chapter back / on", ["ChapterPrev", "ChapterNext"], "Page Up / Page Down", "pgup pgdn", "LT / RT"),
+    ("The start of the book", [], "Home", "home", ""),
+    ("Contents (the chapters)", [], "End", "end", ""),
+    ("Say it again (Learn to read)", ["Again"], "", "", "X"),
+    ("Dark mode", ["Dark"], "", "", "Y"),
+    ("Library: choose a cover; open", [], "the arrows; Enter, click", "up down left right enter mouse-left", ""),
+    ("In a menu: choose", [], "Enter, left click", "enter mouse-left", ""),
+    ("In a menu: back", [], "Backspace, Esc, right click", "backspace esc mouse-right", ""),
+    ("In a menu: up / down", [], "Up / Down, wheel", "up down mouse-wheel", ""),
+    ("In a menu: change a value", [], "Left / Right", "left right", ""),
+    ("Move the page by hand (paused)", [], "wheel", "mouse-wheel", ""),
+]
+
+# THE PAD PAGE'S PICTURES (zip 622): the button a binding's source names ->
+# the picture of that button pressed (tools/render_pad.py's names:
+# <model>-<name>.png in the pads folder). READER_PAD_PICS (action ->
+# picture) is made from BINDINGS with these, so the pictures follow the
+# default layouts - the dpad's before the left stick's.
+PAD_SOURCE_PICS = {
+    ("button_diamond", "button_a"): "a",
+    ("button_diamond", "button_b"): "b",
+    ("button_diamond", "button_x"): "x",
+    ("button_diamond", "button_y"): "y",
+    ("dpad", "dpad_north"): "up",
+    ("dpad", "dpad_south"): "down",
+    ("dpad", "dpad_west"): "left",
+    ("dpad", "dpad_east"): "right",
+    ("left_trigger", "click"): "lt",
+    ("right_trigger", "click"): "rt",
+    ("switch", "button_escape"): "menu",
+    ("switch", "button_menu"): "view",
+    ("switch", "left_bumper"): "lb",
+    ("switch", "right_bumper"): "rb",
+}
+
+
+def pad_pics():
+    """[(action, picture)]: each bound action's first source that has a
+    picture, in SETS' order."""
+    out = []
+    for _, _, acts in SETS:
+        for _, name, _, _ in acts:
+            for group, source, action in BINDINGS["Reader"]:
+                if action == name and (group, source) in PAD_SOURCE_PICS:
+                    out.append((name, PAD_SOURCE_PICS[(group, source)]))
+                    break
+    return out
+
+
+# THE KEYBOARD PAGE'S PICTURE: a keyboard (a full-size one's main block and
+# the keys beside it, in key widths) and a mouse, drawn by the reader -
+# id ("" = a key the reader does not use: drawn faint, no name), its name
+# on the key, x, y, width, height. The keys CONTROLS lights have ids.
+KEYBOARD = []
+
+
+def _keys(y, x, keys):
+    """One row of KEYBOARD from x on: (id, name, width) each."""
+    for kid, name, w in keys:
+        KEYBOARD.append((kid, name, x, y, w, 1.0))
+        x += w
+
+
+_keys(0.0, 0.0, [("esc", "Esc", 1.0)])
+for _x in (2.0, 6.5, 11.0):
+    _keys(0.0, _x, [("", "", 1.0)] * 4)
+_keys(1.25, 0.0, [("", "", 1.0)] * 13 + [("backspace", "Backspace", 2.0)])
+_keys(2.25, 0.0, [("tab", "Tab", 1.5)] + [("", "", 1.0)] * 12 + [("", "", 1.5)])
+_keys(3.25, 0.0, [("", "", 1.75)] + [("", "", 1.0)] * 11 + [("enter", "Enter", 2.25)])
+_keys(4.25, 0.0, [("", "", 2.25)] + [("", "", 1.0)] * 10 + [("", "", 2.75)])
+_keys(5.25, 0.0, [("", "", 1.25)] * 3 + [("", "", 6.25)] + [("", "", 1.25)] * 4)
+_keys(1.25, 15.25, [("", "", 1.0), ("home", "Home", 1.0), ("pgup", "PgUp", 1.0)])
+_keys(2.25, 15.25, [("", "", 1.0), ("end", "End", 1.0), ("pgdn", "PgDn", 1.0)])
+_keys(4.25, 16.25, [("up", "Up", 1.0)])
+_keys(5.25, 15.25, [("left", "Left", 1.0), ("down", "Down", 1.0), ("right", "Right", 1.0)])
+# the mouse: its body first (drawn under the rest), the buttons, the wheel
+KEYBOARD += [
+    ("mouse", "", 19.0, 1.25, 2.5, 5.0),
+    ("mouse-left", "", 19.0, 1.25, 1.25, 2.0),
+    ("mouse-right", "", 20.25, 1.25, 1.25, 2.0),
+    ("mouse-wheel", "", 20.0, 1.6, 0.5, 1.0),
+]
+
 
 # folders beside this repository that may hold TSteamAPI
 GUESSES = ["TSteamAPI", "steamworks", "tsteamapi"]
@@ -251,7 +357,8 @@ def unit_text(files):
     L.append("  the one definition of every button and key is the generator's tables.")
     L.append("  A program asks ReaderMenuKeyAction / ReaderMenuPointerAction which")
     L.append("  ACTION of the manifest a key or a click means, and acts on the action")
-    L.append("  as it does for a pad. }")
+    L.append("  as it does for a pad. Settings > Controls is READER_CONTROLS and")
+    L.append("  READER_KEYBOARD (the drawn keyboard and mouse of the keyboard page). }")
     L.append("unit uReaderInput;")
     L.append("")
     L.append("interface")
@@ -277,6 +384,50 @@ def unit_text(files):
     L.append("    Gesture: string;")
     L.append("  end;")
     L.append("")
+    L.append("  { One row of Settings > Controls (tools/gen_reader_input.py's CONTROLS). }")
+    L.append("  TReaderControl = record")
+    L.append("    { What it does. }")
+    L.append("    Text: string;")
+    L.append("    { The pad's action for it ('' = not on the pad's page). }")
+    L.append("    PadA: string;")
+    L.append("    { A second pad action ('' = none). }")
+    L.append("    PadB: string;")
+    L.append("    { The keys and the mouse, as the keyboard page names them ('' = not")
+    L.append("      on that page). }")
+    L.append("    Keys: string;")
+    L.append("    { The ids of READER_KEYBOARD lit for it, separated by spaces. }")
+    L.append("    Lit: string;")
+    L.append("    { The pad's buttons' names when Steam gives none. }")
+    L.append("    Fallback: string;")
+    L.append("  end;")
+    L.append("")
+    L.append("  { One action's picture on the pad page. }")
+    L.append("  TReaderPadPic = record")
+    L.append("    { The action's name in the manifest ('Play'). }")
+    L.append("    Action: string;")
+    L.append("    { Its button's picture's name ('a'). }")
+    L.append("    Pic: string;")
+    L.append("  end;")
+    L.append("")
+    L.append("  { One key or part of the mouse in the keyboard page's picture, in key")
+    L.append("    widths from its top left. }")
+    L.append("  TReaderKeyCap = record")
+    L.append("    { The id READER_CONTROLS' Lit names ('' = a key not used: faint). }")
+    L.append("    Id: string;")
+    L.append("    { The name written on it ('' = none). }")
+    L.append("    Caption: string;")
+    L.append("    { Left. }")
+    L.append("    X: Single;")
+    L.append("    { Top. }")
+    L.append("    Y: Single;")
+    L.append("    { Width. }")
+    L.append("    W: Single;")
+    L.append("    { Height. }")
+    L.append("    H: Single;")
+    L.append("    { Some row lights it (drawn as a key in use). }")
+    L.append("    Used: Boolean;")
+    L.append("  end;")
+    L.append("")
     L.append("const")
     L.append("  { The manifest's file name. }")
     L.append(f"  READER_INPUT_MANIFEST = '{MANIFEST_NAME}';")
@@ -298,6 +449,34 @@ def unit_text(files):
     L.append(f"  READER_MENU_POINTER: array[0..{len(MENU_POINTER) - 1}] of TReaderInputPointer = (")
     for i, (action, gesture) in enumerate(MENU_POINTER):
         L.append(f"    (Action: '{action}'; Gesture: '{gesture}')" + ("," if i < len(MENU_POINTER) - 1 else ");"))
+    L.append("  { Settings > Controls, one row per use: the pad's page lists the rows")
+    L.append("    with PadA, the keyboard and mouse's page the rows with Keys. }")
+    L.append(f"  READER_CONTROLS: array[0..{len(CONTROLS) - 1}] of TReaderControl = (")
+    for i, (text, pad, keys, lit, fallback) in enumerate(CONTROLS):
+        a = pad[0] if len(pad) > 0 else ""
+        b = pad[1] if len(pad) > 1 else ""
+        L.append(f"    (Text: '{pas(text)}'; PadA: '{a}'; PadB: '{b}'; Keys: '{pas(keys)}'; Lit: '{lit}';")
+        L.append(f"      Fallback: '{pas(fallback)}')" + ("," if i < len(CONTROLS) - 1 else ");"))
+    pics = pad_pics()
+    L.append("  { The pad page's pictures: an action -> the picture of its button")
+    L.append("    pressed (<model>-<Pic>.png - tools/render_pad.py), by the default")
+    L.append("    layouts' bindings. }")
+    L.append(f"  READER_PAD_PICS: array[0..{len(pics) - 1}] of TReaderPadPic = (")
+    for i, (action, pic) in enumerate(pics):
+        L.append(f"    (Action: '{action}'; Pic: '{pic}')" + ("," if i < len(pics) - 1 else ");"))
+    used = {p for row in CONTROLS for p in row[3].split()}
+    width = max(x + w for _, _, x, _, w, _ in KEYBOARD)
+    height = max(y + h for _, _, _, y, _, h in KEYBOARD)
+    L.append("  { The keyboard page's picture: its width, in key widths. }")
+    L.append(f"  READER_KEYBOARD_WIDTH = {width:g};")
+    L.append("  { ... its height, in key widths. }")
+    L.append(f"  READER_KEYBOARD_HEIGHT = {height:g};")
+    L.append("  { The keyboard page's picture: the keys and the mouse's parts, in")
+    L.append("    the order they are drawn. }")
+    L.append(f"  READER_KEYBOARD: array[0..{len(KEYBOARD) - 1}] of TReaderKeyCap = (")
+    for i, (kid, name, x, y, w, h) in enumerate(KEYBOARD):
+        L.append(f"    (Id: '{kid}'; Caption: '{name}'; X: {x:g}; Y: {y:g}; W: {w:g}; H: {h:g}; "
+                 f"Used: {'True' if kid in used else 'False'})" + ("," if i < len(KEYBOARD) - 1 else ");"))
     L.append("")
     L.append("{ The action a key of the menu means.")
     L.append("  @param(AKey  the virtual key of a key event (0 = none))")
@@ -428,6 +607,11 @@ def unit_text(files):
     return "\r\n".join(L) + "\r\n"
 
 
+def pas(text):
+    """Text as inside a Pascal string literal (quotes doubled)."""
+    return text.replace("'", "''")
+
+
 def put(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     old = open(path, "rb").read() if os.path.exists(path) else None
@@ -470,6 +654,24 @@ def main():
         assert row[0] in actions, f"{row}: no action {row[0]} in SETS"
     assert len({(k, v) for _, k, v, _ in MENU_KEYS}) == len(MENU_KEYS), "MENU_KEYS: one key twice"
     assert len({g_ for _, g_ in MENU_POINTER}) == len(MENU_POINTER), "MENU_POINTER: one gesture twice"
+    # the Controls page: every row on a page; its actions of the manifest;
+    # what it lights drawn in the picture
+    ids = {k[0] for k in KEYBOARD if k[0]}
+    assert len(ids) == len([k for k in KEYBOARD if k[0]]), "KEYBOARD: one id twice"
+    for text, pad, keys, lit, fallback in CONTROLS:
+        assert pad or keys, f"CONTROLS {text}: on no page"
+        assert len(pad) <= 2, f"CONTROLS {text}: more than two pad actions"
+        for a in pad:
+            assert a in actions, f"CONTROLS {text}: no action {a} in SETS"
+        for p in lit.split():
+            assert p in ids, f"CONTROLS {text}: {p} is not in KEYBOARD"
+        assert not lit or keys, f"CONTROLS {text}: lights keys the keyboard page does not list"
+        assert all(32 <= ord(c) < 127 for c in text + keys + fallback), f"CONTROLS {text}: not ASCII"
+    # every pad action the Controls page shows has its button's picture
+    pictured = {a for a, _ in pad_pics()}
+    for text, pad, _, _, _ in CONTROLS:
+        for a in pad:
+            assert a in pictured, f"CONTROLS {text}: {a} has no picture (PAD_SOURCE_PICS)"
     files = [(MANIFEST_NAME, g.manifest(pr))]
     for ctype in g.CONTROLLERS:
         text = g.layout(pr, ctype)

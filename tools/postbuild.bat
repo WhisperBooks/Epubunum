@@ -19,6 +19,9 @@ rem                (CUDA and ROCm are to be free DLC; owner 2026-11-17);
 rem                Debug / Release - all of redistributable_bin\Win64,
 rem                CUDA and ROCm included (for testing every device)
 rem   Steam / SteamDebug also get steam_api64.dll
+rem   EpubReader also gets the pads' pictures (tools\render_pad.py renders
+rem   them into art\pads\render - git-ignored) as pads\ beside it, every
+rem   configuration (zip 622); none rendered: a warning
 rem   EpubBuilder also gets the repository's media\ folder - its reference
 rem   texts, recordings and their EPUBs (the builder looks in media\
 rem   beside the program first) - in every configuration, mirrored: files
@@ -58,6 +61,8 @@ rem Steam Input files from the depot (one manifest per Steam app - the
 rem builder's pad uses the reader's actions, zip 148)
 if /i "%PROG%"=="EpubReader" call :steaminput
 if /i "%PROG%"=="EpubBuilder" call :steaminput
+rem the reader's pads' pictures for its Controls page (zip 622)
+if /i "%PROG%"=="EpubReader" call :pads
 
 if not exist "%SRC%\avutil-60.dll" goto nolibs
 if /i "%PROG%"=="EpubReader" goto reader
@@ -134,6 +139,21 @@ if errorlevel 8 (
   exit /b 0
 )
 echo postbuild: media\ ^(the reference texts^) copied to %OUT%\media
+exit /b 0
+
+:pads
+rem the Controls page's pictures of the pads (art\pads\README.md): rendered
+rem by the owner, mirrored - a picture no longer rendered leaves pads\ too
+if not exist "%ROOT%\art\pads\render\*.png" (
+  echo postbuild: warning - no pictures in %ROOT%\art\pads\render: the Controls page shows no pad ^(tools\render_pad.py^)
+  exit /b 0
+)
+robocopy "%ROOT%\art\pads\render" "%OUT%\pads" *.png /mir %RC% >nul
+if errorlevel 8 (
+  echo postbuild: warning - pads not copied ^(code %errorlevel%^)
+  exit /b 0
+)
+echo postbuild: pads ^(the Controls page's pictures^) copied to %OUT%\pads
 exit /b 0
 
 :steaminput

@@ -32,7 +32,7 @@ user name or drive.
 
 | | Windows (Win64) | Linux (Linux64) | macOS (OSXARM64 / OSX64) |
 |---|---|---|---|
-| **EpubReader** | FFmpeg DLLs, licences, `steaminput\` (Steam builds: `steam_api64.dll`) | FFmpeg `.so` files, FreeType 2.11.1 + brotli, licences, `steaminput/`, `EpubReader.sh` (Steam builds: `libsteam_api.so`) | FFmpeg `.dylib` files in `Contents/Frameworks`, licences in `Contents/Resources/licences` (Steam builds: `libsteam_api.dylib` in `Contents/MacOS`; the reader writes `steaminput/` beside the `.app` itself) |
+| **EpubReader** | FFmpeg DLLs, licences, `steaminput\`, `pads\` (the Controls page's pictures) (Steam builds: `steam_api64.dll`) | FFmpeg `.so` files, FreeType 2.11.1 + brotli, licences, `steaminput/`, `pads/`, `EpubReader.sh` (Steam builds: `libsteam_api.so`) | FFmpeg `.dylib` files in `Contents/Frameworks`, licences in `Contents/Resources/licences`, `Contents/Resources/pads` (Steam builds: `libsteam_api.dylib` in `Contents/MacOS`; the reader writes `steaminput/` beside the `.app` itself) |
 | **EpubBuilder, Steam** | whisper.cpp + ggml with the **CPU and Vulkan** backends, FFmpeg, licences, `media\` (the reference texts), `steaminput\` (the reader's), `steam_api64.dll` | whisper.cpp + ggml with every backend built, FFmpeg, licences, `media/` (the reference texts), `steaminput/` (the reader's), `EpubBuilder.sh`, `libsteam_api.so` - deployed **without ROCm and CUDA** (CPU + Vulkan); ROCm in the HIP DLC depot ([part 10](#10-steam-depots)) | whisper.cpp + ggml with the **CPU and Metal** backends, `libwhisper.coreml.dylib`, FFmpeg, licences, `media/` (the reference texts), `libsteam_api.dylib` |
 | **EpubBuilder, Debug / Release** | every backend built (CPU, Vulkan, CUDA, ROCm), FFmpeg, licences, `media\` (the reference texts) | as Steam, without `libsteam_api.so` | as Steam, without `libsteam_api.dylib` |
 | **EpubConsole** | nothing | nothing | nothing |
@@ -49,6 +49,7 @@ Where the files come from:
 | FreeType 2.11.1 + brotli (Linux) | fetched by `tools/redist.sh collect` from an Ubuntu 22.04 container | `redistributable_bin/Linux64/` |
 | Steam library | Valve's **Steamworks SDK 1.65** (partner site) | `redistributable_bin/steam/` |
 | Reference texts (recordings) | you ([part 6](#6-files-that-are-not-built)) | `media/*.m4b` (the EPUBs beside them are committed) |
+| The pads' pictures (the reader's Controls page, zip 622) | rendered by you in Blender: `tools/render_pad.py` from `art/pads/*.glb` (`art/pads/README.md`) | `art/pads/render/` (git-ignored) -> `pads` beside the reader: Win64 by `postbuild.bat`, Linux64 / macOS by Deploy (`deploy_redist.py --media-only` after rendering) |
 | Steam Input files (one set per Steam app: both programs) | tracked in git (`demos/EpubReader/steaminput/`) | beside each program: Win64 by `postbuild.bat`, Linux64 by Deploy (`deploy_redist.py`), macOS by hand in the depot (part 10) |
 | Launchers `EpubReader.sh`, `EpubBuilder.sh` | tracked in git (`demos/<program>/src/`) | - |
 

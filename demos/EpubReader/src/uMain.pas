@@ -794,6 +794,51 @@ type
     { A TV: the remote's picture at each press (zip 507; "remotePresses"
       in EpubReader.json, On unless turned off on the Remote page). }
     FRemotePresses: Boolean;
+    { Settings > Controls with the keyboard and mouse (zip 621): a drawn
+      keyboard and mouse on the left of the rows, the selected row's keys
+      lit (uReaderInput's READER_KEYBOARD) - the box, a shape per key and
+      its name (both in READER_KEYBOARD's order), and the timer that
+      follows the row selected; made at the first showing. }
+    FKeysBox: TRectangle;
+    { ... }
+    FKeysCaps: TArray<TRectangle>;
+    { ... }
+    FKeysNames: TArray<TLabel>;
+    { ... }
+    FKeysTimer: TTimer;
+    { The keyboard page shows (its picture follows its rows). }
+    FKeysHelp: Boolean;
+    { The keyboard page's rows' lit parts (READER_CONTROLS' Lit). }
+    FKeysLit: TArray<string>;
+    { The row and the window size the picture was last drawn for. }
+    FKeysDrawn: Integer;
+    { ... }
+    FKeysDrawnW: Integer;
+    { ... }
+    FKeysDrawnH: Integer;
+    { Settings > Controls with a pad (zip 622): the pad's picture on the
+      left of the rows, the selected row's button pressed and lit
+      (tools/render_pad.py's PNGs) - its box, picture and timer; made at
+      the first showing. }
+    FPadPicBox: TRectangle;
+    { ... }
+    FPadPicImage: TImage;
+    { ... }
+    FPadPicTimer: TTimer;
+    { The pad page shows its picture. }
+    FPadPicHelp: Boolean;
+    { The model shown ('xbox', 'ps5', 'steam'). }
+    FPadPicModel: string;
+    { Each row's pictures' names, separated by spaces (two: shown in turn). }
+    FPadPicRows: TArray<string>;
+    { The file FPadPicImage holds. }
+    FPadPicShown: string;
+    { Where the pictures are ('' = not looked for yet; see PadPicFolder). }
+    FPadPicFolder: string;
+    { The pad the Controls page was made for (its name and model; '' = the
+      page is not a pad's): another pad used while it is open makes it
+      again for that one (zip 633). }
+    FControlsPad: string;
     { The downloads' bar at the window's foot (zip 512, owner 2026-11-30
       14:03: "when you start a copy the dialog should close ... and a
       progress bar should be shown") - its box, words, track and fill;
@@ -1718,6 +1763,51 @@ type
     procedure RemoteHelpEnd;
     { The Remote page's "Picture at each press" changed (kept). }
     procedure ToggleRemotePresses;
+    { The keyboard and mouse's Controls page shown (zip 621): the drawn
+      keyboard and mouse on the left of its rows, the selected row's keys
+      lit; it follows the row (FKeysTimer) and goes when the page does. }
+    procedure ShowKeysHelp;
+    { The keyboard page's picture: laid out for the window and lit for
+      the selected row. }
+    procedure KeysHelpFollow;
+    { The keyboard page left: its picture hidden. }
+    procedure KeysHelpEnd;
+    { FKeysTimer: the row selected, the window's size and the page itself
+      looked at. }
+    procedure KeysTimerTimer(Sender: TObject);
+    { The folder of the pads' pictures: "pads" beside the program (on the
+      Mac the bundle's Contents/Resources/pads), else - a build run from
+      the repository - its art/pads/render (zip 622).
+      @returns('' when there is none) }
+    function PadPicFolder: string;
+    { The pad's picture AName of model AModel, if there is one.
+      @param(AModel  'xbox', 'ps5', 'steam')
+      @param(AName  a button's picture ('a', 'up' ...) or 'idle')
+      @returns(the file; '' when it is not there) }
+    function PadPicFile(const AModel, AName: string): string;
+    { The pad's Controls page shown with its picture (zip 622) - the rows'
+      pictures given; it follows the row (FPadPicTimer) and goes when the
+      page does. }
+    procedure ShowPadPicHelp;
+    { The pad page's picture: the selected row's button (two in turn),
+      laid out for the window. }
+    procedure PadPicFollow;
+    { The pad page left: its picture hidden. }
+    procedure PadPicEnd;
+    { FPadPicTimer: the row selected, the turn of a row of two, the window's
+      size and the page itself looked at. }
+    procedure PadPicTimerTimer(Sender: TObject);
+    { The Controls page's box and picture (zip 628 - the picture above the
+      rows, the owner 23:59: "This will need laying out differently owing
+      to image aspect ratio"): the next Show's width and picture room set
+      for a picture AAspect wide to 1 high; the height it will have.
+      @param(AAspect  the picture's width over its height)
+      @returns(the picture's room, px) }
+    function ControlsPicRoom(AAspect: Single): Single;
+    { The Controls page made again, on the same row, when the pad in hand
+      is not the one it was made for (zip 633 - the owner swaps pads to
+      see each one's page). }
+    procedure ControlsFollowPad;
     { Book ABook (ATitle) is being downloaded to place APlace: in the
       downloads' bar until it is in (zip 512).
       @param(ABook  the streamed book)
@@ -1870,16 +1960,6 @@ type
       @param(KeyChar  its character; #0 when taken)
       @param(Shift  the modifier keys) }
     procedure KeyDownDo(Sender: TObject; var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
-    { NOT WIRED since zip 606 ("the clicks are only for menus"). It was
-      the page's OnMouseDown (zip 605): the right button as the pad's B -
-      back to the library. The left button is the view's own (a word:
-      read from it; a drag: the page moved).
-      @param(Sender  the view)
-      @param(Button  which button)
-      @param(Shift  the modifier keys)
-      @param(X  where, in the view)
-      @param(Y  where, in the view) }
-    procedure View1MouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
     { The pad menu's OnGesture (zip 607): the mouse's right button is the
       pad's B - in a submenu the menu it was opened from, in a row's page
       the menu, in the menu itself closed; its wheel moves the row chosen.
@@ -2066,6 +2146,27 @@ const
   REMOTE_HELP_SHARE = 0.7;
   { The Remote page: the gap around its picture, px. }
   REMOTE_HELP_EDGE = 24;
+  { The Controls page (zip 628: the picture ABOVE the rows - the pads and
+    the keyboard are wide, the TV's remote tall): its box this share of
+    the window's width ... }
+  CONTROLS_SHARE = 0.8;
+  { ... and no wider than this many times the window's height (a 21:9
+    screen) ... }
+  CONTROLS_ASPECT = 1.3;
+  { ... its picture at most this share of the window's height (the rows
+    have the rest and scroll). }
+  CONTROLS_PIC_HIGH = 0.42;
+  { The box's padding (uPadMenu's PAD): the picture's room is the box's
+    width less twice this. }
+  CONTROLS_BOX_PAD = 20;
+  { How often the picture looks at the row selected, ms. }
+  KEYS_HELP_MS = 100;
+  { The pad's Controls page: a row with two buttons shows them in turn,
+    each this long, ms (zip 622). }
+  PAD_PIC_TURN_MS = 900;
+  { How far up from the program the pictures are looked for in a build
+    run from the repository (Win64\Debug\ ... - art/pads/render). }
+  PAD_PIC_LEVELS = 6;
   { The downloads' bar is brought up to date this often, ms (zip 512). }
   DOWNLOAD_TICK_MS = 500;
   { About's rows. }
@@ -5388,6 +5489,21 @@ begin
   DebugLog(SteamText);
   for Line in SteamNotes do
     DebugLog(Line);
+  // macOS, Big Picture: the window covers the display before it is first
+  // shown - never seen as a window, no animation (zip 618; the owner,
+  // 2026-12-03 21:45: "Mac still goes windowed before full screen").
+  // tmPadTimer's looks then find it full screen.
+  // (in $IFDEF, not only PAD_FULL_AGAIN: elsewhere the block is never
+  // compiled and E was a hint - zip 634)
+  {$IFDEF MACOS}
+  if PAD_FULL_AGAIN and SteamBigPicture then
+    try
+      DebugLog('Big Picture: ' + MacCoverAtStart(Self));
+    except
+      on E: Exception do
+        DebugLog('Big Picture: the window not covered at the start - ' + E.ClassName + ': ' + E.Message);
+    end;
+  {$ENDIF}
   FFindIndex := -1;
   FLearnFirst := -1;
   FLearnLast := -1;
@@ -5413,7 +5529,7 @@ begin
   View1.OnMouseWheel := View1MouseWheel;
   // (zip 605 made the mouse's right button on a page the pad's B; taken
   // out again in zip 606 - the owner: "stray clicks can mess things up so
-  // the clicks are only for menus". View1MouseDown is left, not wired.)
+  // the clicks are only for menus". View1MouseDown went in zip 634.)
   // EPUBREADER_FONT=<family>: the text in that font family instead of
   // Skia's default (testing font lookup speed on Linux, 2026-11-16)
   if GetEnvironmentVariable('EPUBREADER_FONT') <> '' then
@@ -5740,6 +5856,11 @@ begin
         SetPadKeys(False);
         PadPress(I);
       end;
+    // the Controls page follows the pad in hand: another pad used while it
+    // is open - its picture, its name, its glyphs (zip 633)
+    if (FControlsPad <> '') and (FMenuMode = MODE_CONTROLS) and FPadMenu.Showing and not FPadKeys and
+      not FTV then
+      ControlsFollowPad;
     // the right stick scrolls the page (up is positive)
     if (Abs(Y) > PAD_STICK_DEAD) and not FPadMenu.Showing and not LibraryShowing and
       (EpubUnum1.Book <> nil) then
@@ -6520,71 +6641,37 @@ begin
 end;
 
 procedure TfrmMain.ShowControlsMenu;
-type
-  { A row: what it does, the pad's buttons for it (-1 = the stick), and
-    the names shown when Steam has none (no pad, not a Steam build). }
-  TControlRow = record
-    Text: string;
-    A, B: Integer;
-    Fallback: string;
-  end;
-  { A row of the keyboard and mouse's page: what it does; the menu's
-    action whose keys uReaderInput's table names (-1 = none), or the
-    keys as FormKeyDown and the view take them. }
-  TKeyRow = record
-    Text: string;
-    Action: Integer;
-    Keys: string;
-  end;
-const
-  { The keyboard and mouse (zip 578). The menu's keys come from the table
-    (tools/gen_reader_input.py's MENU_KEYS / MENU_POINTER); the page's are
-    FormKeyDown's and TEpubView's own - still named here and there, the
-    open rule of zip 217: A KEY CHANGED THERE IS CHANGED HERE. }
-  KEY_ROWS: array[0..14] of TKeyRow = (
-    (Text: 'Play / pause'; Action: -1; Keys: 'Enter'),
-    (Text: 'Paragraph back / on'; Action: -1; Keys: 'Up / Down'),
-    (Text: 'Sentence back / on'; Action: -1; Keys: 'Left / Right'),
-    (Text: 'Chapter back / on'; Action: -1; Keys: 'Page Up / Page Down'),
-    (Text: 'The start of the book'; Action: -1; Keys: 'Home'),
-    (Text: 'Contents (the chapters)'; Action: -1; Keys: 'End'),
-    (Text: 'Back to the library'; Action: -1; Keys: 'Backspace'),
-    (Text: 'Library: choose a cover; open'; Action: -1; Keys: 'the arrows; Enter, click'),
-    (Text: 'This menu'; Action: -1; Keys: 'Esc'),
-    (Text: 'Select library'; Action: -1; Keys: 'Tab'),
-    (Text: 'In a menu: choose'; Action: -1; Keys: 'Enter, left click'),
-    (Text: 'In a menu: back'; Action: -1; Keys: 'Backspace, Esc, right click'),
-    (Text: 'In a menu: up / down'; Action: -1; Keys: 'Up / Down, wheel'),
-    (Text: 'In a menu: change a value'; Action: -1; Keys: 'Left / Right'),
-    (Text: 'Move the page by hand (paused)'; Action: -1; Keys: 'wheel'));
-  NO_BUTTON = -2;
-  THE_STICK = -1;
-  ROWS: array[0..8] of TControlRow = (
-    (Text: 'Play / pause; choose'; A: PAD_PLAY; B: NO_BUTTON; Fallback: 'A  /  P, Enter'),
-    (Text: 'Back: the library; close the menu'; A: PAD_BACK; B: NO_BUTTON; Fallback: 'B  /  Esc'),
-    (Text: 'Say it again (Learn to read)'; A: PAD_AGAIN; B: NO_BUTTON; Fallback: 'X  /  R'),
-    (Text: 'Dark mode'; A: PAD_DARK; B: NO_BUTTON; Fallback: 'Y  /  D'),
-    (Text: 'Paragraph back / on (the page follows)'; A: PAD_UP; B: PAD_DOWN; Fallback: 'D-pad up / down'),
-    (Text: 'Sentence back / on'; A: PAD_LEFT; B: PAD_RIGHT; Fallback: 'D-pad left / right'),
-    (Text: 'Chapter back / on'; A: PAD_CHAPTER_PREV; B: PAD_CHAPTER_NEXT; Fallback: 'LT / RT'),
-    (Text: 'This menu'; A: PAD_MENU; B: NO_BUTTON; Fallback: 'Start  /  Esc'),
-    (Text: 'Select library'; A: PAD_LIBRARY; B: NO_BUTTON; Fallback: 'Select'));
 
-  { Action AIndex (or the stick) on the pad in hand. }
-  function Origin(AIndex: Integer): TSteamPadOrigin;
+  { The index of pad action AName in PAD_ACTIONS (-1 = none). }
+  function PadIndex(const AName: string): Integer;
+  var
+    K: Integer;
   begin
-    if AIndex = THE_STICK then
-      Result := FPad.Origin(FPad.Count, FDark)
-    else
-      Result := FPad.Origin(AIndex, FDark);
+    Result := -1;
+    if AName = '' then
+      Exit;
+    for K := 0 to High(PAD_ACTIONS) do
+      if SameText(PAD_ACTIONS[K], AName) then
+        Exit(K);
   end;
 
 var
   Items: TArray<TPadMenuItem>;
-  I: Integer;
+  I, A, B, K: Integer;
   O1, O2: TSteamPadOrigin;
-  Names, Title: string;
+  Names, Title, Pics: string;
+  Room, Aspect: Single;
+  HasPic: Boolean;
+  Probe: FMX.Graphics.TBitmap;
 begin
+  // the page's rows are uReaderInput's READER_CONTROLS since zip 621 -
+  // GENERATED from tools/gen_reader_input.py's CONTROLS, one table for the
+  // pad's page and the keyboard's (the two lists of zip 578 were written
+  // here by hand)
+  // a page shown before (the other method's) goes first
+  KeysHelpEnd;
+  PadPicEnd;
+  FControlsPad := '';
   // a TV: the remote's page (zip 509)
   if FTV then
   begin
@@ -6593,55 +6680,480 @@ begin
   end;
   FMenuMode := MODE_CONTROLS;
   // THE CONTROL METHOD USED LAST decides what the page lists (zip 578):
-  // the keyboard and mouse - or no pad at all - their keys; a pad its
-  // buttons, as Steam draws them
-  if FPadKeys or (FPad = nil) then
+  // the keyboard and mouse - or no pad at all - their keys, with the drawn
+  // keyboard (zip 621); a pad its buttons, as Steam draws them
+  // the Steam Deck: always its own controls - a keyboard and mouse are
+  // not what it is held for (zip 629, the owner 00:18: "not relevant for
+  // Steam Deck anyway"; its touch screen and track pads count as the
+  // mouse elsewhere)
+  if SteamOnDeck and (FPad <> nil) then
+    DebugLog('controls: the Steam Deck - its own controls'' page')
+  else if FPadKeys or (FPad = nil) then
   begin
-    SetLength(Items, Length(KEY_ROWS));
-    for I := 0 to High(KEY_ROWS) do
-    begin
-      Items[I] := TPadMenu.Item(KEY_ROWS[I].Text);
-      if KEY_ROWS[I].Action >= 0 then
-        Items[I].Value := ReaderMenuKeyNames(PAD_ACTIONS[KEY_ROWS[I].Action], True)
-      else
-        Items[I].Value := KEY_ROWS[I].Keys;
-    end;
+    // why the keyboard's page (zip 629: the owner saw only it)
+    if FPad = nil then
+      DebugLog('controls: the keyboard and mouse''s page - no pad here (not a Steam build, or Steam not running)')
+    else
+      DebugLog('controls: the keyboard and mouse''s page - a key or the mouse was used last (pads connected: ' +
+        IntToStr(FPad.PadCount) + ')');
+    Items := nil;
+    FKeysLit := nil;
+    for I := 0 to High(READER_CONTROLS) do
+      if READER_CONTROLS[I].Keys <> '' then
+      begin
+        Items := Items + [TPadMenu.Item(READER_CONTROLS[I].Text, READER_CONTROLS[I].Keys)];
+        FKeysLit := FKeysLit + [READER_CONTROLS[I].Lit];
+      end;
+    // the keyboard above the rows (zip 628)
+    Room := ControlsPicRoom(READER_KEYBOARD_WIDTH / READER_KEYBOARD_HEIGHT);
     PadMenuColors;
     FPadMenu.Show('Controls - keyboard and mouse', Items, 0, PadMenuFoot(False));
+    FPadMenu.MinWidth := 0;
     RefreshPadFoot;
+    ShowKeysHelp;
+    DebugLog(Format('controls: the keyboard above the rows (%.0f px high)', [Room]));
     Exit;
   end;
-  SetLength(Items, Length(ROWS));
-  for I := 0 to High(ROWS) do
+  Items := nil;
+  FPadPicRows := nil;
+  for I := 0 to High(READER_CONTROLS) do
   begin
-    Items[I] := TPadMenu.Item(ROWS[I].Text);
-    O1 := Origin(ROWS[I].A);
-    O2.Name := '';
-    O2.Glyph := '';
-    if ROWS[I].B <> NO_BUTTON then
-      O2 := Origin(ROWS[I].B);
+    A := PadIndex(READER_CONTROLS[I].PadA);
+    if A < 0 then
+      Continue;
+    B := PadIndex(READER_CONTROLS[I].PadB);
+    Items := Items + [TPadMenu.Item(READER_CONTROLS[I].Text)];
+    // the row's buttons' pictures (zip 622): by the default layouts'
+    // bindings (READER_PAD_PICS)
+    Pics := '';
+    for K := 0 to High(READER_PAD_PICS) do
+      if SameText(READER_PAD_PICS[K].Action, READER_CONTROLS[I].PadA) or
+        ((READER_CONTROLS[I].PadB <> '') and SameText(READER_PAD_PICS[K].Action, READER_CONTROLS[I].PadB)) then
+        Pics := Trim(Pics + ' ' + READER_PAD_PICS[K].Pic);
+    FPadPicRows := FPadPicRows + [Pics];
+    O1 := FPad.Origin(A, FDark);
+    O2 := Default(TSteamPadOrigin);
+    if B >= 0 then
+      O2 := FPad.Origin(B, FDark);
     // Steam's pictures; the names on the right when there are none
     if O1.Glyph <> '' then
-      Items[I].Glyphs := Items[I].Glyphs + [O1.Glyph];
+      Items[High(Items)].Glyphs := Items[High(Items)].Glyphs + [O1.Glyph];
     if O2.Glyph <> '' then
-      Items[I].Glyphs := Items[I].Glyphs + [O2.Glyph];
+      Items[High(Items)].Glyphs := Items[High(Items)].Glyphs + [O2.Glyph];
     Names := O1.Name;
     if O2.Name <> '' then
       Names := Names + ' / ' + O2.Name;
-    if Length(Items[I].Glyphs) = 0 then
+    if Length(Items[High(Items)].Glyphs) = 0 then
     begin
       if Names <> '' then
-        Items[I].Value := Names
+        Items[High(Items)].Value := Names
       else
-        Items[I].Value := ROWS[I].Fallback;
+        Items[High(Items)].Value := READER_CONTROLS[I].Fallback;
     end;
   end;
   Title := 'Controls';
   if FPad.PadName <> '' then
     Title := 'Controls - ' + FPad.PadName;
+  // the pad the page is made for (ControlsFollowPad)
+  FControlsPad := FPad.PadName + '|' + FPad.PadModel;
+  // the pad's picture above the rows when its model's pictures are there
+  // (zip 622; above since zip 628); else the rows alone, as before
+  FPadPicModel := FPad.PadModel;
+  HasPic := (FPadPicModel <> '') and (PadPicFile(FPadPicModel, 'idle') <> '');
+  if HasPic then
+  begin
+    Aspect := 1.5;
+    try
+      Probe := FMX.Graphics.TBitmap.CreateFromFile(PadPicFile(FPadPicModel, 'idle'));
+      try
+        if (Probe.Width > 0) and (Probe.Height > 0) then
+          Aspect := Probe.Width / Probe.Height;
+      finally
+        Probe.Free;
+      end;
+    except
+      on E: Exception do
+        DebugLog('controls: ' + PadPicFile(FPadPicModel, 'idle') + ' not read - ' + E.Message);
+    end;
+    Room := ControlsPicRoom(Aspect);
+    DebugLog(Format('controls: the pad above the rows (%s, %.2f wide to 1, %.0f px high)', [FPadPicModel, Aspect,
+      Room]));
+  end
+  else
+    DebugLog(Format('controls: no picture of the pad (model "%s", pictures in "%s")', [FPadPicModel, PadPicFolder]));
   PadMenuColors;
   FPadMenu.Show(Title, Items, 0, PadMenuFoot(False));
+  FPadMenu.MinWidth := 0;
   RefreshPadFoot;
+  if HasPic then
+    ShowPadPicHelp;
+end;
+
+procedure TfrmMain.ShowKeysHelp;
+var
+  K: Integer;
+begin
+  if FKeysBox = nil then
+  begin
+    FKeysBox := TRectangle.Create(Self);
+    FKeysBox.HitTest := False;
+    FKeysBox.Stroke.Kind := TBrushKind.None;
+    FKeysBox.Fill.Kind := TBrushKind.Solid;
+    // the remote's box's colour (ShowRemotePress)
+    FKeysBox.Fill.Color := $E0101828;
+    FKeysBox.XRadius := 12;
+    FKeysBox.YRadius := 12;
+    FKeysBox.Visible := False;
+    SetLength(FKeysCaps, Length(READER_KEYBOARD));
+    SetLength(FKeysNames, Length(READER_KEYBOARD));
+    // in READER_KEYBOARD's order: the mouse's body under its buttons
+    for K := 0 to High(READER_KEYBOARD) do
+    begin
+      FKeysCaps[K] := TRectangle.Create(Self);
+      FKeysCaps[K].Parent := FKeysBox;
+      FKeysCaps[K].HitTest := False;
+      FKeysCaps[K].Stroke.Kind := TBrushKind.None;
+      FKeysCaps[K].Fill.Kind := TBrushKind.Solid;
+      FKeysNames[K] := nil;
+      if READER_KEYBOARD[K].Caption <> '' then
+      begin
+        FKeysNames[K] := TLabel.Create(Self);
+        FKeysNames[K].Parent := FKeysCaps[K];
+        FKeysNames[K].Align := TAlignLayout.Client;
+        FKeysNames[K].HitTest := False;
+        FKeysNames[K].StyledSettings := FKeysNames[K].StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
+        FKeysNames[K].TextSettings.HorzAlign := TTextAlign.Center;
+        FKeysNames[K].TextSettings.VertAlign := TTextAlign.Center;
+        FKeysNames[K].TextSettings.WordWrap := False;
+        FKeysNames[K].Text := READER_KEYBOARD[K].Caption;
+      end;
+    end;
+    FKeysTimer := TTimer.Create(Self);
+    FKeysTimer.Enabled := False;
+    FKeysTimer.Interval := KEYS_HELP_MS;
+    FKeysTimer.OnTimer := KeysTimerTimer;
+  end;
+  // in the menu's picture room, above the rows (zip 628)
+  FKeysBox.Parent := FPadMenu.PictureArea;
+  FKeysHelp := True;
+  FKeysDrawn := -2;
+  FKeysDrawnW := -1;
+  FKeysDrawnH := -1;
+  KeysHelpFollow;
+  FKeysTimer.Enabled := True;
+  DebugLog(Format('controls: the keyboard page (its picture %.0f x %.0f px, window %d x %d)', [FKeysBox.Width,
+    FKeysBox.Height, ClientWidth, ClientHeight]));
+end;
+
+procedure TfrmMain.KeysHelpFollow;
+const
+  { The box's own gap round the keys, px. }
+  PAD = 12;
+  { A key: in use (light text on it), not used (faint), lit (the readers'
+    amber - the remote's lit button), the text on a lit key. }
+  KEY_USED = $FF3C4864;
+  KEY_FAINT = $FF232B3C;
+  KEY_LIT = $FFFFBE28;
+  TEXT_LIT = $FF101828;
+var
+  I, K: Integer;
+  Lit: TArray<string>;
+  U, Gap, W, H, Size, AW, AH: Single;
+  IsLit: Boolean;
+  P: string;
+begin
+  if not FKeysHelp or (FKeysBox = nil) then
+    Exit;
+  // the size: the menu's picture room (zip 628), centred in it; U = one
+  // key's width, px
+  AW := FPadMenu.PictureArea.Width;
+  AH := FPadMenu.PictureArea.Height;
+  U := (AW - 2 * PAD) / READER_KEYBOARD_WIDTH;
+  if U * READER_KEYBOARD_HEIGHT > AH - 2 * PAD then
+    U := (AH - 2 * PAD) / READER_KEYBOARD_HEIGHT;
+  if U < 4 then
+    U := 4;
+  W := U * READER_KEYBOARD_WIDTH + 2 * PAD;
+  H := U * READER_KEYBOARD_HEIGHT + 2 * PAD;
+  FKeysBox.SetBounds((AW - W) / 2, (AH - H) / 2, W, H);
+  Gap := U * 0.06;
+  Size := U * 0.3;
+  if Size < 8 then
+    Size := 8;
+  I := FPadMenu.Selected;
+  Lit := nil;
+  if (I >= 0) and (I <= High(FKeysLit)) then
+    Lit := FKeysLit[I].Split([' '], TStringSplitOptions.ExcludeEmpty);
+  for K := 0 to High(READER_KEYBOARD) do
+  begin
+    IsLit := False;
+    if READER_KEYBOARD[K].Id <> '' then
+      for P in Lit do
+        if P = READER_KEYBOARD[K].Id then
+          IsLit := True;
+    FKeysCaps[K].SetBounds(PAD + READER_KEYBOARD[K].X * U + Gap, PAD + READER_KEYBOARD[K].Y * U + Gap,
+      READER_KEYBOARD[K].W * U - 2 * Gap, READER_KEYBOARD[K].H * U - 2 * Gap);
+    // the mouse's body round, its buttons and wheel a little; keys a little
+    if READER_KEYBOARD[K].Id = 'mouse' then
+    begin
+      FKeysCaps[K].XRadius := U * 1.1;
+      FKeysCaps[K].YRadius := U * 1.1;
+    end
+    else
+    begin
+      FKeysCaps[K].XRadius := U * 0.12;
+      FKeysCaps[K].YRadius := U * 0.12;
+    end;
+    if IsLit then
+      FKeysCaps[K].Fill.Color := KEY_LIT
+    else if READER_KEYBOARD[K].Used then
+      FKeysCaps[K].Fill.Color := KEY_USED
+    else
+      FKeysCaps[K].Fill.Color := KEY_FAINT;
+    if FKeysNames[K] <> nil then
+    begin
+      FKeysNames[K].TextSettings.Font.Size := Size;
+      if IsLit then
+        FKeysNames[K].TextSettings.FontColor := TEXT_LIT
+      else
+        FKeysNames[K].TextSettings.FontColor := TAlphaColors.White;
+    end;
+  end;
+  FKeysDrawn := I;
+  FKeysDrawnW := Round(AW);
+  FKeysDrawnH := Round(AH);
+  FKeysBox.Visible := True;
+  FKeysBox.BringToFront;
+end;
+
+procedure TfrmMain.KeysHelpEnd;
+begin
+  if FKeysTimer <> nil then
+    FKeysTimer.Enabled := False;
+  if not FKeysHelp then
+    Exit;
+  FKeysHelp := False;
+  if FKeysBox <> nil then
+    FKeysBox.Visible := False;
+end;
+
+procedure TfrmMain.KeysTimerTimer(Sender: TObject);
+begin
+  // the page left (Back, another menu, the method changed - ShowControlsMenu
+  // ends it itself then): the picture goes with it
+  if not FKeysHelp or (FPadMenu = nil) or not FPadMenu.Showing or (FMenuMode <> MODE_CONTROLS) then
+  begin
+    KeysHelpEnd;
+    Exit;
+  end;
+  // another row, or the window's size changed: drawn again
+  if (FPadMenu.Selected <> FKeysDrawn) or (FKeysDrawnW <> Round(FPadMenu.PictureArea.Width)) or
+    (FKeysDrawnH <> Round(FPadMenu.PictureArea.Height)) then
+    KeysHelpFollow;
+end;
+
+function TfrmMain.PadPicFolder: string;
+var
+  Dir: string;
+  I: Integer;
+begin
+  if FPadPicFolder <> '' then
+    Exit(FPadPicFolder);
+  Result := '';
+  Dir := ExcludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
+  {$IF Defined(MACOS) and not Defined(IOS)}
+  // the bundle's Contents/Resources/pads (Dir is Contents/MacOS), where
+  // tools/deploy_redist.py's entries put them
+  Result := System.IOUtils.TPath.Combine(System.IOUtils.TPath.Combine(ExtractFileDir(Dir), 'Resources'), 'pads');
+  if not DirectoryExists(Result) then
+    Result := '';
+  {$ENDIF}
+  // beside the program (Windows: tools\postbuild.bat; Linux: Deploy)
+  if Result = '' then
+  begin
+    Result := System.IOUtils.TPath.Combine(Dir, 'pads');
+    if not DirectoryExists(Result) then
+      Result := '';
+  end;
+  // a build run from the repository: its art/pads/render
+  if Result = '' then
+    for I := 0 to PAD_PIC_LEVELS do
+    begin
+      Result := System.IOUtils.TPath.Combine(System.IOUtils.TPath.Combine(System.IOUtils.TPath.Combine(Dir, 'art'),
+        'pads'), 'render');
+      if DirectoryExists(Result) then
+        Break;
+      Result := '';
+      if ExtractFileDir(Dir) = Dir then
+        Break;
+      Dir := ExtractFileDir(Dir);
+    end;
+  FPadPicFolder := Result;
+  if Result <> '' then
+    DebugLog('controls: the pads'' pictures from ' + Result)
+  else
+    DebugLog('controls: no pads'' pictures (no "pads" folder beside the program - tools/render_pad.py, art/pads/README.md)');
+end;
+
+function TfrmMain.PadPicFile(const AModel, AName: string): string;
+begin
+  Result := '';
+  if (AModel = '') or (AName = '') or (PadPicFolder = '') then
+    Exit;
+  Result := System.IOUtils.TPath.Combine(PadPicFolder, AModel + '-' + AName + '.png');
+  if not FileExists(Result) then
+    Result := '';
+end;
+
+procedure TfrmMain.ShowPadPicHelp;
+begin
+  if FPadPicBox = nil then
+  begin
+    FPadPicBox := TRectangle.Create(Self);
+    FPadPicBox.HitTest := False;
+    FPadPicBox.Stroke.Kind := TBrushKind.None;
+    FPadPicBox.Fill.Kind := TBrushKind.Solid;
+    // the remote's box's colour (ShowRemotePress)
+    FPadPicBox.Fill.Color := $E0101828;
+    FPadPicBox.XRadius := 12;
+    FPadPicBox.YRadius := 12;
+    FPadPicBox.Padding.Rect := RectF(12, 12, 12, 12);
+    FPadPicBox.Visible := False;
+    FPadPicImage := TImage.Create(Self);
+    FPadPicImage.Parent := FPadPicBox;
+    FPadPicImage.Align := TAlignLayout.Client;
+    FPadPicImage.HitTest := False;
+    FPadPicImage.WrapMode := TImageWrapMode.Fit;
+    FPadPicTimer := TTimer.Create(Self);
+    FPadPicTimer.Enabled := False;
+    FPadPicTimer.Interval := KEYS_HELP_MS;
+    FPadPicTimer.OnTimer := PadPicTimerTimer;
+  end;
+  // in the menu's picture room, above the rows (zip 628)
+  FPadPicBox.Parent := FPadMenu.PictureArea;
+  FPadPicHelp := True;
+  FPadPicShown := '';
+  PadPicFollow;
+  FPadPicTimer.Enabled := True;
+  DebugLog(Format('controls: the pad page with its picture (%s, %.0f x %.0f px)', [FPadPicModel, FPadPicBox.Width,
+    FPadPicBox.Height]));
+end;
+
+procedure TfrmMain.PadPicFollow;
+const
+  { The box's own gap round the picture, px. }
+  PAD = 12;
+var
+  I: Integer;
+  Names: TArray<string>;
+  Pic, FileName: string;
+  W, H, BW, BH, AW, AH: Single;
+begin
+  if not FPadPicHelp or (FPadPicBox = nil) then
+    Exit;
+  I := FPadMenu.Selected;
+  Names := nil;
+  if (I >= 0) and (I <= High(FPadPicRows)) then
+    Names := FPadPicRows[I].Split([' '], TStringSplitOptions.ExcludeEmpty);
+  // one button, or two in turn (paragraph back / on ...)
+  Pic := 'idle';
+  if Length(Names) > 0 then
+    Pic := Names[Integer((TThread.GetTickCount64 div PAD_PIC_TURN_MS) mod UInt64(Length(Names)))];
+  FileName := PadPicFile(FPadPicModel, Pic);
+  if FileName = '' then
+    FileName := PadPicFile(FPadPicModel, 'idle');
+  if (FileName <> '') and (FileName <> FPadPicShown) then
+  begin
+    try
+      FPadPicImage.Bitmap.LoadFromFile(FileName);
+      FPadPicShown := FileName;
+    except
+      on E: Exception do
+      begin
+        DebugLog('controls: ' + FileName + ' not read - ' + E.Message);
+        FPadPicShown := FileName;
+      end;
+    end;
+  end;
+  // the menu's picture room (zip 628), the picture's own shape, centred
+  BW := FPadPicImage.Bitmap.Width;
+  BH := FPadPicImage.Bitmap.Height;
+  if (BW <= 0) or (BH <= 0) then
+  begin
+    BW := 16;
+    BH := 10;
+  end;
+  AW := FPadMenu.PictureArea.Width;
+  AH := FPadMenu.PictureArea.Height;
+  H := AH - 2 * PAD;
+  W := H * BW / BH;
+  if W > AW - 2 * PAD then
+  begin
+    W := AW - 2 * PAD;
+    H := W * BH / BW;
+  end;
+  if (W < 1) or (H < 1) then
+    Exit;
+  FPadPicBox.SetBounds((AW - W) / 2 - PAD, (AH - H) / 2 - PAD, W + 2 * PAD, H + 2 * PAD);
+  FPadPicBox.Visible := True;
+  FPadPicBox.BringToFront;
+end;
+
+procedure TfrmMain.PadPicEnd;
+begin
+  if FPadPicTimer <> nil then
+    FPadPicTimer.Enabled := False;
+  if not FPadPicHelp then
+    Exit;
+  FPadPicHelp := False;
+  if FPadPicBox <> nil then
+    FPadPicBox.Visible := False;
+end;
+
+procedure TfrmMain.PadPicTimerTimer(Sender: TObject);
+begin
+  // the page left (Back, another menu, the method changed - ShowControlsMenu
+  // ends it itself then): the picture goes with it
+  if not FPadPicHelp or (FPadMenu = nil) or not FPadMenu.Showing or (FMenuMode <> MODE_CONTROLS) then
+  begin
+    PadPicEnd;
+    Exit;
+  end;
+  PadPicFollow;
+end;
+
+procedure TfrmMain.ControlsFollowPad;
+var
+  Row: Integer;
+  InHand: string;
+begin
+  InHand := FPad.PadName + '|' + FPad.PadModel;
+  if (InHand = FControlsPad) or (FPad.PadModel = '') then
+    Exit;
+  Row := FPadMenu.Selected;
+  DebugLog('controls: the pad changed - ' + FControlsPad + ' to ' + InHand + ' (the page made again, row ' +
+    IntToStr(Row) + ')');
+  ShowControlsMenu;
+  if Row >= 0 then
+    FPadMenu.Select(Row);
+end;
+
+function TfrmMain.ControlsPicRoom(AAspect: Single): Single;
+var
+  W: Single;
+begin
+  Result := 0;
+  if (ClientWidth <= 0) or (ClientHeight <= 0) or (AAspect <= 0) then
+    Exit;
+  // the box: CONTROLS_SHARE of the width, no wider than CONTROLS_ASPECT
+  // heights; made that wide whatever its rows need
+  W := Min(ClientWidth * CONTROLS_SHARE, ClientHeight * CONTROLS_ASPECT);
+  FPadMenu.NextWidthShare := W / ClientWidth;
+  FPadMenu.MinWidth := W;
+  // the picture across the box's inner width, at most CONTROLS_PIC_HIGH
+  // of the window's height
+  Result := Min((W - 2 * CONTROLS_BOX_PAD) / AAspect, ClientHeight * CONTROLS_PIC_HIGH);
+  FPadMenu.NextPictureHeight := Result;
 end;
 
 function TfrmMain.ScanTranscribed: Integer;
@@ -8857,6 +9369,8 @@ begin
     end;
     // nothing to choose: back to the menu
     RemoteHelpEnd;
+    KeysHelpEnd;
+    PadPicEnd;
     ShowPadMenu;
     SelectMain(MENU_CONTROLS);
     Exit;
@@ -9399,12 +9913,18 @@ begin
 end;
 
 procedure TfrmMain.FormKeyDown(Sender: TObject; var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
+{$IFDEF MACOS}
 var
   Esc: Boolean;
+{$ENDIF}
 begin
+  // (Esc only on macOS - elsewhere its value was never used, a hint: zip 634)
+  {$IFDEF MACOS}
   Esc := Key = vkEscape;
   try
+  {$ENDIF}
     KeyDownDo(Sender, Key, KeyChar, Shift);
+  {$IFDEF MACOS}
   finally
     // macOS, Big Picture: Esc is never passed on - a key the form does not
     // take goes to Cocoa, whose answer to Esc in a full screen window is
@@ -9416,6 +9936,7 @@ begin
       KeyChar := #0;
     end;
   end;
+  {$ENDIF}
 end;
 
 procedure TfrmMain.KeyDownDo(Sender: TObject; var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
@@ -12837,19 +13358,6 @@ begin
   SaveSettings;
   // the page behind the menu is laid out anew in it
   View1.FontFamily := FReadFont;
-end;
-
-procedure TfrmMain.View1MouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
-begin
-  // a finger has no right button (a touch build's long press is not this)
-  if TouchBuild or (Button <> TMouseButton.mbRight) then
-    Exit;
-  PointerUsed;
-  // not while a book is being opened, nor over the library (its own)
-  if FOpening or LibraryShowing or (EpubUnum1.Book = nil) then
-    Exit;
-  DebugLog('mouse: right click on the page - Back');
-  PadPress(PAD_BACK);
 end;
 
 procedure TfrmMain.PadMenuGesture(Sender: TObject; const AGesture: string);

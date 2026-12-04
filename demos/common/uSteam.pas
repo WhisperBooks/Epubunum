@@ -242,9 +242,17 @@ begin
   // launches the program itself
   GSteam.RestartIfNecessary := True;
   {$ENDIF}
+  {$IF Defined(MACOS) and not Defined(IOS)}
+  // macOS: not FMX's full screen - asked for by TSteamAPI once the window
+  // was on show, it lasted 50 ms and left the window (the Mac's logs,
+  // zips 596 - 597); the programs cover the display themselves before
+  // their window is first shown (uMacWindow.MacCoverAtStart, zip 618)
+  GSteam.BigPictureWindow := bpwNone;
+  {$ELSE}
   // Big Picture: full screen - no caption, frame or taskbar (maximised
   // kept all three, owner 2026-11-17)
   GSteam.BigPictureWindow := bpwFullScreen;
+  {$ENDIF}
   GSteam.OnLog := GHost.SteamLog;
   GSteam.OnInitFailed := GHost.SteamInitFailed;
   GSteam.OnRestartRequired := GHost.SteamRestart;

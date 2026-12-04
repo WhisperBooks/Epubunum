@@ -168,7 +168,14 @@ Skia4Delphi, FFmpeg on a desktop, Android's libraries on a phone,
 Steamworks in a Steam build - each licence a page at a time; on a desktop
 also Help > About EpubReader). Controls lists what each control
 does, with Steam's own pictures of the buttons of the pad in hand (the
-names, without Steam). Esc on the page opens the menu with the keyboard
+names, without Steam) - or, when the keyboard or the mouse was used
+last, their keys beside a drawn keyboard and mouse with the chosen
+row's keys lit (zip 621); with a pad, the pad in hand (an Xbox, a
+PS5 or a Steam Controller model - art/pads/) beside its rows, the
+chosen row's button pressed and lit (zip 622: the pictures are rendered
+by tools/render_pad.py and staged as pads/ beside the program - see
+art/pads/README.md). Both lists are one table, CONTROLS in
+tools/gen_reader_input.py (generated into uReaderInput.pas). Esc on the page opens the menu with the keyboard
 (arrows, Enter, Esc there); a click or tap on a row works too.
 
 In Big Picture the reader shows the page alone - no menu bar, tool bar

@@ -167,6 +167,10 @@ type
     FUpSet: Boolean;
     { See NextLeftRoom. }
     FNextLeftRoom: Single;
+    { See PictureArea. }
+    FPicture: TLayout;
+    { See NextPictureHeight. }
+    FNextPicH: Single;
     { The rows drawn as selected or not. }
     procedure Paint;
     { Takes the foot's hints away (its text shows again). }
@@ -389,6 +393,14 @@ type
       before); back to 0 after it. NextWidthShare is still a share of
       the whole window. }
     property NextLeftRoom: Single read FNextLeftRoom write FNextLeftRoom;
+    { The next Show leaves this much of the box's height for a picture,
+      under the title and over the rows, the box's inner width wide
+      (EpubReader's Controls page, zip 628: the pad or the keyboard above
+      the rows that light its buttons); 0 (as after the Show) = none. }
+    property NextPictureHeight: Single read FNextPicH write FNextPicH;
+    { Where the picture goes (NextPictureHeight): the program puts its
+      own controls in it; hidden when a Show has no picture. }
+    property PictureArea: TLayout read FPicture;
   end;
 
 implementation
@@ -491,6 +503,14 @@ begin
   FFoot.TextSettings.HorzAlign := TTextAlign.Center;
   FFoot.Margins.Top := PAD / 2;
   FFoot.HitTest := False;
+  // the picture's room (NextPictureHeight): under the rule and the text
+  FPicture := TLayout.Create(Self);
+  FPicture.Parent := FBox;
+  FPicture.Align := TAlignLayout.Top;
+  FPicture.Position.Y := 30000;   // below the text
+  FPicture.Margins.Bottom := PAD / 2;
+  FPicture.HitTest := False;
+  FPicture.Visible := False;
   FScroll := TVertScrollBox.Create(Self);
   FScroll.Parent := FBox;
   FScroll.Align := TAlignLayout.Client;
@@ -676,7 +696,8 @@ var
   Img: TImage;
   B: TBitmap;
   Icons: TLayout;
-  W, H, MaxW, MaxH, Icon, BodyH, ValW, Need, LeftW, Inner, ColText, ColValue, ThirdW, ThirdRoom, ThirdSize: Single;
+  W, H, MaxW, MaxH, Icon, BodyH, ValW, Need, LeftW, Inner, ColText, ColValue, ThirdW, ThirdRoom, ThirdSize, Fixed: Single;
+  Fits: Integer;
   Body: string;
   TL: TTextLayout;
   Table: Boolean;
@@ -944,6 +965,14 @@ begin
   end;
   if FFoot.Visible then
     H := H + FFoot.Height + PAD / 2;
+  // the picture's room, for this Show only (NextPictureHeight)
+  FPicture.Visible := FNextPicH > 0;
+  if FNextPicH > 0 then
+  begin
+    FPicture.Height := FNextPicH;
+    H := H + FNextPicH + PAD / 2;
+  end;
+  FNextPicH := 0;
   if Table then
   begin
     // a row's width without the box's padding and its own (Needed adds
@@ -999,6 +1028,16 @@ begin
   FNextFrame := 0;
   FBox.Width := W;
   FBox.Height := Min(H, MaxH);
+  // cut short by the window: a whole number of rows shows, never half of
+  // the last (zip 632 - the Controls page's picture left 7.5 on the
+  // owner's screen)
+  if (H > MaxH) and (Length(AItems) > 0) then
+  begin
+    Fixed := H - RowStep * Min(Length(AItems), MAX_ROWS);
+    Fits := Floor((MaxH - Fixed) / RowStep);
+    if Fits >= 1 then
+      FBox.Height := Fixed + Fits * RowStep;
+  end;
   // that share of the window, for this Show only (NextHeightShare)
   if (FNextHShare > 0) and (ParentHeight > 0) then
     FBox.Height := ParentHeight * FNextHShare;

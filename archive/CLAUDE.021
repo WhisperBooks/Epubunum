@@ -1,4 +1,4 @@
-# CLAUDE.021 - zips 605 - 610
+# CLAUDE.021 - zips 605 - 621
 
 A part of this repository's history, moved out of CLAUDE.md in zip 614
 (archive/INDEX.md lists every file). Small enough to read whole. Nothing
@@ -12,6 +12,17 @@ In this file, in order:
 - Zip 608 (on top of zip 607): End = Contents (the chapter list)
 - Zip 609 (on top of zip 608): the wheel moves a page only while the reading is paused
 - Zip 610 (on top of zip 609): a book with no sound is a book that is always paused - the same steps, 
+- Zip 611 (on top of zip 610): notes only - session 28's handover
+- Zip 612 (on top of zip 611): notes only - the Controls page into "Next"
+- Zip 613 (on top of zip 612): notes only - the archive in numbered files that stay small (CLAUDE.003 
+- Zip 614 (on top of zip 613): notes only - the whole archive in files of about 60 KB, with an index
+- Zip 615 (on top of zip 614, f0d17f9 "Synch"): notes only - the Mac on Intel, the reader only, into "
+- Zip 616 (on top of zip 615): notes only - "Maybe Manager" beside the Intel Mac's reader
+- Zip 617 (on top of zip 616): notes only - the Intel Mac's build is ONE UNIVERSAL app
+- Zip 618 (on top of zip 617): macOS Big Picture - the window covers the display before it is first sh
+- Zip 619 (on top of zip 618): notes only - 618 seen working
+- Zip 620 (on top of zip 619): notes only - 597 - 619 tested on every desktop; the Intel Mac waits for
+- Zip 621 (on top of zip 620): Settings > Controls from ONE table; the keyboard and mouse's page draws
 
 ## Zip 605 (on top of zip 604): the mouse's right button on a page = B (the library)
 NO PACKAGE REBUILD. No new unit. NOT COMPILED. Files:
@@ -129,3 +140,424 @@ demos/common/uVersion.pas (610), CLAUDE.md.
   the place when the wheel moved the page far within one document (the
   next step goes on from the sentence lit, not from what is on show).
   ASKED, still: a mouse's drag while playing.
+
+## Zip 611 (on top of zip 610): notes only - session 28's handover
+NO PACKAGE REBUILD. NO BUILD AT ALL: demos/common/uVersion.pas is 611
+and nothing else of the programs changed. Files: CLAUDE.md ("Where it
+stands", "Next" 0), the archive (zips 600 - 604 moved),
+demos/common/uVersion.pas.
+- 20:18 the owner: "OK, this seems good now. Write up session handover
+  in claude.md and I'll start a new session when I've steam deployed
+  and tested this lot. Assuming no issues next time Android, if issues
+  - fix those then Android."
+
+## Zip 612 (on top of zip 611): notes only - the Controls page into "Next"
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 612, nothing else of the
+programs changed. Files: CLAUDE.md ("Next" 0 a2), demos/common/uVersion.pas.
+- 20:19 the owner: "Oh, maybe we add a proper control page next -
+  update handover".
+
+## Zip 613 (on top of zip 612): notes only - the archive in numbered files that stay small (CLAUDE.003 begun)
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 613, nothing else of the
+programs changed. Files: CLAUDE.md (its first paragraphs: the rule),
+the second archive file (as it was at b2ccf32 again - zips 412 - 527),
+a third (new - zips 528 - 604, all that session 28 had added to the
+second), demos/common/uVersion.pas. SUPERSEDED BY ZIP 614 (every
+archive file cut and renumbered).
+- 20:23 the owner: "Isn't it an idea to split the archives folder into
+  smaller versions? The whole reason for it is to avoid overloading
+  context window" and, as a split of every file into many was being
+  worked out, "this is why they're numbered" - the numbers ARE the
+  split: a new file, not a longer one.
+- Nothing lost or reworded: 003 is 002's added end, cut off whole.
+  This file's mentions of where zips 528 on went now say 003.
+- NOT DONE: CLAUDE.001 (850 KB) and 002 (220 KB) are not cut up - they
+  are searched, not read; say if they should be.
+
+## Zip 614 (on top of zip 613): notes only - the whole archive in files of about 60 KB, with an index
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 614, nothing else of the
+programs changed. Files: CLAUDE.md, archive/CLAUDE.001 - CLAUDE.021 (ALL
+21: 001 - 003 have NEW contents, 004 - 021 are new files),
+archive/INDEX.md (new), demos/common/uVersion.pas.
+- 20:27 the owner, of 613 (which had only begun CLAUDE.003 and left the
+  850 KB and 220 KB files): "Make everything sensibly sized for easy
+  access by Claude".
+- The three archive files (1.17 MB) cut at their "## " sections, in
+  the order they were in, into 20 files of 25 - 64 KB; each begins with
+  what it holds and a list of its sections; the three old files' own
+  first lines are kept as a section ("The old CLAUDE.00n said of
+  itself"). NOTHING REWORDED OR LEFT OUT (1,165,612 bytes of sections
+  in, the same out + the new first lines). CLAUDE.021: zips 605 - 610,
+  moved from this file (it was 77 KB).
+- THE NUMBERS NO LONGER MEAN WHAT THEY DID: "CLAUDE.001" was zips 01 -
+  411 and "CLAUDE.002" 412 - 527 in every older note - this file's own
+  mentions now say "the archive"; inside the archive the old words
+  stand (history). archive/INDEX.md is the map.
+- The zips are NOT in number order across the files (the history was
+  written newest first in places, and moved in batches): the index
+  says which file has which.
+- notes/: the largest are under the size too (ui-design.md the one to
+  watch); none cut.
+
+## Zip 615 (on top of zip 614, f0d17f9 "Synch"): notes only - the Mac on Intel, the reader only, into "Next"
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 615, nothing else of the
+programs changed. Files: CLAUDE.md ("Next" 0 b2), demos/common/uVersion.pas.
+- 20:40 the owner: "OK, synch + verify" - origin/main f0d17f9 fetched
+  and compared file by file with this session's work: 220 files the
+  same, 15 the same but for line ends, 8 different - his .dproj /
+  .deployproj (EpubReader.dproj HAS uReaderMenu.pas and uMacWindow.pas
+  now); nothing missing either way; pasdoc_check 0, project_check only
+  FastMM5 (no submodule in this clone), both generators give his files
+  again. ALL OF 558 - 614 IS PUSHED.
+- 20:42 - 20:43: the Mac on Intel asked about, then "Reader only for
+  MacIntel".
+
+## Zip 616 (on top of zip 615): notes only - "Maybe Manager" beside the Intel Mac's reader
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 616. Files: CLAUDE.md
+("Next" 0 b2), demos/common/uVersion.pas.
+- 20:43 the owner, after "Reader only for MacIntel": "Maybe Manager".
+
+## Zip 617 (on top of zip 616): notes only - the Intel Mac's build is ONE UNIVERSAL app
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 617. Files: CLAUDE.md
+("Next" 0 b2), demos/common/uVersion.pas.
+- 20:44 the owner, of a second Steam depot or one universal app:
+  "Universal".
+
+## Zip 618 (on top of zip 617): macOS Big Picture - the window covers the display before it is first shown
+NO PACKAGE REBUILD. =====> STEAM REBUILD NEEDED <===== (EpubReader and
+EpubBuilder, the Mac - uSteam and uMacWindow are both programs'). No new
+unit, no .dproj. NOT COMPILED. Files: demos/common/uSteam.pas,
+demos/EpubBuilder/src/uMacWindow.pas, demos/EpubReader/src/uMain.pas,
+demos/EpubBuilder/src/uBuilder.pas, demos/common/uVersion.pas (618),
+CLAUDE.md.
+- 21:45 the owner: "Mac still goes windowed before full screen" (no log
+  sent; 597 is pushed). By 596 / 597's logs the start was: the window
+  shown at 1160 x 760, TSteamAPI's FMX FullScreen (50 ms, then the
+  window again), then 597's Cocoa toggleFullScreen from 300 ms after
+  StartPad - a window, a bounce and the Space's animation, every start.
+- uSteam: on macOS BigPictureWindow := bpwNone (Big Picture still known:
+  TSteamAPI's "window left as designed" line); elsewhere bpwFullScreen as
+  before.
+- uMacWindow.MacCoverAtStart (new), called from both programs' OnCreate
+  when SteamBigPicture: presentation options HideDock + HideMenuBar,
+  Position Designed, BorderStyle None, SetBounds to the display's
+  BoundsRect, Cocoa's frame to its screen's when the window knows it;
+  GCovered set, so MacIsFullScreen is True and tmPadTimer's tries ask for
+  nothing. Log line "Big Picture: the window covers the display before
+  it is shown (W x H, Cocoa's frame ...), menu bar and Dock hidden".
+- WHAT CHANGES: Big Picture on the Mac is no longer a full-screen Space
+  of its own - a borderless window over the display (what try 4 of
+  247 / 596 did). Cmd-Tab shows the menu bar and Dock again for the other
+  program. Say if the Space is wanted back (then: the window sized to
+  the display first and toggleFullScreen from OnShow - the animation
+  stays, short).
+- NOT KNOWN until it runs: keys and the pad reaching a borderless window
+  (FMX's window class should take the key - 247's try 4 relied on it);
+  whether FMX keeps the bounds set before the window is shown (the log's
+  first "library:" size says - 3440 x 1440 wanted on his display).
+
+## Zip 619 (on top of zip 618): notes only - 618 seen working
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 619, nothing else of the
+programs changed. Files: CLAUDE.md ("Where it stands", the macOS
+platform note), demos/common/uVersion.pas.
+- 22:00 the owner, of 618: "OK, that fixes it + key/mouse + stick still
+  work" - the reader on the Mac in Big Picture: no window before full
+  screen; the keyboard, the mouse and the pad reach the borderless
+  window. The builder's start with 618: not reported.
+
+## Zip 620 (on top of zip 619): notes only - 597 - 619 tested on every desktop; the Intel Mac waits for one
+NO PACKAGE REBUILD. NO BUILD: uVersion.pas is 620, nothing else of the
+programs changed. Files: CLAUDE.md ("Where it stands", "Next" 0 a and
+b2; zips 611 - 617 moved out), archive/CLAUDE.021 (611 - 617 added),
+archive/INDEX.md, demos/common/uVersion.pas.
+- 22:24 the owner: "Fine. Linux tests fine. As does SteamOS (windows
+  done in development)" and "MacIntel can wait - I've decided to obtain
+  a old, cheap, MacIntel Mini and an updated AppleTV. This will take
+  over a week to arrange."
+- NEXT by the handover: Android - and a2's question (the Controls page
+  before Android or after) asked.
+
+## Zip 621 (on top of zip 620): Settings > Controls from ONE table; the keyboard and mouse's page draws a keyboard and a mouse
+NO PACKAGE REBUILD. =====> STEAM REBUILD NEEDED <===== (EpubReader -
+uReaderInput.pas is the reader's alone, but the Controls page is in a
+Steam build; EpubBuilder unchanged). No new unit, no .dproj. NOT
+COMPILED. Files: tools/gen_reader_input.py, demos/EpubReader/src/uReaderInput.pas
+(GENERATED), demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md,
+notes/ui-design.md, demos/common/uVersion.pas (621), CLAUDE.md.
+- 22:25 the owner: "Controls page first" (before Android); 22:28 the pads:
+  "XBox Series, PS5 and Steam Controller. Steam Deck + Switch to
+  follow"; 22:31 the three GLBs; 22:33 which pad shows which ("Next" 0 a2).
+- gen_reader_input.py: CONTROLS (17 rows: what it does, 0 - 2 pad actions,
+  the keys / mouse as the keyboard page names them, the parts lit, the
+  pad's fallback names) and KEYBOARD (the drawn keys and mouse, in key
+  widths: a full keyboard's main block, Home / End / PgUp / PgDn, the
+  arrows, a mouse with left / right / wheel; 21.5 x 6.25) -> uReaderInput's
+  TReaderControl / READER_CONTROLS, TReaderKeyCap / READER_KEYBOARD,
+  READER_KEYBOARD_WIDTH / HEIGHT. Checked by the script: every row on a
+  page, its actions in the manifest, what it lights drawn. NO
+  LAYOUT_REVISION: the layouts and the manifest come out the same (the
+  .vdf files differ only in line ends here - not in the zip).
+- uMain.ShowControlsMenu: both lists from READER_CONTROLS (the pad's: the
+  rows with pad actions, Steam's glyphs; the keyboard's: the rows with
+  keys); the hand-written ROWS / KEY_ROWS are gone. Row order is the
+  table's now (both pages: Play, Back, the menu, Select library, then the
+  directions). ShowKeysHelp / KeysHelpFollow / KeysHelpEnd /
+  KeysTimerTimer: the drawn picture on the left (KEYS_HELP_SHARE 0.46 of
+  the width, at most 0.7 of the height; the menu beside it, as the
+  Remote page), the selected row's parts amber, the keys in use named,
+  the rest faint; a 100 ms timer follows the row (keys, wheel, pointer)
+  and the window's size, and hides the picture when the page goes. Log:
+  "controls: the keyboard page (its picture W of N px wide)".
+- NOT KNOWN until it runs: the picture's look and size (the Deck at
+  1280 x 800 with font 30 leaves the rows ~640 px - long values such as
+  "Backspace, Esc, right click" may wrap); the rows' text in TLabel on
+  each key at U * 0.3.
+
+## Zip 622 (on top of zip 621): the pad's Controls page shows the pad in hand, its button pressed and lit
+NO PACKAGE REBUILD. =====> STEAM REBUILD NEEDED <===== (EpubReader and
+EpubBuilder - uSteamPad is both programs'; the reader stages pads/).
+No new unit, NO .dproj in the zip (YOUR deploy_redist.py run writes the
+reader's Linux / Mac entries). NOT COMPILED, NOT RENDERED (no Blender
+here). Files: art/pads/xbox.glb, ps5.glb, steamcontroller.glb, README.md
+(all new), tools/render_pad.py (new), tools/gen_reader_input.py,
+demos/EpubReader/src/uReaderInput.pas (GENERATED),
+demos/common/uSteamPad.pas, demos/EpubReader/src/uMain.pas,
+tools/postbuild.bat, tools/deploy_redist.py, .gitignore, .gitattributes,
+notes/ui-design.md, notes/Building-distributions.md,
+demos/EpubReader/README.md, demos/common/uVersion.pas (622), CLAUDE.md,
+archive/CLAUDE.021 + archive/INDEX.md (zips 618 - 620 moved there).
+- 22:35 the owner: "pads = mine = CC0" and "OK" (staged beside the program).
+- THE MODELS (read here from the GLBs): one armature, bones A B X Y DPad
+  Stick_ / Shoulder_ / Trigger_ Left / Right Menu View Guide (none on the
+  PS5) Profile, and the Steam Controller's back grips; a press animation
+  per button, every one deepest at 0.233 s; the PS5's face presses are
+  X_Press (cross, on bone A) / Circle_ (B) / Square_ (X) / Triangle_ (Y).
+- tools/render_pad.py (Blender 4.x): imports the GLB, the pad's axes from
+  its bones (up A -> Y, right X -> B), an orthographic camera at the face
+  tilted 28 degrees from above, the remote's three suns; idle, then each
+  button posed by its animation at 0.233 s with the faces its bone
+  carries (weight >= 0.5) given an amber glowing material - the D-pad's
+  arm pressed only; <prefix>-<button>.png into art/pads/render (a b x y
+  up down left right lt rt lb rb menu view ls rs guide).
+- gen_reader_input.py: PAD_SOURCE_PICS (a binding's source -> the button's
+  picture) -> READER_PAD_PICS (action -> picture, from BINDINGS: Play a,
+  Back b, Again x, Dark y, the D-pad, ChapterPrev lt, ChapterNext rt,
+  Menu menu, Library view); checked: every pad row has a picture.
+- uSteamPad.PadModel: PS3 / PS4 / PS5 -> 'ps5'; Steam Controller (both) and
+  the Deck -> 'steam'; anything else -> 'xbox' (the owner 22:33).
+- uMain: the pad page shows the model's picture on the left (as the
+  keyboard's, KEYS_HELP_SHARE) when <model>-idle.png is found - "pads"
+  beside the program, the Mac bundle's Contents/Resources/pads, or a
+  build run from the repository: art/pads/render up to 6 levels up
+  (PadPicFolder); the row's button (two in turn, PAD_PIC_TURN_MS 900);
+  a 100 ms timer; gone with the page. Log: "controls: the pads' pictures
+  from X" / "no pads' pictures", "the pad page with its picture (model,
+  W x H px)".
+- STAGING: postbuild.bat's :pads (EpubReader, every configuration):
+  art\pads\render\*.png mirrored to pads\ (a warning when none);
+  deploy_redist.py's MEDIA_FOLDERS now a list per program - the reader's
+  art/pads/render as pads (Linux .\pads\, Mac Contents\Resources\pads\)
+  - tried here on the two .dproj files and put back.
+- TO DO ON YOUR SIDE, in order: render the three (art/pads/README.md's
+  commands); build the reader (Windows copies them); for Linux / the Mac
+  `python tools\deploy_redist.py --media-only` in C:\src\epubunum, then
+  reopen the project. The picture follows the DEFAULT bindings.
+- NOT KNOWN until rendered and run: the camera's framing and tilt, the
+  lights on the three materials, the PS5's / Steam Controller's look,
+  whether every face of a button carries its bone (a button shown
+  pressed but not lit = its weights are elsewhere - the render's log
+  says "no faces carried"), the glTF importer's action names in his
+  Blender (the render logs the actions it found).
+
+
+## Zip 623 (on top of zip 622): render_pad.py - the frame cut to the pad, the amber exact, the D-pad's arm as a wedge
+NO PACKAGE REBUILD. NO BUILD: only tools/render_pad.py changed (+ uVersion
+623, CLAUDE.md) - render the three again. Files: tools/render_pad.py,
+demos/common/uVersion.pas, CLAUDE.md.
+- 22:46 - 22:49 the owner ran 622's script (Blender 4.5; first without
+  --background / --% and from his home folder - the commands are given
+  in full in art/pads/README.md) and sent all 53 pictures: "Oops". SEEN:
+  every press posed right and its button lit (the bones and animations
+  work for all three); BUT the pad small in the top of a 1600 x ~1650
+  canvas (the camera took in something else - most likely the glTF
+  importer's hidden bone-shape "Icosphere"), the amber pale (the suns'
+  highlights on it), the D-pad's lit part ragged (the Xbox's disc, the
+  Steam Controller's "down" a scrap beside the cross).
+- render_pad.py: the meshes are only those rendered (hide_render,
+  visible_get, not in a glTF_not_exported collection; logged); the
+  frame CUT TO THE PAD - idle rendered once to <prefix>-frame.png (then
+  deleted), its alpha's bounds (numpy, Blender's own) move the camera and
+  set ortho_scale (8 % margin) and the height; the lit material an
+  Emission node alone (exact amber under 'Standard'); the D-pad's arm a
+  WEDGE - faces within 45 degrees of the direction seen from the face,
+  not the middle 15 %.
+- KEPT: the yellow face on the centre (Guide / PS) button is the models'
+  own texture - not ours.
+- NOT KNOWN until rendered: the cut frame (a pressed trigger moving out
+  of the idle outline is within the margin?), the wedge on each D-pad.
+
+
+## Zip 624 (on top of zip 623): render_pad.py - the D-pad's pictures at rest, the arm's edge along the mesh
+NO PACKAGE REBUILD. NO BUILD: tools/render_pad.py (+ art/pads/README.md,
+uVersion 624, CLAUDE.md) - render the three again. Files:
+tools/render_pad.py, art/pads/README.md, demos/common/uVersion.pas,
+CLAUDE.md, archive/CLAUDE.021 + INDEX.md (zip 621 moved there).
+- 22:53 the owner sent 623's renders (ps5 / steam / xbox: idle, a, lt,
+  up): THE FRAME AND THE AMBER ARE RIGHT now on all three; the PS5's all
+  clean. LEFT: steam-up - the model's DPad_Up tilts the cross so far that
+  the up arm sinks out of sight (a scrap of its edge lit); xbox-up - the
+  wedge clean but for teeth at the middle (the disc's triangles meet
+  there; 623 chose faces by their centres).
+- render_pad.py: the D-pad's four pictures with the pad AT REST (no press
+  pose - the wedge says the direction); a face is the arm's when EVERY
+  corner is within 45 + 5 degrees of the direction or within 20 % of the
+  reach of the middle (ARM_SLACK, ARM_CENTRE), its centre still outside
+  the middle 15 %.
+- NOT KNOWN until rendered: the Steam Controller's and the Xbox's four
+  D-pad pictures (the PS5's had no fault).
+
+
+
+## Zip 625 (on top of zip 624): render_pad.py - the pad square to the view, equal margins, the D-pad cut along its diagonals
+NO PACKAGE REBUILD. NO BUILD: tools/render_pad.py (+ uVersion 625,
+CLAUDE.md, archive/CLAUDE.021 + INDEX.md - zip 622 moved there) - render
+the three again.
+- 22:58 the owner sent 624's xbox-right, xbox-up, steam-up: the wedges'
+  edges still teeth at the middle and ragged at the sides (624's corner
+  rule); 22:59 "The renders are slightly rotated - looks wrong"; 23:00
+  "All edges should balance - top/bottom and left/right".
+- THE AXES: up (A -> Y) and right (X -> B) from the bones are squared to
+  the nearest world axis when within SNAP_DEGREES (20) - the buttons'
+  bones are not quite in line, so the pad came out turned; logged
+  ("squared to the world axis ..., n degrees off"). The tilt is about the
+  pad's own left-right axis, so the two sides stay mirror images.
+- THE MARGIN: MARGIN (4 % of the pad's width) the same on all four sides
+  (624: 4 % of each side's own length).
+- THE D-PAD: its faces CUT along its two diagonals through its middle
+  (bmesh bisect_plane; the new corners keep the bone's weights), then an
+  arm is the pieces in its quarter - a clean wedge to the middle. The
+  middle is the middle of the D-pad's outline, seen from the face.
+  ARM_ANGLE / ARM_MIDDLE / ARM_SLACK / ARM_CENTRE gone.
+- NOT KNOWN until rendered: the cut's lines faintly visible in the dark
+  D-pad's shading (its normals interpolated at the cut); whether every
+  model is square to the world's axes (the log says each axis's offset).
+
+
+## Zip 626 (on top of zip 625): notes/pad-renders.md - rendering and deploying the pads; tools/pad_logo.py
+NO PACKAGE REBUILD. NO BUILD. Files: notes/pad-renders.md (new),
+tools/pad_logo.py (new), art/pads/README.md, demos/common/uVersion.pas
+(626), CLAUDE.md.
+- 23:05 the owner on 625's renders: "They look OK - not certain though.
+  Will know better in app when I can switch pads"; "Can you detail how I
+  re-render and deploy the pads in notes/pad-renders.md"; "I'll change
+  the logo (it's a Quaternius one) for ours at some point in the next
+  day or two".
+- notes/pad-renders.md: what is where, which model for which pad, the
+  render commands in full and their log lines, what right looks like,
+  deploying (Windows postbuild; Linux / Mac deploy_redist --media-only
+  and reopen the project), the reader's log lines, the logo, a new
+  model, what to do when wrong.
+- THE LOGO: each GLB embeds ONE picture "Logo" (the PS5's "Logo.png"),
+  512 x 512 PNG, the same 30726 bytes in all three - the centre button's
+  face. tools/pad_logo.py swaps it for a square PNG without Blender (the
+  GLB's JSON and binary chunk rewritten, every other buffer view byte for
+  byte - tried here on copies of the three: views and the rest of the
+  JSON unchanged, 33 / 37 / 37 animations kept); --check only reports.
+  Ours to be kept as art/pads/logo.png; render again after.
+- STILL OPEN from 625: the pads seen in the reader, switching pads.
+
+
+## Zip 627 (on top of zip 626): the reader's logo on the pads' centre button
+NO PACKAGE REBUILD. NO BUILD - render the three again. Files:
+art/pads/logo.png (new), art/pads/xbox.glb, ps5.glb, steamcontroller.glb
+(the logo swapped), tools/make_ios_icons.py (--pad-logo),
+art/pads/README.md, notes/pad-renders.md, demos/common/uVersion.pas
+(627), CLAUDE.md, archive/CLAUDE.021 + INDEX.md (zip 623 moved there).
+- 23:11 the owner: "You've already created a Logo for Reader - we'll
+  just use that".
+- art/pads/logo.png: the reader's icon art (make_ios_icons.py's book and
+  badge - the iOS / Apple TV design) on its navy, 512 x 512; the art
+  centred by its outline and kept within PAD_LOGO_RADIUS (0.36 of the
+  side) of the middle - the round button shows a circle, the PS5's the
+  least (its UVs u 0.115 - 0.914, v 0.081 - 0.916; the Xbox's and the
+  Steam Controller's 0.013 - 0.987). Made by `python3
+  tools/make_ios_icons.py --pad-logo`; the iOS icons unchanged.
+- The three GLBs: swapped HERE by tools/pad_logo.py (each "the logo
+  swapped (18373 bytes)"; --check after: all three 512 x 512, 18373
+  bytes). The Quaternius picture is gone from them.
+- NOT KNOWN until rendered: how the art reads at the button's size in
+  the pictures (small - the button is a fraction of the pad).
+
+
+## Zip 628 (on top of zip 627): the Controls page - the picture ABOVE the rows
+NO PACKAGE REBUILD. =====> STEAM REBUILD NEEDED <===== (EpubReader and
+EpubBuilder - uPadMenu is both programs'). No .dproj. NOT COMPILED.
+Files: demos/EpubReader/src/uPadMenu.pas, demos/EpubReader/src/uMain.pas,
+notes/ui-design.md, demos/common/uVersion.pas (628), CLAUDE.md,
+archive/CLAUDE.021 + INDEX.md (zip 624 moved there).
+- 23:22 the owner: "We haven't actually got a controls page yet... It
+  should show the current controller and be marked with the functions
+  each button does. The same should apply to Keyboard/Mouse"; 23:59 the
+  Shield's Remote page sent as the model ("The right pane scrolls while
+  the left pane highlights button. This will need laying out differently
+  owing to image aspect ratio"); asked, chosen: "Picture above, rows
+  below".
+- uPadMenu: NextPictureHeight (the next Show leaves that much room under
+  the title, over the rows) and PictureArea (a TLayout, Align Top, under
+  the rule and the text, hidden when a Show has none) - nothing else
+  changes for any other menu.
+- uMain: ControlsPicRoom(aspect) - the box CONTROLS_SHARE (0.8) of the
+  width, no wider than CONTROLS_ASPECT (1.3) heights, MinWidth set for
+  the Show (0 after); the picture across the inner width, at most
+  CONTROLS_PIC_HIGH (0.42) of the height. The keyboard's box (FKeysBox)
+  and the pad's (FPadPicBox) are parented in PictureArea and centred in
+  it (KeysHelpFollow / PadPicFollow measure the area, not the window);
+  the pad's shape read from its idle PNG. KEYS_HELP_SHARE / _HIGH gone.
+  Log: "controls: the keyboard above the rows (N px high)", "controls:
+  the pad above the rows (model, aspect, N px high)".
+- NOT KNOWN until run: the area's size right after the Show (the pad's
+  timer and the keyboard's size check put it right within 100 ms if it
+  is late); how many rows show under the picture on the Deck (800 high:
+  a 336 px picture); a pad swapped mid-page (owed, after the test).
+
+
+## Zip 629 (on top of zip 628): the Controls page - the Deck always its own controls; why the keyboard's page
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md,
+demos/common/uVersion.pas (629), CLAUDE.md, archive/CLAUDE.021 +
+INDEX.md (zip 625 moved there).
+- 00:18 the owner (628's build): "Only shows keyboard/mouse - not
+  relevant for Steam Deck anyway". WHERE it ran and why it chose the
+  keyboard's page: NOT KNOWN (no log yet) - the page takes the keyboard's
+  when FPad is nil (no Steam - a run from the IDE) or FPadKeys (a key,
+  the mouse, or a desktop's track pad / touch screen used last).
+- ShowControlsMenu: SteamOnDeck and a pad object -> the pad's page,
+  always; otherwise as before, with a log line saying why the keyboard's
+  page: "no pad here (not a Steam build, or Steam not running)" or "a
+  key or the mouse was used last (pads connected: N)".
+- ASKED: which machine, and the log's "controls:" lines.
+
+
+## Zip 630 (on top of zip 629): render_pad.py - the readers' amber exact (linear in Blender); the pads copied with a hand-copied build
+NO PACKAGE REBUILD. NO BUILD - render the three again. Files:
+tools/render_pad.py, notes/pad-renders.md, demos/common/uVersion.pas
+(630), CLAUDE.md, archive/CLAUDE.021 + INDEX.md (zip 626 moved there).
+- 00:23 - 00:36 629 run on Windows in Big Picture (the build copied by
+  hand to the Steam library's folder): the pad's page at first without
+  its picture - pads\ not copied (the log: "no pads' pictures"); then
+  with it, screenshots of all three pads: THE LAYOUT WORKS (the picture
+  above, the rows below, the selected row's button lit), the reader's
+  logo on the centre buttons. Screenshot on Windows from the pad: Xbox
+  button + RIGHT TRIGGER (not RB).
+- SEEN in them: the lit button PALE YELLOW (~255, 224, 110), not the
+  readers' amber (255, 190, 40): render_pad.py gave Blender the sRGB
+  numbers where its colour inputs are LINEAR. Now linear(AMBER) (1.0,
+  0.515, 0.021); 'Standard' turns it back to $FFBE28. render_remote.py
+  has the same AMBER the same way (the Shield's lit Menu button is pale
+  too) - NOT changed: the TV's pictures are another deploy; offered.
+- notes/pad-renders.md: the amber to look for; a hand-copied build takes
+  pads\ with it (the robocopy line).
+- ALSO SEEN, offered not done: the last row cut in half at the box's foot
+  (the rows' room is what is left, not a whole number of rows); a pad
+  swapped mid-page (owed).
+

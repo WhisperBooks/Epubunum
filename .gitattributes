@@ -9,3 +9,5 @@
 *.jpg binary
 *.ico binary
 *.res binary
+*.glb binary
+*.fbx binary

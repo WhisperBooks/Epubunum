@@ -72,10 +72,20 @@ type
     FResolved: Boolean;
     { When the handles were last looked up (ms). }
     FLastResolve: UInt64;
-    { The pad that pressed last (0 = none yet). }
+    { THE PAD IN USE (zip 635, the owner 2026-12-04 01:03: "the current
+      control method should be the pad that last provided input"): the one
+      whose button was pressed - or stick pushed - last; until then, or
+      once it is gone, the first connected (one is always assigned while
+      any is connected); 0 = no pad. }
     FActivePad: UInt64;
     { The pads at the last Poll. }
     FPads: TArray<UInt64>;
+    { Each of FPads' buttons held at the last Poll (in FPads' order): a
+      press is new FOR THAT PAD, so a button held on one pad does not hide
+      the same button pressed on another (zip 635). }
+    FPadDown: TArray<TArray<Boolean>>;
+    { The pad in use last written to the log (0 = none yet). }
+    FNotedPad: UInt64;
     {$ENDIF}
     { Started: ISteamInput runs and the manifest was given. }
     FStarted: Boolean;
@@ -131,6 +141,12 @@ type
     function PadName: string;
     { Number of buttons. }
     function Count: Integer;
+    { The model whose pictures the Controls page shows for the pad in hand
+      (tools/render_pad.py's prefixes; the owner, 2026-12-03 22:33: "Any
+      Playstation = PS5, Steam Controller = itself + Steam Deck, XBox =
+      itself + anything else").
+      @returns('ps5', 'steam' or 'xbox'; '' when there is no pad) }
+    function PadModel: string;
     { True once started. }
     property Started: Boolean read FStarted;
     { Pads connected at the last Poll. }
@@ -148,6 +164,9 @@ uses
 const
   { The handles are looked up again this often until found (ms). }
   RESOLVE_RETRY_MS = 500;
+  { A stick pushed this far (of 1) is input: its pad is the one in use
+    (zip 635). }
+  STICK_IN_USE = 0.5;
 
 {$IFDEF STEAMBUILD}
 { ISteamInput's plug-in when it has been started. }
@@ -342,6 +361,35 @@ begin
   {$ENDIF}
 end;
 
+function TSteamPad.PadModel: string;
+{$IFDEF STEAMBUILD}
+var
+  P: TSteamInputPlugin;
+  Pad: UInt64;
+{$ENDIF}
+begin
+  Result := '';
+  {$IFDEF STEAMBUILD}
+  P := InputPlugin;
+  Pad := TargetPad;
+  if (P = nil) or not P.Started or (Pad = 0) then
+    Exit;
+  try
+    case P.GetInputTypeForHandle(Pad) of
+      k_ESteamInputType_PS3Controller, k_ESteamInputType_PS4Controller, k_ESteamInputType_PS5Controller:
+        Result := 'ps5';
+      k_ESteamInputType_SteamController, k_ESteamInputType_SteamController2026,
+        k_ESteamInputType_SteamDeckController:
+        Result := 'steam';
+    else
+      Result := 'xbox';
+    end;
+  except
+    Result := 'xbox';
+  end;
+  {$ENDIF}
+end;
+
 {$IFDEF STEAMBUILD}
 procedure TSteamPad.Resolve;
 var
@@ -381,11 +429,14 @@ var
   P: TSteamInputPlugin;
   Pads: TSteamInputHandleArray;
   Pad: InputHandle_t;
-  Down: TArray<Boolean>;
+  Down, PadDown: TArray<Boolean>;
+  OldPads: TArray<UInt64>;
+  OldDown, NewDown: TArray<TArray<Boolean>>;
   D: InputDigitalActionData_t;
   A: InputAnalogActionData_t;
-  I: Integer;
+  I, J, K: Integer;
   Now_: UInt64;
+  Known: Boolean;
 {$ENDIF}
 begin
   SetLength(APresses, Length(FNames));
@@ -401,9 +452,25 @@ begin
   try
     P.RunFrame(False);
     Pads := P.ConnectedControllers;
+    // the last Poll's pads and what each held (a new press is per pad)
+    OldPads := FPads;
+    OldDown := FPadDown;
     SetLength(FPads, Length(Pads));
     for I := 0 to High(Pads) do
       FPads[I] := Pads[I];
+    // a pad in use is always assigned: the one used last while it is
+    // connected, else the first (zip 635)
+    Known := False;
+    for I := 0 to High(Pads) do
+      if Pads[I] = FActivePad then
+        Known := True;
+    if not Known then
+    begin
+      if Length(Pads) > 0 then
+        FActivePad := Pads[0]
+      else
+        FActivePad := 0;
+    end;
     if Length(Pads) <> FPadCount then
     begin
       FPadCount := Length(Pads);
@@ -417,25 +484,52 @@ begin
         Exit;
     end;
     SetLength(Down, Length(FNames));
-    for Pad in Pads do
+    SetLength(NewDown, Length(Pads));
+    for K := 0 to High(Pads) do
     begin
+      Pad := Pads[K];
+      // this pad's place at the last Poll (-1: just connected)
+      J := -1;
+      for I := 0 to High(OldPads) do
+        if (OldPads[I] = Pad) and (I <= High(OldDown)) then
+          J := I;
+      SetLength(PadDown, Length(FNames));
       P.ActivateActionSet(Pad, FSet);
       for I := 0 to High(FNames) do
       begin
         D := P.GetDigitalActionData(Pad, FButtons[I]);
+        PadDown[I] := D.bState;
         if D.bState then
         begin
           Down[I] := True;
-          // a new press: this pad is in the user's hands
-          if not FHeld[I] then
+          // a new press ON THIS PAD: it is in the user's hands
+          if (J < 0) or (I > High(OldDown[J])) or not OldDown[J][I] then
             FActivePad := Pad;
         end;
       end;
+      NewDown[K] := PadDown;
+      PadDown := nil;
       if FStick <> 0 then
       begin
         A := P.GetAnalogActionData(Pad, FStick);
         if Abs(A.y) > Abs(AStickY) then
           AStickY := A.y;
+        // a stick pushed well over is input too
+        if Abs(A.y) > STICK_IN_USE then
+          FActivePad := Pad;
+      end;
+    end;
+    FPadDown := NewDown;
+    // the pad in use changed: one line (the Controls page and every
+    // button's picture follow it - TargetPad)
+    if FActivePad <> FNotedPad then
+    begin
+      FNotedPad := FActivePad;
+      if FActivePad <> 0 then
+      begin
+        if FNote <> '' then
+          FNote := FNote + '; ';
+        FNote := FNote + Format('pad: in use now - %s (%d connected)', [PadName, Length(Pads)]);
       end;
     end;
     for I := 0 to High(FNames) do

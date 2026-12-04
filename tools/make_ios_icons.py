@@ -19,8 +19,16 @@ iPad's 152 / 167, Spotlight 80 / 120, Settings 58 / 87, Notification
 a file).
 
 Drawn 4x larger and scaled down.
+
+  python3 tools/make_ios_icons.py --pad-logo
+writes instead art/pads/logo.png (zip 627): the same art for the game
+pads' round centre button (tools/pad_logo.py puts it in the models) -
+512 x 512, the navy ground to the edges, the book and badge centred and
+shrunk to fit inside PAD_LOGO_RADIUS of the middle (the PS5's button
+shows the least of the picture: u 0.115 - 0.914, v 0.081 - 0.916).
 """
 import os
+import sys
 from PIL import Image, ImageDraw
 
 NAVY = (28, 52, 84, 255)
@@ -120,7 +128,53 @@ def icon(size):
     return im.resize((size, size), Image.LANCZOS).convert('RGB')
 
 
+# the pads' logo: its size, and how far from the middle the art may reach
+# (a share of the side; the round button shows a circle of about 0.4)
+PAD_LOGO = os.path.join('art', 'pads', 'logo.png')
+PAD_LOGO_SIZE = 512
+PAD_LOGO_RADIUS = 0.36
+
+
+def art_only(size):
+    """The book and badge alone on a clear square of size, drawn as the
+    icon's art fills it."""
+    im = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    p = Pen(im, 0, 0, size)
+    book(p)
+    badge(p)
+    return im
+
+
+def pad_logo():
+    """The pads' centre-button picture: the art, centred by its outline and
+    shrunk so no part of it is further than PAD_LOGO_RADIUS from the
+    middle, on the navy ground."""
+    S = PAD_LOGO_SIZE * SS
+    art = art_only(S)
+    box = art.getbbox()
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    alpha = art.getchannel('A').load()
+    far = 0.0
+    step = 4
+    for y in range(box[1], box[3], step):
+        for x in range(box[0], box[2], step):
+            if alpha[x, y]:
+                far = max(far, ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5)
+    far += step
+    scale = PAD_LOGO_RADIUS * S / far
+    small = art.resize((round(S * scale), round(S * scale)), Image.LANCZOS)
+    im = ground(S, S)
+    im.alpha_composite(small, (round(S / 2 - cx * scale), round(S / 2 - cy * scale)))
+    im = im.resize((PAD_LOGO_SIZE, PAD_LOGO_SIZE), Image.LANCZOS).convert('RGB')
+    os.makedirs(os.path.dirname(PAD_LOGO), exist_ok=True)
+    im.save(PAD_LOGO)
+    print('wrote', PAD_LOGO, PAD_LOGO_SIZE, '(the art scaled %.2f, centred)' % scale)
+
+
 def main():
+    if '--pad-logo' in sys.argv[1:]:
+        pad_logo()
+        return
     os.makedirs(OUT, exist_ok=True)
     for cls, size in CLASSES:
         name = os.path.join(OUT, cls + '.png')
