@@ -121,6 +121,17 @@ type
     LinkId: string;
     { The link: the BookManagers paired. }
     LinkTokens: string;
+    { The link site (link.epubunum.com; zip 638): this reader's key there,
+      which Register gave ('' = not made known yet). A SECRET: never
+      logged. Settings key "siteKey". }
+    SiteKey: string;
+    { The link site: an account has this reader (the code was typed on
+      the site). Settings key "siteClaimed". }
+    SiteClaimed: Boolean;
+    { The link site: the tokens of LinkTokens that came by a ticket of
+      the site (a line each) - what Sign out of the link site forgets.
+      Settings key "siteTokens". }
+    SiteTokens: string;
     { An iPhone / iPad: BookManager's address as typed (zip 409). }
     ManagerHost: string;
     { The library chosen in Select Library (zip 471: "bookmanager",
@@ -260,8 +271,10 @@ begin
         TB := BookFileName(RB.FileName);
       Result := 0;
       case Sort of
+        // the first creator's name, surname first - not each publisher's
+        // file-as (zip 642)
         lsAuthor:
-          Result := CompareSortKeys(RA.AuthorSort, RB.AuthorSort);
+          Result := CompareSortKeys(AuthorKeyOf(RA.Author, RA.AuthorSort), AuthorKeyOf(RB.Author, RB.AuthorSort));
         lsYear:
           if (RA.Year = 0) <> (RB.Year = 0) then
             Result := Ord(RA.Year = 0) - Ord(RB.Year = 0)
@@ -272,7 +285,7 @@ begin
       end;
       // then by author (a year's or a genre's books), then by title
       if (Result = 0) and (Sort in [lsYear, lsGenre]) then
-        Result := CompareSortKeys(RA.AuthorSort, RB.AuthorSort);
+        Result := CompareSortKeys(AuthorKeyOf(RA.Author, RA.AuthorSort), AuthorKeyOf(RB.Author, RB.AuthorSort));
       if Result = 0 then
         Result := CompareText(TitleSortOf(TA), TitleSortOf(TB));
       // the same: as last opened
@@ -329,6 +342,9 @@ begin
       S.BooksTrees := nil;
       O.TryGetValue<string>('linkId', S.LinkId);
       O.TryGetValue<string>('linkTokens', S.LinkTokens);
+      O.TryGetValue<string>('siteKey', S.SiteKey);
+      O.TryGetValue<Boolean>('siteClaimed', S.SiteClaimed);
+      O.TryGetValue<string>('siteTokens', S.SiteTokens);
       O.TryGetValue<string>('managerHost', S.ManagerHost);
       O.TryGetValue<string>('library', S.ChosenLibrary);
       O.TryGetValue<string>('downloadTo', S.DownloadTo);
@@ -456,6 +472,14 @@ begin
       O.AddPair('linkId', S.LinkId);
     if S.LinkTokens <> '' then
       O.AddPair('linkTokens', S.LinkTokens);
+    // the link site (zip 638): the key, whether an account has this
+    // reader, the tokens that came by its tickets
+    if S.SiteKey <> '' then
+      O.AddPair('siteKey', S.SiteKey);
+    if S.SiteClaimed then
+      O.AddPair('siteClaimed', TJSONBool.Create(True));
+    if S.SiteTokens <> '' then
+      O.AddPair('siteTokens', S.SiteTokens);
     // an iPhone / iPad: BookManager's address as typed (zip 409)
     if S.ManagerHost <> '' then
       O.AddPair('managerHost', S.ManagerHost);

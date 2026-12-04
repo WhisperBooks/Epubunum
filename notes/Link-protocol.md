@@ -260,6 +260,18 @@ The site's calls are web/link's README ("The endpoints").
 - 404 from /pair/ticket: that BookManager takes no tickets (in no
   account, or older) - the 6-digit code then. 403: the ticket is not
   good (another account, too late). 429: too many refused in a minute.
+- BUILT, the Delphi reader: joining and Sign out (zip 638 - uMain's
+  StartPairing / AskSite / SiteSignOut; the settings `siteKey` (secret),
+  `siteClaimed`, `siteTokens` - the tokens got by ticket, a line each,
+  what Sign out forgets); the pairing by ticket zip 639 (FStreams'
+  OnUnpaired at every look -> StreamUnpaired -> PairByTicket: /info
+  "ticket", ticket.php, /pair/ticket with client=<reader id>; once per
+  BookManager per 5 minutes when it does not work). It goes straight to
+  ticket.php - the site's 403 says "not of this account" - rather than
+  asking status.php for the account's list first.
+- THE SITE (zip 639): a program's "Open in browser" (`?code=` in the
+  address) shows the program at once to a signed-in browser - ONE press,
+  "Yes, add it"; the "Add it" step that only showed it went.
 
 ## 7. Streaming (a TV, the iPad, an Android phone since zip 480, the desktop reader since zip 487 - and the Apple TV)
 

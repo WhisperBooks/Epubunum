@@ -176,6 +176,10 @@ type
     FNoteColor: TAlphaColor;
     { Backing field of @link(ShowProgress). }
     FShowProgress: Boolean;
+    { Backing field of @link(FooterLeft). }
+    FFooterLeft: string;
+    { Backing field of @link(FooterRight). }
+    FFooterRight: string;
     { Backing field of @link(ChapterBreaks). }
     FChapterBreaks: TArray<Integer>;
     { First highlighted word (book index), -1 = none. }
@@ -288,6 +292,10 @@ type
     function TextHeight: Single;
     { Shows or hides the progress strip. }
     procedure SetShowProgress(const AValue: Boolean);
+    { FooterLeft's setter: drawn again when it changed. }
+    procedure SetFooterLeft(const AValue: string);
+    { FooterRight's setter: drawn again when it changed. }
+    procedure SetFooterRight(const AValue: string);
     { Sets the chapter breaks; lays out again. }
     procedure SetChapterBreaks(const AValue: TArray<Integer>);
     { True when block ABlock of the shown document starts at a word of
@@ -437,6 +445,13 @@ type
     { A strip at the bottom of the view with how far through the book it
       is (@link(Progress), as a percentage); the text scrolls above it. }
     property ShowProgress: Boolean read FShowProgress write SetShowProgress default False;
+    { Words at the progress strip's left - the book's title and author in
+      EpubReader (zip 647) - cut with "..." where they would reach the
+      percentage. '' = none. }
+    property FooterLeft: string read FFooterLeft write SetFooterLeft;
+    { Words at the progress strip's right - the time in EpubReader's Big
+      Picture and on a TV (zip 647) - cut as FooterLeft. '' = none. }
+    property FooterRight: string read FFooterRight write SetFooterRight;
     { A word was clicked. }
     property OnWordClick: TEpubWordEvent read FOnWordClick write FOnWordClick;
     { Another document is shown. }
@@ -1606,6 +1621,24 @@ begin
   Result := Max(1, Height - FooterHeight);
 end;
 
+procedure TEpubView.SetFooterLeft(const AValue: string);
+begin
+  if AValue = FFooterLeft then
+    Exit;
+  FFooterLeft := AValue;
+  if FShowProgress then
+    Redraw;
+end;
+
+procedure TEpubView.SetFooterRight(const AValue: string);
+begin
+  if AValue = FFooterRight then
+    Exit;
+  FFooterRight := AValue;
+  if FShowProgress then
+    Redraw;
+end;
+
 procedure TEpubView.SetShowProgress(const AValue: Boolean);
 begin
   if AValue = FShowProgress then
@@ -1646,12 +1679,33 @@ end;
 
 procedure TEpubView.DrawFooter(const ACanvas: ISkCanvas; const ARect: TRectF);
 var
-  P: Single;
-  PS: ISkParagraphStyle;
-  TS: ISkTextStyle;
-  Builder: ISkParagraphBuilder;
-  Para: ISkParagraph;
+  P, Size, Mid, Half, Gap, Side: Single;
   Paint: ISkPaint;
+  Para: ISkParagraph;
+
+  { One line of the strip: its words in the text colour made fainter, cut
+    with "..." at AWidth. }
+  function Line(const AText: string; AAlign: TSkTextAlign; AWidth: Single): ISkParagraph;
+  var
+    PS: ISkParagraphStyle;
+    TS: ISkTextStyle;
+    Builder: ISkParagraphBuilder;
+  begin
+    PS := NewParagraphStyle(AAlign);
+    PS.MaxLines := 1;
+    PS.Ellipsis := '...';
+    Builder := TSkParagraphBuilder.Create(PS, Fonts, True);
+    TS := TSkTextStyle.Create;
+    TS.Color := (FTextColor and $00FFFFFF) or $A0000000;
+    TS.FontSize := Size;
+    TS.FontFamilies := [TEXT_FAMILY];
+    Builder.PushStyle(TS);
+    Builder.AddText(AText);
+    Builder.Pop;
+    Result := Builder.Build;
+    Result.Layout(Max(1, AWidth));
+  end;
+
 begin
   P := Progress;
   if P < 0 then
@@ -1664,19 +1718,28 @@ begin
   Paint.Color := (FTextColor and $00FFFFFF) or $30000000;
   ACanvas.DrawLine(PointF(ARect.Left + FPageMargin, ARect.Top + 0.5), PointF(ARect.Right - FPageMargin,
     ARect.Top + 0.5), Paint);
-  // the percentage, centred, in the text colour made fainter
-  PS := NewParagraphStyle(TSkTextAlign.Center);
-  Builder := TSkParagraphBuilder.Create(PS, Fonts, True);
-  TS := TSkTextStyle.Create;
-  TS.Color := (FTextColor and $00FFFFFF) or $A0000000;
-  TS.FontSize := Max(11, FFontSize * 0.65);
-  TS.FontFamilies := [TEXT_FAMILY];
-  Builder.PushStyle(TS);
-  Builder.AddText(Format('%d%%', [Trunc(P * 100)]));
-  Builder.Pop;
-  Para := Builder.Build;
-  Para.Layout(ARect.Width);
+  // the percentage, centred
+  Size := Max(11, FFontSize * 0.65);
+  Para := Line(Format('%d%%', [Trunc(P * 100)]), TSkTextAlign.Center, ARect.Width);
   Para.Paint(ACanvas, ARect.Left, ARect.Top + (ARect.Height - Para.Height) / 2);
+  // FooterLeft and FooterRight beside it (zip 647), each in the room
+  // between the page's margin and the percentage
+  Half := Para.LongestLine / 2;
+  Mid := ARect.Left + ARect.Width / 2;
+  Gap := Size;
+  Side := Mid - Half - Gap - (ARect.Left + FPageMargin);
+  if Side < Size * 3 then
+    Exit;
+  if FFooterLeft <> '' then
+  begin
+    Para := Line(FFooterLeft, TSkTextAlign.Left, Side);
+    Para.Paint(ACanvas, ARect.Left + FPageMargin, ARect.Top + (ARect.Height - Para.Height) / 2);
+  end;
+  if FFooterRight <> '' then
+  begin
+    Para := Line(FFooterRight, TSkTextAlign.Right, Side);
+    Para.Paint(ACanvas, Mid + Half + Gap, ARect.Top + (ARect.Height - Para.Height) / 2);
+  end;
 end;
 
 function TEpubView.WordAt(X, Y: Single): Integer;

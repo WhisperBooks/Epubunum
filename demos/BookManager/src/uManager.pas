@@ -186,11 +186,11 @@ type
       its colours are the style's, light). }
     layTabs: TLayout;
     { Dark: a box per tab in layTabs. }
-    FTabBoxes: array[0..4] of TRectangle;
+    FTabBoxes: array[0..5] of TRectangle;
     { Dark: each box's name. }
-    FTabLabels: array[0..4] of TLabel;
+    FTabLabels: array[0..5] of TLabel;
     { Dark: a dark sheet behind each tab's controls. }
-    FTabBacks: array[0..4] of TRectangle;
+    FTabBacks: array[0..5] of TRectangle;
     { Dark: looked at again twice a second (a style applied again, a
       list's new rows). }
     tmDark: TTimer;
@@ -280,6 +280,20 @@ type
     { Send to phone (zip 354; owner 16:27, "link and send books to
       internal phone storage"): the tab. }
     tabPhone: TTabItem;
+    { Library (zip 640): the folders whose books are served to the
+      readers - the fetch folder and those added. }
+    tabLibrary: TTabItem;
+    { The library's folders, each with its books' count. }
+    lbLibrary: TListBox;
+    { The folders added to the library (zip 640; the owner: "Some machines
+      have limited drive space ... allow Delphi Manager to add extra
+      library locations ... remote storage"), beside FFetchFolder. }
+    FLibFolders: TArray<string>;
+    { The books in each of LibraryFolders, as last counted (-1 = not
+      counted yet, -2 = the folder could not be read). }
+    FLibCounts: TArray<Integer>;
+    { The library's folders are being counted (in a thread). }
+    FLibCounting: Boolean;
     { The phones heard (EpubReader open on them). }
     cbPhone: TComboBox;
     { The phone link's state. }
@@ -539,6 +553,27 @@ type
     procedure btnFetchNewClick(Sender: TObject);
     { Folder...: where fetched books go. }
     procedure btnFetchFolderClick(Sender: TObject);
+    { The folders served to the readers: FFetchFolder first, then
+      FLibFolders.
+      @returns(the folders) }
+    function LibraryFolders: TArray<string>;
+    { lbLibrary from LibraryFolders and FLibCounts. }
+    procedure FillLibrary;
+    { Counts each library folder's books in a thread (a folder on another
+      computer may take a while), LibraryCounted then. }
+    procedure CountLibrary;
+    { CountLibrary's answer, in the window's thread.
+      @param(AFolders  the folders counted)
+      @param(ACounts  their books (-2 = not read)) }
+    procedure LibraryCounted(const AFolders: TArray<string>; const ACounts: TArray<Integer>);
+    { Library > Add folder...: a folder (a drive, a share of another
+      computer) whose books are served too. }
+    procedure btnLibAddClick(Sender: TObject);
+    { Library > Remove: the folder selected leaves the library (its files
+      stay where they are). The fetch folder is not removed here. }
+    procedure btnLibRemoveClick(Sender: TObject);
+    { Library > Count again. }
+    procedure btnLibRefreshClick(Sender: TObject);
     { Fetches the books AIndexes of FBooks (those here are skipped). }
     procedure Fetch(const AIndexes: TArray<Integer>);
     { The file a fetched book AName becomes. }
@@ -713,7 +748,7 @@ const
   { Dark mode: the frame of the other tabs' boxes. }
   DARK_FRAME = $FF4A4F5C;
   { The tabs' names in layTabs: the tab items' texts. }
-  TAB_NAMES: array[0..4] of string = ('Creator', 'Books Made', 'Reader', 'Progress', 'Log');
+  TAB_NAMES: array[0..5] of string = ('Creator', 'Books Made', 'Reader', 'Library', 'Progress', 'Log');
   { Room left free on this computer's drive when books are fetched
     (1 GiB). }
   FETCH_RESERVE = Int64(1024) * 1024 * 1024;
@@ -864,6 +899,11 @@ begin
       FFetchFolder := Ini.ReadString('Folders', 'Fetch', FFetchFolder);
       FAddFolder := Ini.ReadString('Folders', 'Add', FAddFolder);
       FDark := Ini.ReadBool('View', 'Dark', True);
+      // the folders added to the library (zip 640)
+      FLibFolders := nil;
+      for I := 1 to Ini.ReadInteger('Library', 'Count', 0) do
+        if Trim(Ini.ReadString('Library', 'Folder' + IntToStr(I), '')) <> '' then
+          FLibFolders := FLibFolders + [Trim(Ini.ReadString('Library', 'Folder' + IntToStr(I), ''))];
       FSiteId := Ini.ReadString('Link', 'Id', '');
       FSiteKey := Ini.ReadString('Link', 'Key', '');
       FSiteClaimed := Ini.ReadBool('Link', 'Claimed', False);
@@ -906,6 +946,11 @@ begin
       Ini.WriteString('Folders', 'Fetch', FFetchFolder);
       Ini.WriteString('Folders', 'Add', FAddFolder);
       Ini.WriteBool('View', 'Dark', FDark);
+      // the folders added to the library (zip 640)
+      Ini.EraseSection('Library');
+      Ini.WriteInteger('Library', 'Count', Length(FLibFolders));
+      for I := 0 to High(FLibFolders) do
+        Ini.WriteString('Library', 'Folder' + IntToStr(I + 1), FLibFolders[I]);
       // the link site: nothing is written until Account... was used
       if FSiteId <> '' then
       begin
@@ -968,7 +1013,8 @@ begin
     0: Result := tabSend;
     1: Result := tabBooks;
     2: Result := tabPhone;
-    3: Result := tabProgress;
+    3: Result := tabLibrary;
+    4: Result := tabProgress;
   else
     Result := tabLog;
   end;
@@ -1119,7 +1165,8 @@ begin
     FTabBoxes[I].Parent := layTabs;
     FTabBoxes[I].Align := TAlignLayout.Left;
     FTabBoxes[I].Position.X := 100000;
-    FTabBoxes[I].Width := 175;
+    // six tabs since zip 640 (Library): 155 each fits the window's width
+    FTabBoxes[I].Width := 155;
     FTabBoxes[I].Margins.Right := GAP div 2;
     FTabBoxes[I].XRadius := 6;
     FTabBoxes[I].YRadius := 6;
@@ -1138,6 +1185,7 @@ begin
     FTabLabels[I].TextSettings.FontColor := DARK_TEXT;
     FTabLabels[I].TextSettings.HorzAlign := TTextAlign.Center;
     FTabLabels[I].WordWrap := False;
+    FTabLabels[I].Trimming := TTextTrimming.Character;
     FTabLabels[I].Text := TAB_NAMES[I];
   end;
   layTabs.Visible := False;
@@ -1392,11 +1440,33 @@ begin
   lbPhoneBooks.OnDragOver := DropOver;
   lbPhoneBooks.OnDragDrop := PhoneDropDrop;
 
+  // --- Library (zip 640): the folders served to the readers
+  tabLibrary := TTabItem.Create(tcMain);
+  tabLibrary.Parent := tcMain;
+  tabLibrary.Text := TAB_NAMES[3];
+  AddBack(3, tabLibrary);
+  Row := AddRow(tabLibrary);
+  Row.Margins.Top := GAP;
+  AddButton(Row, 'Add folder...', btnLibAddClick, 120);
+  AddButton(Row, 'Remove', btnLibRemoveClick, 90);
+  AddButton(Row, 'Count again', btnLibRefreshClick, 110);
+  L := TLabel.Create(Self);
+  L.Parent := Row;
+  L.Align := TAlignLayout.Client;
+  L.Margins.Left := GAP;
+  L.WordWrap := False;
+  L.Trimming := TTextTrimming.Character;
+  L.Text := 'The paired readers read the books in these folders (and their folders) while BookManager runs.';
+  lbLibrary := TListBox.Create(Self);
+  lbLibrary.Parent := tabLibrary;
+  lbLibrary.Align := TAlignLayout.Client;
+  lbLibrary.Margins.Rect := RectF(GAP, GAP, GAP, GAP);
+
   // --- Progress (as EpubBuilder's progress panel)
   tabProgress := TTabItem.Create(tcMain);
   tabProgress.Parent := tcMain;
-  tabProgress.Text := TAB_NAMES[3];
-  AddBack(3, tabProgress);
+  tabProgress.Text := TAB_NAMES[4];
+  AddBack(4, tabProgress);
   lblPTitle := AddLabel(tabProgress, 26, 0);
   lblPTitle.StyledSettings := lblPTitle.StyledSettings - [TStyledSetting.Style];
   lblPTitle.TextSettings.Font.Style := [TFontStyle.fsBold];
@@ -1416,8 +1486,8 @@ begin
   // --- Log (EpubBuilder's)
   tabLog := TTabItem.Create(tcMain);
   tabLog.Parent := tcMain;
-  tabLog.Text := TAB_NAMES[4];
-  AddBack(4, tabLog);
+  tabLog.Text := TAB_NAMES[5];
+  AddBack(5, tabLog);
   mmLog := TMemo.Create(Self);
   mmLog.Parent := tabLog;
   mmLog.Align := TAlignLayout.Client;
@@ -1479,6 +1549,9 @@ end;
 procedure TfrmManager.TabChanged(Sender: TObject);
 begin
   UpdateTabStrip;
+  // the library's books counted when it is looked at (zip 640)
+  if (tcMain.ActiveTab = tabLibrary) and not FClosing then
+    CountLibrary;
 end;
 
 procedure TfrmManager.ApplyDark;
@@ -1675,6 +1748,7 @@ begin
     lbTransfers.ApplyStyleLookup;
     lbBooks.ApplyStyleLookup;
     lbPhoneBooks.ApplyStyleLookup;
+    lbLibrary.ApplyStyleLookup;
     ApplyDark;
   except
     on E: Exception do
@@ -1908,7 +1982,7 @@ begin
     Exit;
   end;
   DebugLog(Format('serve: the books in %s to the paired readers (a TV streams them), port %d',
-    [FFetchFolder, FServer.Port]));
+    [string.Join(', ', LibraryFolders), FServer.Port]));
   ShowServeAddress;
 end;
 
@@ -1944,8 +2018,9 @@ var
 begin
   if FServer = nil then
     Exit;
-  // read only: no folder for uploads, the fetch folder's books to read
-  FServer.SetFolders('', '', '', [FFetchFolder]);
+  // read only: no folder for uploads; the library's books to read - the
+  // fetch folder's and those of the folders added (zip 640)
+  FServer.SetFolders('', '', '', LibraryFolders);
   // the tokens the paired programs gave this BookManager are theirs to
   // call it with (the server keeps token=name)
   Lines := TStringList.Create;
@@ -3221,6 +3296,187 @@ begin
   ServeSettings;
   FillBooks;
   FillPhoneBooks;
+  // the library's first folder (zip 640)
+  FLibCounts := nil;
+  FillLibrary;
+end;
+
+function TfrmManager.LibraryFolders: TArray<string>;
+begin
+  Result := [FFetchFolder] + FLibFolders;
+end;
+
+procedure TfrmManager.FillLibrary;
+var
+  Folders: TArray<string>;
+  I, Sel: Integer;
+  S: string;
+begin
+  if lbLibrary = nil then
+    Exit;
+  Folders := LibraryFolders;
+  Sel := lbLibrary.ItemIndex;
+  lbLibrary.BeginUpdate;
+  try
+    lbLibrary.Items.Clear;
+    for I := 0 to High(Folders) do
+    begin
+      S := Folders[I];
+      if I = 0 then
+        S := S + '   (Books Made fetches here - Folder... there changes it)';
+      if I <= High(FLibCounts) then
+        case FLibCounts[I] of
+          -1:
+            ;
+          -2:
+            S := S + '   - cannot be read now';
+          1:
+            S := S + '   - 1 book';
+        else
+          S := S + Format('   - %d books', [FLibCounts[I]]);
+        end;
+      lbLibrary.Items.Add(S);
+    end;
+  finally
+    lbLibrary.EndUpdate;
+  end;
+  if (Sel >= 0) and (Sel < lbLibrary.Count) then
+    lbLibrary.ItemIndex := Sel;
+end;
+
+procedure TfrmManager.CountLibrary;
+var
+  Folders: TArray<string>;
+begin
+  FillLibrary;
+  if FLibCounting then
+    Exit;
+  FLibCounting := True;
+  Folders := LibraryFolders;
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Counts: TArray<Integer>;
+      F: string;
+      I, N: Integer;
+    begin
+      SetLength(Counts, Length(Folders));
+      for I := 0 to High(Folders) do
+      begin
+        // as the server lists them (uLink's BooksJson): .epub, any case,
+        // in the folder and its folders
+        N := -2;
+        try
+          if TDirectory.Exists(Folders[I]) then
+          begin
+            N := 0;
+            for F in TDirectory.GetFiles(Folders[I], '*', TSearchOption.soAllDirectories) do
+              if SameText(ExtractFileExt(F), '.epub') then
+                Inc(N);
+          end;
+        except
+          N := -2;
+        end;
+        Counts[I] := N;
+      end;
+      TThread.Queue(nil,
+        procedure
+        begin
+          if not GManagerGone then
+            LibraryCounted(Folders, Counts);
+        end);
+    end).Start;
+end;
+
+procedure TfrmManager.LibraryCounted(const AFolders: TArray<string>; const ACounts: TArray<Integer>);
+var
+  I: Integer;
+  Now_: TArray<string>;
+  Same: Boolean;
+begin
+  FLibCounting := False;
+  if FClosing then
+    Exit;
+  // the list changed while counting: counted again
+  Now_ := LibraryFolders;
+  Same := Length(Now_) = Length(AFolders);
+  if Same then
+    for I := 0 to High(Now_) do
+      if not SameText(Now_[I], AFolders[I]) then
+        Same := False;
+  if not Same then
+  begin
+    CountLibrary;
+    Exit;
+  end;
+  FLibCounts := ACounts;
+  for I := 0 to High(AFolders) do
+    if ACounts[I] = -2 then
+      DebugLog('library: ' + AFolders[I] + ' cannot be read now')
+    else
+      DebugLog(Format('library: %s - %d book(s)', [AFolders[I], ACounts[I]]));
+  FillLibrary;
+end;
+
+procedure TfrmManager.btnLibAddClick(Sender: TObject);
+var
+  Folder, F: string;
+begin
+  Folder := '';
+  if not SelectDirectory('A folder whose books the readers read (a drive, or a folder shared by another ' +
+    'computer)', '', Folder) then
+    Exit;
+  Folder := ExcludeTrailingPathDelimiter(Folder);
+  if Folder = '' then
+    Exit;
+  // in the library already: itself, or in a folder of it
+  for F in LibraryFolders do
+    if SameText(Folder, F) or StartsText(IncludeTrailingPathDelimiter(F),
+      IncludeTrailingPathDelimiter(Folder)) then
+    begin
+      SetStatus(Folder + ' is in the library already (in ' + F + ').');
+      Exit;
+    end;
+  FLibFolders := FLibFolders + [Folder];
+  FLibCounts := nil;
+  SaveSettings;
+  ServeSettings;
+  DebugLog('library: ' + Folder + ' added - its books are served to the paired readers');
+  SetStatus(Folder + ' is in the library: the paired readers list its books at their next look (20 s).');
+  CountLibrary;
+end;
+
+procedure TfrmManager.btnLibRemoveClick(Sender: TObject);
+var
+  I: Integer;
+  Folder: string;
+begin
+  I := lbLibrary.ItemIndex;
+  if I = 0 then
+  begin
+    SetStatus('The folder Books Made fetches to stays in the library: Folder... on Books Made changes it.');
+    Exit;
+  end;
+  // the list: the fetch folder, then FLibFolders
+  Dec(I);
+  if (I < 0) or (I > High(FLibFolders)) then
+  begin
+    SetStatus('Select a folder to remove.');
+    Exit;
+  end;
+  Folder := FLibFolders[I];
+  Delete(FLibFolders, I, 1);
+  FLibCounts := nil;
+  SaveSettings;
+  ServeSettings;
+  DebugLog('library: ' + Folder + ' removed - its books are no longer served (its files stay)');
+  SetStatus(Folder + ' left the library (its files stay where they are).');
+  CountLibrary;
+end;
+
+procedure TfrmManager.btnLibRefreshClick(Sender: TObject);
+begin
+  CountLibrary;
 end;
 
 procedure TfrmManager.CheckPart(I: Integer);

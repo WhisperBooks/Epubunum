@@ -28,10 +28,22 @@ A reader shows ONE library at a time, chosen in Select library:
 | Library | What it is | Where its list comes from |
 |---|---|---|
 | Downloaded | the books that are files on this device | the device's own folders (section 3) |
-| BookManager | the books of the paired BookManagers on this network | `/books` of each (Link-protocol 7) |
+| Private (was "BookManager") | the books of the paired BookManagers on this network | `/books` of each (Link-protocol 7) |
 | Public (and other web libraries) | free read-along books on the web | the library's `library.json` (Link-protocol 10) |
 
 A reader that keeps no files (Apple TV and Vega today) has no Downloaded.
+
+**THE NAMES** (DECIDED, the owner 2026-12-04 15:44: "It would be better
+to call it "Private" then we'll have Private, Public and Downloaded
+libraries"): BookManager's library is **Private** wherever a library is
+named (Select library, the menu's value, the title, an empty library's
+words); the PROGRAM keeps its name ("BookManager is not here"). **THE
+TITLE** (same message: "add a header to the Library with its Title and
+Count - e.g. Public - 2 Books or Private - 40 Books"): every reader's
+library shows "<name> - <n> Books" at its top (" (<m> unavailable)"
+after it when some are faint). BUILT 0.0.644 in the Delphi reader (Big
+Picture got the title; a desktop's window has it in its library bar);
+OWED to ReaderTVOS, ReaderVega.
 
 1. **No limit to the number of books in a library.** DECIDED. BUILT
    0.0.558 (seen). Nothing may cap the list, and nothing may keep a book
@@ -111,9 +123,27 @@ A reader that keeps no files (Apple TV and Vega today) has no Downloaded.
    RehomeBooks - NOT SEEN with three BookManagers); the choice BUILT
    0.0.583 (the library menu's row, "hideUnavailable" in the settings),
    not seen. ReaderVega keeps no BookManager list between runs.
-7. OPEN: several BookManagers. Today they all show as one "BookManager"
-   library. The owner wants to connect to many sources; one entry per
-   source or one merged shelf is not decided.
+   - **ACROSS EDITIONS TOO** (DECIDED 2026-12-04 15:35, the owner of the
+     Mac's and the Pi's books in one library: "It's also got
+     duplicates"): two BookManagers with different files of the same book
+     (another edition - another dc:identifier) are ONE cover: the same
+     title (cut at ':', ' (' or ' [', without a leading The / A / An) by
+     the same first author (8's key) - never merged without a title or
+     an author. The cover shown is the best copy: the open book, then
+     one that can be read now, then one on this device (its own file or
+     a whole cached copy), then the one read last. The others stay in
+     the library, each with its own place in its book (two editions
+     share no word positions); the cover moves to another copy when the
+     one shown cannot be read and that one can. BUILT 0.0.643 (the
+     Delphi reader, EditionsShown), not seen. **The title's count is of
+     covers** - a book once, however many copies (the owner 15:59: "The
+     book count appears to include duplicates?"); a copy left out is not
+     "unavailable, not shown" either (0.0.646).
+7. **Several BookManagers: ONE shelf** - "Private" (1, THE NAMES), every
+   paired BookManager's books together, one cover per book (6a). AS
+   BUILT and SEEN 2026-12-04 15:28 (the Mac mini's and the Pi's books in
+   one library on MONSTER); one entry per BookManager was never asked
+   for. (OPEN before: "one entry per source or one merged shelf".)
 
 ## 2. What a reader checks before it shows a book
 
@@ -197,14 +227,32 @@ in front, when a library is chosen, when a list arrives:
    - "Unavailable", over a dark shade: it cannot be read now (section 2).
      A fade alone was not enough to see on a TV.
    - A spinner over a pale veil: not sure yet, at a start (2.4).
-7. **The title line**: the library's name and its count -
-   "BookManager - 24 books available (2 unavailable)", the bracket only
-   when there are any. BUILT (a desktop window since 0.0.562).
+7. **The title line**: the library's name and its count - "Private - 24
+   Books (2 unavailable)", "Public - 1 Book", the bracket only when there
+   are any (section 1, THE TITLE - DECIDED 2026-12-04 15:44; "BookManager
+   - 24 books available" before 0.0.644). Shown at the library's top in
+   EVERY layout - BUILT: a desktop window's library bar since 0.0.562;
+   phones and TVs since 0.0.396; Big Picture since 0.0.644 (it had none -
+   "you're never quite sure which one it is"), as large as a TV's.
 8. **The order**: Recent, Title, Author (the Delphi reader also has Year
    and Genre). Recent puts the book read last first, so it is the large
-   one.
+   one. **Author sorts by ONE key per author** (DECIDED 2026-12-04 15:28,
+   the owner: "sorted by Author (it says) but plainly this is not
+   true"): the FIRST creator's name as the book shows it, surname first
+   ("Card, Orson Scott"; "Le Guin, Ursula K." - a particle stays with
+   the surname; "Asimov, Isaac" written so by the book kept as it is) -
+   NOT each publisher's file-as, which split one author into two or three
+   places ("Isaac Asimov", "Cixin Liu" as file-as). Then by title. Year
+   and Genre use the same key second. BUILT 0.0.642 (AuthorKeyOf), not
+   seen.
 9. **A book without a cover** gets a made one: its title and author on a
    plain colour. BUILT.
+10. **The time** (DECIDED 2026-12-04 16:04, the owner: "As we've got a
+   load of space at the top lets add the current time HH:MM:SS to the
+   screen"): HH:MM:SS at the right of the library's title line, as large
+   as the title - in Big Picture and on a TV (a phone, a tablet and a
+   desktop window have the system's clock in sight: MINE, say if wanted
+   there too). BUILT 0.0.647, not seen.
 
 ### A window on a desktop
 
@@ -346,6 +394,18 @@ dark mode gains "as the system has it"; the options still to come.
    for every server. With an older bookmanagerd the first Play fails and
    the next one, a few seconds later, plays from the copy. SEEN
    2026-12-03 with bookmanagerd 0.0.20: sound 0.4 s after Play.
+
+## 3c0. The page's foot
+
+**DECIDED** (the owner, 2026-12-04 16:04: "The time could also show in
+the reading screen at the bottom right in status bar with title /
+author bottom left status bar (keep the bar size)"): the strip under the
+text keeps its height and its percentage in the middle; at its LEFT the
+book's title and authors ("Foundation - Isaac Asimov"), at its RIGHT the
+time (HH:MM:SS) where the library shows it (3.10: Big Picture, a TV);
+each cut with "..." before it would reach the percentage, left out on a
+page too narrow for them. BUILT 0.0.647 (TEpubView.FooterLeft /
+FooterRight), not seen.
 
 ## 3c. The page with a pad or a remote
 
@@ -584,6 +644,21 @@ and typed on the other.
    ticket. Tested against both BookManagers (the Pi's takes tickets
    already; the Delphi one since 0.0.636). Desktops first, then the
    other readers.
+   BUILT 0.0.638 (the Delphi reader, not run yet): Select library >
+   BookManager with no BookManager paired at all opens "Pair with
+   BookManager" - the site's code and address (Open in browser on a
+   desktop), "Pair with a 6-digit code", Cancel; in an account it says
+   so (Pair with a 6-digit code / Done). Settings > "Sign out of the
+   link site" (only while in an account, or holding a pairing got
+   through it): Sign out / Keep. The pairing by ticket: the next zip.
+   0.0.639 (the owner 13:09 - 13:15: "very confusing that there are two
+   link options"; "The link site should just have button to Pair the
+   reader"): ONE WAY ON THE PANEL - the site's code with Open in browser
+   and Cancel; in an account "Looking for your BookManagers ... closes by
+   itself" with Close; "Pair at BookManager instead" (the 6-digit code)
+   ONLY when the site cannot be reached. The site: Open in browser lands
+   on "Add this program? ... Yes, add it" - one press. Paired by ticket,
+   the panel closes and BookManager is the library shown.
 
 ## 6. The menus
 
@@ -712,7 +787,7 @@ Already DECIDED and BUILT, whatever the menus become:
 - Every button is shown as its glyph with a pad and as its key with a
   keyboard; a Steam build defines every button through Steam Input.
 
-## 7. Where each reader stands (2026-12-03)
+## 7. Where each reader stands (2026-12-03; rows of 2026-12-04 added)
 
 | | Delphi desktop | Big Picture / Deck | Android, iOS | Apple TV | Vega |
 |---|---|---|---|---|---|
@@ -722,7 +797,11 @@ Already DECIDED and BUILT, whatever the menus become:
 | Grid scrolls (3.1) | 0.0.559 | 0.0.559 | yes | yes | yes |
 | 8 columns by shape (3.2) | 0.0.559 | 0.0.559 | no - by width | no - 5, fixed | no - 6, fixed |
 | Current book double (3.3) | yes | yes | yes | no - every cover one size | no - every cover one size |
-| Library bar (3.10) | 0.0.562 | no bar - the menu | title line with Menu | its own header | its own header |
+| Library bar (3.10) | 0.0.562 | no bar - the menu; title line 0.0.644 | title line with Menu | its own header | its own header |
+| Names Private / Public / Downloaded, title "<name> - <n> Books" (1, 3.7) | 0.0.644 | 0.0.644 | 0.0.644, not run | OWED | OWED |
+| Author by one key (3.8) | 0.0.642 | 0.0.642 | 0.0.642, not run | not checked | not checked |
+| One cover across editions (1.6a) | 0.0.643 | 0.0.643 | 0.0.643, not run | OWED (three copies of every book) | not checked |
+| Code-only pairing (5.3) | 0.0.639 (seen: the Mac's and the Pi's BookManager) | 0.0.639 | 0.0.639, not run | OWED | OWED |
 | Choice waits for a pairing (1.5) | 0.0.560 | 0.0.560 | 0.0.560, not run | not checked | not checked |
 | Streams from BookManager | yes (0.0.567 and bookmanagerd 0.0.20, seen) | not run | yes | yes | yes |
 | Streams from Public | yes | yes | yes | yes | yes |
@@ -734,12 +813,39 @@ against the rule - do so before relying on the cell.
 
 - The menus (section 6).
 - Download book and the remote library's view (1.6).
-- Several BookManagers: one library each, or one shelf (1.7).
+- Where BookManager's Account... belongs (9.2).
+- The link site's pages (link.epubunum.com): to be made simpler (the
+  owner 15:49: "That web page still needs simplifying but that can come a
+  little later") - after 0.0.639's one press, still a sign-in by mailed
+  link first and the whole "Your installations" page around "Yes, add
+  it". OPEN.
 - The phones' and TVs' columns (3.2) and the look's settings and
   defaults (3b).
 - Whether a desktop window takes the page-and-menu layout the phones and
   Big Picture have, in place of the menu bar, the reading bar and the
   contents panel beside the page.
-- Code-only pairing (section 5.3).
 - How the library is drawn with hundreds of books: today every cover is
   loaded when the library is drawn; not measured.
+
+## 9. BookManager's own window (the Delphi program)
+
+Not a reader, but its UI goes here too (the owner, 2026-12-04 15:46: "All
+UI changes belong in notes/ui-design.md").
+
+1. **The Library tab** - DECIDED 2026-12-04 13:51 ("Some machines have
+   limited drive space ... allow Delphi Manager to add extra library
+   locations ... remote storage to add space and more books"). A sixth
+   tab, between Reader and Progress: the folders whose books the paired
+   readers read - the folder Books Made fetches to first (changed there,
+   not removable here), then those added (a drive, a share of another
+   computer); each with its count of books when the tab is shown, or
+   "cannot be read now"; Add folder..., Remove (the files stay), Count
+   again. A folder in the library already, or inside one, is not added.
+   BUILT 0.0.640, SEEN on the Mac mini (/Volumes/SN770/Books, 30 books,
+   streamed to MONSTER). bookmanagerd (the Pi) has the same in its admin
+   program's Library tab. Send to phone (the Reader tab) still offers
+   the fetch folder's books only.
+2. **Account...** (the link site) is on the EpubBuilder row of the
+   Creator tab - since 0.0.636 it is also what lets READERS pair by
+   ticket, so its place there misleads (the owner asked "The account
+   button is on the Builder page - that one?"). OPEN: where it belongs.

@@ -45,6 +45,10 @@ type
     of object;
   { The books folder ATree's BookManager came back on the network. }
   TReaderTreeEvent = procedure(const ATree: string) of object;
+  { A BookManager that serves is heard and this reader is not paired with
+    it (zip 638's code-only linking: the form pairs by a ticket of the
+    link site when both are in the same account). }
+  TReaderPeerEvent = procedure(const AId, AName, AHost: string; APort: Integer) of object;
 
   { The BookManagers streamed from (one, the form's, while streaming). }
   TReaderStreams = class
@@ -71,6 +75,8 @@ type
     FOnAdopt: TReaderAdoptEvent;
     { Backing field of OnBack. }
     FOnBack: TReaderTreeEvent;
+    { Backing field of OnUnpaired. }
+    FOnUnpaired: TReaderPeerEvent;
     { Backing field of OnListChanged. }
     FOnListChanged: TReaderStreamsEvent;
     { Backing field of OnUpChanged. }
@@ -142,6 +148,9 @@ type
     { A paired BookManager came back: its books that failed are tried
       again. }
     property OnBack: TReaderTreeEvent read FOnBack write FOnBack;
+    { At every look, each BookManager heard that is not paired (zip 639:
+      paired by a ticket of the link site). }
+    property OnUnpaired: TReaderPeerEvent read FOnUnpaired write FOnUnpaired;
     { A BookManager's list of books came. }
     property OnListChanged: TReaderStreamsEvent read FOnListChanged write FOnListChanged;
     { A paired BookManager came or went. }
@@ -323,9 +332,14 @@ begin
       Continue;
     Token := TokenFor(P.Name);
     StreamServerHeard(P.Id, P.Name, P.Host, P.Port, Token);
-    // not paired with this TV: not called
+    // not paired with this TV: not called - the form may pair by a ticket
+    // of the link site (zip 639)
     if Token = '' then
+    begin
+      if Assigned(FOnUnpaired) then
+        FOnUnpaired(P.Id, P.Name, P.Host, P.Port);
       Continue;
+    end;
     Up := Up + [P.Id];
     Tree := StreamTree(P.Id);
     // its books in the library (the form's books folders); taken off them

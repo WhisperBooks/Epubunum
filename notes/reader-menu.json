@@ -1,5 +1,5 @@
 {
-  "revision": 11,
+  "revision": 12,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -191,6 +191,12 @@
       "text": "Back",
       "book": false,
       "about": "A submenu's last row: the menu it was opened from."
+    },
+    {
+      "id": "SIGN_OUT",
+      "text": "Sign out of the link site",
+      "book": false,
+      "about": "Leaves the account at link.epubunum.com; the BookManagers paired through it are forgotten here."
     }
   ],
   "conditions": {
@@ -393,6 +399,12 @@
         "row": "BACKGROUND",
         "when": [
           "touch"
+        ]
+      },
+      {
+        "row": "SIGN_OUT",
+        "when": [
+          "omit_off"
         ]
       },
       {

@@ -89,9 +89,11 @@ that need it are uploaded.
   (`link_confirm`): a form on another site, posting a sign-in link of its
   own, signs nobody in. The link may still be opened in another browser
   than the one that asked for it.
-- A code typed (or carried by the address, `?code=`) first SHOWS which
-  program it belongs to; only the button under that adds it. A link with
-  somebody else's code cannot add their program with one press.
+- A code typed (or carried by the address, `?code=` - a program's "Open
+  in browser", shown at once for a signed-in browser since zip 639) first
+  SHOWS which program it belongs to; only the button under that ("Yes,
+  add it") adds it - ONE press, with the program named. A link with
+  somebody else's code cannot add their program unseen.
 - "From one place" is PHP's REMOTE_ADDR. Behind a proxy or CDN of the
   site's own, list its addresses in the settings' `trusted_proxies`, or
   every visitor is one place. The cookies are HTTPS-only whenever the

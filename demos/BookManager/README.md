@@ -163,6 +163,27 @@ The reader's half is zip 392: a TV paired with BookManager has all these
 books in its library while BookManager runs (EpubReader's README, "BookManager's
 books, streamed to a TV").
 
+## Library (zip 640)
+
+The folders whose books the paired readers read: first the folder Books
+Made fetches to (changed there, with Folder...), then any added here -
+another drive, or a folder another computer shares (a Mac's shared
+folder, a NAS), for more space and more books. Each folder's books are
+counted when the tab is shown (or **Count again**); one that cannot be
+read now (the other computer off) says so, and its books are simply
+not listed until it is back.
+
+- **Add folder...** - a folder whose books (and its folders' books) are
+  served too; one already in the library, or inside a folder of it, is
+  not added twice.
+- **Remove** - the folder selected leaves the library; its files stay
+  where they are. The fetch folder stays (Folder... on Books Made).
+
+A reader lists the books at its next look (every 20 s). Each book is
+read from where it is (the server's list gives each one's whole path).
+Sending to a phone (the Reader tab) still offers the fetch folder's
+books only. Kept in BookManager.ini, `[Library]` (Count, Folder1 ...).
+
 ## Reader (sending to EpubReader)
 
 On the phone, **Get books from BookManager** (EpubReader's Menu > Books

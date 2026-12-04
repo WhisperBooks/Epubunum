@@ -90,6 +90,12 @@ the same way.
   `python3 tools/project_check.py` (both 0 problems); an FPC build of
   lib/ and EpubConsole when lib/ changed and FPC is set up.
 
+- EVERY UI CHANGE GOES INTO notes/ui-design.md IN THE SAME ZIP (owner
+  2026-12-04 15:46: "All UI changes belong in notes/ui-design.md - I hope
+  you're updating this" - zips 640, 642 and 643 had not; 645 caught up):
+  the readers' AND BookManager's (its section 9), with DECIDED / BUILT and
+  the owner's words.
+
 ### Project files
 - PULL BEFORE CHANGING A .dproj (fetch again right before - zip 507's
   was made on a file an hour old, zip 508), make the change on the
@@ -509,6 +515,14 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   notes/ui-design.md 5.3; 636 = the Delphi BookManager takes readers'
   tickets (not compiled). THE READER SIDE IS NEXT ("Next" 0 a3).
 - NOT ANDROID YET: Android (Next 0 b) comes after code-only linking.
+- SESSION 30 (2026-12-04 12:03 - ), on a84fce6 "Start code-only" (637
+  pushed): everything compiled. 636 SEEN WORKING 12:47 - the owner's first
+  run was an OLD SHORTCUT's build (the status line without 636's words);
+  the 636 build forgot the GUID-made site id (as designed), Account...,
+  the code typed, /info "ticket":true. The site now lists: the Delphi
+  BookManager (12-04), the Pi's, BookManagerAdmin - EpubBuilder's entry
+  was REMOVED by the owner (its pairing stays; Account... on EpubBuilder
+  makes it known again when wanted). 638 = the reader's site account.
 
 ### Before session 29 - where it stood (2026-12-03 20:18, END OF SESSION 28 - the readers to one UI: the desktops, Big Picture, the Deck)
 
@@ -582,76 +596,8 @@ then this section and "Next".
   Up / Down clears the highlight - Vega's way is the rule), ReaderVega
   (the model for paused; no Cached library, no stored lists).
 
-### Before session 28 (2026-12-02 11:20, session 27 - a code review; the builder's queue as session 26 left it)
-
-- SESSION 27 (2026-12-02 09:10 - ), on df0c6a5 "differences + drag
-  folder queue": the owner asked for a code review, then for its first
-  eight findings mended - ZIP 557, ONE zip for all of it (the files went
-  to him as unnumbered zips on the way; 557 is all of them, the note,
-  this file and the version). NOTHING OF IT IS BUILT OR RUN: no Delphi,
-  no FPC, and the session was not allowed to run tools/test_link.py /
-  test_leaderboard.py (test_link.py was CHANGED - its new checks have
-  never run). What was found, what was changed, what it costs, what to
-  check and what was left: `notes/code-audit-20261202.md` - read it
-  before touching uLink's pairing, Epub.Xml's parser, Epub.Mobi,
-  Epub.Zip's ReadBytes or either site.
-- 557 RAISED INDEX_VERSION (4) AND LAYOUT_CACHE_VERSION (2): every book
-  is indexed and laid out again once (owner 11:13: "I'll rebuild all
-  books - makes for a good test"). The first thing to hear back: do the
-  three packages and the programs compile, do the two Python tests
-  pass, do well-made books give the same words (EpubConsole) - then
-  pairing on the devices and the link site in a browser (the note's
-  "To check before merging").
-- TO UPLOAD with 557 (no SQL): leaderboard lib.php, api/register.php,
-  api/submit.php; link index.php, lib.php.
-- The session's deliveries from here: the zip and the note's changes,
-  nothing else (owner 11:13).
-- 00:35 the owner: "I'm processing a big queue now so claude.md handover
-  seems like a good idea" - zip 556. The queue was made by the drop box
-  (546 - 555). The next session: read what the owner sends from it
-  first (Next 1); otherwise ask whether the Vega work (Next 2) or the
-  Android TV shelf (Next 3) comes next.
-- SESSION 26 (2026-12-01 21:16 - 00:35), zips 546 - 555 on 830ae67
-  "sync", NOT PUSHED as far as known (ask which zips are in before the
-  next one - 556 is on top of 555). EpubBuilder ("Creator"):
-  - THE DROP BOX (546 - 547, non-Steam): folders dropped beside the
-    queue, scanned (uBookMatch's TBookScan), EPUBs paired with .m4b by
-    title words (MatchFind - each the other's best by 0.25, or no pair),
-    pairs queued; the rest stay for Book / Audio. The owner's run 21:50:
-    71 files, 24 jobs, 23 left; Wool unmatched (Next 1a).
-  - OUTPUT NAMES: the book's dc:title to its first ':', ' - ', ' (' or
-    ' [' (TitleFileName, 555), cleaned by OutputBaseName (547: bracket
-    suffixes, _nodrm, spaces as underscores); the file name when there
-    is no title. "Titles are a lot better now" (00:34).
-  - FASTMM5 (548): external/FastMM5, a git submodule (a fresh clone
-    needs `git submodule update --init`), Debug + Windows only; it found
-    uMachine's never-freed gate - a TSpinLock since 549.
-  - THE DIFFERENCES (550 - 554): where the text and the narration
-    disagree, from the aligner's fixed points (Exact / Similar, rising)
-    and a word-by-word comparison after normalising (554: hyphens,
-    numbers as words, apostrophes). <output>.differences.txt; in the
-    book as epubunum-differences.xml (manifest id eu-differences, not
-    in the spine - older readers never open it; TEpubBook.Differences,
-    DifferenceWords; TEpubWriter.AddDifference) - 551 CHANGED lib/: the
-    PACKAGE REBUILD. The desktop reader's View > Differences... (552 -
-    553, uDifferences: a grid, a double-click goes there) - a sketch,
-    "will become a proper UI item later".
-- BUILT AND RUN: 547 (the drop box, the names), 548 (FastMM5's log),
-  554 / 555 by the owner's words. 549 - 553 compiled (552 after 553's
-  fix); the differences in a built book and the reader's window: not
-  reported yet.
-- THE READERS - last built where: unchanged since session 24 (Shield
-  0.0.537; Pixel 10a 0.0.489 / 537 being built; Ember 32" 495 - 496;
-  iPad 478; Apple TV ReaderTVOS 43; desktop EpubReader 2026-11-26 -
-  552 - 553 now; BookManager: 539 added the self-pairing - built?
-  ask). ReaderVega: its own CLAUDE.md.
-- LEARNT THIS SESSION (keep): TListBoxItem.ListBox is protected (use
-  Owner); a TObject made in an initialization and never freed is a leak
-  FastMM reports with no stack; TWhisper's WhisperSplitBookWords splits
-  at spaces and long dashes only, so a hyphenated word is ONE book word
-  Whisper hears as several - compare normalised tokens, not words.
-- THE OWNER'S PRIORITY (2026-11-28 21:27): "a properly functioning
-  application" before Learn to read.
+(### Before session 28 - session 27's code review (zip 557) and session
+26's builder queue: moved to the archive in zip 638.)
 
 
 ## Next, in this order
@@ -710,9 +656,11 @@ then this section and "Next".
       site's code FIRST, the 6-digit code second; Sign out of the link
       site = the reader forgets the tokens it got by ticket; tested
       against the Pi's fpcBookManager - takes tickets already - AND the
-      Delphi BookManager - 636). FIRST: did 636 compile, and is the
-      owner's BookManager claimed again (Account..., its log's "made
-      known again" line; /info "ticket":true)? FOUND for the reader:
+      Delphi BookManager - 636). 636 ANSWERED 12:47 (seen working). ZIP
+      638 = (1) below, the site account - SEEN WORKING 13:16 (code,
+      Open in browser, claimed). 639 = (2), the pairing by ticket, and
+      the owner's 13:09 - 13:15 simplification (one way on the panel;
+      one press on the site). FOUND for the reader:
       - uLinkSite (demos/common, TLinkSite: Register / Status(installs)
         / AskCode / Ticket(server id) / Release; LinkSiteId lower-cases)
         is NOT in EpubReader.dpr yet - add it there by its path
@@ -1272,39 +1220,143 @@ zip 636.)
 swap, the owner's three hints, the pad in use with several pads: moved to
 the archive in zip 637.)
 
-## Zip 636 (on top of zip 635): code-only linking, 1 of N - the Delphi BookManager takes readers' tickets
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. BookManager only. Files:
-demos/BookManager/src/uManager.pas, notes/Link-protocol.md (6b new, the
-/pair/ticket row), notes/ui-design.md (5.3 DECIDED),
-demos/common/uVersion.pas (636), CLAUDE.md, archive/CLAUDE.021 + INDEX.md
-(zip 631 moved there).
-- 01:07 the owner: "one last thing that it would be wise to get working
-  before the other platforms are modified to match ... code-only
-  linking". Asked, 01:15 answered: the site's code FIRST (the 6-digit
-  second); Sign out = the reader forgets its ticket tokens; test against
-  the Pi's fpcBookManager AND the Delphi BookManager.
-- THE PLAN (Link-protocol 6b): 636 this; next the Delphi reader - its
-  site account (register with its reader id, the code shown, status,
-  Sign out) and the automatic pairing by ticket of every heard
-  BookManager of the account; then ReaderTVOS / ReaderVega / Android.
-- uManager: ManagerTicketCheck (as the builder's SiteTicketCheck; the
-  site's id / key for the server's threads in GSiteId / GSiteKey under
-  GSiteGate - made in initialization) set as FServer.TicketCheck before
-  Start; TakesTickets = claimed with a key, again at every SiteAnswered;
-  logs "pair: a ticket of the link site is good - <who> (<id>)" /
-  "refused - <why>". The site id is now the id BookManager ANNOUNCES
-  (LinkSiteId(FManagerId)) - a reader matches what it hears with the
-  account's list; one made known under another id (a GUID before 636)
-  is forgotten at the start (logged) and Account... makes it known again.
-  ServerPaired keeps readerId=token as for a code.
-- NOT KNOWN until run: the owner's BookManager re-claimed (Account...,
-  the code typed on the site); /info "ticket":true once claimed.
+(Zip 636 - code-only linking, 1 of N: the Delphi BookManager takes
+readers' tickets - SEEN WORKING 2026-12-04 12:47 ("ticket":true once
+re-claimed; the owner's first run was an old shortcut's build): moved to
+the archive in zip 638.)
 
-## Zip 637 (on top of zip 636): the session 29 handover
-NO PACKAGE REBUILD. Notes only. Files: CLAUDE.md, archive/CLAUDE.021 +
-INDEX.md (zips 632 - 635 moved there), demos/common/uVersion.pas (637).
-- 11:08 the owner: "Is a session change a good idea now?" - yes: the
-  Controls page is done and code-only linking's reader side is a fresh
-  piece. "Where it stands" (session 29) and Next 0 a2 / a3 written.
+(Zip 637 - the session 29 handover: moved to the archive in zip 639.)
 
-Last number used: 637
+(Zips 638 - 641 - code-only linking, 2 - 3 of N: the reader's site
+account, the pairing by ticket, one way on the panel and one press on the
+site - SEEN WORKING with the Mac's and the Pi's BookManager; 640
+BookManager's Library tab - seen; 641 the Steam overlay's log line: moved
+to the archive in zip 645.)
+
+## Zip 642 (on top of zip 641): the library's Author order by one key per author
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uReaderUtil.pas, uReaderSettings.pas,
+demos/common/uVersion.pas (642), CLAUDE.md.
+- 15:15 - 15:28: THE PI PAIRED BY TICKET too (its /info "ticket":true,
+  0.0.20; the library had its books beside the Mac's). The owner's whole
+  library stitched together: "sorted by Author (it says) but plainly this
+  is not true".
+- FOUND: the order compared TRecentBook.AuthorSort - the book's OWN
+  file-as when it has one, else AuthorSortOf(the first creator). The
+  publishers' file-as differ: "Isaac Asimov" (two Foundation books under
+  I), "Cixin Liu" (The Dark Forest under C, the others under L), a Card
+  and a Pratchett group after Sanderson (file-as not inverted, or
+  "Scott Card"-like) - the same author in two or three places.
+- uReaderUtil.AuthorKeyOf(Author, AuthorSort): the FIRST creator's name as
+  shown, surname first (AuthorSortOf); "Asimov, Isaac" (a one-word first
+  part) kept as it is; no creators: the old AuthorSort. LibraryOrderOf
+  uses it for Author and as Year's / Genre's second key. Computed at
+  sorting - nothing stored changes, no book read again. AuthorSortOf:
+  a trailing ';' dropped ("Andy Weir;"), a particle goes with the
+  surname (Le Guin, van Vogt, de Camp, du Maurier).
+- ASKED: the overlap - the same book from the Mac and the Pi shows twice
+  when the two files differ (another edition: another dc:identifier, so
+  another identity - Guards! Guards!, Foundation and Empire, Second
+  Foundation; The Stars My Destination twice with the same cover).
+
+## Zip 643 (on top of zip 642): one cover per book across editions
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, demos/common/uVersion.pas (643),
+CLAUDE.md.
+- 15:35 the owner, of the library with the Mac's and the Pi's books: "It's
+  also got duplicates" - taken as the answer to 642's question: the same
+  title by the same author is ONE cover, whichever edition.
+- uMain.DrawLibrary: EditionsShown(Order) before the covers - entries of
+  one EditionKey (the title cut at ':', ' (' or ' [', TitleSortOf; '|';
+  AuthorKeyOf - '' without a title or an author: never merged) shown
+  once; the best by EditionBetter: the open book, then one readable now
+  (BookState bsHere), then one on this device (its own file or a whole
+  cached copy), then the one read last (LastOpen). The others stay in the
+  library (FRecent), each with its own place in its book; when the copy
+  shown cannot be read and another can, the next drawing shows the other.
+  BookKey / identities / index files unchanged (two editions' words
+  differ - never one index).
+- NOT KNOWN until run: whether every double in his picture goes (The Stars
+  My Destination twice with one cover - same title and author, so yes);
+  a book whose two editions are named differently stays twice.
+
+## Zip 644 (on top of zip 643): "Private" for BookManager's library; the library's title in Big Picture
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, uReaderUtil.pas, notes/ui-design.md
+(section 1), demos/common/uVersion.pas (644), CLAUDE.md.
+- 15:44 the owner: "In Select Library in Reader we're referring to a
+  Library by it's program name, BookManager. It would be better to call it
+  "Private" then we'll have Private, Public and Downloaded libraries. This
+  is only a cosmetic change." / "When Reader is in a Library you're never
+  quite sure which one it is. Let's add a header to the Library with it's
+  Title and Count - e.g. Public - 2 Books or Private - 40 Books".
+- LibraryName(LIBRARY_BOOKMANAGER) = 'Private' (Select library's row -
+  "Your own books, from BookManager" -, the menu's value, the titles, an
+  empty library's "No books in Private"); the id "bookmanager" in the
+  settings unchanged; the program's own name stays where the program is
+  meant ("BookManager is not here"). The log's lines unchanged.
+- LibraryTitle: "<name> - <n> Books" / "1 Book" (" (<m> unavailable)"
+  kept) - was "... books available". lblLibTitle made where
+  TouchBuild OR MenuLayout (Big Picture had no title: the window's
+  library bar is hidden there), 28 / 64 high in Big Picture as a TV's;
+  btnLibMenu still touch only.
+- OWED: the same names and title in ReaderTVOS and ReaderVega (their own
+  repositories), with the code-only linking.
+
+## Zip 645 (on top of zip 644): notes/ui-design.md caught up
+NO PACKAGE REBUILD. Notes only. Files: notes/ui-design.md, CLAUDE.md (a
+standing rule: every UI change into ui-design.md in the same zip),
+demos/common/uVersion.pas (645), archive/CLAUDE.021 + INDEX.md (zips
+638 - 641 moved there).
+- 15:46 the owner: "All UI changes belong in notes/ui-design.md - I hope
+  you're updating this". 638 / 639 (5.3) and 644 (section 1) had been;
+  640, 642 and 643 had NOT. Now: 1.6a across editions (643), 1.7 one
+  shelf "Private" (seen with the Mac and the Pi - was OPEN), 3.7 the title
+  line (644), 3.8 Author by one key (642), section 7's rows (names,
+  author key, editions, code-only pairing), section 8 without the two
+  now decided, and a new section 9 for BookManager's own window (the
+  Library tab, 640 - seen; Account...'s place, OPEN).
+
+## Zip 646 (on top of zip 645): the library's count - a book once
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (1.6a; section 8 the
+link site's pages OPEN), demos/common/uVersion.pas (646), CLAUDE.md.
+- 15:49 the owner: "That web page still needs simplifying but that can
+  come a little later" - in ui-design section 8, OPEN.
+- 15:59 the owner: "The book count appears to include duplicates?" -
+  ASKED which build ran (643 skips another copy BEFORE the count of
+  readable books: a 642 or older build counts every copy). FOUND one way
+  643 still did: with Show unavailable books Off, a faint copy of a book
+  shown from another BookManager was counted "(N unavailable, not
+  shown)". DrawLibrary: the copy check now before UnavailableHidden;
+  EditionsShown takes the faint copies too (EditionBetter puts a readable
+  one first) - another copy is in no count.
+
+## Zip 647 (on top of zip 646): the time at the library's top; the page's foot - title / author left, time right
+
+=====> PACKAGE REBUILD NEEDED <=====
+
+EpubUnumFMX -> dclEpubUnumFMX (fmx/Epub.FMX.View.pas: TEpubView.FooterLeft
+/ FooterRight), then EpubReader. EpubUnum (lib/) unchanged. No .dproj.
+NOT COMPILED. Files: fmx/Epub.FMX.View.pas,
+demos/EpubReader/src/uMain.pas, README.md (the view), notes/ui-design.md
+(3.10, 3c0), demos/common/uVersion.pas (647), CLAUDE.md.
+- 16:04 the owner: "645" (the build of 15:59's "The book count appears to
+  include duplicates?" - 643's merge WAS in it: ASKED what the title says
+  and how many covers; 646 mended the one case found). Then: "As we'l got
+  a load of space at the top lets add the current time HH:MM:SS to the
+  screen / The time could also show in the reading screen at the bottom
+  right in status bar with title / authour bottom left status bar (keep
+  the bar size)".
+- TEpubView: FooterLeft / FooterRight (published strings; a change draws
+  again); DrawFooter: the percentage centred as before, the two either
+  side in the room between the page's margin and it, one line each,
+  "..." where cut, none when that room is under three times the text.
+  The strip's height unchanged.
+- uMain: tmClock (250 ms; ClockShown = a TV, or Big Picture): the time at
+  lblLibClock (right of lblLibTitle, the title's size and colour) and at
+  View1.FooterRight; View1.FooterLeft = "<title> - <creators>" on EVERY
+  reader. MINE: no clock on a phone, a tablet or a desktop window (their
+  own clock is in sight) - said in ui-design 3.10.
+
+Last number used: 647

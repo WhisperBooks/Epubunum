@@ -88,7 +88,11 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #  11 - 2026-12-03 (zip 598): Settings' "Font", in a book (the owner: "A
 #       friend ... mentioned Fonts - great idea... Could go in settings
 #       to keep it out of the way")
-MENU_REVISION = 11
+#  12 - 2026-12-04 (zip 638): Settings' "Sign out of the link site" -
+#       code-only linking (notes/Link-protocol.md 6b: "Sign out of the
+#       link site" forgets the pairings made by its tickets), only while
+#       the reader is in an account or still holds such a pairing
+MENU_REVISION = 12
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -131,6 +135,7 @@ ITEMS = [
     ("FONT", "Font", False, "The page's font: the device's default, or a reading font found on it."),
     ("THIS_BOOK", "This book", True, "A submenu: what can be done with the book selected, other than opening it."),
     ("BACK", "Back", False, "A submenu's last row: the menu it was opened from."),
+    ("SIGN_OUT", "Sign out of the link site", False, "Leaves the account at link.epubunum.com; the BookManagers paired through it are forgotten here."),
 ]
 
 # The conditions a row of a menu may carry. (name, Pascal, what it means)
@@ -198,6 +203,7 @@ SUBMENUS = {
         ("UNAVAILABLE", ["library"]),
         ("STORE", ["library"]),
         ("BACKGROUND", ["touch"]),
+        ("SIGN_OUT", ["omit_off"]),
         ("CONTROLS", []),
         ("BACK", []),
     ],

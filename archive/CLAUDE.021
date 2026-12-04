@@ -652,3 +652,249 @@ INDEX.md (zip 630 moved there).
 - NOT KNOWN until run: two pads' presses in the same Poll (the later in
   Steam's list wins - harmless).
 
+
+## Zip 636 (on top of zip 635): code-only linking, 1 of N - the Delphi BookManager takes readers' tickets
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. BookManager only. Files:
+demos/BookManager/src/uManager.pas, notes/Link-protocol.md (6b new, the
+/pair/ticket row), notes/ui-design.md (5.3 DECIDED),
+demos/common/uVersion.pas (636), CLAUDE.md, archive/CLAUDE.021 + INDEX.md
+(zip 631 moved there).
+- 01:07 the owner: "one last thing that it would be wise to get working
+  before the other platforms are modified to match ... code-only
+  linking". Asked, 01:15 answered: the site's code FIRST (the 6-digit
+  second); Sign out = the reader forgets its ticket tokens; test against
+  the Pi's fpcBookManager AND the Delphi BookManager.
+- THE PLAN (Link-protocol 6b): 636 this; next the Delphi reader - its
+  site account (register with its reader id, the code shown, status,
+  Sign out) and the automatic pairing by ticket of every heard
+  BookManager of the account; then ReaderTVOS / ReaderVega / Android.
+- uManager: ManagerTicketCheck (as the builder's SiteTicketCheck; the
+  site's id / key for the server's threads in GSiteId / GSiteKey under
+  GSiteGate - made in initialization) set as FServer.TicketCheck before
+  Start; TakesTickets = claimed with a key, again at every SiteAnswered;
+  logs "pair: a ticket of the link site is good - <who> (<id>)" /
+  "refused - <why>". The site id is now the id BookManager ANNOUNCES
+  (LinkSiteId(FManagerId)) - a reader matches what it hears with the
+  account's list; one made known under another id (a GUID before 636)
+  is forgotten at the start (logged) and Account... makes it known again.
+  ServerPaired keeps readerId=token as for a code.
+- NOT KNOWN until run: the owner's BookManager re-claimed (Account...,
+  the code typed on the site); /info "ticket":true once claimed.
+
+### Before session 28 (2026-12-02 11:20, session 27 - a code review; the builder's queue as session 26 left it)
+
+- SESSION 27 (2026-12-02 09:10 - ), on df0c6a5 "differences + drag
+  folder queue": the owner asked for a code review, then for its first
+  eight findings mended - ZIP 557, ONE zip for all of it (the files went
+  to him as unnumbered zips on the way; 557 is all of them, the note,
+  this file and the version). NOTHING OF IT IS BUILT OR RUN: no Delphi,
+  no FPC, and the session was not allowed to run tools/test_link.py /
+  test_leaderboard.py (test_link.py was CHANGED - its new checks have
+  never run). What was found, what was changed, what it costs, what to
+  check and what was left: `notes/code-audit-20261202.md` - read it
+  before touching uLink's pairing, Epub.Xml's parser, Epub.Mobi,
+  Epub.Zip's ReadBytes or either site.
+- 557 RAISED INDEX_VERSION (4) AND LAYOUT_CACHE_VERSION (2): every book
+  is indexed and laid out again once (owner 11:13: "I'll rebuild all
+  books - makes for a good test"). The first thing to hear back: do the
+  three packages and the programs compile, do the two Python tests
+  pass, do well-made books give the same words (EpubConsole) - then
+  pairing on the devices and the link site in a browser (the note's
+  "To check before merging").
+- TO UPLOAD with 557 (no SQL): leaderboard lib.php, api/register.php,
+  api/submit.php; link index.php, lib.php.
+- The session's deliveries from here: the zip and the note's changes,
+  nothing else (owner 11:13).
+- 00:35 the owner: "I'm processing a big queue now so claude.md handover
+  seems like a good idea" - zip 556. The queue was made by the drop box
+  (546 - 555). The next session: read what the owner sends from it
+  first (Next 1); otherwise ask whether the Vega work (Next 2) or the
+  Android TV shelf (Next 3) comes next.
+- SESSION 26 (2026-12-01 21:16 - 00:35), zips 546 - 555 on 830ae67
+  "sync", NOT PUSHED as far as known (ask which zips are in before the
+  next one - 556 is on top of 555). EpubBuilder ("Creator"):
+  - THE DROP BOX (546 - 547, non-Steam): folders dropped beside the
+    queue, scanned (uBookMatch's TBookScan), EPUBs paired with .m4b by
+    title words (MatchFind - each the other's best by 0.25, or no pair),
+    pairs queued; the rest stay for Book / Audio. The owner's run 21:50:
+    71 files, 24 jobs, 23 left; Wool unmatched (Next 1a).
+  - OUTPUT NAMES: the book's dc:title to its first ':', ' - ', ' (' or
+    ' [' (TitleFileName, 555), cleaned by OutputBaseName (547: bracket
+    suffixes, _nodrm, spaces as underscores); the file name when there
+    is no title. "Titles are a lot better now" (00:34).
+  - FASTMM5 (548): external/FastMM5, a git submodule (a fresh clone
+    needs `git submodule update --init`), Debug + Windows only; it found
+    uMachine's never-freed gate - a TSpinLock since 549.
+  - THE DIFFERENCES (550 - 554): where the text and the narration
+    disagree, from the aligner's fixed points (Exact / Similar, rising)
+    and a word-by-word comparison after normalising (554: hyphens,
+    numbers as words, apostrophes). <output>.differences.txt; in the
+    book as epubunum-differences.xml (manifest id eu-differences, not
+    in the spine - older readers never open it; TEpubBook.Differences,
+    DifferenceWords; TEpubWriter.AddDifference) - 551 CHANGED lib/: the
+    PACKAGE REBUILD. The desktop reader's View > Differences... (552 -
+    553, uDifferences: a grid, a double-click goes there) - a sketch,
+    "will become a proper UI item later".
+- BUILT AND RUN: 547 (the drop box, the names), 548 (FastMM5's log),
+  554 / 555 by the owner's words. 549 - 553 compiled (552 after 553's
+  fix); the differences in a built book and the reader's window: not
+  reported yet.
+- THE READERS - last built where: unchanged since session 24 (Shield
+  0.0.537; Pixel 10a 0.0.489 / 537 being built; Ember 32" 495 - 496;
+  iPad 478; Apple TV ReaderTVOS 43; desktop EpubReader 2026-11-26 -
+  552 - 553 now; BookManager: 539 added the self-pairing - built?
+  ask). ReaderVega: its own CLAUDE.md.
+- LEARNT THIS SESSION (keep): TListBoxItem.ListBox is protected (use
+  Owner); a TObject made in an initialization and never freed is a leak
+  FastMM reports with no stack; TWhisper's WhisperSplitBookWords splits
+  at spaces and long dashes only, so a hyphenated word is ONE book word
+  Whisper hears as several - compare normalised tokens, not words.
+- THE OWNER'S PRIORITY (2026-11-28 21:27): "a properly functioning
+  application" before Learn to read.
+
+## Zip 637 (on top of zip 636): the session 29 handover
+NO PACKAGE REBUILD. Notes only. Files: CLAUDE.md, archive/CLAUDE.021 +
+INDEX.md (zips 632 - 635 moved there), demos/common/uVersion.pas (637).
+- 11:08 the owner: "Is a session change a good idea now?" - yes: the
+  Controls page is done and code-only linking's reader side is a fresh
+  piece. "Where it stands" (session 29) and Next 0 a2 / a3 written.
+
+## Zip 638 (on top of zip 637): code-only linking, 2 of N - the reader's site account
+NO PACKAGE REBUILD. .dproj IN THE ZIP: demos/EpubReader/EpubReader.dproj
+(two DCCReferences: ..\common\uMachine.pas, ..\common\uLinkSite.pas -
+made on the repository's file at a84fce6, fetched just before; its
+Platform / Config lines untouched). NOT COMPILED. Files:
+demos/EpubReader/EpubReader.dpr + .dproj, demos/EpubReader/src/uMain.pas,
+uReaderSettings.pas, uReaderMenu.pas (generated), demos/common/uLinkSite.pas,
+tools/gen_reader_menu.py (MENU_REVISION 12), notes/reader-menu.md / .json
+(generated), notes/Link-protocol.md (6b), notes/ui-design.md (5.3),
+demos/common/uVersion.pas (638), CLAUDE.md, archive/CLAUDE.021 + INDEX.md
+(zip 636 moved there).
+- THE OWNER, 12:47: Sign out not answered when asked three times - 01:15's
+  DECISION followed (Link-protocol 6b): Sign out forgets only the pairings
+  got by ticket; a 6-digit code's stay.
+- uMain: Select library > BookManager with nothing of a BookManager to
+  show - StartPairing: NO TOKEN AT ALL (LinkPaired) -> the link site's
+  panel (MODE_SITE, "Pair with BookManager"): the site's code (the
+  reader registers once - app EpubReader, its reader id FLinkId, no
+  name; the key in "siteKey", NEVER logged; code.php; status.php every
+  interval s while the panel shows) with Open in browser (desktops),
+  Pair with a 6-digit code (-> StartLink, the panel as before; its Cancel
+  goes where the site panel was opened from), Cancel. In an account: says
+  so, Pair with a 6-digit code / Done. Site not reached / code run out:
+  Try again. A token held -> StartLink as before. The code is kept while
+  it works (shown again by StartPairing); nothing is asked while the
+  panel is not showing. Log lines "link site: ...".
+- Settings > "Sign out of the link site" (MENU_SIGN_OUT, omit_off: only
+  while claimed or a ticket's token is held): Sign out / Keep;
+  release.php in a thread; the tokens of FSiteTokens out of FLinkTokens,
+  claimed off, the key kept (the reader stays known to the site); the
+  site not reached: nothing changed.
+- uReaderSettings: siteKey, siteClaimed, siteTokens. uLinkSite: Open in
+  browser does nothing on iOS / Android (no _system there - the reader is
+  the first mobile user of the unit).
+- NOT KNOWN until run: the panel on Win64 (the code, the poll, the claim
+  seen: "link site: this reader is in an account now"); the site's list
+  showing "EpubReader, Windows 11 ..."; Sign out. NOTHING PAIRS BY TICKET
+  YET - that is the next zip; to test 638 alone, a reader with no
+  linkTokens (Select library > BookManager) - the owner's desktop reader
+  is paired already, so it goes to the old panel: a copy of
+  EpubReader.json without "linkTokens" (or another machine) shows the new
+  one.
+
+## Zip 639 (on top of zip 638): code-only linking, 3 of N - the reader pairs itself by ticket; one way on the panel, one press on the site
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. TO UPLOAD: web/link/index.php
+(no SQL). Files: demos/EpubReader/src/uMain.pas, uReaderStreams.pas,
+web/link/index.php, web/link/README.md, notes/Link-protocol.md (6b),
+notes/ui-design.md (5.3), demos/common/uVersion.pas (639), CLAUDE.md.
+- 638 SEEN 13:08 - 13:16 on Win64 (EpubReader.json put aside): the code,
+  Open in browser, the site's two pages, "in your account". The owner:
+  "very confusing that there are two link options here"; "What does Pair
+  with 6 digit code do? ... why is it even there?"; of the site's "Add
+  it" then "Yes, add it": "WAY too complicated. The link site should just
+  have button to Pair the reader"; of the "in your account" panel with
+  its 6-digit row: "rather unfriendly".
+- THE SITE: index.php - a GET with ?code= from a signed-in browser is
+  the 'code' action at once (shows the program, changes nothing): Open in
+  browser -> "Add this program? ... Yes, add it" - ONE press. The
+  confirmation KEPT (told the owner why: a link with someone else's code
+  would put their reader in his account, and with 639 it would pair with
+  his BookManagers by itself).
+- THE PANEL (ShowSitePanel): the code + Open in browser (desktops) +
+  Cancel; in an account "Looking for your BookManagers on the network -
+  this closes by itself when one is paired" + the last ticket failure +
+  Close; the site not reached / the code run out: Try again, "Pair at
+  BookManager instead" (the 6-digit code), Cancel. Asking: Cancel only.
+- THE PAIRING: TReaderStreams.OnUnpaired (each BookManager heard and not
+  paired, at every look) -> StreamUnpaired (claimed, a key, not busy,
+  each id once per TICKET_RETRY_MS = 5 min) -> PairByTicket's thread:
+  TLinkClient(host, port, client = the READER ID) /info "ticket" ->
+  TLinkSite.Ticket(its id) -> PairTicket -> TicketPaired: "token=name"
+  into linkTokens, the token into siteTokens, Look(True); the site's
+  panel showing: closed, BookManager the library shown. Logs "link site:
+  ... pairing by a ticket", "paired by ticket with <name> (<id>)", "not
+  paired by ticket - <why>; tried again in 5 minutes". Claimed: the
+  tries forgotten and a look at once; the panel opened in an account:
+  the same.
+- 638's GAP MENDED: the panel saying "in your account" and the site
+  saying not (removed there): a code asked for (it sat on "Asking...").
+- ASKED 13:17 (the owner: "I've got both BookManager and Reader on the
+  same account so it shows the same books twice"): which library shows
+  doubles; and whether a reader should pair by itself with a BookManager
+  on ITS OWN computer (yes, as built, unless he says not).
+- NOT KNOWN until run: the pairing with the Delphi BookManager on the same
+  PC and with the Pi's; BookManager's log "pair: a ticket of the link
+  site is good - EpubReader (...)"; the panel closing by itself; Sign out
+  then forgetting them (the books faint).
+
+## Zip 640 (on top of zip 639): BookManager - more library folders (the Library tab)
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. BookManager only. Files:
+demos/BookManager/src/uManager.pas, demos/BookManager/README.md
+("Library"), demos/common/uVersion.pas (640), CLAUDE.md.
+- 13:51 the owner (a diversion from code-only linking, while he tries 639
+  with another machine as the client): "Some machines have limited drive
+  space. We want to allow Delphi Manager to add extra library locations.
+  This will allow for remote storage to add space and more books. This
+  way I can add a load of books to the Mac and test on main Windows".
+- FOUND: uLink's server served several folders already (SetFolders'
+  AOutputs; /books gives each book's WHOLE path and its folder; MayGet
+  takes a path under any of them) and the readers use the path as given
+  (bookmanager://ID/<path>) - NO READER CHANGE, no protocol change.
+- uManager: a sixth tab, LIBRARY (between Reader and Progress; the dark
+  tab strip's boxes 175 -> 155 wide, their names trimmed): the fetch
+  folder first (not removable - Folder... on Books Made), then
+  FLibFolders; Add folder... (SelectDirectory; one in the library or
+  inside a library folder refused), Remove, Count again; each folder's
+  .epub count in a thread when the tab is shown ("cannot be read now" for
+  a share that is away). ServeSettings: SetFolders(LibraryFolders). Kept:
+  [Library] Count, Folder1..N. Logs "library: ...".
+- NOT CHANGED: Send to phone still offers the fetch folder's books only
+  (FillPhoneBooks walks in the window's thread - a share there would
+  stall the window).
+- RISK, NOT KNOWN until run: /books walks every folder at each call
+  (every 20 s per reader) - over a share of thousands of books that may be
+  slow; a cache would be next if so. A share that is away may make
+  TDirectory.Exists wait (Windows: seconds) in the server's thread.
+
+## Zip 641 (on top of zip 640): 639 and 640 seen working; the Steam overlay's log line once a minute
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. =====> STEAM REBUILD NEEDED
+<===== (EpubReader and EpubBuilder - uSteam is demos/common). Files:
+demos/common/uSteam.pas, demos/common/uVersion.pas (641), CLAUDE.md.
+- SEEN WORKING 14:16 - 14:25 (0.0.640, Steam build on MONSTER; BookManager
+  0.0.640 on the Mac mini, only one BookManager on, everything reset):
+  CODE-ONLY LINKING END TO END - the reader's log 14:16:38 Select library >
+  BookManager -> the site's code; 14:16:42 Open in browser; 14:16:53 "in
+  an account now"; THE SAME SECOND the Mac's BookManager heard, ticket,
+  "paired by ticket ... - no code typed" (14:16:54.087, 0.12 s); the panel
+  closed, BookManager the library shown, 30 books. BookManager's log:
+  /info, /pair/ticket, "a ticket of the link site is good - EpubReader
+  (9200204f-...)", "paired itself", the name learnt from its calls.
+  EpubReader.json: linkTokens and siteTokens hold the one token; siteKey,
+  siteClaimed true. 640's LIBRARY TAB too: /Volumes/SN770/Books added on
+  the Mac, 30 books counted, served - /books every 20 s answered at once.
+- NOT YET TRIED: Sign out of the link site; the Pi's BookManager (off).
+- THE LOG: 2,886 of its 3,202 lines were "Steam overlay: it has something
+  to show" - Steam's FPS counter (on in his overlay) turns
+  BOverlayNeedsPresent on and off five times a second. uSteam's
+  TOverlayFollower.Tick: logged at most once a minute, with the times in
+  between counted. The drawing itself unchanged.

@@ -79,6 +79,9 @@ uses
   uReaderStreams,
   // Get books from BookManager: the link's server, finder and state (zip 430)
   uReaderLink,
+  // the link site (link.epubunum.com): this reader in its owner's account,
+  // paired with the account's BookManagers without a code (zip 638)
+  uLinkSite,
   // the lock screen and Control Centre (iOS; zip 439)
   uNowPlaying,
   // the desktop's Differences window (zip 552)
@@ -414,6 +417,49 @@ type
     { The BookManagers paired, token=name a line (saved as
       "linkTokens"). }
     FLinkTokens: string;
+    { The link site (link.epubunum.com; zip 638): this reader's key there
+      ('' = not made known yet; saved as "siteKey"). A SECRET: never
+      logged. }
+    FSiteKey: string;
+    { The link site: an account has this reader (saved as
+      "siteClaimed"). }
+    FSiteClaimed: Boolean;
+    { The link site: the tokens of FLinkTokens that came by its tickets, a
+      line each (saved as "siteTokens") - what Sign out of the link site
+      forgets. }
+    FSiteTokens: string;
+    { The link site: a call to it is in its thread (AskSite, SiteSignOut). }
+    FSiteBusy: Boolean;
+    { The link site: the code shown, 'ABCD-EFGH' ('' = none). }
+    FSiteCode: string;
+    { The link site: its page with the code in it (Open in browser). }
+    FSiteUrl: string;
+    { The link site: its address as shown beside the code. }
+    FSiteAddress: string;
+    { The link site: how long the code works, minutes (as the site said). }
+    FSiteMinutes: Integer;
+    { The link site: when the code stops working. }
+    FSiteCodeUntil: TDateTime;
+    { The link site: why it could not be asked ('' = it was, or not yet). }
+    FSiteError: string;
+    { The link site's panel: where Cancel goes back to (MODE_START,
+      MODE_FOLDERS or MODE_MAIN, as FLinkFrom). }
+    FSiteFrom: Integer;
+    { What each row of the link site's panel is, as ShowSitePanel made
+      them (SITE_ROW_*). }
+    FSiteRows: TArray<Integer>;
+    { The link site: asks every few seconds whether the code shown was
+      typed (tmSiteTimer); made at the first code. }
+    tmSite: TTimer;
+    { A pairing by ticket is in its thread (PairByTicket; one at a time). }
+    FTicketBusy: Boolean;
+    { When each BookManager (its id, lower case) was last tried by ticket
+      (TThread.GetTickCount64) - not again for TICKET_RETRY_MS; nil until
+      the first. }
+    FTicketTried: TDictionary<string, UInt64>;
+    { The last pairing by ticket that did not work, for the link site's
+      panel ('' = none). }
+    FTicketNote: string;
     { An iPhone / iPad: BookManager's address as the user typed it (saved
       as "managerHost"; zip 409) - iOS hears no broadcast without Apple's
       multicast entitlement, so the streaming finder asks this address
@@ -910,6 +956,14 @@ type
     FStartedAt: UInt64;
     { Draws the empty library again once LIB_LOOK_MS is over. }
     tmLibLook: TTimer;
+    { The clock (zip 647): the time at the library's top and at the
+      page's foot (Big Picture, a TV), the book's title and author at the
+      page's foot (every reader) - asked four times a second, drawn when
+      the second changes. }
+    tmClock: TTimer;
+    { The time at the right of the library's title (zip 647; Big Picture,
+      a TV). }
+    lblLibClock: TLabel;
     { Covers drawn with the spinner the last time the library was drawn:
       books whose state is not sure yet (MarkChecking; zip 569). }
     FLibChecking: Integer;
@@ -1062,6 +1116,83 @@ type
     { The link panel: where the link is, the code, the book being
       received, Done (and Refuse with a code). }
     procedure ShowLinkPanel;
+    { This reader's id on the link (FLinkId) made, once, and saved. }
+    procedure EnsureLinkId;
+    { A BookManager is paired: FLinkTokens has a token=name line.
+      @returns(the answer) }
+    function LinkPaired: Boolean;
+    { Select library > BookManager with nothing of a BookManager to show
+      (zip 638 - code-only linking, Link-protocol 6b): none paired, the
+      link site's panel first (its code; the 6-digit code its second
+      row); one paired, the link panel as before (StartLink). }
+    procedure StartPairing;
+    { The link site's panel: the code to type at link.epubunum.com (or
+      that this reader is in an account, or why the site could not be
+      asked), Pair with a 6-digit code, Cancel. }
+    procedure ShowSitePanel;
+    { Asks the link site in a thread: this reader made known (once),
+      whether an account has it, and (AWantCode, not in one) a code to
+      show. SiteAnswered then, in the window's thread.
+      @param(AWantCode  a new code wanted) }
+    procedure AskSite(AWantCode: Boolean);
+    { AskSite's answer (the window's thread): the key kept, the account's
+      state, the code shown.
+      @param(AKey  the key ('' = none made))
+      @param(AAgain  the site had forgotten this reader: made known again)
+      @param(AClaimed  an account has this reader)
+      @param(ACode  the code to show (its Code '' = none asked))
+      @param(AError  why the site could not be asked ('' = it was)) }
+    procedure SiteAnswered(const AKey: string; AAgain, AClaimed: Boolean; const ACode: TLinkSiteCode;
+      const AError: string);
+    { tmSite: the code typed yet? (AskSite without a code) - or run out. }
+    procedure tmSiteTimer(Sender: TObject);
+    { The code forgotten, no more asking. }
+    procedure SiteStop;
+    { A row of the link site's panel chosen.
+      @param(AIndex  the row) }
+    procedure SiteRowChosen(AIndex: Integer);
+    { The link site's panel closed (Cancel, Done, Back): back to where it
+      was opened from; the library shown stays (FLibraryPending ends).
+      @param(AWhy  for the log) }
+    procedure SiteCancel(const AWhy: string);
+    { Settings > Sign out of the link site: what it does, Sign out / Keep. }
+    procedure ShowSignOut;
+    { Sign out: release.php in a thread, SiteSignedOut then. }
+    procedure SiteSignOut;
+    { SiteSignOut's answer (the window's thread): out of the account here,
+      the pairings made by its tickets forgotten - unless the site was not
+      reached (nothing changed then).
+      @param(AReached  the site was reached (its answer, good or not))
+      @param(AError  what the site or the network said ('' = signed out)) }
+    procedure SiteSignedOut(AReached: Boolean; const AError: string);
+    { The pairings made by the link site's tickets (FSiteTokens) taken out
+      of FLinkTokens; FSiteTokens emptied.
+      @returns(how many were taken out) }
+    function ForgetSiteTokens: Integer;
+    { FStreams' OnUnpaired (zip 639): a BookManager heard that this reader
+      is not paired with - paired by a ticket of the link site when this
+      reader is in an account (each BookManager once per TICKET_RETRY_MS).
+      @param(AId  its id (the one the site knows it by))
+      @param(AName  its name ("BookManager on PC"))
+      @param(AHost  its address)
+      @param(APort  its port) }
+    procedure StreamUnpaired(const AId, AName, AHost: string; APort: Integer);
+    { Pairs with the BookManager AId by a ticket, in a thread: /info says
+      it takes tickets, the site gives one, /pair/ticket gives the token.
+      TicketPaired then, in the window's thread.
+      @param(AId  its id)
+      @param(AName  its name)
+      @param(AHost  its address)
+      @param(APort  its port) }
+    procedure PairByTicket(const AId, AName, AHost: string; APort: Integer);
+    { PairByTicket's answer: the token kept for AName (FLinkTokens, and
+      FSiteTokens - Sign out forgets it), its books streamed; the link
+      site's panel, if shown, closes and BookManager is the library shown.
+      @param(AId  its id)
+      @param(AName  its name)
+      @param(AToken  the token ('' = not paired))
+      @param(AError  why not ('' = paired)) }
+    procedure TicketPaired(const AId, AName, AToken, AError: string);
     { The streaming finder's change: the link's BookManagers answered
       directly (FReaderLink's, while it runs). }
     procedure LinkFinderChange(Sender: TObject);
@@ -1935,6 +2066,38 @@ type
       @param(AName  the library's entry's name)
       @returns(the answer) }
     function UnavailableHidden(const AName: string): Boolean;
+    { What makes two library entries one book across EDITIONS (zip 643):
+      the title without its subtitle and the author's key (AuthorKeyOf),
+      in lower case; '' (never merged) without a title or an author.
+      @param(R  the library's entry)
+      @returns(the key) }
+    function EditionKey(const R: TRecentBook): string;
+    { Entry AI is the better copy of a book than entry AJ (zip 643): the
+      open book first, then one that can be read now, then one on this
+      device (its own file, or a whole copy cached), then the one read
+      last.
+      @param(AI  an index into FRecent)
+      @param(AJ  another)
+      @returns(the answer) }
+    function EditionBetter(AI, AJ: Integer): Boolean;
+    { For each entry of FRecent, whether the library shows it (zip 643 -
+      the owner: "It's also got duplicates"): of the entries of one book
+      in other editions (EditionKey - two BookManagers each with its own
+      file of it) only the best (EditionBetter); the others keep their
+      places and are left out (and are in no count - zip 646). Entries of
+      another library are True (DrawLibrary leaves them out itself).
+      @param(AOrder  the library's order (LibraryOrder))
+      @returns(by FRecent's index) }
+    function EditionsShown(const AOrder: TArray<Integer>): TArray<Boolean>;
+    { The time is shown (zip 647 - the owner: "As we've got a load of
+      space at the top lets add the current time HH:MM:SS"): Big Picture
+      and a TV - a phone, a tablet and a desktop window have the system's
+      own clock in sight.
+      @returns(the answer) }
+    function ClockShown: Boolean;
+    { tmClock: the time (HH:MM:SS) at the library's top and at the page's
+      foot's right; the open book's title and author at the foot's left. }
+    procedure tmClockTimer(Sender: TObject);
     { The books in Cached: the streamed ones with a whole copy kept here
       (StreamHasCopy; zip 585).
       @returns(how many) }
@@ -2110,6 +2273,27 @@ const
   MODE_LIBRARIES = 13;
   { Download to (zip 501): the Books folders on the volumes there, Back. }
   MODE_DOWNLOAD_TO = 14;
+  { The link site's panel (zip 638): its code, Pair with a 6-digit code,
+    Cancel. }
+  MODE_SITE = 15;
+  { Sign out of the link site: Sign out / Keep (zip 638). }
+  MODE_SIGN_OUT = 16;
+  { The link site's panel's rows (FSiteRows): Open in browser (a
+    desktop: the site's page with the code in it). }
+  SITE_ROW_OPEN = 0;
+  { Pair with a 6-digit code (the link panel, StartLink). }
+  SITE_ROW_SIX = 1;
+  { Try again (the site could not be asked, or the code ran out). }
+  SITE_ROW_AGAIN = 2;
+  { Cancel. }
+  SITE_ROW_CANCEL = 3;
+  { Done (in an account). }
+  SITE_ROW_DONE = 4;
+  { What the link site knows this program as (TLinkSite's app). }
+  SITE_APP = 'EpubReader';
+  { A BookManager that could not be paired by ticket (no tickets, another
+    account, the site not reached) is tried again after this long, ms. }
+  TICKET_RETRY_MS = 300000;
   { The web library shown is asked for its list again this often until
     it answers, ms (the Apple TV's minute). }
   WEB_LOOK_MS = 60000;
@@ -2349,6 +2533,11 @@ const
   LEARN_TITLE = ' - LEARN TO READ';
   { Button width, px. }
   BUTTON_WIDTH = 36;
+
+var
+  { The window is closing: a link site's answer that comes after is
+    dropped (zip 638 - AskSite's and SiteSignOut's threads). }
+  GSiteGone: Boolean = False;
 
 function TfrmMain.AddIconButton(const AIcon, AHint: string; AOnClick: TNotifyEvent): TButton;
 var
@@ -3462,10 +3651,12 @@ begin
   tmLibLook.OnTimer := tmLibLookTimer;
   // (every platform since zip 569: the spinners end with it)
   tmLibLook.Enabled := True;
-  if TouchBuild then
+  // the library's title at its top (zip 396; its size and words are set
+  // in DrawLibrary, a TV's larger) - since zip 644 in Big Picture too (the
+  // owner: "When Reader is in a Library you're never quite sure which one
+  // it is"); a desktop's window has it in its library bar
+  if TouchBuild or MenuLayout then
   begin
-    // the library's title at its top (zip 396; its size and words are set
-    // in ShowLibrary, a TV's larger)
     lblLibTitle := TLabel.Create(Self);
     lblLibTitle.Parent := recLibrary;
     lblLibTitle.Align := TAlignLayout.Top;
@@ -3488,6 +3679,26 @@ begin
     lblLibHint.TextSettings.WordWrap := False;
     lblLibHint.HitTest := False;
     lblLibHint.Visible := False;
+    // the time at the title's right (zip 647; shown where ClockShown)
+    lblLibClock := TLabel.Create(Self);
+    lblLibClock.Parent := lblLibTitle;
+    lblLibClock.Align := TAlignLayout.Right;
+    lblLibClock.Width := 200;
+    lblLibClock.StyledSettings := lblLibClock.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size,
+      TStyledSetting.Style];
+    lblLibClock.TextSettings.Font.Style := [TFontStyle.fsBold];
+    lblLibClock.TextSettings.HorzAlign := TTextAlign.Trailing;
+    lblLibClock.TextSettings.WordWrap := False;
+    lblLibClock.HitTest := False;
+    lblLibClock.Visible := False;
+  end;
+  // the clock, and the book's name at the page's foot (zip 647)
+  tmClock := TTimer.Create(Self);
+  tmClock.Interval := 250;
+  tmClock.OnTimer := tmClockTimer;
+  tmClock.Enabled := True;
+  if TouchBuild then
+  begin
     // the bar's Menu button, here while the bar is hidden (UpdateControls;
     // a child gets its taps though the title takes none)
     btnLibMenu := AddIconButton(ICON_MENU, '', btnTouchMenuClick);
@@ -3673,6 +3884,8 @@ var
   OwnF: string;
   {$ENDIF}
   OwnList: TArray<string>;
+  { another edition of a book shown already: left out (zip 643) }
+  Editions: TArray<Boolean>;
   {$IF not (Defined(ANDROID) or Defined(IOS))}
   { (zip 488: why the library is empty, on a desktop) }
   Listed: Integer;
@@ -3703,12 +3916,21 @@ begin
     if OwnF <> '' then
       OwnList := OwnList + [IncludeTrailingPathDelimiter(ExpandFileName(OwnF))];
   {$ENDIF}
+  // one cover per book across editions too (zip 643): the same title by
+  // the same author from two BookManagers, each its own file - the best
+  // copy shown (EditionsShown)
+  Editions := EditionsShown(Order);
   for K := 0 to High(Order) do
   begin
     I := Order[K];
     // a library's books that is not the one shown (zip 471: Select
     // library) - the device's own are always shown
     if LibraryHides(FRecent[I].FileName) then
+      Continue;
+    // another copy of a book whose best copy is shown (zip 643) - in no
+    // count (zip 646: before the line below, a faint copy left out was
+    // counted "unavailable, not shown" though its book was there)
+    if (I <= High(Editions)) and not Editions[I] then
       Continue;
     // one that cannot be read now, and the menu's Show unavailable books
     // is Off (zip 583)
@@ -3832,6 +4054,12 @@ begin
       lblLibHint.TextSettings.Font.Size := 20;
       lblLibHint.Text := 'Hold OK for the menu';
       lblLibHint.Visible := True;
+    end
+    // Big Picture (zip 644): read from across a room too, as a TV's
+    else if not TouchBuild then
+    begin
+      lblLibTitle.Height := 64;
+      lblLibTitle.TextSettings.Font.Size := 28;
     end;
     // shown while empty too where it has the Menu button (the only way to
     // the menu with the bar hidden)
@@ -5313,6 +5541,9 @@ begin
   Result.RemotePressesOff := not FRemotePresses;
   Result.LinkId := FLinkId;
   Result.LinkTokens := FLinkTokens;
+  Result.SiteKey := FSiteKey;
+  Result.SiteClaimed := FSiteClaimed;
+  Result.SiteTokens := FSiteTokens;
   Result.ManagerHost := FManagerHost;
   Result.ChosenLibrary := FLibraryChoice;
   Result.DownloadTo := FDownloadTo;
@@ -5355,6 +5586,9 @@ begin
   FBooksTrees := S.BooksTrees;
   FLinkId := S.LinkId;
   FLinkTokens := S.LinkTokens;
+  FSiteKey := S.SiteKey;
+  FSiteClaimed := S.SiteClaimed;
+  FSiteTokens := S.SiteTokens;
   FManagerHost := S.ManagerHost;
   FLibraryChoice := S.ChosenLibrary;
   FDownloadTo := S.DownloadTo;
@@ -6004,6 +6238,15 @@ begin
         // books come from)
         else if FMenuMode = MODE_LINK then
           LinkCancel
+        // the link site's panel (zip 638): Back is Cancel
+        else if FMenuMode = MODE_SITE then
+          SiteCancel('Back')
+        // Sign out of the link site: Back is Keep
+        else if FMenuMode = MODE_SIGN_OUT then
+        begin
+          ShowPadMenu;
+          SelectMain(MENU_SIGN_OUT);
+        end
         // a submenu (zip 587): closed, the menu it was opened from is
         // there again - by Menu as by Back (zip 588, the owner's rule:
         // "Submenus should be stack-like - i.e. close one and the calling
@@ -6297,6 +6540,9 @@ begin
     // a streamed book its list lets be kept, readable now, not being
     // downloaded (zip 474)
     MENU_DOWNLOAD: Result := not TouchBuild or (MenuBook = '') or not MayDownload(MenuBook);
+    // in an account of the link site, or still holding a pairing made by
+    // its ticket (removed on the site: kept until signed out - zip 638)
+    MENU_SIGN_OUT: Result := not FSiteClaimed and (FSiteTokens = '');
   else
     Result := False;
   end;
@@ -7723,6 +7969,684 @@ begin
   FPadMenu.ShowText(ATitle, AText, [TPadMenu.Item('OK')], 0, '');
 end;
 
+{ --- the link site: code-only linking (zip 638, notes/Link-protocol.md 6b) }
+
+procedure TfrmMain.EnsureLinkId;
+begin
+  if FLinkId <> '' then
+    Exit;
+  // made once, kept: BookManager knows this reader by it, and the link
+  // site too (zip 638)
+  FLinkId := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').ToLower;
+  SaveSettings;
+end;
+
+function TfrmMain.LinkPaired: Boolean;
+var
+  Lines: TStringList;
+  I: Integer;
+begin
+  Result := False;
+  if Trim(FLinkTokens) = '' then
+    Exit;
+  Lines := TStringList.Create;
+  try
+    Lines.Text := FLinkTokens;
+    for I := 0 to Lines.Count - 1 do
+      if Lines.Names[I] <> '' then
+        Exit(True);
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure TfrmMain.StartPairing;
+begin
+  // a BookManager paired already: the link panel, as before (pairing
+  // another one, or one renamed)
+  if LinkPaired then
+  begin
+    StartLink;
+    Exit;
+  end;
+  // none paired: the link site's code first, the 6-digit code its second
+  // row (DECIDED, the owner 2026-12-04 01:15)
+  if FMenuMode in [MODE_FOLDERS, MODE_MAIN] then
+    FSiteFrom := FMenuMode
+  else
+    FSiteFrom := MODE_START;
+  if FSiteClaimed then
+  begin
+    DebugLog('link site: no BookManager paired - this reader is in an account (asked again); the ' +
+      'BookManagers heard are paired by ticket');
+    FSiteError := '';
+    // the BookManagers heard tried again now, not in TICKET_RETRY_MS
+    FTicketNote := '';
+    if FTicketTried <> nil then
+      FTicketTried.Clear;
+    ShowSitePanel;
+    AskSite(False);
+    if FStreams <> nil then
+      FStreams.Look(False);
+  end
+  else if (FSiteCode <> '') and (Now < FSiteCodeUntil) then
+  begin
+    // the code shown before still works: shown again, asked about again
+    DebugLog('link site: no BookManager paired - the code shown before, still good');
+    ShowSitePanel;
+    if tmSite <> nil then
+      tmSite.Enabled := True;
+  end
+  else
+  begin
+    DebugLog('link site: no BookManager paired - a code of the link site asked for (the 6-digit code is the ' +
+      'second way)');
+    SiteStop;
+    FSiteError := '';
+    ShowSitePanel;
+    AskSite(True);
+  end;
+end;
+
+procedure TfrmMain.ShowSitePanel;
+var
+  Text: string;
+  Items: TArray<TPadMenuItem>;
+  Sel: Integer;
+begin
+  if FPadMenu = nil then
+    Exit;
+  // ONE way on the panel (zip 639 - the owner: "It's very confusing that
+  // there are two link options here"): the site's code, or - in an
+  // account - the BookManagers looked for; the 6-digit code only when the
+  // site cannot be reached
+  if FSiteClaimed then
+  begin
+    Text := Format('This %s is in your account at link.epubunum.com.', [DeviceWord]) + sLineBreak +
+      sLineBreak + 'Looking for your BookManagers on the network - this closes by itself when one is paired. ' +
+      'None found? Start BookManager on its computer.';
+    if FTicketNote <> '' then
+      Text := Text + sLineBreak + sLineBreak + FTicketNote;
+    Items := [TPadMenu.Item('Close')];
+    FSiteRows := [SITE_ROW_DONE];
+    Sel := 0;
+  end
+  else if FSiteCode <> '' then
+  begin
+    Text := Format('Sign in at %s and add this code there:', [FSiteAddress]) + sLineBreak + sLineBreak +
+      '        ' + FSiteCode + sLineBreak + sLineBreak + Format('This %s then pairs with every BookManager ' +
+      'of your account by itself. The code works for %d minutes.', [DeviceWord, FSiteMinutes]);
+    Items := [TPadMenu.Item('Cancel')];
+    FSiteRows := [SITE_ROW_CANCEL];
+    {$IF not Defined(ANDROID) and not Defined(IOS)}
+    // a desktop: the site's page with the code in it - one press there
+    Items := [TPadMenu.Item('Open in browser')] + Items;
+    FSiteRows := [SITE_ROW_OPEN] + FSiteRows;
+    {$ENDIF}
+    Sel := 0;
+  end
+  else if FSiteError <> '' then
+  begin
+    Text := FSiteError + sLineBreak + sLineBreak + Format('Try again - or, with no internet, pair at ' +
+      'BookManager instead: its Reader tab pairs this %s with a 6-digit code.', [DeviceWord]);
+    Items := [TPadMenu.Item('Try again'), TPadMenu.Item('Pair at BookManager instead'),
+      TPadMenu.Item('Cancel')];
+    FSiteRows := [SITE_ROW_AGAIN, SITE_ROW_SIX, SITE_ROW_CANCEL];
+    Sel := 0;
+  end
+  else
+  begin
+    Text := 'Asking link.epubunum.com for a code...';
+    Items := [TPadMenu.Item('Cancel')];
+    FSiteRows := [SITE_ROW_CANCEL];
+    Sel := 0;
+  end;
+  FMenuMode := MODE_SITE;
+  PadMenuColors;
+  FPadMenu.ShowText('Pair with BookManager', Text, Items, Sel, '');
+end;
+
+procedure TfrmMain.AskSite(AWantCode: Boolean);
+var
+  Id, Key: string;
+begin
+  if FSiteBusy then
+    Exit;
+  EnsureLinkId;
+  // the site knows this reader by its reader id (Link-protocol 6b)
+  Id := FLinkId;
+  Key := FSiteKey;
+  FSiteBusy := True;
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Site: TLinkSite;
+      Others: TArray<TLinkSiteInstall>;
+      Code: TLinkSiteCode;
+      Claimed, Again: Boolean;
+      Why: string;
+    begin
+      Code := Default(TLinkSiteCode);
+      Claimed := False;
+      Again := False;
+      Why := '';
+      Site := nil;
+      try
+        try
+          Site := TLinkSite.Create(SITE_APP, Id, Key);
+          // no name is sent: the device's is not the site's to know
+          if Site.Key = '' then
+            Site.Register('');
+          try
+            Claimed := Site.Status(Others);
+          except
+            on E: ELinkSite do
+            begin
+              if E.Status <> 401 then
+                raise;
+              // the site no longer knows this reader: made known again,
+              // under the same id
+              FreeAndNil(Site);
+              Again := True;
+              Site := TLinkSite.Create(SITE_APP, Id, '');
+              Site.Register('');
+              Claimed := Site.Status(Others);
+            end;
+          end;
+          if AWantCode and not Claimed then
+            Code := Site.AskCode;
+        except
+          on E: Exception do
+            Why := E.Message;
+        end;
+        // a key made is kept whatever came after
+        if (Site <> nil) and (Site.Key <> '') then
+          Key := Site.Key;
+      finally
+        Site.Free;
+      end;
+      TThread.Queue(nil,
+        procedure
+        begin
+          if not GSiteGone then
+            SiteAnswered(Key, Again, Claimed, Code, Why);
+        end);
+    end).Start;
+end;
+
+procedure TfrmMain.SiteAnswered(const AKey: string; AAgain, AClaimed: Boolean; const ACode: TLinkSiteCode;
+  const AError: string);
+var
+  Was, Changed: Boolean;
+begin
+  FSiteBusy := False;
+  Changed := False;
+  // the key is never logged
+  if (AKey <> '') and (AKey <> FSiteKey) then
+  begin
+    if AAgain then
+      DebugLog('link site: the site no longer knew this reader - made known again (reader id ' + FLinkId + ')')
+    else
+      DebugLog('link site: this reader made known to the site (' + SITE_APP + ', reader id ' + FLinkId + ')');
+    FSiteKey := AKey;
+    SaveSettings;
+  end;
+  if AError <> '' then
+  begin
+    DebugLog('link site: ' + AError);
+    // a code shown stays (the next round asks again); none: said, with
+    // Try again
+    if FSiteCode = '' then
+    begin
+      FSiteError := 'link.epubunum.com could not be asked: ' + AError + '.';
+      if (FMenuMode = MODE_SITE) and FPadMenu.Showing then
+        ShowSitePanel;
+    end;
+    Exit;
+  end;
+  FSiteError := '';
+  Was := FSiteClaimed;
+  FSiteClaimed := AClaimed;
+  if AClaimed <> Was then
+  begin
+    SaveSettings;
+    Changed := True;
+    if AClaimed then
+    begin
+      DebugLog('link site: this reader is in an account now - the code was typed on the site');
+      // the BookManagers heard: paired by ticket at once (StreamUnpaired)
+      FTicketNote := '';
+      if FTicketTried <> nil then
+        FTicketTried.Clear;
+      if FStreams <> nil then
+        FStreams.Look(False);
+    end
+    else
+      DebugLog('link site: this reader is in no account now (removed on the site) - the pairings made by ' +
+        'its tickets are kept until Sign out of the link site');
+  end;
+  if AClaimed then
+  begin
+    if FSiteCode <> '' then
+      Changed := True;
+    SiteStop;
+  end
+  else if ACode.Code <> '' then
+  begin
+    FSiteCode := ACode.Code;
+    FSiteUrl := ACode.Url;
+    FSiteAddress := ACode.Site;
+    if FSiteAddress = '' then
+      FSiteAddress := 'link.epubunum.com';
+    FSiteMinutes := Max(1, ACode.ExpiresIn div 60);
+    FSiteCodeUntil := Now + ACode.ExpiresIn / SecsPerDay;
+    if tmSite = nil then
+    begin
+      tmSite := TTimer.Create(Self);
+      tmSite.Enabled := False;
+      tmSite.OnTimer := tmSiteTimer;
+    end;
+    tmSite.Interval := ACode.Interval * 1000;
+    tmSite.Enabled := True;
+    // (the code itself is not logged: it is what joins an account)
+    DebugLog(Format('link site: a code shown, to type at %s - it works for %d minutes; asked whether it was ' +
+      'typed every %d s', [FSiteAddress, FSiteMinutes, ACode.Interval]));
+    Changed := True;
+  end;
+  // shown again only when it changed (each round would reset the row
+  // selected)
+  if Changed and (FMenuMode = MODE_SITE) and FPadMenu.Showing then
+    ShowSitePanel;
+  // in no account and no code shown (removed on the site while the panel
+  // said "in your account" - zip 638 sat on "Asking..."): a code asked for
+  if not AClaimed and (FSiteCode = '') and (FMenuMode = MODE_SITE) and FPadMenu.Showing then
+  begin
+    ShowSitePanel;
+    AskSite(True);
+  end;
+end;
+
+procedure TfrmMain.tmSiteTimer(Sender: TObject);
+begin
+  if GSiteGone or FSiteBusy then
+    Exit;
+  // the panel left: no more asking (the code is kept while it works -
+  // StartPairing shows it again)
+  if (FMenuMode <> MODE_SITE) or (FPadMenu = nil) or not FPadMenu.Showing then
+  begin
+    tmSite.Enabled := False;
+    Exit;
+  end;
+  if (FSiteCode = '') or (Now > FSiteCodeUntil) then
+  begin
+    DebugLog('link site: the code ran out');
+    SiteStop;
+    FSiteError := 'The code ran out.';
+    ShowSitePanel;
+    Exit;
+  end;
+  AskSite(False);
+end;
+
+procedure TfrmMain.SiteStop;
+begin
+  if tmSite <> nil then
+    tmSite.Enabled := False;
+  FSiteCode := '';
+  FSiteUrl := '';
+  FSiteCodeUntil := 0;
+end;
+
+procedure TfrmMain.SiteRowChosen(AIndex: Integer);
+begin
+  if (AIndex < 0) or (AIndex > High(FSiteRows)) then
+    Exit;
+  case FSiteRows[AIndex] of
+    SITE_ROW_OPEN:
+      if LinkSiteOpen(FSiteUrl) then
+        DebugLog('link site: the browser was asked for the code''s page')
+      else
+        DebugLog('link site: the browser could not be opened from here - the code is typed on the site by hand');
+    SITE_ROW_SIX:
+      begin
+        // the code kept while it works; no asking meanwhile
+        if tmSite <> nil then
+          tmSite.Enabled := False;
+        DebugLog('link site: Pair with a 6-digit code chosen - the link panel');
+        StartLink;
+      end;
+    SITE_ROW_AGAIN:
+      begin
+        FSiteError := '';
+        ShowSitePanel;
+        AskSite(True);
+      end;
+    SITE_ROW_DONE:
+      SiteCancel('Close');
+  else
+    SiteCancel('Cancel');
+  end;
+end;
+
+procedure TfrmMain.SiteCancel(const AWhy: string);
+begin
+  // the code kept while it works (StartPairing shows it again); no asking
+  if tmSite <> nil then
+    tmSite.Enabled := False;
+  DebugLog('link site: the panel closed - ' + AWhy);
+  // Select library > BookManager not paired after all: the library shown
+  // stays as it was (as StopLink)
+  if FLibraryPending then
+  begin
+    FLibraryPending := False;
+    DebugLog('library: no BookManager paired - ' + LibraryName(ShownLibrary) + ' stays shown');
+  end;
+  // back to where it was opened from (as LinkCancel)
+  if FSiteFrom = MODE_FOLDERS then
+    ShowFoldersMenu
+  else if FSiteFrom = MODE_MAIN then
+  begin
+    ShowPadMenu;
+    SelectMain(MENU_LINK);
+  end
+  else if TouchBuild and LibraryShowing and (ShownBookCount = 0) and (Length(FScanQueue) = 0) and
+    not FScanReading then
+    ShowStartMenu
+  else
+  begin
+    FPadMenu.Hide;
+    OfferBooksIfEmpty;
+  end;
+end;
+
+procedure TfrmMain.ShowSignOut;
+var
+  Gone: TStringList;
+  N: Integer;
+  Text: string;
+begin
+  // the pairings it would forget
+  Gone := TStringList.Create;
+  try
+    Gone.Text := FSiteTokens;
+    N := 0;
+    while N < Gone.Count do
+      if Trim(Gone[N]) = '' then
+        Gone.Delete(N)
+      else
+        Inc(N);
+    N := Gone.Count;
+  finally
+    Gone.Free;
+  end;
+  if N = 0 then
+    Text := 'No BookManager was paired through it.'
+  else if N = 1 then
+    Text := 'The BookManager paired through it is forgotten here: pair with it again to read its books.'
+  else
+    Text := Format('The %d BookManagers paired through it are forgotten here: pair with them again to read ' +
+      'their books.', [N]);
+  FMenuMode := MODE_SIGN_OUT;
+  PadMenuColors;
+  FPadMenu.ShowText('Sign out of the link site', Format('This %s leaves your account at link.epubunum.com.',
+    [DeviceWord]) + sLineBreak + sLineBreak + Text + ' A BookManager paired with a 6-digit code stays paired.',
+    [TPadMenu.Item('Sign out'), TPadMenu.Item('Keep')], 1, '');
+end;
+
+procedure TfrmMain.SiteSignOut;
+var
+  Id, Key: string;
+begin
+  if FSiteBusy then
+  begin
+    ShowNote('Sign out of the link site', 'link.epubunum.com is being asked already - try again in a moment.');
+    Exit;
+  end;
+  EnsureLinkId;
+  Id := FLinkId;
+  Key := FSiteKey;
+  FSiteBusy := True;
+  DebugLog('link site: Sign out of the link site chosen');
+  ShowNote('Sign out of the link site', 'Signing out of link.epubunum.com...');
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Site: TLinkSite;
+      Reached: Boolean;
+      Why: string;
+    begin
+      Reached := True;
+      Why := '';
+      // never made known: nothing to tell the site
+      if Key <> '' then
+        try
+          Site := TLinkSite.Create(SITE_APP, Id, Key);
+          try
+            Site.Release;
+          finally
+            Site.Free;
+          end;
+        except
+          on E: ELinkSite do
+          begin
+            Why := E.Message;
+            Reached := E.Status <> 0;
+          end;
+          on E: Exception do
+          begin
+            Why := E.Message;
+            Reached := False;
+          end;
+        end;
+      TThread.Queue(nil,
+        procedure
+        begin
+          if not GSiteGone then
+            SiteSignedOut(Reached, Why);
+        end);
+    end).Start;
+end;
+
+procedure TfrmMain.SiteSignedOut(AReached: Boolean; const AError: string);
+var
+  N: Integer;
+  Text: string;
+begin
+  FSiteBusy := False;
+  if not AReached then
+  begin
+    DebugLog('link site: Sign out - the site was not reached (' + AError + '): nothing changed');
+    Text := Format('link.epubunum.com could not be reached (%s). Nothing was changed: try again when this %s ' +
+      'is on the internet.', [AError, DeviceWord]);
+  end
+  else
+  begin
+    // the site's no (no account any more, not known): signed out here all
+    // the same
+    if AError <> '' then
+      DebugLog('link site: Sign out - the site answered "' + AError + '" - signed out here all the same');
+    N := ForgetSiteTokens;
+    FSiteClaimed := False;
+    FSiteError := '';
+    SiteStop;
+    SaveSettings;
+    DebugLog(Format('link site: signed out - %d pairing(s) made by its tickets forgotten', [N]));
+    // their books faint, as a BookManager not paired
+    if (N > 0) and (FStreams <> nil) then
+      FStreams.Look(True);
+    if N = 0 then
+      Text := Format('This %s is out of your account at link.epubunum.com.', [DeviceWord])
+    else
+      Text := Format('This %s is out of your account at link.epubunum.com, and %d pairing(s) made through ' +
+        'it are forgotten.', [DeviceWord, N]);
+  end;
+  // said in the box when it is still there
+  if (FMenuMode = MODE_NOTE) and (FPadMenu <> nil) and FPadMenu.Showing then
+    ShowNote('Sign out of the link site', Text);
+end;
+
+function TfrmMain.ForgetSiteTokens: Integer;
+var
+  Lines, Gone: TStringList;
+  I: Integer;
+begin
+  Result := 0;
+  Lines := TStringList.Create;
+  Gone := TStringList.Create;
+  try
+    Lines.Text := FLinkTokens;
+    Gone.Text := FSiteTokens;
+    for I := Lines.Count - 1 downto 0 do
+      if (Lines.Names[I] <> '') and (Gone.IndexOf(Lines.Names[I]) >= 0) then
+      begin
+        Lines.Delete(I);
+        Inc(Result);
+      end;
+    if Result > 0 then
+    begin
+      if Lines.Count = 0 then
+        FLinkTokens := ''
+      else
+        FLinkTokens := Lines.Text;
+    end;
+  finally
+    Gone.Free;
+    Lines.Free;
+  end;
+  FSiteTokens := '';
+end;
+
+procedure TfrmMain.StreamUnpaired(const AId, AName, AHost: string; APort: Integer);
+var
+  At: UInt64;
+begin
+  if GSiteGone or FTicketBusy or not FSiteClaimed or (FSiteKey = '') or (AId = '') or (AHost = '') or
+    (APort <= 0) then
+    Exit;
+  if FTicketTried = nil then
+    FTicketTried := TDictionary<string, UInt64>.Create;
+  // once per BookManager per TICKET_RETRY_MS when it does not work (not at
+  // every look)
+  if FTicketTried.TryGetValue(LowerCase(AId), At) and (TThread.GetTickCount64 - At < TICKET_RETRY_MS) then
+    Exit;
+  DebugLog(Format('link site: %s (%s) heard, not paired - pairing by a ticket of the link site', [AName, AId]));
+  PairByTicket(AId, AName, AHost, APort);
+end;
+
+procedure TfrmMain.PairByTicket(const AId, AName, AHost: string; APort: Integer);
+var
+  ServerId, Name, Host, ReaderId, Key: string;
+  Port: Integer;
+begin
+  ServerId := AId;
+  Name := AName;
+  Host := AHost;
+  Port := APort;
+  EnsureLinkId;
+  ReaderId := FLinkId;
+  Key := FSiteKey;
+  FTicketBusy := True;
+  FTicketTried.AddOrSetValue(LowerCase(AId), TThread.GetTickCount64);
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Client: TLinkClient;
+      Site: TLinkSite;
+      Info: TJSONObject;
+      Token, Why: string;
+      Takes: Boolean;
+    begin
+      Token := '';
+      Why := '';
+      Client := nil;
+      Site := nil;
+      try
+        try
+          // client = this reader's id: BookManager keeps the token under it
+          // (Link-protocol 6b, as 6a's code)
+          Client := TLinkClient.Create(Host, Port, ReaderId, '');
+          Info := Client.Info;
+          try
+            Takes := Info.GetValue<Boolean>('ticket', False);
+          finally
+            Info.Free;
+          end;
+          if not Takes then
+            Why := 'it takes no tickets (it is in no account at link.epubunum.com, or is an older build)'
+          else
+          begin
+            Site := TLinkSite.Create(SITE_APP, ReaderId, Key);
+            Token := Client.PairTicket(Site.Ticket(ServerId));
+          end;
+        except
+          on E: Exception do
+          begin
+            Token := '';
+            Why := E.Message;
+          end;
+        end;
+      finally
+        Site.Free;
+        Client.Free;
+      end;
+      TThread.Queue(nil,
+        procedure
+        begin
+          if not GSiteGone then
+            TicketPaired(ServerId, Name, Token, Why);
+        end);
+    end).Start;
+end;
+
+procedure TfrmMain.TicketPaired(const AId, AName, AToken, AError: string);
+var
+  Lines: TStringList;
+begin
+  FTicketBusy := False;
+  if AToken = '' then
+  begin
+    DebugLog(Format('link site: %s (%s) not paired by ticket - %s; tried again in %d minutes', [AName, AId,
+      AError, TICKET_RETRY_MS div 60000]));
+    FTicketNote := Format('%s: %s.', [AName, AError]);
+    if (FMenuMode = MODE_SITE) and (FPadMenu <> nil) and FPadMenu.Showing then
+      ShowSitePanel;
+    Exit;
+  end;
+  // kept as a code's pairing is (token=name: TReaderStreams.TokenFor), and
+  // as one by ticket (Sign out of the link site forgets it)
+  Lines := TStringList.Create;
+  try
+    Lines.Text := FLinkTokens;
+    Lines.Add(AToken + '=' + AName);
+    FLinkTokens := Lines.Text;
+    Lines.Text := FSiteTokens;
+    Lines.Add(AToken);
+    FSiteTokens := Lines.Text;
+  finally
+    Lines.Free;
+  end;
+  FTicketTried.Remove(LowerCase(AId));
+  FTicketNote := '';
+  SaveSettings;
+  DebugLog(Format('link site: paired by ticket with %s (%s) - no code typed', [AName, AId]));
+  // its books streamed from now on (the look finds the token)
+  if FStreams <> nil then
+    FStreams.Look(True);
+  // the link site's panel shown (Select library > BookManager): it closes,
+  // BookManager is the library shown (as a code's pairing - zip 560)
+  if (FMenuMode = MODE_SITE) and (FPadMenu <> nil) and FPadMenu.Showing then
+  begin
+    if tmSite <> nil then
+      tmSite.Enabled := False;
+    FLibraryPending := False;
+    FLibraryChoice := LIBRARY_BOOKMANAGER;
+    SaveSettings;
+    DebugLog('library: paired by ticket - BookManager is the library shown now');
+    FPadMenu.Hide;
+    ShowLibrary;
+  end;
+end;
+
 procedure TfrmMain.StartLink;
 {$IFDEF IOS}
 var
@@ -7875,18 +8799,16 @@ begin
   // every reader since zip 487 (the desktops were left out)
   if not LinkRunning then
   begin
-    if FLinkId = '' then
-    begin
-      // made once, kept: BookManager knows this reader by it
-      FLinkId := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').ToLower;
-      SaveSettings;
-    end;
+    EnsureLinkId;
     Name := ReaderLinkName;
     if Name = '' then
       Name := 'Android phone';
-    // where Cancel goes back to
+    // where Cancel goes back to (from the link site's panel: where that
+    // was opened from - zip 638)
     if FMenuMode in [MODE_FOLDERS, MODE_MAIN] then
       FLinkFrom := FMenuMode
+    else if FMenuMode = MODE_SITE then
+      FLinkFrom := FSiteFrom
     else
       FLinkFrom := MODE_START;
     // the server, the finder and the panel's state: uReaderLink (zip 430);
@@ -8710,7 +9632,11 @@ begin
   else if SameText(AId, LIBRARY_CACHED) then
     Result := 'Cached'
   else
-    Result := 'BookManager';
+    // the library BookManager serves (zip 644, the owner: "It would be
+    // better to call it "Private" then we'll have Private, Public and
+    // Downloaded libraries" - the program keeps its name; its library is
+    // named for what it is)
+    Result := 'Private';
 end;
 
 function TfrmMain.LibraryHides(const AName: string): Boolean;
@@ -8847,8 +9773,9 @@ begin
     begin
       FLibraryPending := True;
       DebugLog('library: BookManager chosen - none paired on the network and none of its books known: ' +
-        LibraryName(Was) + ' stays shown until one is paired - the link panel');
-      StartLink;
+        LibraryName(Was) + ' stays shown until one is paired - the link panel (none paired at all: the ' +
+        'link site''s first, zip 638)');
+      StartPairing;
       Exit;
     end;
     FLibraryChoice := LIBRARY_BOOKMANAGER;
@@ -8865,7 +9792,7 @@ begin
     if Was = LIBRARY_BOOKMANAGER then
     begin
       DebugLog('library: BookManager was shown already - the link panel');
-      StartLink;
+      StartPairing;
       Exit;
     end;
     if not BookManagerUp then
@@ -9076,6 +10003,9 @@ begin
   FStreams.OnTokens := StreamTokens;
   FStreams.OnAdopt := StreamAdopt;
   FStreams.OnBack := StreamBack;
+  // code-only linking (zip 639): a BookManager not paired - by a ticket of
+  // the link site
+  FStreams.OnUnpaired := StreamUnpaired;
   FStreams.OnListChanged := StreamListChanged;
   FStreams.OnUpChanged := StreamUpChanged;
   FStreams.OnLooked := StreamLooked;
@@ -9399,6 +10329,24 @@ begin
     end;
     Exit;
   end;
+  // the link site's panel (zip 638): the rows as ShowSitePanel made them
+  if FMenuMode = MODE_SITE then
+  begin
+    SiteRowChosen(AIndex);
+    Exit;
+  end;
+  // Sign out of the link site: Sign out / Keep (zip 638)
+  if FMenuMode = MODE_SIGN_OUT then
+  begin
+    if AIndex = 0 then
+      SiteSignOut
+    else
+    begin
+      ShowPadMenu;
+      SelectMain(MENU_SIGN_OUT);
+    end;
+    Exit;
+  end;
   if FMenuMode = MODE_LINK then
   begin
     // the rows as ShowLinkPanel made them (FLinkRows)
@@ -9681,6 +10629,10 @@ begin
         SetMainValue(MENU_LEARN);
       end;
     MENU_CONTROLS: ShowControlsMenu;
+    // code-only linking (zip 638): what it does, Sign out / Keep
+    MENU_SIGN_OUT:
+      if not MenuRowOff(MENU_SIGN_OUT) then
+        ShowSignOut;
     // a tap (or OK) is a step up - the menu stays; on the value's arrow
     // back a step down (zip 421)
     MENU_STORE: StepStore(IfThen(FPadMenu.TapBack, -1, 1));
@@ -9714,7 +10666,7 @@ begin
   // a tap beside the box: "No books yet" stays (without a book there is
   // nothing behind it; owner, zip 345: "you should have to load a book");
   // the link panel too (Done ends the link)
-  if FMenuMode in [MODE_START, MODE_LINK] then
+  if FMenuMode in [MODE_START, MODE_LINK, MODE_SITE] then
     Exit;
   // a submenu: the menu it was opened from (zip 588 - stack-like)
   if (FMenuMode = MODE_MAIN) and (FSubRow > 0) then
@@ -9882,6 +10834,12 @@ begin
   DebugLog('closing');
   if tmPad <> nil then
     tmPad.Enabled := False;
+  // the link site: an answer still on its way is dropped (zip 638)
+  GSiteGone := True;
+  if tmSite <> nil then
+    tmSite.Enabled := False;
+  if tmClock <> nil then
+    tmClock.Enabled := False;
   FreeAndNil(FPad);
   // the link: no more announcing, no more uploads
   StopLink('closing');
@@ -9901,6 +10859,7 @@ begin
   // zip 484 - FastMM reported it at the end: TDictionary<string,Boolean>
   // and its two keys)
   FreeAndNil(FFolderBookSet);
+  FreeAndNil(FTicketTried);
   FreeAndNil(FPlayer);
   DebugLog('closing: sound player freed');
   try
@@ -13100,7 +14059,7 @@ begin
       Exit('BookManager is not here');
     end;
     DebugLog('library: empty - BookManager lists no books');
-    Exit('No books in BookManager');
+    Exit('No books in ' + Name_);
   end;
   // a web library (Public): not answered yet, or listing none
   Unread := False;
@@ -13144,7 +14103,7 @@ begin
   // 12:32: "Select Library is much too wordy - no space to actually see
   // libraries"); the one shown now selected first
   ASel := 0;
-  Result := [TPadMenu.Item('BookManager', 'Your own books')];
+  Result := [TPadMenu.Item(LibraryName(LIBRARY_BOOKMANAGER), 'Your own books, from BookManager')];
   for I := Low(WEB_LIBRARIES) to High(WEB_LIBRARIES) do
   begin
     Result := Result + [TPadMenu.Item(WEB_LIBRARIES[I].Name, WEB_LIBRARIES[I].About)];
@@ -13264,6 +14223,137 @@ begin
   // its BookManager or web library not answering, its card or drive out.
   // A file that is gone is not this: it is taken off, or shown to be
   Result := State in [bsAway, bsUnreachable];
+end;
+
+function TfrmMain.EditionKey(const R: TRecentBook): string;
+const
+  { What a subtitle begins with: 'Jingo: (Discworld Novel 21) ...', 'Feet
+    of Clay:' }
+  MARKS: array[0..2] of string = (':', ' (', ' [');
+var
+  Title, Author: string;
+  K, P: Integer;
+begin
+  Result := '';
+  Title := Trim(R.Title);
+  for K := Low(MARKS) to High(MARKS) do
+  begin
+    P := Pos(MARKS[K], Title);
+    if P > 1 then
+      Title := Trim(Copy(Title, 1, P - 1));
+  end;
+  Author := AuthorKeyOf(R.Author, R.AuthorSort);
+  // a book with no title or no author is never taken for another's
+  if (Title = '') or (Author = '') then
+    Exit;
+  Result := TitleSortOf(Title) + '|' + LowerCase(Author);
+end;
+
+function TfrmMain.EditionBetter(AI, AJ: Integer): Boolean;
+var
+  OpenI, OpenJ, HereI, HereJ, OwnI, OwnJ: Boolean;
+begin
+  // the open book keeps its cover
+  OpenI := (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameBookKey(FRecent[AI].FileName, FBookFile);
+  OpenJ := (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameBookKey(FRecent[AJ].FileName, FBookFile);
+  if OpenI <> OpenJ then
+    Exit(OpenI);
+  // one that can be read now
+  HereI := BookState(FRecent[AI].FileName) = bsHere;
+  HereJ := BookState(FRecent[AJ].FileName) = bsHere;
+  if HereI <> HereJ then
+    Exit(HereI);
+  // one on this device: its own file, or a whole copy cached
+  OwnI := not IsStreamName(FRecent[AI].FileName) or StreamHasCopy(FRecent[AI].FileName);
+  OwnJ := not IsStreamName(FRecent[AJ].FileName) or StreamHasCopy(FRecent[AJ].FileName);
+  if OwnI <> OwnJ then
+    Exit(OwnI);
+  // the one read last (its place in the book is the one wanted)
+  Result := FRecent[AI].LastOpen > FRecent[AJ].LastOpen;
+end;
+
+function TfrmMain.ClockShown: Boolean;
+begin
+  Result := FTV or (MenuLayout and not TouchBuild);
+end;
+
+procedure TfrmMain.tmClockTimer(Sender: TObject);
+var
+  Time_, Left: string;
+  B: TEpubBook;
+  I: Integer;
+  Show: Boolean;
+begin
+  Show := ClockShown;
+  Time_ := '';
+  if Show then
+    Time_ := FormatDateTime('hh:nn:ss', Now);
+  // the library's top: beside its title, as large
+  if (lblLibClock <> nil) and (lblLibTitle <> nil) then
+  begin
+    if lblLibClock.Visible <> Show then
+      lblLibClock.Visible := Show;
+    if lblLibClock.Text <> Time_ then
+    begin
+      lblLibClock.TextSettings.Font.Size := lblLibTitle.TextSettings.Font.Size;
+      lblLibClock.TextSettings.FontColor := lblLibTitle.TextSettings.FontColor;
+      lblLibClock.Text := Time_;
+    end;
+  end;
+  // the page's foot: the time at its right, the book at its left (the
+  // view draws again only when one changed)
+  View1.FooterRight := Time_;
+  Left := '';
+  B := EpubUnum1.Book;
+  if B <> nil then
+  begin
+    Left := B.Title;
+    for I := 0 to B.Creators.Count - 1 do
+      if I = 0 then
+        Left := Left + ' - ' + B.Creators[I]
+      else
+        Left := Left + ', ' + B.Creators[I];
+  end;
+  View1.FooterLeft := Left;
+end;
+
+function TfrmMain.EditionsShown(const AOrder: TArray<Integer>): TArray<Boolean>;
+var
+  Best: TDictionary<string, Integer>;
+  K, I, J: Integer;
+  Key: string;
+begin
+  SetLength(Result, Length(FRecent));
+  for I := 0 to High(Result) do
+    Result[I] := True;
+  Best := TDictionary<string, Integer>.Create;
+  try
+    for K := 0 to High(AOrder) do
+    begin
+      I := AOrder[K];
+      // the faint ones too (zip 646): a copy that cannot be read loses to
+      // one that can (EditionBetter), and is then in no count
+      if (I < 0) or (I > High(FRecent)) or LibraryHides(FRecent[I].FileName) then
+        Continue;
+      Key := EditionKey(FRecent[I]);
+      if Key = '' then
+        Continue;
+      if not Best.TryGetValue(Key, J) then
+      begin
+        Best.Add(Key, I);
+        Continue;
+      end;
+      if EditionBetter(I, J) then
+      begin
+        Result[J] := False;
+        Best[Key] := I;
+      end
+      else
+        Result[I] := False;
+    end;
+  finally
+    Best.Free;
+  end;
 end;
 
 function TfrmMain.CachedCount: Integer;

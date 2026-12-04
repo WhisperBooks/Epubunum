@@ -23,10 +23,10 @@ function TouchBuild: Boolean;
   page one word wide. }
 function MenuLayout: Boolean;
 
-{ The library's title (zip 396): "Library - 12 books available (18
-  unavailable)" - the unavailable part only when there are any; an
-  iPhone / iPad names the library shown (zip 471: "Public - 2 books
-  available").
+{ The library's title (zip 396), its name and its count: "Private - 40
+  Books (18 unavailable)" - the unavailable part only when there are any
+  (zip 644, the owner: "Public - 2 Books or Private - 40 Books"; before,
+  "Public - 2 books available").
   @param(AName  "Library", or the library's name)
   @param(AHere  books that can be read now)
   @param(AAway  books faint: gone, or their BookManager away)
@@ -62,8 +62,24 @@ procedure LogFontProbe;
 {$ENDIF}
 
 { AName as sorted: 'Isaac Asimov' -> 'Asimov, Isaac' (a name with a
-  comma is taken as it is; Jr., Sr., II, III stay with the surname). }
+  comma is taken as it is; Jr., Sr., II, III stay with the surname, and
+  since zip 642 a particle before it too: 'Ursula K. Le Guin' -> 'Le
+  Guin, Ursula K.'; a ';' or '.' left at the end is dropped). }
 function AuthorSortOf(const AName: string): string;
+
+{ The key the library sorts a book's author by (zip 642 - the owner: the
+  library "sorted by Author ... plainly this is not true"): the FIRST
+  creator's name as the book shows it, surname first - one key for every
+  book of that author, whatever file-as each book's publisher wrote
+  ('Isaac Asimov', 'Scott Card, Orson', 'Cixin Liu' as file-as split the
+  owner's library). AAuthor is TRecentBook.Author (the creators, ', '
+  between them); a first part of one word followed by another part is an
+  inverted name ('Asimov, Isaac') and is kept as it is. AAuthor empty:
+  AStored (the file-as kept before), surname first.
+  @param(AAuthor  the creators as shown)
+  @param(AStored  TRecentBook.AuthorSort)
+  @returns(the key, '' = no author) }
+function AuthorKeyOf(const AAuthor, AStored: string): string;
 
 { The year in a dc:date ('1951', '2012-03-01', 'March 1951'): its first
   four digits in a row, 0 when none. }
@@ -123,9 +139,9 @@ end;
 
 function LibraryTitle(const AName: string; AHere, AAway: Integer): string;
 const
-  BOOKS: array[Boolean] of string = ('books', 'book');
+  BOOKS: array[Boolean] of string = ('Books', 'Book');
 begin
-  Result := Format('%s - %d %s available', [AName, AHere, BOOKS[AHere = 1]]);
+  Result := Format('%s - %d %s', [AName, AHere, BOOKS[AHere = 1]]);
   if AAway > 0 then
     Result := Result + Format(' (%d unavailable)', [AAway]);
 end;
@@ -229,13 +245,30 @@ begin
 end;
 {$ENDIF}
 
+{ AWord is a particle that belongs with the surname after it ('Le' of Le
+  Guin, 'van' of van Vogt).
+  @param(AWord  a word of a name)
+  @returns(the answer) }
+function IsNameParticle(const AWord: string): Boolean;
+const
+  PARTICLES: array[0..15] of string = ('le', 'la', 'de', 'du', 'da', 'di', 'del', 'della', 'des', 'van',
+    'von', 'der', 'den', 'ten', 'ter', 'st.');
+var
+  P: string;
+begin
+  for P in PARTICLES do
+    if SameText(AWord, P) then
+      Exit(True);
+  Result := False;
+end;
+
 function AuthorSortOf(const AName: string): string;
 var
   Words: TArray<string>;
   Last, Rest, Tail: string;
   N, I: Integer;
 begin
-  Result := Trim(AName);
+  Result := Trim(AName).TrimRight([';', ' ']);
   if (Result = '') or (Pos(',', Result) > 0) then
     Exit;
   Words := Result.Split([' '], TStringSplitOptions.ExcludeEmpty);
@@ -249,6 +282,13 @@ begin
     Dec(N);
     Last := Words[N - 1] + ' ' + Last;
   end;
+  // a particle before the surname goes with it (zip 642): Le Guin, van
+  // Vogt, de Camp, du Maurier
+  if (N > 2) and IsNameParticle(Words[N - 2]) then
+  begin
+    Dec(N);
+    Last := Words[N - 1] + ' ' + Last;
+  end;
   Rest := '';
   for I := 0 to N - 2 do
     if Rest = '' then
@@ -256,6 +296,26 @@ begin
     else
       Rest := Rest + ' ' + Words[I];
   Result := Last + ', ' + Rest;
+end;
+
+function AuthorKeyOf(const AAuthor, AStored: string): string;
+var
+  Parts: TArray<string>;
+  First: string;
+begin
+  Parts := Trim(AAuthor).Split([', '], TStringSplitOptions.ExcludeEmpty);
+  if Length(Parts) = 0 then
+  begin
+    // no creators kept: the file-as of before, surname first
+    Result := AuthorSortOf(AStored);
+    Exit;
+  end;
+  First := Trim(Parts[0]).TrimRight([';', ' ']);
+  // 'Asimov, Isaac' (one creator written surname first): kept so
+  if (Length(Parts) > 1) and (Pos(' ', First) = 0) then
+    Result := First + ', ' + Trim(Parts[1]).TrimRight([';', ' '])
+  else
+    Result := AuthorSortOf(First);
 end;
 
 function YearOf(const ADate: string): Integer;

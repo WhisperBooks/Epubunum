@@ -156,6 +156,11 @@ type
     FBusy: TFunc<Boolean>;
     { Ticks since the window was last drawn while at work. }
     FSkipped: Integer;
+    { The times the overlay began to show something since the log's last
+      line of it (zip 641). }
+    FShows: Integer;
+    { When the log's last line of it was written (ms; 0 = none yet). }
+    FSaidAt: UInt64;
     { FTimer: asks Steam, draws. }
     procedure Tick(Sender: TObject);
   public
@@ -411,12 +416,26 @@ begin
       Exit;
     end;
   end;
-  // once for each time it opens or shows something, not sixty a second
+  // logged at most once a minute (zip 641: Steam's FPS counter turns it
+  // on and off five times a second - 2,886 lines in 9 minutes of the
+  // owner's 0.0.640 log); the times in between counted
   if Needs <> FNeeded then
   begin
     FNeeded := Needs;
     if Needs then
-      DebugLog('Steam overlay: it has something to show - the window is drawn for it');
+    begin
+      Inc(FShows);
+      if (FSaidAt = 0) or (TThread.GetTickCount64 - FSaidAt >= 60000) then
+      begin
+        if FShows <= 1 then
+          DebugLog('Steam overlay: it has something to show - the window is drawn for it')
+        else
+          DebugLog(Format('Steam overlay: it has something to show - the window is drawn for it (%d times ' +
+            'since the last line: a counter or a notification Steam keeps drawing)', [FShows]));
+        FShows := 0;
+        FSaidAt := TThread.GetTickCount64;
+      end;
+    end;
   end;
   if not Needs then
     Exit;

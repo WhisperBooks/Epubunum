@@ -90,6 +90,16 @@ try {
         }
     }
 
+    // a program's "Open in browser" (its code in the address), or a
+    // sign-in link that carried one: the program is SHOWN at once, to be
+    // added with one press of "Yes, add it" (zip 639 - the owner: "The
+    // link site should just have button to Pair the reader"; the step
+    // "Add it" that only showed it went). Showing changes nothing; adding
+    // is still the signed form ('claim').
+    if ($action === '' && $method === 'GET' && $code !== '' && $session !== null && !isset($_GET['t'])) {
+        $action = 'code';
+    }
+
     if ($action === 'signin') {
         // a link is mailed to the address typed; the address is not kept
         $email = ln_email($_POST['email'] ?? '');

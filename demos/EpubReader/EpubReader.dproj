@@ -397,6 +397,8 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="src\uPlayerIOS.pas"/>
         <DCCReference Include="..\common\uLink.pas"/>
         <DCCReference Include="..\common\uBonjour.pas"/>
+        <DCCReference Include="..\common\uMachine.pas"/>
+        <DCCReference Include="..\common\uLinkSite.pas"/>
         <DCCReference Include="src\uLicences.pas"/>
         <DCCReference Include="src\uReaderInput.pas"/>
         <DCCReference Include="src\uReaderMenu.pas"/>
@@ -1034,6 +1036,748 @@ $(PreBuildEvent)]]></PreBuildEvent>
                         <RemoteDir>.\</RemoteDir>
                         <Operation>0</Operation>
                         <RemoteName>sk4d.dll</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-a.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-a.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-a.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-a.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-b.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-b.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-b.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-b.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-down.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-down.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-down.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-down.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-idle.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-idle.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-idle.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-idle.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-lb.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-lb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-lb.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-lb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-left.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-left.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-left.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-left.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-ls.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-ls.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-ls.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-ls.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-lt.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-lt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-lt.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-lt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-menu.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-menu.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-menu.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-menu.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-rb.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-rb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-rb.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-rb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-right.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-right.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-right.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-right.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-rs.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-rs.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-rs.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-rs.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-rt.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-rt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-rt.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-rt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-up.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-up.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-up.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-up.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-view.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-view.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-view.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-view.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-x.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-x.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-x.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-x.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-y.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>ps5-y.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\ps5-y.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>ps5-y.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-a.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-a.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-a.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-a.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-b.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-b.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-b.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-b.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-down.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-down.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-down.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-down.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-guide.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-guide.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-guide.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-guide.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-idle.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-idle.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-idle.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-idle.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-lb.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-lb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-lb.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-lb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-left.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-left.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-left.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-left.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-ls.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-ls.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-ls.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-ls.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-lt.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-lt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-lt.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-lt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-menu.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-menu.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-menu.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-menu.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-rb.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-rb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-rb.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-rb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-right.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-right.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-right.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-right.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-rs.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-rs.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-rs.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-rs.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-rt.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-rt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-rt.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-rt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-up.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-up.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-up.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-up.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-view.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-view.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-view.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-view.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-x.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-x.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-x.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-x.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-y.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>steam-y.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\steam-y.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>steam-y.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-a.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-a.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-a.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-a.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-b.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-b.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-b.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-b.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-down.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-down.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-down.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-down.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-guide.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-guide.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-guide.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-guide.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-idle.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-idle.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-idle.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-idle.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-lb.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-lb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-lb.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-lb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-left.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-left.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-left.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-left.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-ls.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-ls.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-ls.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-ls.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-lt.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-lt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-lt.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-lt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-menu.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-menu.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-menu.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-menu.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-rb.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-rb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-rb.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-rb.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-right.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-right.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-right.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-right.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-rs.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-rs.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-rs.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-rs.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-rt.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-rt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-rt.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-rt.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-up.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-up.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-up.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-up.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-view.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-view.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-view.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-view.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-x.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-x.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-x.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-x.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-y.png" Class="File">
+                    <Platform Name="Linux64">
+                        <RemoteDir>.\pads\</RemoteDir>
+                        <RemoteName>xbox-y.png</RemoteName>
+                        <Overwrite>true</Overwrite>
+                    </Platform>
+                </DeployFile>
+                <DeployFile LocalName="..\..\art\pads\render\xbox-y.png" Class="File">
+                    <Platform Name="OSXARM64">
+                        <RemoteDir>Contents\Resources\pads\</RemoteDir>
+                        <RemoteName>xbox-y.png</RemoteName>
                         <Overwrite>true</Overwrite>
                     </Platform>
                 </DeployFile>

@@ -744,19 +744,19 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="android\AdaptiveIcon_Monochrome.xml" Condition="'$(Config)'=='Debug'">
-            <RemoteDir>EpubReader\res\drawable\</RemoteDir>
-            <RemoteName>ic_launcher_monochrome.xml</RemoteName>
-            <DeployClass>Android_AdaptiveIconMonochrome</DeployClass>
+        <DeployFile Include="$(BDS)\lib\android\debug\armeabi\libnative-activity.so" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\library\lib\armeabi\</RemoteDir>
+            <RemoteName>libEpubReader.so</RemoteName>
+            <DeployClass>AndroidLibnativeArmeabiFile</DeployClass>
             <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="$(BDS)\lib\android\debug\armeabi\libnative-activity.so" Condition="'$(Config)'=='Debug'">
-            <RemoteDir>EpubReader\library\lib\armeabi\</RemoteDir>
-            <RemoteName>libEpubReader.so</RemoteName>
-            <DeployClass>AndroidLibnativeArmeabiFile</DeployClass>
+        <DeployFile Include="android\AdaptiveIcon_Monochrome.xml" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader\res\drawable\</RemoteDir>
+            <RemoteName>ic_launcher_monochrome.xml</RemoteName>
+            <DeployClass>Android_AdaptiveIconMonochrome</DeployClass>
             <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
@@ -2093,9 +2093,54 @@
         </DeployFile>
     </ItemGroup>
     <ItemGroup Condition="'$(Platform)'=='OSXARM64'">
+        <DeployFile Include="..\..\art\pads\render\ps5-view.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-view.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\libswscale.9.dylib">
             <RemoteDir>EpubReader.app\Contents\Frameworks\</RemoteDir>
             <RemoteName>libswscale.9.dylib</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-guide.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-guide.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-rt.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-rt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-menu.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-menu.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-right.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-right.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2129,6 +2174,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-idle.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-idle.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\libavutil.dylib">
             <RemoteDir>EpubReader.app\Contents\Frameworks\</RemoteDir>
             <RemoteName>libavutil.dylib</RemoteName>
@@ -2141,6 +2195,15 @@
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\libavcodec.dylib">
             <RemoteDir>EpubReader.app\Contents\Frameworks\</RemoteDir>
             <RemoteName>libavcodec.dylib</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-rb.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-rb.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2161,6 +2224,69 @@
             <RemoteName>EpubReader.entitlements</RemoteName>
             <DeployClass>ProjectOSXEntitlements</DeployClass>
             <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-y.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-y.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-up.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-rb.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-rb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-b.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-b.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-ls.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-ls.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-down.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-down.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-down.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-down.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -2192,9 +2318,27 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-lt.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-lt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\licences\FFmpeg-LICENSE.md">
             <RemoteDir>EpubReader.app\Contents\Resources\licences\</RemoteDir>
             <RemoteName>FFmpeg-LICENSE.md</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-b.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-b.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2219,9 +2363,63 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-b.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-b.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-down.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-down.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\steam\osx\libsteam_api.dylib" Condition="'$(Config)'=='Steam'">
             <RemoteDir>EpubReader.app\Contents\MacOS\</RemoteDir>
             <RemoteName>libsteam_api.dylib</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-x.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-x.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-y.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-y.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-lt.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-lt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-right.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-right.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2237,9 +2435,63 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-ls.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-ls.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-guide.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-guide.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\libavcodec.62.dylib">
             <RemoteDir>EpubReader.app\Contents\Frameworks\</RemoteDir>
             <RemoteName>libavcodec.62.dylib</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-left.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-left.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-rb.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-rb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-ls.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-ls.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-idle.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-idle.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2255,6 +2507,24 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
             <Required>True</Required>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-lb.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-lb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-lb.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-lb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
         </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\licences\FFmpeg-COPYING.LGPLv3">
             <RemoteDir>EpubReader.app\Contents\Resources\licences\</RemoteDir>
@@ -2274,9 +2544,117 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-up.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\licences\FFmpeg-COPYING.LGPLv2.1">
             <RemoteDir>EpubReader.app\Contents\Resources\licences\</RemoteDir>
             <RemoteName>FFmpeg-COPYING.LGPLv2.1</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-view.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-view.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-a.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-a.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-y.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-y.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-right.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-right.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-rs.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-rs.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-view.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-view.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-rs.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-rs.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-idle.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-idle.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-left.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-left.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-lb.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-lb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-menu.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-menu.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2293,6 +2671,69 @@
             <Overwrite>True</Overwrite>
             <Required>True</Required>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-up.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-menu.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-menu.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-x.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-x.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-x.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-x.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-a.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-a.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-lt.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-lt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-left.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-left.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\steam\osx\libsteam_api.dylib" Condition="'$(Config)'=='SteamDebug'">
             <RemoteDir>EpubReader.app\Contents\MacOS\</RemoteDir>
             <RemoteName>libsteam_api.dylib</RemoteName>
@@ -2302,9 +2743,45 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-a.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-a.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\libswresample.dylib">
             <RemoteDir>EpubReader.app\Contents\Frameworks\</RemoteDir>
             <RemoteName>libswresample.dylib</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-rt.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>steam-rt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-rt.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>xbox-rt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-rs.png">
+            <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
+            <RemoteName>ps5-rs.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2485,19 +2962,19 @@
             <Overwrite>True</Overwrite>
             <Required>True</Required>
         </DeployFile>
-        <DeployFile Include="ios\iPhone_Setting58.png" Condition="'$(Config)'=='Debug'">
-            <RemoteDir>EpubReader.app\..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset\</RemoteDir>
-            <RemoteName>iPhone_Setting58.png</RemoteName>
-            <DeployClass>iPhone_Setting58</DeployClass>
+        <DeployFile Include="$(BDS)\bin\Artwork\iOS\iPhone\FM_LaunchImageDark_3x.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader.app\..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset\</RemoteDir>
+            <RemoteName>FM_LaunchScreenImage_iPhoneDark@3x.png</RemoteName>
+            <DeployClass>iPhone_LaunchDark3x</DeployClass>
             <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
-        <DeployFile Include="$(BDS)\bin\Artwork\iOS\iPhone\FM_LaunchImageDark_3x.png" Condition="'$(Config)'=='Debug'">
-            <RemoteDir>EpubReader.app\..\$(PROJECTNAME).launchscreen\Assets\LaunchScreenImage.imageset\</RemoteDir>
-            <RemoteName>FM_LaunchScreenImage_iPhoneDark@3x.png</RemoteName>
-            <DeployClass>iPhone_LaunchDark3x</DeployClass>
+        <DeployFile Include="ios\iPhone_Setting58.png" Condition="'$(Config)'=='Debug'">
+            <RemoteDir>EpubReader.app\..\$(PROJECTNAME).launchscreen\Assets\AppIcon.appiconset\</RemoteDir>
+            <RemoteName>iPhone_Setting58.png</RemoteName>
+            <DeployClass>iPhone_Setting58</DeployClass>
             <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
@@ -2769,6 +3246,24 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-idle.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-idle.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-x.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-x.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\licences\FreeType-copyright.txt">
             <RemoteDir>EpubReader\licences\</RemoteDir>
             <RemoteName>FreeType-copyright.txt</RemoteName>
@@ -2778,9 +3273,81 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-y.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-y.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-down.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-down.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\licences\FFmpeg-COPYING.LGPLv3">
             <RemoteDir>EpubReader\licences\</RemoteDir>
             <RemoteName>FFmpeg-COPYING.LGPLv3</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-ls.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-ls.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-idle.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-idle.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-rt.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-rt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-lt.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-lt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-rb.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-rb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-left.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-left.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2834,6 +3401,15 @@
             <Overwrite>True</Overwrite>
             <Required>True</Required>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-b.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-b.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="steaminput\controllers\reader_controller_ps5.vdf">
             <RemoteDir>EpubReader\steaminput\controllers\</RemoteDir>
             <RemoteName>reader_controller_ps5.vdf</RemoteName>
@@ -2861,9 +3437,36 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-rt.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-rt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\licences\FFmpeg-LICENSE.md">
             <RemoteDir>EpubReader\licences\</RemoteDir>
             <RemoteName>FFmpeg-LICENSE.md</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-right.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-right.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-b.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-b.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2888,9 +3491,45 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-up.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-rs.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-rs.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\licences\FFmpeg-BUILD-INFO.txt">
             <RemoteDir>EpubReader\licences\</RemoteDir>
             <RemoteName>FFmpeg-BUILD-INFO.txt</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-up.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-menu.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-menu.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2907,9 +3546,72 @@
             <Overwrite>True</Overwrite>
             <Required>True</Required>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-lb.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-lb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-rs.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-rs.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-x.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-x.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-lt.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-lt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-rb.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-rb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="steaminput\controllers\reader_controller_switch2_pro.vdf">
             <RemoteDir>EpubReader\steaminput\controllers\</RemoteDir>
             <RemoteName>reader_controller_switch2_pro.vdf</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-idle.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-idle.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-guide.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-guide.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2935,6 +3637,24 @@
             <Overwrite>True</Overwrite>
             <Required>True</Required>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-b.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-b.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-x.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-x.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\libbrotlicommon.so.1">
             <RemoteDir>EpubReader\</RemoteDir>
             <RemoteName>libbrotlicommon.so.1</RemoteName>
@@ -2944,9 +3664,63 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-rs.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-rs.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="steaminput\controllers\reader_controller_xboxone.vdf">
             <RemoteDir>EpubReader\steaminput\controllers\</RemoteDir>
             <RemoteName>reader_controller_xboxone.vdf</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-up.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-up.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-rt.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-rt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-guide.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-guide.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-right.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-right.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-menu.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-menu.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -2972,6 +3746,15 @@
             <Overwrite>True</Overwrite>
             <Required>True</Required>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-y.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-y.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\licences\brotli-copyright.txt">
             <RemoteDir>EpubReader\licences\</RemoteDir>
             <RemoteName>brotli-copyright.txt</RemoteName>
@@ -2981,9 +3764,54 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-left.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-left.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-ls.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-ls.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-down.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-down.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\libavformat.so.62">
             <RemoteDir>EpubReader\</RemoteDir>
             <RemoteName>libavformat.so.62</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-view.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-view.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-a.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-a.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -3009,9 +3837,27 @@
             <Overwrite>True</Overwrite>
             <Required>True</Required>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-lt.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-lt.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\libavfilter.so">
             <RemoteDir>EpubReader\</RemoteDir>
             <RemoteName>libavfilter.so</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-view.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-view.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -3036,9 +3882,27 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-ls.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-ls.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\steam\linux64\libsteam_api.so" Condition="'$(Config)'=='SteamDebug'">
             <RemoteDir>EpubReader\</RemoteDir>
             <RemoteName>libsteam_api.so</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-a.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-a.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -3082,6 +3946,24 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-rb.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-rb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-lb.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-lb.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="$(SKIADIR)\Binary\Shared\Linux64\libsk4d.so" Condition="'$(Config)'=='Steam' And '$(SKIADIR)'!=''">
             <RemoteDir>EpubReader\</RemoteDir>
             <RemoteName>libsk4d.so</RemoteName>
@@ -3111,6 +3993,42 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-a.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-a.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-right.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-right.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-menu.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-menu.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\steam-left.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>steam-left.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\libavformat.so">
             <RemoteDir>EpubReader\</RemoteDir>
             <RemoteName>libavformat.so</RemoteName>
@@ -3129,6 +4047,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\ps5-down.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>ps5-down.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\licences\FFmpeg-COPYING.LGPLv2.1">
             <RemoteDir>EpubReader\licences\</RemoteDir>
             <RemoteName>FFmpeg-COPYING.LGPLv2.1</RemoteName>
@@ -3138,9 +4065,27 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
         </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-view.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-view.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\libavcodec.so">
             <RemoteDir>EpubReader\</RemoteDir>
             <RemoteName>libavcodec.so</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-lb.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-lb.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
             <LocalCommand/>
@@ -3201,6 +4146,15 @@
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
             <Required>True</Required>
+        </DeployFile>
+        <DeployFile Include="..\..\art\pads\render\xbox-y.png">
+            <RemoteDir>EpubReader\pads\</RemoteDir>
+            <RemoteName>xbox-y.png</RemoteName>
+            <DeployClass>File</DeployClass>
+            <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
         </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\Linux64\libswscale.so">
             <RemoteDir>EpubReader\</RemoteDir>

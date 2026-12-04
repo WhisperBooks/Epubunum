@@ -161,7 +161,8 @@ function LinkSiteId(const AId: string): string;
   automatically opened your default web browser at the desired page."
   Only an address of the site itself, made of plain characters, is
   opened (it comes from the site's answer and goes to the system's
-  shell). Windows: the shell's "open"; macOS: open; Linux: xdg-open.
+  shell). Windows: the shell's "open"; macOS: open; Linux: xdg-open;
+  iOS and Android: nothing (False - zip 638).
   @param(AUrl the address)
   @returns(True when the system took it - not whether a browser showed) }
 function LinkSiteOpen(const AUrl: string): Boolean;
@@ -181,7 +182,7 @@ implementation
 
 uses
   {$IFDEF MSWINDOWS} Winapi.Windows, Winapi.ShellAPI, {$ENDIF}
-  {$IFDEF POSIX} Posix.Stdlib, {$ENDIF}
+  {$IF Defined(POSIX) and not Defined(IOS) and not Defined(ANDROID)} Posix.Stdlib, {$ENDIF}
   System.Classes, System.Net.HttpClient, System.Net.URLClient,
   // TJSONArray's inline getters expand only with it (H2443)
   System.Generics.Collections,
@@ -207,7 +208,7 @@ const
   PLAIN = ['A'..'Z', 'a'..'z', '0'..'9', ':', '/', '?', '&', '=', '.', '_', '-', '%', '#'];
 var
   I: Integer;
-  {$IFDEF POSIX}
+  {$IF Defined(POSIX) and not Defined(IOS) and not Defined(ANDROID)}
   Line: UTF8String;
   {$ENDIF}
 begin
@@ -222,6 +223,10 @@ begin
       Exit;
   {$IF Defined(MSWINDOWS)}
   Result := ShellExecute(0, 'open', PChar(AUrl), nil, nil, SW_SHOWNORMAL) > 32;
+  {$ELSEIF Defined(IOS) or Defined(ANDROID)}
+  // a phone, a tablet, a TV (EpubReader since zip 638): no shell to ask -
+  // the code is typed on the site from another device
+  Result := False;
   {$ELSEIF Defined(MACOS)}
   Line := UTF8String('open "' + AUrl + '"');
   Result := _system(MarshaledAString(Line)) = 0;

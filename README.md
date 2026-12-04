@@ -180,7 +180,10 @@ faster the flick, the farther (`Fling`, default on); it stops at the
 document's ends, at a touch, and when the program moves the page.
 `ShowProgress` adds a
 strip under the text with how far through the book the view is
-(`Progress`, by words - the text size does not change it).
+(`Progress`, by words - the text size does not change it); `FooterLeft`
+and `FooterRight` put words either side of the percentage in it, cut
+with "..." where they would reach it (EpubReader: the book's title and
+author, and the time).
 `ChapterBreaks` (book word indexes) draws a short centred rule, with room
 around it, above the paragraphs that start chapters the book itself does
 not mark (EpubReader: an audiobook's chapters). When the component opens
