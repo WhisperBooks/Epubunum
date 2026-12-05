@@ -335,6 +335,9 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   `notes/Link-protocol.md` (zip 458: BookManager's link as the readers
   speak it - the tvOS reader's reference; KEEP IN STEP with uLink,
   uBonjour, uStreamBook, uReaderStreams, uReaderLink),
+  `notes/book-server.md` (zip 659: the code review of both book servers
+  - TLinkServer and fpcBookManager's bookmanagerd - every finding, what
+  was changed, what is OPEN; a finding closed moves out of its "Open"),
   `notes/Vega.md` (zip 532: Vega OS - the devices, the decision, the SDK
   on the Mac, Developer Mode, the stick by TCP/IP, what a Vega reader
   needs read in Amazon's docs first), `notes/ui-design.md` (zip 564:
@@ -496,6 +499,18 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 
 SESSION 30 (2026-12-04 12:03 - 2026-12-05 00:25): zips 638 - 656 here, and
 fpcBookManager deliveries 21 - 23 in ITS repository.
+
+AFTER SESSION 30 (2026-12-05 00:26 - 01:10, a session of its own): THE
+CODE REVIEW OF THE TWO BOOK SERVERS and its fixes - fpcBookManager
+deliveries 24 and 25 (its repository), EpubUnum zip 659 (TLinkServer,
+BookManager) - then THE READER's side of the link, zip 660. ALL OF IT IS
+IN notes/book-server.md: the findings, what was changed, what is open
+(its sections 4 and 6). NOTHING OF 659 AND 660 IS COMPILED; ask for the
+compiler's messages first - and both NEED A STEAM REBUILD of BookManager,
+EpubReader and EpubBuilder (uLink). THE TWO THAT MATTER MOST ARE OPEN
+(book-server.md 6.1, 6.2): a reader gives its token, and a ticket, to
+whatever announces its BookManager - the link's to cure; he has not been
+asked how.
 
 FIRST, ASK the owner (nothing of this was seen when the session ended):
 - WHAT IS PUSHED. e8ef736 "Start code-only Steam" had 638 - 648 and the
@@ -1243,86 +1258,75 @@ desktop, the 80 % box and "Getting books from pi5", the NICKNAME (650),
 a desktop's download taken in: moved to archive/CLAUDE.022 at session
 30's handover.)
 
-## Zip 652 (on top of zip 651): notes/ui-design.md caught up again
-NO PACKAGE REBUILD. Notes only. Files: notes/ui-design.md,
-demos/common/uVersion.pas (652), CLAUDE.md.
-- 23:07 the owner: "is notes/ui-design.md up to date?" - NOT QUITE: 9.3
-  still said bookmanagerd's nick was OWED (fpc 21 / 22 did it); fpc 23's
-  command line (a UI) was not there; the Steam Deck's 21:31 sight of the
-  title and the clock not marked SEEN; section 7 lacked rows for 647 -
-  651. Now: 3.7 / 3.10 SEEN, 9.3 bookmanagerd's Set and --nick, a new
-  9.4 (bookmanagerd's command line, the daemon, the service), section 7's
-  rows (nick, the time, the page's foot, the progress box, This book).
+## Zip 659 (on top of zip 658): the code review of BookManager's server - its nine findings mended
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: BookManager, EpubReader,
+EpubBuilder (demos/common/uLink.pas). NOT COMPILED. Files:
+demos/common/uLink.pas, demos/BookManager/src/uManager.pas,
+notes/book-server.md (NEW), notes/Link-protocol.md (5, the calls, 5a),
+notes/ui-design.md (9.5), CLAUDE.md (the map, "Where it stands"; zips
+652 - 656 to the archive), archive/CLAUDE.022 + INDEX.md,
+demos/common/uVersion.pas (659).
+- 2026-12-05 00:52 the owner: "code review the delphi BookManager server
+  part" (after the same for fpcBookManager at 00:26, its "fix 1-11" -
+  deliveries 24, 25 there); 00:58 "fix 1-9 then add a list of all
+  changes and recomendations outstanding in notes/book-server.md
+  mentioning these modifications in claude.md. Include the changes made
+  to fpcBookManager"; 01:01 "modify notes/Link-protocol.md if required".
+- THE LIST IS notes/book-server.md - read it, not this section. In one
+  line each (uLink unless said):
+  1. /book from an offset answers with a TLinkWindowStream (Indy sends a
+     stream from its first byte - FROM MEMORY; a download taken up again
+     got the wrong bytes at the right size, if so).
+  2. `client` through SafeClient (one line, 80, no '='); 3. X-Link-Client
+     through LinkTidy (new, interface) - both reached BookManager.ini.
+  4. OnPairCode for a new code or every 10 s; uManager: one pairing box
+     (FPairBoxOpen); 200 OnRequest lines waiting at most (GLinkQueued);
+     TLinkSmallStream for a body that is no upload (64 KiB); 100
+     connections, 2 minutes' ReadTimeout.
+  5. BooksText: /books' "books" kept 15 s, a folder or file that cannot
+     be read left out (was: 500, no books).
+  6. /slice: `RangeLen > Size - Offset`. 7. SafeType for its type.
+  8. Tickets counted by address (5) and for all (30), one not 64 long
+     not at all; the code wait's doubling forgotten after an hour.
+  9. SameSecret for the code; LinkPrivateFile (new, interface): the ini
+     0600 on POSIX (uManager.SaveSettings).
+- NOT DONE, and why (book-server.md 4): a caller can still pair under
+  another device's id (a change to the link - the ticket's id from the
+  site, as bookmanagerd); plain HTTP on every address; no roles; the
+  uploads' X-Link-Size and left-over .part files (EpubBuilder's and a
+  phone's server, found in the same reading).
+- NOT KNOWN until built: everything - first the compile (TLinkSmallStream,
+  BooksText's nested procedures, Posix.SysStat in uLink's uses,
+  FHttp.MaxConnections). TO SEE: a reader lists, streams and downloads
+  as before; a book put into a library folder shows within 15 s + a
+  reader's 20; a device that asks to pair twice gets one box.
+- tools/project_check.py says 1 problem here that is not this zip's
+  (EpubBuilder.dproj's FastMM5 reference - the clone has no external/).
 
-## Zip 653 (on top of zip 652): the first start - Public, dark; "Library : "; Private's line
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
-demos/EpubReader/src/uMain.pas, uReaderUtil.pas, notes/ui-design.md
-(section 1: THE NAMES' addition, THE FIRST START; 3.7; 3b; 7's rows),
-demos/common/uVersion.pas (653), CLAUDE.md.
-- 23:32 the owner (a first start's screenshot: the empty Downloaded, "No
-  books yet: the menu's Select library for BookManager or the Public
-  library."): "To start with the default should be Dark Mode" / "When in
-  this state (initial load) this is very confusing. Instead the user
-  should be switched to Public (as it will always be available) with the
-  initial Public library automatically loading. This way the user has
-  some content to begin with whether they use private libraried or not."
-  / "The description in Select Library for Private should now be "From
-  your own server (if installed)"" / "with the library heading of Library
-  Name, e.g. Public prefix that with "Library : "" / "make sure this is in
-  ui-design as well".
-- ShownLibrary (desktops): none chosen -> books of its own: Downloaded
-  (as phones since 483); paired: Private; else PUBLIC (was Downloaded).
-  Public's list is fetched at every start already (WebLook(True)).
-- LoadSettings: FDark := True before the file is read (no file: dark; a
-  file's "dark" as it says).
-- LibraryRows: Private's line "From your own server (if installed)".
-  LibraryTitle: "Library : %s - %d Books". The empty Downloaded's words:
-  "Private (your own server) or Public".
+## Zip 660 (on top of zip 659): the code review of the reader's side of the link - findings 3 to 11 mended
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: BookManager, EpubReader,
+EpubBuilder (demos/common/uLink.pas). NOT COMPILED. Files:
+demos/common/uLink.pas, demos/EpubReader/src/uStreamBook.pas,
+uReaderLink.pas, uReaderSettings.pas, notes/book-server.md (5 and 6 new),
+notes/Link-protocol.md (3, 5b, 8, 11), notes/ui-design.md (5),
+CLAUDE.md (zips 657, 658 to the archive), archive/CLAUDE.022 + INDEX.md,
+demos/common/uVersion.pas (660).
+- 2026-12-05 01:08 the owner: "Now check Reader"; 01:17 "yes" to the
+  fixes that need no change to the link (3 - 11) and to the findings in
+  notes/book-server.md.
+- THE LIST IS notes/book-server.md 5 (found / changed) and 6 (open). In
+  short: TLinkGrowStream.Limit - never more bytes than the size known
+  (Download's new AExpected, WebDownload, a block, JSON answers, /info);
+  a .part gone on from only when it is this book's (LinkPartIs /
+  LinkPartMark, X-Link-Offset read, LinkLooksWhole); TLinkFinder keeps
+  an id's first address, takes a goodbye only from it, tidies names;
+  TLinkPartStream stops at Size and deletes an unfinished .part (EVERY
+  TLinkServer - this closes book-server.md 4.5); the reader's /slice
+  checks without adding; "In touch" by OnClient; EpubReader.json 0600.
+- OPEN, THE ONES THAT MATTER (6.1, 6.2): the token and the ticket to an
+  announcer. Only the first address was done for them.
+- NOT KNOWN until built: book-server.md 5's list - first that a reader
+  still finds BookManager at once (the first address kept) and that a
+  download, an offered book and an upload still arrive.
 
-## Zip 654 (on top of zip 653): what a reader remembers (ui-design 3e); the session 30 handover
-NO PACKAGE REBUILD. Notes only. Files: notes/ui-design.md (3e; section 7's
-row), CLAUDE.md ("Where it stands" - the handover; "Before session 29"
-and zips 647 - 651 to the archive), archive/CLAUDE.022 + INDEX.md,
-demos/common/uVersion.pas (654).
-- 23:42 the owner: "There as several things that persist such as current
-  library, book, dark mode, text settings etc. Add those to ui-design if
-  not already present. Then write a claude.md handover so I can start a
-  new session". Not there before: a new 3e - every key of EpubReader.json
-  with what it keeps and its default; what is NOT kept (the open book -
-  the reader starts in the library, the book read last its large first
-  cover).
-
-## Zip 655 (on top of zip 654): the first start's dark mode applied
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
-demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b), demos/common/
-uVersion.pas (655), CLAUDE.md.
-- 2026-12-05 00:11 the owner (653 on the Steam Deck, a first start -
-  "Library : Public - 2 Books" shown, the clock): "Defaulting to Dark
-  mode didn't work properly" - the menu's panel dark, its words and the
-  library's page light.
-- FOUND: LoadSettings set FDark := True, then with no settings file left
-  at once - ApplyTheme and miDark are after the file is read. Now the
-  no-file path applies the theme and checks miDark too.
-- 653's first start otherwise SEEN WORKING: Public shown, its two books,
-  "Library : Public - 2 Books", the time.
-
-## Zip 656 (on top of zip 655): the library's title follows Dark
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
-demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b), demos/common/
-uVersion.pas (656), CLAUDE.md. Holds 655's change too.
-- 2026-12-05 00:13 the owner: Dark set by hand, "the Page title for
-  Library is illegible - dark grey on black. Page footer is OK though".
-- FOUND: lblLibTitle/lblLibHint/lblLibClock took View1.TextColor only in
-  the library's refresh, not in ApplyTheme. ApplyTheme sets all three.
-
-## Zip 657 (on top of zip 656): the end-of-session-30 handover
-NO PACKAGE REBUILD. No .dproj. Nothing to build. Files: CLAUDE.md ("Where
-it stands" brought to 00:25 with 655 / 656), demos/common/uVersion.pas
-(657).
-
-## Zip 658 (on top of zip 657): "all tested and good"
-NO PACKAGE REBUILD. No .dproj. Nothing to build. Files: CLAUDE.md (the
-owner's 00:24 "Everything is fine now - all tested and good" in "Where it
-stands"), demos/common/uVersion.pas (658).
-
-Last number used: 658
+Last number used: 660

@@ -743,6 +743,12 @@ and typed on the other.
    on "Add this program? ... Yes, add it" - one press. Paired by ticket,
    the panel closes and BookManager is the library shown.
 
+- **"In touch with BookManager" only for a paired one** (zip 660, the
+  code review of 2026-12-05 - not the owner's words): the link panel
+  said so, and let Done be chosen, after ANY call that reached the
+  reader - /info of anybody on the network too. Now after the first
+  call that carries a good token. BUILT 0.0.660, not compiled.
+
 ## 6. The menus
 
 **ONE DEFINITION** (DECIDED, the owner 2026-12-03: "It would be good if
@@ -1000,3 +1006,10 @@ UI changes belong in notes/ui-design.md").
    `--uninstall-service`: a systemd service started with the computer
    (Linux; Windows and macOS not yet - asked). BUILT fpcBookManager
    delivery 23, not compiled.
+5. **The box with a pairing code: one at a time** (zip 659, the code
+   review of 2026-12-05 - not the owner's words). A device that asks to
+   pair (`/pair`, no token needed) opens "A device asks to pair with this
+   BookManager ... Type this code on the device"; while that box is open
+   a second asking opens no other, and the server tells of a code still
+   good at most every 10 s. The status line still shows the code each
+   time it is told. BUILT 0.0.659, not compiled.

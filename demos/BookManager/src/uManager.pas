@@ -396,6 +396,9 @@ type
     { What became of each book offered: path=state ('offered to iPad',
       'on iPad', 'refused by iPad'). }
     FOfferNotes: TStringList;
+    { The box with a pairing code is open (zip 659): a device that asks
+      again opens no second one on top of it. }
+    FPairBoxOpen: Boolean;
     { The settings file: BookManager.ini in the EpubUnum settings folder. }
     function SettingsFile: string;
     { Reads the settings. }
@@ -981,6 +984,9 @@ begin
         Ini.WriteBool('Link', 'Claimed', FSiteClaimed);
       end;
       Ini.UpdateFile;
+      // its owner's only where files have such rights (zip 659): the
+      // tokens and the link site's key are in it
+      LinkPrivateFile(SettingsFile);
     finally
       Ini.Free;
     end;
@@ -4960,16 +4966,23 @@ end;
 
 procedure TfrmManager.ShowReaderPairCode(const ACode: string);
 begin
-  if FClosing then
+  // one box at a time (zip 659): /pair needs no token, and each call of
+  // anybody on the network opened another on top
+  if FClosing or FPairBoxOpen then
     Exit;
-  if TDialogServiceSync.MessageDialog('A device asks to pair with this BookManager.' + sLineBreak + sLineBreak +
-    'Type this code on the device: ' + ACode + sLineBreak + sLineBreak +
-    'It works for 5 minutes. OK closes this box (the code still works); Cancel refuses the pairing.',
-    TMsgDlgType.mtInformation, [TMsgDlgBtn.mbOK, TMsgDlgBtn.mbCancel], TMsgDlgBtn.mbOK, 0) = mrCancel then
-  begin
-    if FServer <> nil then
-      FServer.RefusePair;
-    SetStatus('Pairing refused.');
+  FPairBoxOpen := True;
+  try
+    if TDialogServiceSync.MessageDialog('A device asks to pair with this BookManager.' + sLineBreak + sLineBreak +
+      'Type this code on the device: ' + ACode + sLineBreak + sLineBreak +
+      'It works for 5 minutes. OK closes this box (the code still works); Cancel refuses the pairing.',
+      TMsgDlgType.mtInformation, [TMsgDlgBtn.mbOK, TMsgDlgBtn.mbCancel], TMsgDlgBtn.mbOK, 0) = mrCancel then
+    begin
+      if FServer <> nil then
+        FServer.RefusePair;
+      SetStatus('Pairing refused.');
+    end;
+  finally
+    FPairBoxOpen := False;
   end;
 end;
 

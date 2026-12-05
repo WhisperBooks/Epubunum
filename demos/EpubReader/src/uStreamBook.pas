@@ -1099,9 +1099,12 @@ end;
   @param(ABook  the book (bookmanager://... or library://...))
   @param(ATarget  the file)
   @param(AKey  its state's key in DownloadParts (none there: nothing told))
+  @param(AExpected  the book's size when the caller knows it and the list
+    may not (an offered book's; -1 = the list's). Never more bytes are
+    written than the size known - zip 660)
   @raises(Exception when it cannot be fetched, EDownloadCancelled when
     cancelled) }
-procedure FetchWhole(const ABook, ATarget, AKey: string); forward;
+procedure FetchWhole(const ABook, ATarget, AKey: string; AExpected: Int64 = -1); forward;
 
 { The books AOffers of the BookManager AServer taken into
   StreamOfferFolder (zip 442), one at a time (a thread's - StreamRefresh's):
@@ -1131,6 +1134,10 @@ var
     FileName := OfferFileName(AOffer.Name);
     if (FileName = '') or not SameText(ExtractFileExt(FileName), '.epub') then
       Exit('not an EPUB book');
+    // no size said: not taken (zip 660 - the room could not be checked,
+    // and it was taken all the same)
+    if AOffer.Size < 0 then
+      Exit('its size was not said');
     ForceDirectories(StreamOfferFolder);
     Target := TPath.Combine(StreamOfferFolder, FileName);
     // here already (the same size): nothing fetched
@@ -1150,7 +1157,7 @@ var
     end;
     // never the device's last space (CLAUDE.md)
     Room := LinkFreeSpace(StreamOfferFolder);
-    if (Room >= 0) and (AOffer.Size >= 0) and (Room - AOffer.Size < STREAM_KEEP_FREE) then
+    if (Room >= 0) and (Room - AOffer.Size < STREAM_KEEP_FREE) then
       Exit(Format('no room: %d MB free, %d MB needed, %d MB always left', [Room div (1024 * 1024),
         AOffer.Size div (1024 * 1024), STREAM_KEEP_FREE div (1024 * 1024)]));
     DebugLog(Format('stream: %s offers %s (%d MB) - taking it', [AServer.Name, FileName,
@@ -1159,7 +1166,7 @@ var
     Book := StreamBookName(AServer.Id, AOffer.Path);
     FetchBegin(OFFER_KEY + Book, 'stream: ' + FileName, AOffer.Size);
     try
-      FetchWhole(Book, Target, OFFER_KEY + Book);
+      FetchWhole(Book, Target, OFFER_KEY + Book, AOffer.Size);
     finally
       FetchEnd(OFFER_KEY + Book);
     end;
@@ -1953,6 +1960,11 @@ var
   Counted: TLinkGrowStream;
 begin
   Part := ATarget + '.part';
+  // a .part of another book, or of this one as it was, is not gone on
+  // from (zip 660: uLink's LinkPartIs)
+  if FileExists(Part) and not LinkPartIs(Part, Format('%s|%d', [AUrl, ASize])) then
+    TFile.Delete(Part);
+  LinkPartMark(Part, Format('%s|%d', [AUrl, ASize]));
   Have := 0;
   if FileExists(Part) then
     Have := TFile.GetSize(Part);
@@ -1974,6 +1986,8 @@ begin
     // never sized ahead (zip 516), its bytes told as they are written
     // (zip 514: a download's bar)
     Counted := TLinkGrowStream.Create(F, Have, AOnBytes);
+    // never more than the book is, whatever comes (zip 660)
+    Counted.Limit := ASize;
     try
       Client := NewWebClient;
       try
@@ -1991,12 +2005,13 @@ begin
   Have := TFile.GetSize(Part);
   if Have <> ASize then
     raise Exception.CreateFmt('%d of %d bytes came (kept - the rest asked for next time)', [Have, ASize]);
+  LinkPartMark(Part, '');
   if FileExists(ATarget) then
     TFile.Delete(ATarget);
   TFile.Move(Part, ATarget);
 end;
 
-procedure FetchWhole(const ABook, ATarget, AKey: string);
+procedure FetchWhole(const ABook, ATarget, AKey: string; AExpected: Int64);
 var
   Kept, Url, Path: string;
   Size: Int64;
@@ -2054,6 +2069,9 @@ begin
     // a BookManager's: its /book
     if not FindServer(ABook, S, Path, Size) then
       raise Exception.Create('its BookManager is not on the network now');
+    // an offered book is not in the list: its offer's size
+    if Size < 0 then
+      Size := AExpected;
     Client := ServerClient(S);
     try
       // a cancel closes its connection (StreamDownloadCancel)
@@ -2069,7 +2087,7 @@ begin
         procedure(ADone, ATotal: Int64)
         begin
           DownloadBytes(Key, ADone);
-        end);
+        end, Size);
     finally
       ServersLock.Enter;
       try
@@ -2328,6 +2346,8 @@ begin
               try
                 if (Target <> '') and FileExists(Target + '.part') then
                   TFile.Delete(Target + '.part');
+                if Target <> '' then
+                  LinkPartMark(Target + '.part', '');
                 if Made and (Target <> '') and FileExists(Target) then
                   TFile.Delete(Target);
               except
@@ -2450,7 +2470,7 @@ begin
   if IsWebName(AName) then
   begin
     if not FindWebBook(AName, Url, Size) or (Size <= 0) or (AOffset < 0) or (ASize <= 0) or
-      (AOffset + ASize > Size) then
+      (AOffset > Size) or (ASize > Size - AOffset) then
       Exit;
     Slice := WebSlice;
     if Slice.Port <= 0 then
@@ -2521,6 +2541,7 @@ end;
 function TStreamBookStream.Fetch(AOffset, ALength: Int64; out ASize: Int64): TBytes;
 var
   Mem: TMemoryStream;
+  Capped: TLinkGrowStream;
   Resp: IHTTPResponse;
 begin
   Mem := TMemoryStream.Create;
@@ -2545,12 +2566,21 @@ begin
         Move(Mem.Memory^, Result[0], Mem.Size);
       Exit;
     end;
+    // never sized by what the answer says, never more than was asked for
+    // (zip 660)
+    Capped := TLinkGrowStream.Create(Mem);
     try
-      FHttp.Get(Format('http://%s:%d/book?path=%s&offset=%d&length=%d', [FHost, FPort,
-        TNetEncoding.URL.Encode(FPath), AOffset, ALength]), Mem);
-    except
-      on E: Exception do
-        raise EStreamError.CreateFmt('BookManager did not give the book''s bytes at %d: %s', [AOffset, E.Message]);
+      Capped.Limit := Max(ALength, Int64(1));
+      try
+        FHttp.Get(Format('http://%s:%d/book?path=%s&offset=%d&length=%d', [FHost, FPort,
+          TNetEncoding.URL.Encode(FPath), AOffset, ALength]), Capped);
+      except
+        on E: Exception do
+          raise EStreamError.CreateFmt('BookManager did not give the book''s bytes at %d: %s', [AOffset,
+            E.Message]);
+      end;
+    finally
+      Capped.Free;
     end;
     ASize := StrToInt64Def(FHttp.Response.RawHeaders.Values['X-Link-Size'], -1);
     SetLength(Result, Mem.Size);
@@ -2840,15 +2870,16 @@ begin
     AResponseInfo.ContentText := 'no such book (its library has not answered)';
     Exit;
   end;
-  if (Offset < 0) or (Len <= 0) or (Offset + Len > Size) then
+  // (two numbers of a caller are never added before they are checked -
+  // zip 660, as uLink's /slice in 659)
+  if (Offset < 0) or (Len <= 0) or (Offset > Size) or (Len > Size - Offset) then
   begin
     AResponseInfo.ResponseNo := 416;
     AResponseInfo.ContentText := 'no such part of the book';
     Exit;
   end;
-  Kind := SliceQuery(ARequestInfo, 'type');
-  if Kind = '' then
-    Kind := 'audio/mp4';
+  // (a type's own characters only: it goes into a header)
+  Kind := LinkSafeType(SliceQuery(ARequestInfo, 'type'));
   AResponseInfo.ContentType := Kind;
   AResponseInfo.CustomHeaders.Values['Accept-Ranges'] := 'bytes';
   // the part asked for, read from the web as the player takes it (Indy

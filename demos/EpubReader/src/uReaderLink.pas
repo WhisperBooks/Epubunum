@@ -102,6 +102,9 @@ type
     procedure ServerReceived(const AKind, AFileName: string);
     { A call came to the link (the debug log). }
     procedure ServerRequest(const AText: string);
+    { A PAIRED BookManager called (the server's OnClient - its token was
+      good): in touch (zip 660 - any call of anybody said so before). }
+    procedure ServerClient(const AId, AName, AAddress: string);
   public
     { Stops (the form's end: the form owns it - TComponent - and frees it
       with itself). }
@@ -222,6 +225,7 @@ begin
     FServer.OnPairEnded := ServerPairEnded;
     FServer.OnReceived := ServerReceived;
     FServer.OnRequest := ServerRequest;
+    FServer.OnClient := ServerClient;
     FServer.OnUploadProgress := ServerUploadProgress;
     FServer.OnBye := FOnBye;
     {$IFDEF IOS}
@@ -417,13 +421,18 @@ end;
 procedure TReaderLink.ServerRequest(const AText: string);
 begin
   DebugLog('link: ' + AText);
+end;
+
+procedure TReaderLink.ServerClient(const AId, AName, AAddress: string);
+begin
   // the first call of a paired BookManager: in touch (not after the link
-  // ended - a call that came just before Done)
-  if (FServer <> nil) and (FCode = '') and (Pos('/pair', AText) = 0) and (Pos('Paired with', FStatus) <> 1) and
+  // ended - a call that came just before Done). Its token was good: a
+  // call of anybody on the network - /info needs none - no longer says
+  // so (zip 660)
+  if (FServer <> nil) and (FCode = '') and (Pos('Paired with', FStatus) <> 1) and
     (Pos('In touch', FStatus) <> 1) then
   begin
-    FStatus := 'In touch with BookManager (' + Copy(AText, Pos(' from ', AText) + 6, MaxInt) + '): drop ' +
-      'books on its Reader tab, or Send all new.';
+    FStatus := 'In touch with BookManager (' + AAddress + '): drop books on its Reader tab, or Send all new.';
     FActive := True;
     DoRefresh;
   end;

@@ -78,6 +78,16 @@ One UTF-8 JSON object a datagram, every 2 s:
 - `port` is the sender's HTTP port; 0 = no server (BookManager's
   TLinkBeacon, sent only when its server could not start - a reader can
   do nothing with it).
+- WHAT A LISTENER DOES WITH ONE (TLinkFinder since zip 660; bookmanagerd's
+  readers list since its delivery 24): `id`, `app`, `name` and `nick` are
+  made one line of at most 80 characters (and `=` in id and name `_`);
+  the same `id` from ANOTHER address is not taken while the first is
+  still heard (10 s) - one that moved is heard again when the old address
+  has gone silent; a goodbye counts only from the address the id is heard
+  at. AN ANNOUNCEMENT PROVES NOTHING: anybody on the network can send
+  one with any id and name. A reader that calls the address heard with
+  its token gives the token to whoever is there - open, section 11 and
+  `notes/book-server.md` 5.
 - Sent to 255.255.255.255, to each network's own x.y.z.255 (the local
   IPv4 addresses, 127.* and 169.254.* left out, re-read every 30 s), and
   unicast to the addresses in SetDirect.
@@ -155,24 +165,63 @@ panel opens and waits; "Address..." is a row on it.
     A player that sets no headers puts it in the query: `&token=`.
   - `X-Link-Client: <URL-encoded name>` - who calls (the reader's device
     name); BookManager's Reader tab names a streaming reader by it.
+- WHAT A CALLER SAYS IS MADE SAFE BEFORE IT IS KEPT OR SHOWN (zip 659;
+  bookmanagerd from its first delivery): `client` and `X-Link-Client`
+  are one line of at most 80 characters - a control character becomes a
+  blank, the rest is cut - and in `client` an `=` becomes `_`. Send an id
+  or a name that needs none of it (a reader's id is a UUID).
+- A call that is not /upload needs NO BODY: everything is in the address.
+  A server keeps at most 64 KiB of one and drops the rest (zip 659). At
+  most 100 connections at a time; a caller that sends nothing for 2
+  minutes is hung up on.
 
 ### Calls
 
 | Call | Token | Answer |
 | --- | --- | --- |
 | GET /info | no | `{"link":1,"app":..,"name":..,"nick":<when given>,"id":..,"paired":<the token sent is good>,"ticket":<takes link-site tickets>}` |
-| POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (shown again, its wrong codes kept); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works |
+| POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (its wrong codes kept; shown again on the server at most every 10 s - zip 659); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works or an hour has passed since the last wait ended (zip 659) |
 | POST /pair/confirm?client=NAME&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}`; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
-| POST /pair/ticket?client=ID&ticket=T | no | pairing by the link site: EpubBuilder (BookManager its client), BookManager since zip 636 (a reader its client - 6b); 404 when the server is in no account |
+| POST /pair/ticket?client=ID&ticket=T | no | pairing by the link site: EpubBuilder (BookManager its client), BookManager since zip 636 (a reader its client - 6b); 404 when the server is in no account; 403 at once, and not counted, for a ticket that is not 64 characters; 429 after 5 tickets the site refused in a minute from ONE address or 30 from all (zip 659; bookmanagerd 24 - before: 5 from all, anything counted) |
 | GET /space | yes | `{"books":{"folder":..,"free":<bytes>},"audio":{..},"reserve":<bytes>}` |
-| GET /books | yes | `{"books":[{"path","name","folder","size","modified","downloadable","streamable"}],"offers":[{"path","name","size"}]}` |
-| GET /book?path=P&offset=N | yes | the book from byte N to its end, `application/epub+zip`, headers `X-Link-Size` (the whole size), `X-Link-Offset` |
+| GET /books | yes | `{"books":[{"path","name","folder","size","modified","downloadable","streamable"}],"offers":[{"path","name","size"}]}`. "books" is up to 15 s old (zip 659; bookmanagerd always): a book put into a folder shows at the latest one call after that. A folder or a file the server cannot read is left out - the others are still listed. "offers" is never kept |
+| GET /book?path=P&offset=N | yes | the book from byte N to its end, `application/epub+zip`, headers `X-Link-Size` (the whole size), `X-Link-Offset` (N; 0 when N was not within the book - then the answer is the whole book). BEFORE ZIP 659 the Delphi servers very probably answered N > 0 with the book's FIRST size - N bytes (section 5a): a client that takes a download up again from such a server must not trust the result |
 | GET /book?path=P&offset=N&length=L | yes | exactly min(L, 16 MiB, size - N) bytes, `application/octet-stream`, same headers |
-| GET /slice?path=P&offset=N&length=L[&type=T][&token=K] | yes | bytes N .. N+L-1 of the book as a file of its own, `Accept-Ranges: bytes`, type T (default `audio/mp4`); a `Range:` header (one range; `a-b`, `a-`, `-n`) is RELATIVE TO THE SLICE: 206 + `Content-Range: bytes a-b/L`; none: 200, L bytes |
+| GET /slice?path=P&offset=N&length=L[&type=T][&token=K] | yes | bytes N .. N+L-1 of the book as a file of its own, `Accept-Ranges: bytes`, type T (default `audio/mp4` - also when T has anything but letters, digits and `/ + - . _ ; =` and blanks, zip 659); 416 unless 0 <= N, 0 < L and N + L <= the size; a `Range:` header (one range; `a-b`, `a-`, `-n`) is RELATIVE TO THE SLICE: 206 + `Content-Range: bytes a-b/L`; none: 200, L bytes |
 | POST /taken?path=P[&error=E] | yes | an offer taken (E empty) or refused (E = why); `{"ok":<it was offered>}` |
 | POST /bye | yes | the caller is closing (OnBye); `{"ok":true}` |
 | POST /upload/check, POST /upload | yes | a file into the server's Books / Audio / Covers (below) |
 | GET /status, GET /log?from=N | yes | EpubBuilder's progress and log |
+
+### 5a. A server written anew: three things the two servers got wrong
+
+- A STREAM IS SENT FROM ITS FIRST BYTE. Indy (and FPC's fphttpserver)
+  send a response stream whole, whatever its position: "the book from
+  byte N" needs a stream that BEGINS at N (TLinkWindowStream; bookmanagerd's
+  TWindowStream). The Delphi /book without a length set the position
+  only (until zip 659).
+- TWO NUMBERS OF A CALLER ARE NEVER ADDED BEFORE THEY ARE CHECKED:
+  `L <= size - N`, not `N + L <= size` (the Delphi /slice until zip 659).
+- WHAT NEEDS NO TOKEN IS LIMITED FOR EVERYBODY: /pair, /pair/confirm,
+  /pair/ticket, and anything a call makes the program DO - a box opened,
+  a line logged, a folder walked, a body kept.
+`notes/book-server.md` has both servers' review, what was changed and
+what is still open.
+
+### 5b. A client written anew: what the Delphi reader got wrong (zip 660)
+
+- NEVER MORE BYTES THAN THE SIZE KNOWN are written or kept: a book's
+  size is its list's (an offer's `size` - an offer without one is not
+  taken), a block's is what was asked for, a JSON answer has a limit
+  (32 MiB; /info 64 KiB). The device's free space was checked for THAT
+  size.
+- A DOWNLOAD TAKEN UP AGAIN: only from a .part that is this book's - the
+  same path and size, kept beside it - and not longer than the book; the
+  answer's `X-Link-Offset` must be the offset asked (a server answers
+  from 0 when it did not take the offset); a book put together from two
+  tries must end as a ZIP does. Else the .part goes and the next try
+  begins anew.
+- A NAME OR A TOKEN OF THE OTHER END is one line before it is kept.
 
 /book and /slice answer 404 "no such book" unless the path is an .epub
 that exists and is in one of the server's listed folders (BookManager:
@@ -395,7 +444,10 @@ While the reader's panel is open BookManager calls it: `/books` +
 `X-Link-Upload: 1`, `X-Link-Kind: book`, `X-Link-Name` (URL-encoded),
 `X-Link-Dir`, `X-Link-Size`, `X-Link-Batch` ('2/3'). The reader writes
 `<name>.part`, puts it in place when whole, never leaves less than its
-reserve free, and answers 507 with why when it will not. A reader with no
+reserve free, and answers 507 with why when it will not. The body is
+never written past `X-Link-Size` (zip 660: more bytes than it said end
+the call), and a .part whose call did not end whole is deleted (it was
+left for ever when the connection broke). A reader with no
 Books folder of its own answers 507 "<app> takes no book files" - the Apple
 TV can do that, and take books through offers only.
 
@@ -511,6 +563,15 @@ chooser may use the same words.
   "update EpubReader".
 - Nothing is encrypted and the token is sent in the clear on the home
   network (and in /slice's address).
+- THE TOKEN IS A BEARER'S AND AN ANNOUNCEMENT PROVES NOTHING (the review
+  of 2026-12-05, `notes/book-server.md` 5 and 6): a reader gives its
+  token - and, signed in to the link site, a fresh TICKET for the real
+  BookManager - to whatever address announced that BookManager's id or
+  name. The cure is the link's to make: the server proves it knows the
+  token before it is sent anything (a nonce and a hash of token + nonce
+  in /info), and calls carry such a proof instead of the token itself;
+  for a ticket, a secret the site gives both ends. Until then: an id's
+  first address is kept (section 3), and what is in book-server.md 6.
 - A lending library (CLAUDE.md, "design for it now"): /books would carry
   a title id, rights, copies free and a loan's due date; a loan taken and
   returned through the link.

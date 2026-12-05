@@ -110,6 +110,32 @@ const
   { The most bytes one /book call with a length gives (zip 391: a
     streamed book's blocks). }
   LINK_RANGE_MAX = 16 * 1024 * 1024;
+  { Tickets refused in a minute, whoever sent them, before none is looked
+    at (zip 659): LINK_TICKET_TRIES is what ONE address has. }
+  LINK_TICKET_TRIES_ALL = 30;
+  { The list of /books is made again when it is this old, ms (zip 659: it
+    was made - every folder walked - for every call). }
+  LINK_BOOKS_MS = 15000;
+  { Sub folders of a library folder are followed this deep. }
+  LINK_BOOKS_DEPTH = 32;
+  { While a pairing code is still good, OnPairCode is told of it again at
+    most this often, ms (zip 659: every /pair of anybody told it). }
+  LINK_PAIR_SHOW_MS = 10000;
+  { The most bytes kept of the body of a call that is no upload (zip 659:
+    Indy kept all of it in memory - no call but /upload needs a body). }
+  LINK_BODY_MAX = 64 * 1024;
+  { The connections taken at a time. }
+  LINK_CONNECTIONS = 100;
+  { How long a caller may take to send the next part of its call, ms. }
+  LINK_READ_MS = 120000;
+  { OnRequest lines waiting for the main thread before more are dropped
+    (zip 659: calls that need no token filled its queue). }
+  LINK_QUEUE_MOST = 200;
+  { The most bytes a client takes of a JSON answer (zip 660: a list of
+    many thousand books is a few megabytes). }
+  LINK_ANSWER_MAX = 32 * 1024 * 1024;
+  { ... of /info, asked of any address heard or typed. }
+  LINK_INFO_MAX = 64 * 1024;
 
 type
   { A builder heard (TLinkFinder). }
@@ -260,6 +286,22 @@ type
     FOffers: TStringList;
     { Backing field of OnTaken. }
     FOnTaken: TLinkTakenEvent;
+    { The "books" array of /books as text, as last made ('' = none yet;
+      under FLock; zip 659). }
+    FBooksText: string;
+    { When it was made (TThread.GetTickCount64; under FLock). }
+    FBooksTick: UInt64;
+    { Counts SetFolders: a walk begun before one is not kept (under
+      FLock). }
+    FBooksGeneration: Integer;
+    { One walk through the folders at a time. }
+    FBooksScan: TCriticalSection;
+    { When OnPairCode was last told of the code offered (ms; under
+      FLock). }
+    FPairShownTick: UInt64;
+    { Tickets refused since FTicketSince, by the address they came from
+      (under FLock). }
+    FTicketFrom: TDictionary<string, Integer>;
     { TakesTickets' getter. }
     function GetTakesTickets: Boolean;
     { Nick's getter. }
@@ -293,6 +335,11 @@ type
       is a paired program's and OnClient was not told of it in the last
       LINK_CLIENT_EVERY_MS; else ''. Any thread. }
     function ClientToTell(const AToken: string): string;
+    { The "books" array of /books, as JSON text: every .epub of the
+      output folders and their sub folders - made again when it is older
+      than LINK_BOOKS_MS, a folder or a file that cannot be read left out
+      (zip 659). Any thread; one walk at a time. }
+    function BooksText: string;
   public
     { Not started yet (Start).
       @param(AApp  LINK_APP_BUILDER or LINK_APP_READER)
@@ -506,6 +553,8 @@ type
     FCount: Int64;
     { Told FCount after each write (nil: nobody). }
     FOnBytes: TProc<Int64>;
+    { Backing field of Limit. }
+    FLimit: Int64;
   protected
     { A smaller size: the file's; a bigger one: ignored. }
     procedure SetSize(const NewSize: Int64); override;
@@ -521,6 +570,10 @@ type
     function Write(const Buffer; Count: Longint): Longint; override;
     { The file's position. }
     function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+    { The most bytes the file may come to hold (0 = any number; zip 660):
+      a write past it raises ELinkError and writes nothing - what the
+      other end sends is never trusted to stop where it said. }
+    property Limit: Int64 read FLimit write FLimit;
   end;
 
   { Called with the bytes done and the whole (0 = not known). }
@@ -614,8 +667,19 @@ type
     { /log from line AFrom (the caller frees it). }
     function Log(AFrom: Integer): TJSONObject;
     { Downloads the book APath (as /books gives it) to AFileName - going on
-      from a .part file of an earlier try. }
-    procedure Download(const APath, AFileName: string; const AProgress: TLinkProgress);
+      from a .part file of an earlier try, when that .part is this book's
+      (LinkPartIs: the same path and size) and not longer than it. Zip 660:
+      never more than AExpected bytes are written; the answer must begin
+      where it was asked to (X-Link-Offset); an .epub taken up again must
+      end as an EPUB does (LinkLooksWhole) - else the .part goes and the
+      next try begins anew.
+      @param(APath  the book's path at the server)
+      @param(AFileName  the file it becomes)
+      @param(AProgress  told the bytes (nil: nobody))
+      @param(AExpected  the book's size as its list gave it (-1 = not
+        known: any size, and a .part is gone on from as before))
+      @raises(ELinkError when it did not arrive whole) }
+    procedure Download(const APath, AFileName: string; const AProgress: TLinkProgress; AExpected: Int64 = -1);
     { An offered book (/books' "offers") taken - AError '' - or refused
       (POST /taken, zip 441).
       @returns(@true when the server knew the offer) }
@@ -695,6 +759,51 @@ function LinkBroadcastTargets: TArray<string>;
   extension). }
 function LinkKindOf(const AFileName: string): string;
 
+{ A name a caller gave, safe to keep, show and write to a settings file
+  (zip 659): one line - a control character is a blank - of at most 80
+  characters.
+  @param(AText  what the caller said)
+  @returns(the name) }
+function LinkTidy(const AText: string): string;
+
+{ A media type a caller or a list names, safe in a header (zip 659; in
+  the interface since zip 660 - the reader's own /slice): 'audio/mp4'
+  when it is none or has anything but letters, digits and the few signs
+  a type has.
+  @param(AType  the type as it came)
+  @returns(the type to send) }
+function LinkSafeType(const AType: string): string;
+
+{ Whether the unfinished download APart (a .part file) is the one of AId
+  - what was being fetched, in a line (the address or path and the size):
+  the file APart + '.id' beside it says so (zip 660: a .part was gone on
+  from whatever book it was of - another build of the book, the right
+  size at the end and the wrong bytes).
+  @param(APart  the .part file)
+  @param(AId  what is fetched now)
+  @returns(APart is there and is AId's) }
+function LinkPartIs(const APart, AId: string): Boolean;
+
+{ Marks the unfinished download APart as AId's (LinkPartIs); '' takes
+  the mark away (the download ended, or its .part was deleted).
+  @param(APart  the .part file)
+  @param(AId  what is fetched ('' = nothing any more)) }
+procedure LinkPartMark(const APart, AId: string);
+
+{ Whether a file ends as an EPUB (a ZIP) does: the end-of-central-
+  directory record in its last 66 KiB (zip 660: a download put together
+  from two tries is checked by it - the wrong bytes at the right size
+  do not have it there).
+  @param(AFileName  the file)
+  @returns(it does; False too when it cannot be read) }
+function LinkLooksWhole(const AFileName: string): Boolean;
+
+{ Makes a file its owner's only to read and write (0600) where files have
+  such rights - a settings file with tokens and the link site's key in it
+  (zip 659). Nothing on Windows: a user's folders are the user's there.
+  @param(AFileName  the file) }
+procedure LinkPrivateFile(const AFileName: string);
+
 implementation
 
 uses
@@ -703,6 +812,8 @@ uses
   // libc names the library)
   {$IF Defined(POSIX) and not Defined(ANDROID)} Posix.SysStatvfs, {$ENDIF}
   {$IFDEF ANDROID} Posix.Base, {$ENDIF}
+  // chmod (LinkPrivateFile)
+  {$IFDEF POSIX} Posix.SysStat, {$ENDIF}
   System.IOUtils, System.StrUtils, System.DateUtils, System.NetEncoding, System.Diagnostics, System.Math,
   // the machine's addresses (LinkLocalAddresses)
   IdStack,
@@ -753,8 +864,15 @@ type
     { Time spent writing them to storage, ms (zip 370: the network or the
       storage - which holds a phone's uploads to ~12 MB/s?). }
     WriteMs: Double;
-    { Writes, and tells the progress now and then. }
+    { The .part is to stay when the stream is freed (/upload: it is whole
+      and is put in place). Not set: freed, it is deleted - a connection
+      that broke left its .part for ever (zip 660). }
+    Keep: Boolean;
+    { Writes, and tells the progress now and then. Never past Size (zip
+      660: the room was checked for Size, and whatever came was written). }
     function Write(const Buffer; Count: Longint): Longint; override;
+    { Closes the file; deletes it unless Keep. }
+    destructor Destroy; override;
   end;
 
   { An upload refused: its body is read and dropped. }
@@ -770,8 +888,35 @@ type
     function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
   end;
 
-  { A window of a file, read as a file of its own (/slice, zip 391): bytes
-    AStart to AStart + ALength - 1 of the file, read from position 0. }
+  { The body of a call that is no upload (zip 659): its first
+    LINK_BODY_MAX bytes are kept (a form's values, for Indy to read), the
+    rest is dropped - and it is never sized ahead, which Indy does by the
+    length the caller says. }
+  TLinkSmallStream = class(TStream)
+  private
+    { The bytes kept. }
+    FKept: TMemoryStream;
+  protected
+    { The bytes kept. }
+    function GetSize: Int64; override;
+    { A smaller size only: a bigger one is ignored. }
+    procedure SetSize(const NewSize: Int64); override;
+  public
+    { Nothing kept yet. }
+    constructor Create;
+    { Frees the bytes. }
+    destructor Destroy; override;
+    { Reads what was kept. }
+    function Read(var Buffer; Count: Longint): Longint; override;
+    { Keeps what there is room for; says all was written. }
+    function Write(const Buffer; Count: Longint): Longint; override;
+    { Moves within what was kept. }
+    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+  end;
+
+  { A window of a file, read as a file of its own (/slice, zip 391; /book
+    from an offset, zip 659): bytes AStart to AStart + ALength - 1 of the
+    file, read from position 0. }
   TLinkWindowStream = class(TStream)
   private
     { The file (owned). }
@@ -847,9 +992,64 @@ type
     destructor Destroy; override;
   end;
 
+var
+  { OnRequest lines queued for the main thread and not yet run, of every
+    server of the program (a queued line counts itself down: it touches
+    no server). }
+  GLinkQueued: Integer = 0;
+
 function TLinkRefusedStream.Write(const Buffer; Count: Longint): Longint;
 begin
   Result := Count;
+end;
+
+constructor TLinkSmallStream.Create;
+begin
+  inherited Create;
+  FKept := TMemoryStream.Create;
+end;
+
+destructor TLinkSmallStream.Destroy;
+begin
+  FKept.Free;
+  inherited;
+end;
+
+function TLinkSmallStream.GetSize: Int64;
+begin
+  Result := FKept.Size;
+end;
+
+procedure TLinkSmallStream.SetSize(const NewSize: Int64);
+begin
+  if (NewSize >= 0) and (NewSize < FKept.Size) then
+    FKept.Size := NewSize;
+end;
+
+function TLinkSmallStream.Read(var Buffer; Count: Longint): Longint;
+begin
+  Result := FKept.Read(Buffer, Count);
+end;
+
+function TLinkSmallStream.Write(const Buffer; Count: Longint): Longint;
+var
+  Room: Int64;
+begin
+  // said to be written whole: the caller's body is read to its end
+  Result := Count;
+  Room := Int64(LINK_BODY_MAX) - FKept.Size;
+  if (Count <= 0) or (Room <= 0) then
+    Exit;
+  FKept.Position := FKept.Size;
+  if Count > Room then
+    FKept.Write(Buffer, Longint(Room))
+  else
+    FKept.Write(Buffer, Count);
+end;
+
+function TLinkSmallStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
+begin
+  Result := FKept.Seek(Offset, Origin);
 end;
 
 constructor TLinkWindowStream.Create(const AFileName: string; AStart, ALength: Int64);
@@ -930,6 +1130,9 @@ end;
 
 function TLinkGrowStream.Write(const Buffer; Count: Longint): Longint;
 begin
+  // (checked before the bytes are written: Count <= FLimit - FCount)
+  if (FLimit > 0) and (Count > FLimit - FCount) then
+    raise ELinkError.CreateFmt('more bytes came than were to come (%d): stopped', [FLimit]);
   Result := FFile.Write(Buffer, Count);
   Inc(FCount, Result);
   if Assigned(FOnBytes) then
@@ -1217,6 +1420,134 @@ begin
     Result := '';
 end;
 
+function LinkTidy(const AText: string): string;
+var
+  C: Char;
+begin
+  Result := '';
+  for C in AText do
+    if C < ' ' then
+      Result := Result + ' '
+    else
+      Result := Result + C;
+  Result := Trim(Result);
+  if Length(Result) > 80 then
+    SetLength(Result, 80);
+end;
+
+procedure LinkPrivateFile(const AFileName: string);
+{$IFDEF POSIX}
+var
+  M: TMarshaller;
+begin
+  chmod(MarshaledAString(M.AsAnsi(AFileName, CP_UTF8).ToPointer), S_IRUSR or S_IWUSR);
+end;
+{$ELSE}
+begin
+  // (a user's settings folder is the user's own)
+end;
+{$ENDIF}
+
+{ What a caller says it is (/pair's client), safe as a name AND as the
+  key a pairing is kept under (zip 659): LinkTidy, and no '=' - the
+  pairings are kept name=value a line, and a line break or an '=' in a
+  name made lines of the caller's own. }
+function SafeClient(const AClient: string): string;
+begin
+  Result := LinkTidy(AClient).Replace('=', '_');
+end;
+
+{ A media type a caller asks its answer to be sent as (/slice's type),
+  safe in a header (zip 659): 'audio/mp4' when it is none, or anything
+  but letters, digits and the few signs a type has. }
+function SafeType(const AType: string): string;
+var
+  C: Char;
+begin
+  Result := Trim(AType);
+  if (Result = '') or (Length(Result) > 100) then
+    Exit('audio/mp4');
+  for C in Result do
+    if not CharInSet(C, ['A'..'Z', 'a'..'z', '0'..'9', '/', '+', '-', '.', '_', ';', '=', ' ']) then
+      Exit('audio/mp4');
+end;
+
+function LinkSafeType(const AType: string): string;
+begin
+  Result := SafeType(AType);
+end;
+
+function LinkPartIs(const APart, AId: string): Boolean;
+begin
+  Result := False;
+  try
+    Result := FileExists(APart) and FileExists(APart + '.id') and
+      (Trim(TFile.ReadAllText(APart + '.id', TEncoding.UTF8)) = Trim(AId));
+  except
+    // not to be read: not known to be this one's
+  end;
+end;
+
+procedure LinkPartMark(const APart, AId: string);
+begin
+  try
+    if AId = '' then
+    begin
+      if FileExists(APart + '.id') then
+        TFile.Delete(APart + '.id');
+    end
+    else
+      TFile.WriteAllText(APart + '.id', Trim(AId), TEncoding.UTF8);
+  except
+    // not marked: the next try begins anew
+  end;
+end;
+
+function LinkLooksWhole(const AFileName: string): Boolean;
+const
+  { A ZIP's end record (22 bytes) and the longest comment after it. }
+  TAIL = 22 + 65535;
+var
+  F: TFileStream;
+  Buf: TBytes;
+  N, I: Integer;
+begin
+  Result := False;
+  try
+    F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+    try
+      if F.Size < 22 then
+        Exit;
+      N := Integer(Min(F.Size, Int64(TAIL)));
+      SetLength(Buf, N);
+      F.Position := F.Size - N;
+      F.ReadBuffer(Buf[0], N);
+    finally
+      F.Free;
+    end;
+    // 'PK' 5 6, from the end
+    for I := N - 22 downto 0 do
+      if (Buf[I] = $50) and (Buf[I + 1] = $4B) and (Buf[I + 2] = 5) and (Buf[I + 3] = 6) then
+        Exit(True);
+  except
+    // not to be read
+  end;
+end;
+
+{ Whether two secrets are the same, in a time that does not tell where
+  they differ (zip 659: the pairing code was compared with <>). }
+function SameSecret(const A, B: string): Boolean;
+var
+  I, Diff: Integer;
+begin
+  if (Length(A) <> Length(B)) or (A = '') then
+    Exit(False);
+  Diff := 0;
+  for I := 1 to Length(A) do
+    Diff := Diff or (Ord(A[I]) xor Ord(B[I]));
+  Result := Diff = 0;
+end;
+
 { A file or folder name made safe: no folders, no '..', no characters
   file systems refuse ('' when nothing is left). }
 function SafeName(const AName: string): string;
@@ -1318,6 +1649,9 @@ var
 begin
   if FirstTick = 0 then
     FirstTick := TThread.GetTickCount64;
+  // (checked before the bytes are written: Count <= Size - Done)
+  if Count > Size - Done then
+    raise EStreamError.CreateFmt('more than the %d bytes it said: stopped', [Size]);
   W := TStopwatch.StartNew;
   Result := inherited Write(Buffer, Count);
   WriteMs := WriteMs + W.Elapsed.TotalMilliseconds;
@@ -1338,6 +1672,23 @@ begin
     begin
       Event(Name, B, D, T);
     end);
+end;
+
+destructor TLinkPartStream.Destroy;
+var
+  Part: string;
+  Kept: Boolean;
+begin
+  Part := PartName;
+  Kept := Keep;
+  inherited;
+  if not Kept and (Part <> '') then
+    try
+      if FileExists(Part) then
+        TFile.Delete(Part);
+    except
+      // in use still: left
+    end;
 end;
 
 { TLinkBeacon }
@@ -1480,6 +1831,8 @@ begin
   FTokens := TStringList.Create;
   FClientTicks := TDictionary<string, UInt64>.Create;
   FOffers := TStringList.Create;
+  FBooksScan := TCriticalSection.Create;
+  FTicketFrom := TDictionary<string, Integer>.Create;
   FStatus := '{"busy":false}';
 end;
 
@@ -1489,6 +1842,8 @@ begin
   FTokens.Free;
   FClientTicks.Free;
   FOffers.Free;
+  FTicketFrom.Free;
+  FBooksScan.Free;
   FLog.Free;
   FLock.Free;
   inherited;
@@ -1506,6 +1861,8 @@ begin
   FHttp.OnConnect := Connected;
   FHttp.ParseParams := True;
   FHttp.KeepAlive := False;
+  // not without end (zip 659)
+  FHttp.MaxConnections := LINK_CONNECTIONS;
   for P := LINK_HTTP_PORT to LINK_HTTP_PORT + 9 do
   begin
     try
@@ -1557,6 +1914,9 @@ begin
   try
     AContext.Connection.IOHandler.RecvBufferSize := LINK_BUFFER;
     AContext.Connection.IOHandler.SendBufferSize := LINK_BUFFER;
+    // a caller that says nothing more does not hold its thread for ever
+    // (zip 659)
+    AContext.Connection.IOHandler.ReadTimeout := LINK_READ_MS;
   except
     // Indy's defaults
   end;
@@ -1612,6 +1972,9 @@ begin
     FAudio := AAudio;
     FCovers := ACovers;
     FOutputs := Copy(AOutputs);
+    // the list of /books is made again at the next call
+    FBooksText := '';
+    Inc(FBooksGeneration);
   finally
     FLock.Leave;
   end;
@@ -1846,8 +2209,13 @@ var
 begin
   // only an upload's body goes to a file (X-Link-Upload: /upload/check
   // sends the same headers with no body); other calls are small
+  // - a few bytes of them kept, the rest dropped (zip 659: left to Indy,
+  // all of whatever anybody sent was kept in memory)
   if AHeaders.Values['X-Link-Upload'] <> '1' then
+  begin
+    VPostStream := TLinkSmallStream.Create;
     Exit;
+  end;
   Target := UploadTarget(AHeaders, Folder, Size, Why);
   if Target = '' then
   begin
@@ -1902,20 +2270,143 @@ begin
   end;
 end;
 
+function TLinkServer.BooksText: string;
+var
+  Folders: TArray<string>;
+  Generation, Turn: Integer;
+  Fresh: Boolean;
+  Books: TJSONArray;
+  Seen: TStringList;
+  Folder, Made: string;
+
+  { The book AFile of the library folder AFolder into the list; one
+    that is gone or cannot be read is left out. }
+  procedure AddBook(const AFile, AFolder: string);
+  var
+    O: TJSONObject;
+    Full: string;
+  begin
+    if not SameText(ExtractFileExt(AFile), '.epub') then
+      Exit;
+    Full := ExpandFileName(AFile);
+    if Seen.IndexOf(Full) >= 0 then
+      Exit;
+    O := TJSONObject.Create;
+    try
+      O.AddPair('path', AFile);
+      O.AddPair('name', ExtractFileName(AFile));
+      O.AddPair('folder', AFolder);
+      O.AddPair('size', TJSONNumber.Create(TFile.GetSize(AFile)));
+      O.AddPair('modified', DateToISO8601(TFile.GetLastWriteTime(AFile), False));
+      // what a reader may do with it (zip 473, notes/Link-protocol.md
+      // section 7): kept whole on the device (Download book) - "always"
+      // or "never", more later; read from here by blocks. The owner's
+      // own books: always, and streamed
+      O.AddPair('downloadable', 'always');
+      O.AddPair('streamable', TJSONBool.Create(True));
+    except
+      O.Free;
+      Exit;
+    end;
+    Seen.Add(Full);
+    Books.AddElement(O);
+  end;
+
+  { The books of ADir and, ADepth levels further, of its sub folders. A
+    folder that cannot be read costs its own books, not the list (zip
+    659: one such folder and /books answered 500). }
+  procedure Walk(const ADir, AFolder: string; ADepth: Integer);
+  var
+    F, D: string;
+  begin
+    try
+      for F in TDirectory.GetFiles(ADir) do
+        AddBook(F, AFolder);
+    except
+      // not to be read: the next
+    end;
+    if ADepth <= 0 then
+      Exit;
+    try
+      for D in TDirectory.GetDirectories(ADir) do
+        Walk(D, AFolder, ADepth - 1);
+    except
+      // not to be read: the next
+    end;
+  end;
+
+begin
+  FLock.Enter;
+  try
+    Fresh := (FBooksText <> '') and (TThread.GetTickCount64 - FBooksTick < LINK_BOOKS_MS);
+    Result := FBooksText;
+  finally
+    FLock.Leave;
+  end;
+  if Fresh then
+    Exit;
+  FBooksScan.Enter;
+  try
+    // a walk the folders were set under is made again; the third is kept
+    // whatever happened (somebody waits for a list)
+    for Turn := 1 to 3 do
+    begin
+      // whoever waited here finds the list another caller just made
+      FLock.Enter;
+      try
+        Fresh := (FBooksText <> '') and (TThread.GetTickCount64 - FBooksTick < LINK_BOOKS_MS);
+        Result := FBooksText;
+        Folders := Copy(FOutputs);
+        Generation := FBooksGeneration;
+      finally
+        FLock.Leave;
+      end;
+      if Fresh then
+        Break;
+      Books := TJSONArray.Create;
+      Seen := TStringList.Create;
+      try
+        Seen.CaseSensitive := False;
+        Seen.Sorted := True;
+        for Folder in Folders do
+          if (Folder <> '') and TDirectory.Exists(Folder) then
+            Walk(Folder, Folder, LINK_BOOKS_DEPTH);
+        Made := Books.ToJSON;
+      finally
+        Seen.Free;
+        Books.Free;
+      end;
+      Result := Made;
+      FLock.Enter;
+      try
+        Fresh := (Generation = FBooksGeneration) or (Turn = 3);
+        if Fresh then
+        begin
+          FBooksText := Made;
+          FBooksTick := TThread.GetTickCount64;
+        end;
+      finally
+        FLock.Leave;
+      end;
+      if Fresh then
+        Break;
+    end;
+  finally
+    FBooksScan.Leave;
+  end;
+end;
+
 function TLinkServer.BooksJson(const AToken: string): string;
 var
-  Root: TJSONObject;
   A: TJSONArray;
   O: TJSONObject;
-  F, Folder, Id: string;
-  Folders, Offered: TArray<string>;
-  Seen: TStringList;
+  F, Id: string;
+  Offered: TArray<string>;
   I: Integer;
 begin
   Offered := nil;
   FLock.Enter;
   try
-    Folders := Copy(FOutputs);
     Id := FTokens.Values[AToken];
     if Id <> '' then
       for I := 0 to FOffers.Count - 1 do
@@ -1924,49 +2415,29 @@ begin
   finally
     FLock.Leave;
   end;
-  Root := TJSONObject.Create;
-  Seen := TStringList.Create;
+  // the books offered to this caller (zip 441) - never kept: they are
+  // the caller's own
+  A := TJSONArray.Create;
   try
-    Seen.CaseSensitive := False;
-    A := TJSONArray.Create;
-    Root.AddPair('books', A);
-    for Folder in Folders do
-      if (Folder <> '') and TDirectory.Exists(Folder) then
-        for F in TDirectory.GetFiles(Folder, '*', TSearchOption.soAllDirectories) do
-        begin
-          if not SameText(ExtractFileExt(F), '.epub') or (Seen.IndexOf(ExpandFileName(F)) >= 0) then
-            Continue;
-          Seen.Add(ExpandFileName(F));
-          O := TJSONObject.Create;
-          O.AddPair('path', F);
-          O.AddPair('name', ExtractFileName(F));
-          O.AddPair('folder', Folder);
-          O.AddPair('size', TJSONNumber.Create(TFile.GetSize(F)));
-          O.AddPair('modified', DateToISO8601(TFile.GetLastWriteTime(F), False));
-          // what a reader may do with it (zip 473, notes/Link-protocol.md
-          // section 7): kept whole on the device (Download book) - "always"
-          // or "never", more later; read from here by blocks. The owner's
-          // own books: always, and streamed
-          O.AddPair('downloadable', 'always');
-          O.AddPair('streamable', TJSONBool.Create(True));
-          A.AddElement(O);
-        end;
-    // the books offered to this caller (zip 441)
-    A := TJSONArray.Create;
-    Root.AddPair('offers', A);
     for F in Offered do
       if FileExists(F) then
       begin
         O := TJSONObject.Create;
-        O.AddPair('path', F);
-        O.AddPair('name', ExtractFileName(F));
-        O.AddPair('size', TJSONNumber.Create(TFile.GetSize(F)));
+        try
+          O.AddPair('path', F);
+          O.AddPair('name', ExtractFileName(F));
+          O.AddPair('size', TJSONNumber.Create(TFile.GetSize(F)));
+        except
+          // gone since it was offered: left out
+          O.Free;
+          Continue;
+        end;
         A.AddElement(O);
       end;
-    Result := Root.ToJSON;
+    // the books made: the list kept (BooksText, zip 659)
+    Result := '{"books":' + BooksText + ',"offers":' + A.ToJSON + '}';
   finally
-    Seen.Free;
-    Root.Free;
+    A.Free;
   end;
 end;
 
@@ -2004,6 +2475,10 @@ var
   Window: TLinkWindowStream;
   ClientEvent: TLinkClientEvent;
   ClientId, ClientName, ClientFrom: string;
+  // (zip 659)
+  Shown: Boolean;
+  Tick: UInt64;
+  Caller: string;
 begin
   Doc := LowerCase(ARequestInfo.Document);
   Token := ARequestInfo.RawHeaders.Values['X-Link-Token'];
@@ -2016,15 +2491,25 @@ begin
   // be freed before the queue runs - a phone's link ends with Done while
   // BookManager's calls are on their way; reading the freed server's
   // fields was an access violation, zip 360)
+  // (no more than LINK_QUEUE_MOST of them wait for the main thread: the
+  // rest are not told - calls that need no token came faster than a
+  // window logs them, zip 659)
   if Assigned(FOnRequest) then
   begin
-    Said := Format('%s %s from %s', [ARequestInfo.Command, ARequestInfo.Document, ARequestInfo.RemoteIP]);
-    RequestEvent := FOnRequest;
-    TThread.Queue(nil,
-      procedure
-      begin
-        RequestEvent(Said);
-      end);
+    if TInterlocked.Increment(GLinkQueued) > LINK_QUEUE_MOST then
+      TInterlocked.Decrement(GLinkQueued)
+    else
+    begin
+      Said := Format('%s %s from %s', [ARequestInfo.Command, LinkTidy(ARequestInfo.Document),
+        ARequestInfo.RemoteIP]);
+      RequestEvent := FOnRequest;
+      TThread.Queue(nil,
+        procedure
+        begin
+          TInterlocked.Decrement(GLinkQueued);
+          RequestEvent(Said);
+        end);
+    end;
   end;
   // a paired program called: its program is told who (zip 424 - a reader
   // streaming BookManager's books), at most every few seconds; the
@@ -2034,7 +2519,9 @@ begin
     ClientId := ClientToTell(Token);
     if ClientId <> '' then
     begin
-      ClientName := TNetEncoding.URL.Decode(ARequestInfo.RawHeaders.Values['X-Link-Client']);
+      // one line, 80 characters: it is shown and kept in a settings file
+      // (zip 659 - a line break in it made lines of the caller's own there)
+      ClientName := LinkTidy(TNetEncoding.URL.Decode(ARequestInfo.RawHeaders.Values['X-Link-Client']));
       ClientFrom := ARequestInfo.RemoteIP;
       ClientEvent := FOnClient;
       TThread.Queue(nil,
@@ -2065,9 +2552,11 @@ begin
     // pairing: the builder shows a code, the program sends it back
     if Doc = '/pair' then
     begin
-      Client := Trim(QueryValue(ARequestInfo, 'client'));
+      Client := SafeClient(QueryValue(ARequestInfo, 'client'));
       if Client = '' then
         Client := ARequestInfo.RemoteIP;
+      Shown := False;
+      Tick := TThread.GetTickCount64;
       // /pair needs no token, so anyone on the network can call it: a new
       // call never gives a fresh code (and five fresh guesses) while one
       // is still good, and after a code was ended by wrong codes none is
@@ -2075,12 +2564,21 @@ begin
       I := 0;
       FLock.Enter;
       try
+        // a wait long over is forgotten: the next wrong codes begin at
+        // 30 s again (zip 659 - it only ever grew until a pairing worked)
+        if (FPairBurnt > 0) and (Now > IncSecond(FPairBlockedUntil, LINK_PAIR_WAIT_MAX)) then
+          FPairBurnt := 0;
         Ended := Now < FPairBlockedUntil;
         if Ended then
           I := SecondsBetween(FPairBlockedUntil, Now) + 1
         else if (FPairCode <> '') and (Now <= FPairUntil) then
+        begin
           // the code offered is still good: it stays, with its wrong codes
-          Client := FPairClient
+          // - and is shown again only now and then (zip 659: every call
+          // of anybody on the network opened a box)
+          Client := FPairClient;
+          Shown := Tick - FPairShownTick >= LINK_PAIR_SHOW_MS;
+        end
         else
         begin
           FPairCode := NewPairCode;
@@ -2088,7 +2586,10 @@ begin
           FPairUntil := IncMinute(Now, LINK_PAIR_MINUTES);
           FPairWrong := 0;
           FPairRefused := False;
+          Shown := True;
         end;
+        if Shown then
+          FPairShownTick := Tick;
         Code := FPairCode;
       finally
         FLock.Leave;
@@ -2098,7 +2599,7 @@ begin
         SendError(AResponseInfo, 429, Format('too many wrong codes: ask again in %d s', [I]));
         Exit;
       end;
-      if Assigned(FOnPairCode) then
+      if Shown and Assigned(FOnPairCode) then
       begin
         CodeEvent := FOnPairCode;
         TThread.Queue(nil,
@@ -2115,7 +2616,7 @@ begin
     end;
     if Doc = '/pair/confirm' then
     begin
-      Client := Trim(QueryValue(ARequestInfo, 'client'));
+      Client := SafeClient(QueryValue(ARequestInfo, 'client'));
       Code := Trim(QueryValue(ARequestInfo, 'code'));
       Ended := False;
       FLock.Enter;
@@ -2127,7 +2628,7 @@ begin
           FPairCode := '';
           Why := 'no code is offered now: ask again';
         end
-        else if Code <> FPairCode then
+        else if not SameSecret(Code, FPairCode) then
         begin
           Inc(FPairWrong);
           Why := 'wrong code';
@@ -2199,17 +2700,31 @@ begin
         SendError(AResponseInfo, 404, FApp + ' takes no tickets: pair with the code');
         Exit;
       end;
-      Client := Trim(QueryValue(ARequestInfo, 'client'));
+      Client := SafeClient(QueryValue(ARequestInfo, 'client'));
       Ticket := Trim(QueryValue(ARequestInfo, 'ticket'));
-      // each ticket looked at is a call to the site: not without end
+      Caller := ARequestInfo.RemoteIP;
+      // what the site's tickets look like (64 characters): nothing else
+      // is sent to it, and what is not sent counts for nothing (zip 659:
+      // five lines of anything a minute kept everybody's tickets out)
+      if Length(Ticket) <> 64 then
+      begin
+        SendError(AResponseInfo, 403, 'the ticket is not good');
+        Exit;
+      end;
+      // each ticket looked at is a call to the site: not without end -
+      // LINK_TICKET_TRIES refused a minute for one address,
+      // LINK_TICKET_TRIES_ALL for all of them
       FLock.Enter;
       try
         if SecondsBetween(Now, FTicketSince) >= 60 then
         begin
           FTicketSince := Now;
           FTicketWrong := 0;
+          FTicketFrom.Clear;
         end;
-        Ended := FTicketWrong >= LINK_TICKET_TRIES;
+        if not FTicketFrom.TryGetValue(Caller, I) then
+          I := 0;
+        Ended := (FTicketWrong >= LINK_TICKET_TRIES_ALL) or (I >= LINK_TICKET_TRIES);
       finally
         FLock.Leave;
       end;
@@ -2221,21 +2736,26 @@ begin
       Why := '';
       Named := '';
       Good := False;
-      if Ticket <> '' then
-        try
-          Good := TicketOk(Ticket, Named, Why);
-        except
-          on E: Exception do
-          begin
-            Good := False;
-            Why := E.Message;
-          end;
+      try
+        Good := TicketOk(Ticket, Named, Why);
+      except
+        on E: Exception do
+        begin
+          Good := False;
+          Why := E.Message;
         end;
+      end;
       if not Good then
       begin
         FLock.Enter;
         try
           Inc(FTicketWrong);
+          // (more addresses than are counted apart: the count of all
+          // holds them)
+          if FTicketFrom.TryGetValue(Caller, I) then
+            FTicketFrom[Caller] := I + 1
+          else if FTicketFrom.Count < 64 then
+            FTicketFrom.Add(Caller, 1);
         finally
           FLock.Leave;
         end;
@@ -2245,7 +2765,7 @@ begin
         Exit;
       end;
       if Client = '' then
-        Client := Named;
+        Client := SafeClient(Named);
       if Client = '' then
         Client := ARequestInfo.RemoteIP;
       Token := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').Replace('-', '').ToLower;
@@ -2347,12 +2867,19 @@ begin
         AResponseInfo.FreeContentStream := True;
         Exit;
       end;
-      F.Position := Offset;
+      // the book from there to its end, as a window that BEGINS there
+      // (zip 659), as /slice has it. Indy sends a stream from its first
+      // byte whatever its position (its IOHandler.Write - from memory,
+      // not seen here): with the file itself a download taken up again
+      // (offset > 0, TLinkClient.Download's .part) would get the book's
+      // FIRST bytes for its last - the right size, the wrong content
+      F.Free;
+      Window := TLinkWindowStream.Create(Path, Offset, Size - Offset);
       AResponseInfo.ResponseNo := 200;
       AResponseInfo.ContentType := 'application/epub+zip';
       AResponseInfo.CustomHeaders.Values['X-Link-Size'] := IntToStr(Size);
       AResponseInfo.CustomHeaders.Values['X-Link-Offset'] := IntToStr(Offset);
-      AResponseInfo.ContentStream := F;
+      AResponseInfo.ContentStream := Window;
       AResponseInfo.ContentLength := Size - Offset;
       AResponseInfo.FreeContentStream := True;
       Exit;
@@ -2370,14 +2897,16 @@ begin
         Exit;
       end;
       Size := TFile.GetSize(Path);
-      if (Offset < 0) or (RangeLen <= 0) or (Offset + RangeLen > Size) then
+      // (two numbers of a caller are never added before they are
+      // checked: Offset + RangeLen wrapped round for a huge offset and
+      // passed - zip 659)
+      if (Offset < 0) or (RangeLen <= 0) or (Offset > Size) or (RangeLen > Size - Offset) then
       begin
         SendError(AResponseInfo, 416, 'no such part of the book');
         Exit;
       end;
-      Kind := QueryValue(ARequestInfo, 'type');
-      if Kind = '' then
-        Kind := 'audio/mp4';
+      // (a type's own characters only: it goes into a header - zip 659)
+      Kind := SafeType(QueryValue(ARequestInfo, 'type'));
       AResponseInfo.ContentType := Kind;
       AResponseInfo.CustomHeaders.Values['Accept-Ranges'] := 'bytes';
       // the part asked for: a window that ends where it ends (Indy sends a
@@ -2435,8 +2964,10 @@ begin
       if Part.Seek(0, soEnd) <> Size then
       begin
         ARequestInfo.PostStream := nil;
+        // (freed without Keep: its .part goes with it - zip 660)
         Part.Free;
-        TFile.Delete(Path);
+        if FileExists(Path) then
+          TFile.Delete(Path);
         SendError(AResponseInfo, 400, 'the file did not arrive whole');
         Exit;
       end;
@@ -2446,6 +2977,8 @@ begin
       WriteSecs := Part.WriteMs / 1000;
       ARequestInfo.PostStream := nil;
       FlushWatch := TStopwatch.StartNew;
+      // whole: it stays, to be put in place below
+      Part.Keep := True;
       Part.Free;
       WriteSecs := WriteSecs + FlushWatch.Elapsed.TotalSeconds;
       if Assigned(FOnRequest) and (Took > 0) then
@@ -2648,6 +3181,14 @@ begin
     TJSONObject(V).TryGetValue<string>('name', P.Name);
     TJSONObject(V).TryGetValue<string>('nick', P.Nick);
     TJSONObject(V).TryGetValue<Integer>('port', P.Port);
+    // a stranger's words (zip 660): one line each, 80 characters, and no
+    // '=' in what is kept name=value a line
+    P.Id := LinkTidy(P.Id).Replace('=', '_');
+    P.App := LinkTidy(P.App);
+    P.Name := LinkTidy(P.Name).Replace('=', '_');
+    P.Nick := LinkTidy(P.Nick);
+    if (P.Id = '') or (P.Port < 0) or (P.Port > 65535) then
+      Exit;
     Bye := False;
     TJSONObject(V).TryGetValue<Boolean>('bye', Bye);
     P.Host := ABinding.PeerIP;
@@ -2664,8 +3205,10 @@ begin
   begin
     FLock.Enter;
     try
+      // (only from the address it is heard at - zip 660: anybody's
+      // goodbye took a BookManager's books away)
       for I := High(FPeers) downto 0 do
-        if FPeers[I].Id = P.Id then
+        if (FPeers[I].Id = P.Id) and (FPeers[I].Host = P.Host) then
           Delete(FPeers, I, 1);
     finally
       FLock.Leave;
@@ -2710,6 +3253,12 @@ begin
       Inc(I);
     if I <= High(FPeers) then
     begin
+      // the same id from ANOTHER address while the first is still heard is
+      // not taken (zip 660): an id and a name are anybody's to say, and a
+      // reader calls the address heard last with its token. One that
+      // moved is heard again when the old address has gone silent
+      if (FPeers[I].Host <> P.Host) and (SecondsBetween(Now, FPeers[I].Seen) <= LINK_GONE_SECONDS) then
+        Exit;
       // heard before: a change only when it moved (or is shown by another
       // name now - zip 650)
       Changed := (FPeers[I].Host <> P.Host) or (FPeers[I].Port <> P.Port) or (FPeers[I].Nick <> P.Nick);
@@ -2886,6 +3435,7 @@ function TLinkWatcher.GetInfo(const AHost: string; APort: Integer): TJSONObject;
 var
   Http: TIdHTTP;
   Answer: TStringStream;
+  Capped: TLinkGrowStream;
   S: string;
   V: TJSONValue;
 begin
@@ -2893,6 +3443,10 @@ begin
   S := '';
   Http := TIdHTTP.Create(nil);
   Answer := TStringStream.Create('', TEncoding.UTF8);
+  // (never sized by what the other end says, never more than /info is -
+  // zip 660)
+  Capped := TLinkGrowStream.Create(Answer);
+  Capped.Limit := LINK_INFO_MAX;
   try
     Http.ConnectTimeout := WATCH_CONNECT_MS;
     Http.ReadTimeout := WATCH_READ_MS;
@@ -2908,7 +3462,7 @@ begin
         Exit;
       // into a stream: UTF-8 whatever the answer's header says (as
       // TLinkClient.GetJson)
-      Http.Get(Format('http://%s:%d/info', [AHost, APort]), Answer);
+      Http.Get(Format('http://%s:%d/info', [AHost, APort]), Capped);
       S := Answer.DataString;
     finally
       FLock.Enter;
@@ -2919,6 +3473,7 @@ begin
       end;
     end;
   finally
+    Capped.Free;
     Answer.Free;
     Http.Free;
   end;
@@ -3003,6 +3558,11 @@ begin
       O.TryGetValue<string>('id', Peer.Id);
       O.TryGetValue<string>('name', Peer.Name);
       O.TryGetValue<string>('nick', Peer.Nick);
+      // as an announcement's (zip 660)
+      App := LinkTidy(App);
+      Peer.Id := LinkTidy(Peer.Id).Replace('=', '_');
+      Peer.Name := LinkTidy(Peer.Name).Replace('=', '_');
+      Peer.Nick := LinkTidy(Peer.Nick);
       if (App = LINK_APP_MANAGER) and (Peer.Id <> '') then
         Found := True
       else
@@ -3150,15 +3710,20 @@ var
   S: string;
   V: TJSONValue;
   Answer: TStringStream;
+  Capped: TLinkGrowStream;
 begin
   CheckCancel;
   H := NewHttp;
   Answer := TStringStream.Create('', TEncoding.UTF8);
+  // (never sized by what the other end says, never more than
+  // LINK_ANSWER_MAX - zip 660)
+  Capped := TLinkGrowStream.Create(Answer);
+  Capped.Limit := LINK_ANSWER_MAX;
   try
     Running(H);
     try
       // into a stream: UTF-8 whatever the answer's header says
-      H.Get(Format('http://%s:%d%s', [FHost, FPort, APath]), Answer);
+      H.Get(Format('http://%s:%d%s', [FHost, FPort, APath]), Capped);
       S := Answer.DataString;
     except
       on E: Exception do
@@ -3166,6 +3731,7 @@ begin
     end;
   finally
     Running(nil);
+    Capped.Free;
     Answer.Free;
     H.Free;
   end;
@@ -3182,16 +3748,20 @@ function TLinkClient.PostJson(const APath: string): TJSONObject;
 var
   H: TIdHTTP;
   Body, Answer: TStringStream;
+  Capped: TLinkGrowStream;
   V: TJSONValue;
 begin
   CheckCancel;
   H := NewHttp;
   Body := TStringStream.Create('');
   Answer := TStringStream.Create('', TEncoding.UTF8);
+  // (as GetJson's - zip 660)
+  Capped := TLinkGrowStream.Create(Answer);
+  Capped.Limit := LINK_ANSWER_MAX;
   try
     Running(H);
     try
-      H.Post(Format('http://%s:%d%s', [FHost, FPort, APath]), Body, Answer);
+      H.Post(Format('http://%s:%d%s', [FHost, FPort, APath]), Body, Capped);
     except
       on E: Exception do
         raise Failure(E);
@@ -3199,6 +3769,7 @@ begin
     V := TJSONObject.ParseJSONValue(Answer.DataString);
   finally
     Running(nil);
+    Capped.Free;
     Answer.Free;
     Body.Free;
     H.Free;
@@ -3238,6 +3809,8 @@ begin
   finally
     O.Free;
   end;
+  // (kept token=name a line: one line, no '=' - zip 660)
+  Result := LinkTidy(Result).Replace('=', '_');
   if Result = '' then
     raise ELinkError.Create('no token in the builder''s answer');
   FToken := Result;
@@ -3255,6 +3828,8 @@ begin
   finally
     O.Free;
   end;
+  // (kept token=name a line: one line, no '=' - zip 660)
+  Result := LinkTidy(Result).Replace('=', '_');
   if Result = '' then
     raise ELinkError.Create('no token in the builder''s answer');
   FToken := Result;
@@ -3292,15 +3867,28 @@ begin
   Result := GetJson('/log?from=' + IntToStr(AFrom));
 end;
 
-procedure TLinkClient.Download(const APath, AFileName: string; const AProgress: TLinkProgress);
+procedure TLinkClient.Download(const APath, AFileName: string; const AProgress: TLinkProgress; AExpected: Int64);
 var
   H: TIdHTTP;
   F: TFileStream;
   Grow: TLinkGrowStream;
-  Part: string;
+  Part, PartId, Why: string;
+  Began: Int64;
 begin
   CheckCancel;
   Part := AFileName + '.part';
+  Why := '';
+  // a .part is gone on from only when it is THIS book's - the same path
+  // and size - and not longer than the book (zip 660: any .part of that
+  // name was, and one longer than the book grew by a whole book a try)
+  PartId := '';
+  if AExpected >= 0 then
+  begin
+    PartId := Format('%s|%d', [APath, AExpected]);
+    if FileExists(Part) and (not LinkPartIs(Part, PartId) or (TFile.GetSize(Part) > AExpected)) then
+      TFile.Delete(Part);
+    LinkPartMark(Part, PartId);
+  end;
   if FileExists(Part) then
     F := TFileStream.Create(Part, fmOpenReadWrite or fmShareDenyWrite)
   else
@@ -3311,8 +3899,11 @@ begin
     FTotal := 0;
     FWorkMode := wmRead;
     FProgress := AProgress;
-    // written as it comes, never sized ahead (TLinkGrowStream, zip 516)
+    // written as it comes, never sized ahead (TLinkGrowStream, zip 516) -
+    // and never more than the book is (zip 660)
     Grow := TLinkGrowStream.Create(F, F.Size);
+    if AExpected > 0 then
+      Grow.Limit := AExpected;
     H := NewHttp;
     try
       Running(H);
@@ -3320,6 +3911,12 @@ begin
         H.Get(Format('http://%s:%d/book?path=%s&offset=%d', [FHost, FPort, TNetEncoding.URL.Encode(APath),
           FOffset]), Grow);
         FTotal := StrToInt64Def(H.Response.RawHeaders.Values['X-Link-Size'], F.Size);
+        // where the answer began (zip 660): not where it was asked to -
+        // an offset the server did not take answers from 0 - and what
+        // was written is not the book
+        Began := StrToInt64Def(H.Response.RawHeaders.Values['X-Link-Offset'], FOffset);
+        if Began <> FOffset then
+          Why := Format('the answer began at byte %d, not at %d where the earlier try stopped', [Began, FOffset]);
       except
         on E: Exception do
           raise Failure(E);
@@ -3330,12 +3927,31 @@ begin
       Grow.Free;
       FProgress := nil;
     end;
-    if F.Size <> FTotal then
+    if (Why = '') and (F.Size > FTotal) then
+      Why := Format('%d bytes are here and the book has %d', [F.Size, FTotal]);
+    if (Why = '') and (F.Size <> FTotal) then
       raise ELinkError.CreateFmt('%s did not arrive whole (%d of %d bytes) - try again to go on', [APath,
         F.Size, FTotal]);
   finally
     F.Free;
   end;
+  // put together from two tries: it must end as a book does (a server
+  // before zip 659 very probably sent the wrong bytes from an offset)
+  if (Why = '') and (FOffset > 0) and SameText(ExtractFileExt(AFileName), '.epub') and
+    not LinkLooksWhole(Part) then
+    Why := 'what the two tries made is not a whole EPUB';
+  if Why <> '' then
+  begin
+    // the .part is not this book: gone, the next try begins anew
+    try
+      TFile.Delete(Part);
+    except
+      // in use: the next try finds it is not this book's
+    end;
+    LinkPartMark(Part, '');
+    raise ELinkError.CreateFmt('%s: %s - begun anew at the next try', [APath, Why]);
+  end;
+  LinkPartMark(Part, '');
   if FileExists(AFileName) then
     TFile.Delete(AFileName);
   TFile.Move(Part, AFileName);

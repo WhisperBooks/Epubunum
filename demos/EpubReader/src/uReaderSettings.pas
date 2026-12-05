@@ -217,7 +217,9 @@ implementation
 
 uses
   System.Classes, System.IOUtils, System.JSON, System.Generics.Collections, System.Generics.Defaults,
-  uDebugLog, uBookImport, uBookStore, uReaderFiles, uReaderUtil;
+  uDebugLog, uBookImport, uBookStore, uReaderFiles, uReaderUtil,
+  // LinkPrivateFile (zip 660)
+  uLink;
 
 procedure SetBookMeta(var R: TRecentBook; ABook: TEpubBook);
 var
@@ -569,6 +571,9 @@ begin
       begin
         Tmp := TempNameFor(AFile);
         TFile.WriteAllText(Tmp, Text, TEncoding.UTF8);
+        // its owner's only where files have such rights (zip 660): the
+        // tokens and the link site's key are in it
+        LinkPrivateFile(Tmp);
         ReplaceWith(Tmp, AFile);
       end;
     except

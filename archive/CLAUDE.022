@@ -1,7 +1,8 @@
 # CLAUDE.md - archive 022
 
 Sections moved out of CLAUDE.md (see archive/INDEX.md). In this file, in
-order: zips 642 - 646 (session 30, 2026-12-04).
+order: zips 642 - 646 (session 30, 2026-12-04) and what followed them
+here - to zip 658 (moved in zips 659 and 660).
 
 ## Zip 642 (on top of zip 641): the library's Author order by one key per author
 NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
@@ -333,3 +334,85 @@ demos/common/uVersion.pas (651), CLAUDE.md.
   FDownloads, the entry back to its twin (streamed) - Download offered.
 - A book downloaded with 648 IS in FDownloads (648 recorded it): 651
   takes it in at the first showing of the library.
+
+## Zip 652 (on top of zip 651): notes/ui-design.md caught up again
+NO PACKAGE REBUILD. Notes only. Files: notes/ui-design.md,
+demos/common/uVersion.pas (652), CLAUDE.md.
+- 23:07 the owner: "is notes/ui-design.md up to date?" - NOT QUITE: 9.3
+  still said bookmanagerd's nick was OWED (fpc 21 / 22 did it); fpc 23's
+  command line (a UI) was not there; the Steam Deck's 21:31 sight of the
+  title and the clock not marked SEEN; section 7 lacked rows for 647 -
+  651. Now: 3.7 / 3.10 SEEN, 9.3 bookmanagerd's Set and --nick, a new
+  9.4 (bookmanagerd's command line, the daemon, the service), section 7's
+  rows (nick, the time, the page's foot, the progress box, This book).
+
+## Zip 653 (on top of zip 652): the first start - Public, dark; "Library : "; Private's line
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, uReaderUtil.pas, notes/ui-design.md
+(section 1: THE NAMES' addition, THE FIRST START; 3.7; 3b; 7's rows),
+demos/common/uVersion.pas (653), CLAUDE.md.
+- 23:32 the owner (a first start's screenshot: the empty Downloaded, "No
+  books yet: the menu's Select library for BookManager or the Public
+  library."): "To start with the default should be Dark Mode" / "When in
+  this state (initial load) this is very confusing. Instead the user
+  should be switched to Public (as it will always be available) with the
+  initial Public library automatically loading. This way the user has
+  some content to begin with whether they use private libraried or not."
+  / "The description in Select Library for Private should now be "From
+  your own server (if installed)"" / "with the library heading of Library
+  Name, e.g. Public prefix that with "Library : "" / "make sure this is in
+  ui-design as well".
+- ShownLibrary (desktops): none chosen -> books of its own: Downloaded
+  (as phones since 483); paired: Private; else PUBLIC (was Downloaded).
+  Public's list is fetched at every start already (WebLook(True)).
+- LoadSettings: FDark := True before the file is read (no file: dark; a
+  file's "dark" as it says).
+- LibraryRows: Private's line "From your own server (if installed)".
+  LibraryTitle: "Library : %s - %d Books". The empty Downloaded's words:
+  "Private (your own server) or Public".
+
+## Zip 654 (on top of zip 653): what a reader remembers (ui-design 3e); the session 30 handover
+NO PACKAGE REBUILD. Notes only. Files: notes/ui-design.md (3e; section 7's
+row), CLAUDE.md ("Where it stands" - the handover; "Before session 29"
+and zips 647 - 651 to the archive), archive/CLAUDE.022 + INDEX.md,
+demos/common/uVersion.pas (654).
+- 23:42 the owner: "There as several things that persist such as current
+  library, book, dark mode, text settings etc. Add those to ui-design if
+  not already present. Then write a claude.md handover so I can start a
+  new session". Not there before: a new 3e - every key of EpubReader.json
+  with what it keeps and its default; what is NOT kept (the open book -
+  the reader starts in the library, the book read last its large first
+  cover).
+
+## Zip 655 (on top of zip 654): the first start's dark mode applied
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b), demos/common/
+uVersion.pas (655), CLAUDE.md.
+- 2026-12-05 00:11 the owner (653 on the Steam Deck, a first start -
+  "Library : Public - 2 Books" shown, the clock): "Defaulting to Dark
+  mode didn't work properly" - the menu's panel dark, its words and the
+  library's page light.
+- FOUND: LoadSettings set FDark := True, then with no settings file left
+  at once - ApplyTheme and miDark are after the file is read. Now the
+  no-file path applies the theme and checks miDark too.
+- 653's first start otherwise SEEN WORKING: Public shown, its two books,
+  "Library : Public - 2 Books", the time.
+
+## Zip 656 (on top of zip 655): the library's title follows Dark
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b), demos/common/
+uVersion.pas (656), CLAUDE.md. Holds 655's change too.
+- 2026-12-05 00:13 the owner: Dark set by hand, "the Page title for
+  Library is illegible - dark grey on black. Page footer is OK though".
+- FOUND: lblLibTitle/lblLibHint/lblLibClock took View1.TextColor only in
+  the library's refresh, not in ApplyTheme. ApplyTheme sets all three.
+
+## Zip 657 (on top of zip 656): the end-of-session-30 handover
+NO PACKAGE REBUILD. No .dproj. Nothing to build. Files: CLAUDE.md ("Where
+it stands" brought to 00:25 with 655 / 656), demos/common/uVersion.pas
+(657).
+
+## Zip 658 (on top of zip 657): "all tested and good"
+NO PACKAGE REBUILD. No .dproj. Nothing to build. Files: CLAUDE.md (the
+owner's 00:24 "Everything is fine now - all tested and good" in "Where it
+stands"), demos/common/uVersion.pas (658).
