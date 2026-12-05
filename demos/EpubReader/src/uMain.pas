@@ -1056,6 +1056,10 @@ type
     FMoveFrame: TProgressFrame;
     { Cancel asked (read by the copy's thread). }
     FMoveCancel: Boolean;
+    { The BookManager ids whose token by name was not taken because the
+      token is another id's (zip 690, StreamTokenOf): logged once a run,
+      one a line. }
+    FTokenOtherSaid: string;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1327,9 +1331,10 @@ type
       @returns(FLinkTokens) }
     function StreamTokens: string;
     { FStreams' OnTokenOf (zip 649): the token of the BookManager AId
-      called AName - by its name; else by its id (FLinkIds) when it was
-      renamed, its line in FLinkTokens given the new name. A token found
-      by the name teaches its id.
+      called AName - by its id first (FLinkIds; zip 690), its line in
+      FLinkTokens given the new name when it was renamed; else by its name,
+      unless that token is another id's (a BookManager set up anew under
+      the old name pairs again). A token found by the name teaches its id.
       @param(AId  its id)
       @param(AName  its name now)
       @returns(the token, '' = not paired) }
@@ -1347,6 +1352,9 @@ type
     { FStreams' OnLooked: a timed look is over - a list waiting for the
       library shown now if it can be. }
     procedure StreamLooked;
+    { FStreams' OnProved (zip 690): a BookManager's proof came - the link
+      panel and the library show where it stands. }
+    procedure StreamProved;
     { A BookManager's books changed, or it came or went: the library shows
       it (later when a menu is over it). }
     procedure StreamListChanged;
@@ -4223,6 +4231,9 @@ var
   Listed: Integer;
   Shown, Empty, Where, HeardName: string;
   Peer: TLinkPeer;
+  { (zip 690: a paired BookManager of link 1, or one that did not prove
+    the pairing) }
+  OldName, UncheckedName, Proof: string;
   {$ENDIF}
 begin
   AwayNames := '';
@@ -4452,10 +4463,20 @@ begin
       Where := 'File > Select library...';
     // a BookManager on the network (paired or not)
     HeardName := '';
+    OldName := '';
+    UncheckedName := '';
     if FStreams <> nil then
       for Peer in FStreams.Finder.Peers do
-        if (Peer.App = LINK_APP_MANAGER) and (HeardName = '') then
-          HeardName := LinkPeerShown(Peer);
+        if Peer.App = LINK_APP_MANAGER then
+        begin
+          if HeardName = '' then
+            HeardName := LinkPeerShown(Peer);
+          Proof := FStreams.ProofNote(Peer.Id);
+          if (Proof = 'needs updating') and (OldName = '') then
+            OldName := LinkPeerShown(Peer)
+          else if (Proof = 'could not be checked') and (UncheckedName = '') then
+            UncheckedName := LinkPeerShown(Peer);
+        end;
     if Hidden > 0 then
       // every book it has is left out (zip 583)
       Empty := Format('None of %s''s %d book(s) can be read now, and unavailable books are not shown (the ' +
@@ -4472,6 +4493,13 @@ begin
     else if Listed > 0 then
       Empty := Format('All %d of %s''s books are on this %s already - they are in Downloaded (%s).', [Listed,
         LibraryName(Shown), DeviceWord, Where])
+    else if (Shown = LIBRARY_BOOKMANAGER) and (OldName <> '') and not BookManagerUp then
+      // paired, of link 1 (zip 690, Link-protocol 12d): nothing is sent to it
+      Empty := Format('No books from BookManager yet: %s needs updating - it cannot prove that it is the ' +
+        'BookManager this %s paired with, so nothing is sent to it.', [OldName, DeviceWord])
+    else if (Shown = LIBRARY_BOOKMANAGER) and (UncheckedName <> '') and not BookManagerUp then
+      Empty := Format('No books from BookManager yet: %s could not be checked - it did not prove that it is ' +
+        'the BookManager this %s paired with, so nothing is sent to it.', [UncheckedName, DeviceWord])
     else if (Shown = LIBRARY_BOOKMANAGER) and (HeardName <> '') and not BookManagerUp then
       // heard, not paired (zip 560: "start it on your computer" with
       // "BookManager on pi5" heard all the while)
@@ -9911,6 +9939,7 @@ begin
       Info: TJSONObject;
       Token, Why: string;
       Takes: Boolean;
+      Version: Integer;
     begin
       Token := '';
       Why := '';
@@ -9924,10 +9953,15 @@ begin
           Info := Client.Info;
           try
             Takes := Info.GetValue<Boolean>('ticket', False);
+            Version := Info.GetValue<Integer>('link', 0);
           finally
             Info.Free;
           end;
-          if not Takes then
+          // a server of link 1 is sent nothing - no ticket either (zip 690,
+          // Link-protocol 12d)
+          if Version < LINK_PROOF_VERSION then
+            Why := 'it speaks link 1 - needs updating'
+          else if not Takes then
             Why := 'it takes no tickets (it is in no account at link.epubunum.com, or is an older build)'
           else
           begin
@@ -11561,6 +11595,11 @@ begin
   FStreams.OnListChanged := StreamListChanged;
   FStreams.OnUpChanged := StreamUpChanged;
   FStreams.OnLooked := StreamLooked;
+  // link 2 (zip 690): a paired BookManager proves the pairing to this
+  // reader's id before it is sent anything
+  EnsureLinkId;
+  FStreams.ReaderId := FLinkId;
+  FStreams.OnProved := StreamProved;
   FStreams.OnWatchNote := StreamWatchShown;
   // the link panel's (a TV's link hears through this finder)
   FStreams.OnFinderChange := LinkFinderChange;
@@ -11704,6 +11743,13 @@ begin
   end;
   if not AHeard then
     Exit('paired - not on the network');
+  // link 2 (zip 690): proved before anything is sent to it
+  if FStreams <> nil then
+  begin
+    Note := FStreams.ProofNote(AId);
+    if Note <> '' then
+      Exit('paired - ' + Note);
+  end;
   Tree := StreamTree(AId);
   if StreamReachable(Tree) then
     Result := Format('paired - %d books', [Length(StreamBooks(Tree, Note))])
@@ -11729,55 +11775,84 @@ end;
 function TfrmMain.StreamTokenOf(const AId, AName: string): string;
 var
   Lines, Ids: TStringList;
-  I: Integer;
-  Old: string;
+  I, AtId, AtName: Integer;
+  Old, Key, ByName, ById, Other: string;
 begin
   Result := '';
   if FLinkTokens = '' then
     Exit;
+  Key := LowerCase(AId);
   Lines := TStringList.Create;
   Ids := TStringList.Create;
   try
     Lines.Text := FLinkTokens;
     Ids.Text := FLinkIds;
-    // by its name, as always (token=name a line; the last pairing's is
-    // the one BookManager keeps)
+    // by its name (token=name a line; the last pairing's is the one
+    // BookManager keeps)
+    ByName := '';
+    AtName := -1;
     if AName <> '' then
       for I := Lines.Count - 1 downto 0 do
         if (Lines.Names[I] <> '') and SameText(Lines.ValueFromIndex[I], AName) then
         begin
-          Result := Lines.Names[I];
+          ByName := Lines.Names[I];
+          AtName := I;
           Break;
         end;
-    if AId = '' then
-      Exit;
-    if Result <> '' then
+    if Key = '' then
+      Exit(ByName);
+    // by its id (zip 649; FIRST since zip 690 - book-server.md 6.1: a name
+    // is anybody's); a pairing forgotten (Sign out, paired again) is none
+    ById := Ids.Values[Key];
+    AtId := -1;
+    if ById <> '' then
+      AtId := Lines.IndexOfName(ById);
+    if AtId < 0 then
+      ById := '';
+    // the name's token is another id's: not this one's - a BookManager set
+    // up anew (another id, the old name), or one that only says the name,
+    // pairs again (zip 690)
+    Other := '';
+    if ByName <> '' then
+      for I := 0 to Ids.Count - 1 do
+        if (Ids.ValueFromIndex[I] = ByName) and (LowerCase(Trim(Ids.Names[I])) <> Key) then
+          Other := Trim(Ids.Names[I]);
+    if Other <> '' then
     begin
-      // its id learnt (or a new pairing's token): for when it is renamed
-      if Ids.Values[LowerCase(AId)] <> Result then
+      if Pos(sLineBreak + Key + sLineBreak, sLineBreak + FTokenOtherSaid) = 0 then
       begin
-        Ids.Values[LowerCase(AId)] := Result;
+        FTokenOtherSaid := FTokenOtherSaid + Key + sLineBreak;
+        DebugLog(Format('link: "%s" heard with the id %s - our pairing with "%s" is %s''s, not this one''s',
+          [AName, AId, AName, Other]));
+      end;
+      ByName := '';
+    end;
+    // a pairing by the name made after the id's (paired again by its
+    // code: the token BookManager keeps now) - its id learnt
+    if (ByName <> '') and (AtName > AtId) then
+    begin
+      Result := ByName;
+      if Ids.Values[Key] <> Result then
+      begin
+        Ids.Values[Key] := Result;
         FLinkIds := Ids.Text;
         SaveSettings;
       end;
       Exit;
     end;
-    // not by its name: renamed? its id's token, still a pairing here
-    Result := Ids.Values[LowerCase(AId)];
+    Result := ById;
     if Result = '' then
       Exit;
-    I := Lines.IndexOfName(Result);
-    if I < 0 then
+    // renamed (a machine renamed, bookmanagerd's admin Rename): its line
+    // given the new name
+    if (AName <> '') and not SameText(Lines.ValueFromIndex[AtId], AName) then
     begin
-      // that pairing was forgotten (Sign out, paired again): not this
-      Result := '';
-      Exit;
+      Old := Lines.ValueFromIndex[AtId];
+      Lines.ValueFromIndex[AtId] := AName;
+      FLinkTokens := Lines.Text;
+      SaveSettings;
+      DebugLog(Format('link: BookManager "%s" is called "%s" now (its id %s) - still paired', [Old, AName, AId]));
     end;
-    Old := Lines.ValueFromIndex[I];
-    Lines.ValueFromIndex[I] := AName;
-    FLinkTokens := Lines.Text;
-    SaveSettings;
-    DebugLog(Format('link: BookManager "%s" is called "%s" now (its id %s) - still paired', [Old, AName, AId]));
   finally
     Ids.Free;
     Lines.Free;
@@ -11839,6 +11914,14 @@ begin
   WebLook(False);
   if FStreamPending then
     StreamListChanged;
+end;
+
+procedure TfrmMain.StreamProved;
+begin
+  // "paired - needs updating" / "could not be checked" in the link panel;
+  // the books of one proved come with its list (Look)
+  LinkRefresh;
+  StreamListChanged;
 end;
 
 procedure TfrmMain.StreamListChanged;

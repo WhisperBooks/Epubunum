@@ -641,38 +641,17 @@ asks there, then 0 a4 (link 2), then the OWED list, then 0 b, Android.)
    ITS SHA-256 TO CHECK, 12d); then ReaderTVOS, ReaderVega. Also wanted:
    tools/test_link.py run against BOTH servers (book-server.md 4.21).
    STARTED 2026-12-05 14:49 ("Done all that. Link 2" - 687 - 689 built
-   and tried), then handed to a fresh session at 14:51 (context full).
-   FOUND, for zip (1) - nothing written yet:
-   - SERVER (uLink TLinkServer.CommandGet, `if Doc = '/info'` ~2536):
-     /info adds "paired" from TokenOk(X-Link-Token) - link 2 reads
-     `client` + `nonce` instead. FTokens is "token=CLIENT ID" lines (its
-     comment says name - it is the id: /pair/confirm and /pair/ticket add
-     Token + '=' + Client) - K for a caller = the LAST line whose value is
-     its id. The address the call came in on: AContext.Binding.IP / .Port
-     (Indy's local side; PeerIP is the caller's). LINK_VERSION = 1 (const
-     at ~69; also in announcements and LinkSayBye ~1355). HMAC: System.Hash
-     THashSHA2.GetHMAC (check its overloads in Delphi 13); nonce: 32 hex
-     from a secure source - CreateGUID's on POSIX NOT CHECKED (12d).
-   - CLIENTS OF /info: TLinkClient.Info (GetJson('/info') - NewHttp ~3620
-     ALWAYS adds X-Link-Token: drop it for /info); uManager.pas ~2346
-     (BookManager pairing to a reader); uMain.pas ~9924 (the reader's
-     pairing); TLinkWatcher.GetInfo ~3433 (no token - discovery; stays);
-     uReaderStreams' TReaderScan (Look on this network - no token).
-   - WHERE THE READER SENDS ITS TOKEN: TReaderStreams.Look (uReaderStreams
-     ~760) - FOnTokenOf = TfrmMain.StreamTokenOf(Id, Name) (uMain ~11729:
-     by NAME first, then FLinkIds by id - book-server 6.1's hole; make it
-     by id first) -> StreamServerHeard(Id, shown, Host, Port, Token) ->
-     uStreamBook's calls with the token. Look runs on the main thread
-     every 2 s (TimerTick) - THE PROOF MUST BE ASKED OFF IT: e.g. a proved
-     cache (id + host:port -> proved / refused / asking) filled by a
-     thread, Look passing Token '' (books faint) until proved; refused /
-     link 1 logged once per id per run ("<id> at <address> speaks link 1 -
-     needs updating" / "did not prove our pairing"), the link panel's
-     state "needs updating" (LinkManagerState, ui-design 5).
-   - The Pi's bookmanagerd is link 1 until fpcBookManager's zip: with
-     reader zip (1) in, the Pi's books go faint ("needs updating") - say so
-     when delivering, or hold the reader's refusal behind a setting until
-     bookmanagerd is done (ASK the owner which).
+   and tried), handed to a fresh session at 14:51 (context full). ZIP (1)
+   = 690 (this session): 12a in uLink, the reader's proof before anything is
+   sent, link 1 refused (the owner, of the Pi: "Refuse it now" - not a
+   setting), StreamTokenOf by id first - NOT COMPILED; what it is and what
+   to see: its section below; what is built and not: Link-protocol.md 12's
+   "WHAT IS BUILT". NEXT: (2) 12b - sessions and proofs on calls (uLink
+   both halves; uStreamBook's calls and /slice addresses; BookManager's
+   calls to a reader need 12a's reverse first: the reader's server keeps
+   token=NAME lines, so its /info must find K by linkIds - pass the id ->
+   token map to TLinkServer, or keep token=id lines there); then (3) 12c
+   (web/link's `secret`, tools/test_link.py); then (4) bookmanagerd.
 
 0. SESSION 29 (the owner, 2026-12-03 20:18): "Assuming no issues next
    time Android, if issues - fix those then Android."
@@ -688,45 +667,9 @@ asks there, then 0 a4 (link 2), then the OWED list, then 0 b, Android.)
       638 = (1) below, the site account - SEEN WORKING 13:16 (code,
       Open in browser, claimed). 639 = (2), the pairing by ticket, and
       the owner's 13:09 - 13:15 simplification (one way on the panel;
-      one press on the site). FOUND for the reader:
-      - uLinkSite (demos/common, TLinkSite: Register / Status(installs)
-        / AskCode / Ticket(server id) / Release; LinkSiteId lower-cases)
-        is NOT in EpubReader.dpr yet - add it there by its path
-        (..\common\uLinkSite.pas) and say the IDE adds the DCCReference
-        (or PULL the .dproj first). It uses System.Net.HttpClient: fine
-        on every platform.
-      - THE MODEL TO COPY: the Delphi BookManager's own account flow -
-        uManager AskSite (register, status, AskCode in a thread; the
-        key kept whatever follows; 401 = made known again) and
-        SiteAnswered / tmSite (the code shown until claimed, polled every
-        code.Interval s), and PairWithTicket (TLinkClient.Info "ticket",
-        TLinkSite.Ticket(server id), TLinkClient.PairTicket).
-      - THE READER'S IDS: its site install id = its reader id (S.LinkId,
-        uReaderSettings - "linkId"); it passes client=<reader id> to
-        /pair/ticket (BookManager keeps readerId=token, ServerPaired);
-        it keeps the token for BookManager's NAME in S.LinkTokens
-        ("token=name" lines, as for a code - uReaderStreams.TokenFor).
-        New settings: the site key (a secret - never logged) and
-        claimed; perhaps the BookManager names paired BY TICKET (Sign
-        out forgets those - or all, if simpler: ASK).
-      - WHERE THE PAIRING HAPPENS: uReaderStreams.Look sees every heard
-        BookManager (TLinkPeer: Name, Id, Host, Port; Token '' when not
-        paired) - an unpaired one whose LinkSiteId(Id) is in the
-        account's installs (status.php, cached for a while) -> a thread:
-        Info (ticket?) -> Ticket -> PairTicket -> the token stored ->
-        the library refreshed. Once per BookManager per run when it
-        fails (404 / 403 logged), not every Look.
-      - THE UI: notes/ui-design.md 5.3 and reader-menu (gen_reader_menu.py
-        - the ONE table): Select library > BookManager with none paired
-        shows the SITE'S CODE (ABCD-EFGH + link.epubunum.com) first,
-        "Pair with a 6-digit code" the second row; Settings gains "Sign
-        out of the link site" (only while in an account) and perhaps the
-        account's state. A pad / TV can only show the code (no QR
-        generator in the Delphi code - a desktop shows the address).
-      - ZIPS: (1) the site account (register, code page, status poll,
-        Sign out); (2) the pairing by ticket in Look; then the other
-        readers (ReaderTVOS, ReaderVega, Android - the same 6b), each in
-        its own repository / session.
+      one press on the site). (what was found for it - uLinkSite, the model in
+      uManager, the ids, where the pairing happens, the UI, the zips: moved
+      to archive/CLAUDE.023 in zip 690; built in 638 - 639, seen working.)
    b. THEN ANDROID (a phone, a tablet, the Shield / Fire TV) with the
       whole of 558 - 610 - none of it has run there. To look at, said
       or asked during the session:
@@ -1316,99 +1259,69 @@ still open there.)
 place first in it, a book downloaded to a drive removable (SEEN 14:25):
 moved to archive/CLAUDE.023 in zip 685.)
 
-## Zip 685 (on top of zip 684): This book > Move to...
-NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas (MovableFile, MoveTargetsFor, ShowMoveTo,
-MoveToChosen - the copy's thread, QueueMoveStep / QueueMoveDone, MoveStep,
-MoveDone, MoveCancelClick; MODE_MOVE_TO; FMoveFrame routed in PadPress and
-FormKeyDown), uReaderMenu.pas + notes/reader-menu.md / .json (generated:
-MENU_MOVE in This book, MENU_REVISION 14), tools/gen_reader_menu.py,
-notes/ui-design.md (3 Storage rule 6), CLAUDE.md (681 - 684 to the archive),
-archive/CLAUDE.023 + INDEX.md, demos/common/uVersion.pas (685).
-- 2026-12-05 14:25 the owner: "OK, that's all good - next" (684 SEEN).
-- THE MOVE: room made in the place chosen (StoreChooseDownload - its
-  cached copies may give way), <name>.part written in 1 MB blocks (the box
-  told every 200 ms), checked (size, LinkLooksWhole), renamed, THEN the
-  old file deleted (not deleted: the new one goes, "in use?"); FRecent's
-  FileName and FDownloads follow (the book's key is its name - the same).
-  Cancel: the .part deleted, nothing changed.
-- TO SEE: Forward the Foundation (on D:): This book > "Move to...  on
-  Drive D: >" > This computer - Moving, the bar; then on This computer,
-  Downloaded, opens at its place; D:\EpubUnum\Books without it. The open
-  book: no Move to... row.
+(Zips 685 - 688 - This book > Move to... (685), for the open book too
+(686), no book open behind the library (687), ui-design.md caught up
+(688): moved to archive/CLAUDE.023 in zip 690 - their "TO SEE" lists are
+still open there.)
 
-## Zip 686 (on top of zip 685): Move to... for the open book too
-NO PACKAGE REBUILD. No .dproj. EpubReader only. Files:
-demos/EpubReader/src/uMain.pas (MovableFile; MoveToChosen closes the open
-book first), notes/ui-design.md (3 Storage rule 6), CLAUDE.md,
-demos/common/uVersion.pas (686).
-- 2026-12-05 14:34 "If a book is on D there is no option toi move it back
-  to C"; told the two cases (the open book left out; C: is the system
-  drive - never found, and This computer here is E:\SteamLibrary\...\
-  Books); 14:35 a screenshot: Forward the Foundation, the large first
-  cover (the open book), This book = Remove 846 MB, Cover, Back: "Forward
-  the Foundation is on D: No option to move here". NOW: offered; chosen:
-  StopPlaying, RememberBook, EpubUnum1.Active := False, View1.Clear,
-  FBookFile := '' - then the copy as 685.
-- OPEN, NOT ANSWERED: whether C: (the system drive) should be offered as
-  a place (StoreDrivesFound leaves it out).
-- TO SEE: This book on the open book on D: - Move to... on Drive D: >;
-  This computer - Moving; its cover then opens it at its place.
+(Zip 689 - a library with books always has a cover chosen: moved to
+archive/CLAUDE.023 in zip 690 - its "TO SEE" list is still open there.)
 
-## Zip 687 (on top of zip 686): the library has no book open behind it
-NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas (CloseOpenBook, called by ShowLibrary after
-RememberBook; 686's move uses it), notes/ui-design.md (3.13), CLAUDE.md,
-demos/common/uVersion.pas (687).
-- 2026-12-05 14:37 the owner: "That isn't the open book - it's the last
-  one I was reading / It should not be open when on the library screen".
-  Until 687 the book stayed open behind the library (OpenCover's "the open
-  book: back to it, where it was" - an instant return), and every rule
-  that spares "the open book" (664's download, the copy kept, 685's move,
-  Clear the cache) held for the large first cover. NOW: ShowLibrary ->
-  StopPlaying, RememberBook, CloseOpenBook (EpubUnum1.Active := False,
-  View1.Clear, FBookFile / FAudioPath / FClip reset). Those rules still
-  stand for a book open on its PAGE (a menu over the page).
-- TO SEE: read a book, back to the library - the log "library: <file>
-  closed - its place kept"; This book on it offers Move to... / Remove;
-  its cover opens it ("Opening book" briefly) at the place left, playing
-  as before (3a.1).
+## Zip 690 (on top of zip 689): link 2, 1 of N - the BookManager proves the pairing first
+NO PACKAGE REBUILD. No .dproj.
 
-## Zip 688 (on top of zip 687): ui-design.md caught up with the session
-NO PACKAGE REBUILD. No .dproj. Notes only (no code). Files:
-notes/ui-design.md, CLAUDE.md, demos/common/uVersion.pas (688).
-- 2026-12-05 14:39 the owner: "OK, all of this stuff needs to be in
-  ui-design". Checked zips 661 - 687 against it; put in: Storage's status
-  (BUILT 0.0.669 - 687, "the open book" = one open on its page), the
-  system drive left out and the open question (rule 2), the Download to
-  box's words as seen (rule 4), rule 6 / 9 / 3.6 / 3a.1 / 1's
-  "never the open book" after 687, `linkHosts` in 3e, the Mac's Local
-  Network permission (5), the 13:0x proposal marked answered, twelve rows
-  in section 7 (3.6 - 3.13, the box, storage, empty library, Look on this
-  network, link panel), three items in 8's "Offered, not answered".
-- RULE KEPT: every UI decision goes into ui-design.md IN THE SAME ZIP as
-  the code - CLAUDE.md's zip sections are the history, not the record.
+    =====> STEAM REBUILD NEEDED <=====
 
-## Zip 689 (on top of zip 688): a library with books always has a cover chosen
-NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas (DrawLibrary's AFromBook and FDrawnLibrary;
-ShowLibrary passes the book just closed), notes/ui-design.md (3.5, 6's
-state 1, a row in 7), CLAUDE.md, demos/common/uVersion.pas (689).
-- 2026-12-05 14:43 the owner: "When you have finished reading a book the
-  book you were just reading should be highlighted in the Library / When
-  switching Library always make the first item in it the active one / The
-  only time you should see the no book selected library menu is when there
-  are no books"; 14:44 "Add this to ui-design of course".
-- NOW: DrawLibrary always chooses a cover when there are any - the book
-  just read (ShowLibrary: RememberBook put it first; matched by
-  BookFileName(FBookFile), else cover 0); the first when ShownLibrary is
-  not the library drawn last (FDrawnLibrary - every way of switching:
-  LibraryChosen, EmptyLibraryMove, a pairing); else the cover kept (521);
-  else the first. Zip 520's "none until the pad moves it" is gone.
-- TO SEE: read a book in Title order, back to the library - its cover
-  framed, scrolled to (log "library: the book just read chosen - cover
-  n"); Select library > another - the first cover framed ("library: <name>
-  shown - its first book chosen"); the menu (Menu / Start, a phone's Menu
-  button) has the book rows; an empty library - the menu of no book.
+BookManager, EpubReader and EpubBuilder (demos/common/uLink.pas). NOT
+COMPILED. Files: demos/common/uLink.pas (LINK_VERSION 2,
+LINK_PROOF_VERSION, TLinkProof; LinkHmac, LinkNonce, LinkIsNonce,
+LinkServerProof, LinkHex / LinkIsIPv4 / LinkIPv4Of; TLinkServer.
+TokenOfClient and /info's proof; TLinkClient.NewHttp / GetJson without the
+token for /info, Info, Prove), demos/EpubReader/src/uReaderStreams.pas
+(TReaderProof: Proved, AskProof, ProofAnswered, ProofNote, ReaderId,
+OnProved; Look sends nothing to a paired BookManager until proved),
+demos/EpubReader/src/uMain.pas (StartStreaming sets ReaderId / OnProved;
+StreamProved; LinkManagerState; the empty library's words; StreamTokenOf
+by id first; PairByTicket refuses link 1), notes/Link-protocol.md (12,
+the /info row, the version, a TEST VECTOR), notes/book-server.md (6.1),
+notes/ui-design.md (5, 4's table, 7, 8), demos/EpubReader/README.md,
+demos/BookManager/README.md, CLAUDE.md (685 - 689 and "Next" 0 a3's
+findings to the archive), archive/CLAUDE.023 + INDEX.md,
+demos/common/uVersion.pas (690).
+- 2026-12-05 14:49 the owner: "Done all that. Link 2"; 14:53 to this
+  session: "Next". ASKED (the Pi's bookmanagerd is link 1 until its own
+  delivery): refuse it now, or a setting until then - "Refuse it now".
+- THE SERVER (every Delphi program's TLinkServer): GET
+  /info?client=ID&nonce=N - "paired" whether it holds a pairing with ID,
+  and "proof" = HMAC(K, "link2 server <its id> <ID> <N> <the address and
+  port the call came in on - AContext.Binding>"); without client: link
+  1's "paired" by the token sent (ReaderTVOS, ReaderVega).
+- THE CLIENT: no X-Link-Token on /info any more (TLinkClient.Info); Prove
+  resolves a name, calls the address, checks "link" >= 2, the id, the
+  proof (SameSecret).
+- THE READER: each paired BookManager heard is asked once (a thread) at
+  the address heard; until it proves, Token '' (books faint, no call, no
+  ticket); not proved / no answer asked again after 10 s, link 1 after
+  60 s, a BookManager no longer heard asked again when it is heard; logged once
+  per BookManager per run. The link panel: "paired - checking / needs
+  updating / could not be checked / not answering"; an empty Private
+  library (desktop): "<name> needs updating ..." / "... could not be
+  checked ...". The token found by the id first (book-server.md 6.1).
+- NOT KNOWN UNTIL IT IS BUILT: System.Hash's THashSHA2.GetHMACAsBytes
+  (TBytes, TBytes) overload - its name and arguments in Delphi 13;
+  AContext.Binding.IP / .Port in Indy's server; GStack.ResolveHost.
+- TO SEE (a desktop reader and the Mac's BookManager, both 690):
+  - the reader's log: "stream: <id> at <host:port> proved our pairing
+    (link 2) - its books are read from there", then the books as before;
+  - the Pi (bookmanagerd 25, link 1): "stream: <id> at <host:port> speaks
+    link 1 - needs updating; nothing is sent to it" ONCE; its books faint;
+    the link panel's row "paired - needs updating"; Private with only the
+    Pi: "No books from BookManager yet: pi5 needs updating ...";
+  - BookManager's log: GET /info from the reader every time it is heard
+    anew, NOT every 2 s; its debug log's "/info?client=" lines;
+  - the Apple TV / ReaderVega against the Mac's BookManager 690: still
+    paired and streaming (link 1's token taken);
+  - a pairing by code anew with the same BookManager: proved at once
+    (the newer token taken, not the id's old one).
 
-Last number used: 689
+Last number used: 690

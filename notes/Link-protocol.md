@@ -43,7 +43,7 @@ Constants (uLink.pas unless said):
 | --- | --- | --- |
 | LINK_DISCOVERY_PORT | 47820 | UDP announcements |
 | LINK_HTTP_PORT | 47821 | first HTTP port tried; up to +9 |
-| LINK_VERSION | 1 | "link" in /info and announcements |
+| LINK_VERSION | 2 | "link" in /info and announcements (2 since zip 690: section 12) |
 | LINK_GONE_SECONDS | 10 | a peer not heard this long is gone |
 | LINK_PAIR_MINUTES | 5 | a pairing code's life |
 | LINK_RANGE_MAX | 16 MiB | most bytes one /book call with a length gives |
@@ -94,7 +94,10 @@ Constants (uLink.pas unless said):
 
 One UTF-8 JSON object a datagram, every 2 s:
 
-    {"link":1,"app":"BookManager","name":"BookManager on MONSTER","nick":"Bedroom server","id":"<id>","port":47821}
+    {"link":2,"app":"BookManager","name":"BookManager on MONSTER","nick":"Bedroom server","id":"<id>","port":47821}
+
+(`"link":1` from a program before zip 690 and from bookmanagerd until its
+link 2 delivery.)
 
 - `nick` only when the owner gave one (section 2).
 
@@ -233,7 +236,7 @@ announcements). So:
 
 | Call | Token | Answer |
 | --- | --- | --- |
-| GET /info | no | `{"link":1,"app":..,"name":..,"nick":<when given>,"id":..,"paired":<the token sent is good>,"ticket":<takes link-site tickets>}` |
+| GET /info | no | `{"link":2,"app":..,"name":..,"nick":<when given>,"id":..,"paired":..,"ticket":<takes link-site tickets>}`; with `?client=ID&nonce=N` (link 2, section 12a) "paired" is whether it holds a pairing with ID, and then `"proof"` proves it; without them (link 1) "paired" is whether the X-Link-Token sent is good. A link 2 client sends NO token here |
 | POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (its wrong codes kept; shown again on the server at most every 10 s - zip 659); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works or an hour has passed since the last wait ended (zip 659) |
 | POST /pair/confirm?client=NAME&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}`; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
 | POST /pair/ticket?client=ID&ticket=T | no | pairing by the link site: EpubBuilder (BookManager its client), BookManager since zip 636 (a reader its client - 6b); 404 when the server is in no account; 403 at once, and not counted, for a ticket that is not 64 characters; 429 after 5 tickets the site refused in a minute from ONE address or 30 from all (zip 659; bookmanagerd 24 - before: 5 from all, anything counted) |
@@ -628,9 +631,10 @@ chooser may use the same words.
 
 ## 11. Open, not in the protocol yet
 
-- No version check beyond `"link":1`: a change that breaks a reader raises
-  LINK_VERSION, and both sides should then say "update BookManager" /
-  "update EpubReader".
+- The version: a change that breaks a reader raises LINK_VERSION, and
+  both sides should then say "update BookManager" / "update EpubReader".
+  Since link 2 (zip 690) the Delphi reader does: a BookManager below
+  LINK_PROOF_VERSION is "<name> needs updating" (12d).
 - Nothing is encrypted and the token is sent in the clear on the home
   network (and in /slice's address).
 - THE TOKEN IS A BEARER'S AND AN ANNOUNCEMENT PROVES NOTHING (the review
@@ -644,7 +648,7 @@ chooser may use the same words.
   a title id, rights, copies free and a loan's due date; a loan taken and
   returned through the link.
 
-## 12. Proof in place of the token (link 2) - DECIDED 2026-12-05, NOT BUILT
+## 12. Proof in place of the token (link 2) - DECIDED 2026-12-05; 12a BUILT (Delphi, zip 690)
 
 The owner, 2026-12-05 10:26, of the cure offered for `notes/book-server.md`
 6.1 (a reader's token goes to whoever announces its BookManager): "nonce
@@ -662,9 +666,26 @@ hex). A nonce = 32 hex digits from the system's secure random source, never
 used twice. Ids lower case, as in section 2. Strings joined by ONE blank.
 Proofs are compared in constant time (as SameSecret).
 
-THE VERSION: `"link":2` in announcements and /info, and `"proof":true` in
-/info, from a server that does all of this. A server of link 2 still
-takes link 1's token during the change-over (12d).
+THE VERSION: `"link":2` in announcements and /info from a server that
+proves pairings (12a). A server of link 2 still takes link 1's token
+during the change-over (12d). (Zip 690 took out the `"proof":true` this
+section first had beside it: one name for a flag and for the proof's
+hex; "link" is the flag.) While 12b and 12c are being built the Delphi
+programs say link 2 after 12a alone - they are built from one tree and go
+out together; bookmanagerd says link 2 when it does all of 12a - 12c.
+
+WHAT IS BUILT (zip 690, NOT COMPILED - the owner builds): 12a in uLink
+(the server's /info; TLinkClient.Prove; LinkHmac, LinkNonce,
+LinkServerProof), the Delphi reader asking each paired BookManager when it
+is heard (uReaderStreams: one question per BookManager in a thread, the
+books faint until proved; asked again when it is heard anew, after 10 s
+when it did not prove the pairing or answer, after 60 s when it speaks
+link 1) and refusing link 1 (12d) - its ticket
+pairing included. Until 12b the reader still sends X-Link-Token on its
+calls - now only to an address that proved the pairing. NOT YET: 12b,
+12c, BookManager asking a reader (12a's last bullet - the reader's server
+keeps token=NAME lines, so it must find K by its linkIds), bookmanagerd,
+ReaderTVOS, ReaderVega.
 
 ### 12a. The server proves itself first (cures book-server.md 6.1)
 
@@ -678,7 +699,17 @@ takes link 1's token during the change-over (12d).
   where A is the address and port THE CONNECTION CAME IN ON as the server's
   own socket has it ("192.168.1.20:47821" - Indy's binding, fphttpserver's
   local address; never the Host header, which a relay rewrites). No
-  pairing: no "proof", `"paired":false`.
+  pairing: no "proof", `"paired":false`. K is the LAST pairing's token
+  kept under that caller's id (as /pair/confirm and /pair/ticket keep
+  them). A nonce that is not 32 hex digits: no proof.
+- TEST VECTOR (an implementation checks its HMAC with it):
+  K = `0123456789abcdef0123456789abcdef`, server id
+  `6f1d2c3b-aaaa-4bbb-8ccc-0123456789ab`, caller id
+  `9e8d7c6b-1111-4222-8333-444455556666`, N =
+  `00112233445566778899aabbccddeeff`, A = `192.168.1.20:47821` - the text
+  signed is those five after "link2 server", one blank between each, and
+  the proof is
+  `7915ec905401e944dcb83a1d635d4e8951dd68c0920099a72f935adbe37e1099`.
 - The caller makes the same HMAC with the address and port IT CONNECTED TO
   (a typed name resolved first and the address called; IPv4 as today) and
   compares. Only then is that address the pairing's: from then on (12b)
@@ -774,11 +805,14 @@ takes link 1's token during the change-over (12d).
   bookmanagerd (fpcBookManager); then ReaderTVOS and ReaderVega - BEFORE
   their code-only linking (the OWED list), so that is written once.
 - TO CHECK BEFORE THE CODE: HMAC-SHA256 on each side - Delphi:
-  System.Hash's THashSHA2.GetHMAC (no new library); FPC 3.2.2: no SHA-256
+  System.Hash's THashSHA2.GetHMACAsBytes (zip 690 - its TBytes overload,
+  the hex written by uLink's own LinkHex: to be seen to give 12a's test
+  vector); FPC 3.2.2: no SHA-256
   in its RTL as far as remembered - OpenSSL is loaded on Unix since
   delivery 24, Windows has BCrypt, or a small SHA-256 unit of the
   project's own; Swift: CryptoKit's HMAC<SHA256>; Vega (React Native,
   Hermes): no Web Crypto assumed - a small SHA-256 in TypeScript; PHP:
   hash_hmac. The secure random source: bookmanagerd /dev/urandom
   (delivery 24); the Delphi programs' tokens come from CreateGUID - what
-  that draws on POSIX is NOT CHECKED.
+  that draws on POSIX is NOT CHECKED. A nonce (uLink.LinkNonce, zip 690)
+  reads /dev/urandom on POSIX; on Windows a GUID's (CoCreateGuid).

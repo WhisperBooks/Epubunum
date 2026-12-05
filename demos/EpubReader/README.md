@@ -452,7 +452,11 @@ Android 17). What differs from a desktop:
   free. Uninstalling the reader deletes that folder and its books. The
   pairings are kept in the settings ("linkId", "linkTokens"); every call
   that reaches the phone is in the debug log ("link: GET /books from
-  ...").
+  ..."). Since zip 690 (link 2) a paired BookManager is asked to PROVE
+  the pairing at the address it was heard at before it is sent anything
+  - its books are faint until then; one of link 1 is sent nothing
+  ("paired - needs updating" in the link panel; the log's "stream: ...
+  speaks link 1" / "did not prove our pairing" / "proved our pairing").
   Books copied over USB into
   `Android/data/com.epubunum.reader/files/EpubUnum/Books` are found too. The debug log
   (`EpubReader-debug.log`) is in `EpubUnum` beside `Books`.

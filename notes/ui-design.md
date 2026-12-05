@@ -1016,6 +1016,8 @@ phones and TVs word their own box of rows):
 | Downloaded, nothing in it | how to open a book, and that Select library has BookManager and Public |
 | BookManager, in the first 5 s after a start | "Looking for BookManager on this network..." |
 | BookManager, one heard but not paired | its name, and that this device is not paired with it |
+| BookManager, paired, of link 1 (0.0.690) | "<name> needs updating" - nothing is sent to it |
+| BookManager, paired, did not prove the pairing (0.0.690) | "<name> could not be checked" - nothing is sent to it |
 | BookManager, paired, no list or no books | "No books from <name> yet" |
 | BookManager, none heard | that none is heard, and to start it |
 | a web library | that its list has not come |
@@ -1122,17 +1124,30 @@ and typed on the other.
   reader - /info of anybody on the network too. Now after the first
   call that carries a good token. BUILT 0.0.660, not compiled.
 - **Proof before anything is sent** (DECIDED 2026-12-05 10:26 - the
-  owner: "nonce sounds good"; Link-protocol 12, not built). What the user
-  sees of it - PROPOSED, not answered: a BookManager that does not prove
-  the pairing is shown as not here (its books faint, "Unavailable"), its
-  name followed by "could not be checked" in the link panel - never asked
-  of the user. One of link 1 (an old BookManager): REFUSED -
-  DECIDED 2026-12-05 10:32 (the owner chose "refuse" of the two offered;
-  Link-protocol 12d): "<name> needs updating" where the reader names
-  it (the link panel, an empty Private library's words), its books
-  faint; nothing is sent to it. Code-only linking stays ONE step: the question
-  "pair with the BookManager at <address>?" offered in the review
-  (book-server.md 6.2) is not needed with 12c.
+  owner: "nonce sounds good"; Link-protocol 12; 12a BUILT 0.0.690 in the
+  Delphi readers, not compiled). A paired BookManager is sent nothing - no
+  token, no call, no ticket - until it has proved the pairing at the
+  address it was heard at; meanwhile its books are faint
+  ("Unavailable"). What the user sees of it - PROPOSED by the writer,
+  not answered (8): the link panel's row says "paired - checking" (for
+  the moment the question takes), "paired - could not be checked" (no
+  proof, a wrong one, another id - asked again every 10 s) or "paired -
+  not answering" (the same) - never asked of the user. One of link 1 (an old BookManager,
+  bookmanagerd before its link 2 delivery): REFUSED - DECIDED 2026-12-05
+  10:32 (the owner chose "refuse" of the two offered; Link-protocol 12d),
+  and 14:5x of zip 690 ("Refuse it now" - not a setting until bookmanagerd
+  is done): "paired - needs updating" in the link panel; an empty Private
+  library (desktop) says "No books from BookManager yet: <name> needs
+  updating - it cannot prove that it is the BookManager this computer
+  paired with, so nothing is sent to it." (and "<name> could not be
+  checked - it did not prove ..." for the other); its books faint;
+  nothing is sent to it - a ticket pairing with it is not tried either
+  (the link panel's ticket note: "it speaks link 1 - needs updating").
+  Code-only linking stays ONE step: the question "pair with the
+  BookManager at <address>?" offered in the review (book-server.md 6.2)
+  is not needed with 12c. ALSO 0.0.690: a BookManager is known by its ID
+  first, then its name - a BookManager set up anew under an old name
+  (another id) is not paired, and pairs again.
 - **Books offered are taken without a question** (book-server.md 6.3):
   right for the owner's own BookManager; once 12 is built only a
   BookManager that proved the pairing can offer. OPEN whether a reader
@@ -1324,6 +1339,7 @@ Already DECIDED and BUILT, whatever the menus become:
 | An empty library is left (4) | 0.0.680 | 0.0.680 | 0.0.680 | OWED | OWED |
 | Last address watched; Look on this network (5) | 0.0.671 - 673 (seen: MONSTER) | 0.0.673 | 0.0.673 (iOS too) | OWED | OWED |
 | Link panel: a row per BookManager (5) | 0.0.675 (seen) | 0.0.675 | 0.0.675 | OWED | OWED |
+| Proof before anything is sent; link 1 refused, "needs updating" (5) | 0.0.690, not run | 0.0.690 | 0.0.690, not run | OWED (link 2) | OWED (link 2) |
 | Streams from BookManager | yes (0.0.567 and bookmanagerd 0.0.20, seen) | not run | yes | yes | yes |
 | Streams from Public | yes | yes | yes | yes | yes |
 
@@ -1341,6 +1357,10 @@ against the rule - do so before relying on the cell.
 **Offered, not answered** (gathered 2026-12-05 from CLAUDE.md's "Next",
 where they were the only record - the owner's to take up or drop):
 
+- THE WORDS OF A BOOKMANAGER THAT HAS NOT PROVED THE PAIRING (zip 690, the
+  writer's - 5): "paired - checking / could not be checked / not
+  answering" in the link panel, "<name> could not be checked" in an empty
+  Private library.
 - A SETTINGS VERSION and a "Reset settings" row: a changed default never
   reaches an old settings file (the Deck kept an old Highlight word).
 - "BACK TO WHERE I WAS" after a jump (Contents, a chapter, Find) - a free

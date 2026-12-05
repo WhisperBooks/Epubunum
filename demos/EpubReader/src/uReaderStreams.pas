@@ -17,7 +17,7 @@ unit uReaderStreams;
 interface
 
 uses
-  System.SysUtils, System.Classes, FMX.Types, uLink
+  System.SysUtils, System.Classes, System.Generics.Collections, FMX.Types, uLink
   {$IFDEF IOS}, uBonjour{$ENDIF};
 
 const
@@ -30,6 +30,12 @@ const
     owner 15:41, "It took many seconds after closing manager for library
     to become unavailable" - 21 s that time). }
   STREAM_GONE_CHECK_MS = 2000;
+  { A BookManager that did not prove the pairing, or did not answer, is
+    asked again after this long, ms (zip 690 - a pairing just made may not
+    have reached its server when it was first asked). }
+  PROOF_RETRY_MS = 10000;
+  { ... one that speaks link 1, ms (it may have been updated meanwhile). }
+  PROOF_OLD_RETRY_MS = 60000;
 
 type
   { Something changed that the form shows. }
@@ -60,6 +66,35 @@ type
     addresses asked, AFound the BookManagers found ("name at host:port"),
     AFinished at the end (or when stopped). }
   TReaderScanEvent = procedure(ADone, ATotal: Integer; const AFound: TArray<string>; AFinished: Boolean) of object;
+
+  { Where a paired BookManager's proof stands (zip 690, Link-protocol 12a). }
+  TReaderProofState = (
+    { Asked; no answer yet. }
+    rpAsking,
+    { Proved at that address: its books are read, the token sent there. }
+    rpProved,
+    { It did not prove the pairing: nothing is sent to it. }
+    rpRefused,
+    { It speaks link 1 ("needs updating", 12d): nothing is sent to it. }
+    rpOld,
+    { It did not answer the question: asked again soon. }
+    rpNoAnswer);
+
+  { A paired BookManager's proof, as asked at one address (zip 690). }
+  TReaderProof = record
+    { host:port asked. }
+    Addr: string;
+    { The token it was to prove. }
+    Token: string;
+    { Where it stands. }
+    State: TReaderProofState;
+    { Which question this is (an answer to an older one is not kept). }
+    Serial: Integer;
+    { When State was set (TThread.GetTickCount64). }
+    Tick: UInt64;
+    { Why not, when not proved. }
+    Why: string;
+  end;
 
   { Look on this network (zip 673; the owner 2026-12-05 13:21, of the
     system's address dialog: "This dialog goes directly against all
@@ -168,6 +203,20 @@ type
     FScanned: TArray<string>;
     { Look on this network running (nil: not). }
     FScan: TReaderScan;
+    { Each paired BookManager's proof, by its id (lower case; zip 690). }
+    FProofs: TDictionary<string, TReaderProof>;
+    { Counts the questions asked (TReaderProof.Serial). }
+    FProofSerial: Integer;
+    { What has been logged of a refusal: id + state a line (once per
+      BookManager per run). }
+    FProofSaid: TStringList;
+    { This instance's number (GStreamsLive while it lives): an answer
+      queued after it was freed is dropped. }
+    FLive: Integer;
+    { Backing field of ReaderId. }
+    FReaderId: string;
+    { Backing field of OnProved. }
+    FOnProved: TReaderStreamsEvent;
     { A BookManager came, went or moved. }
     procedure FinderChange(Sender: TObject);
     { A BookManager said goodbye. }
@@ -201,6 +250,25 @@ type
       now on (a paired one is then kept by KeepKnown at the next look).
       @param(AAddr  host:port) }
     procedure ScanFoundAddr(const AAddr: string);
+    { Whether the BookManager AId at AHost:APort has proved the pairing of
+      AToken there (zip 690, Link-protocol 12a) - asked in a thread when it
+      has not been (or the answer is old enough to ask again); the window's
+      thread.
+      @param(AId  its id)
+      @param(AHost  its address)
+      @param(APort  its port)
+      @param(AToken  the pairing's token)
+      @returns(proved) }
+    function Proved(const AId, AHost: string; APort: Integer; const AToken: string): Boolean;
+    { Asks AId at AHost:APort to prove the pairing, in a thread;
+      ProofAnswered on the window's thread with what it came to. }
+    procedure AskProof(const AId, AHost: string; APort: Integer; const AToken: string);
+    { A proof's answer (the window's thread): kept, logged, Look, OnProved.
+      @param(AKey  the BookManager's id, lower case)
+      @param(ASerial  the question's)
+      @param(AState  what it came to)
+      @param(AWhy  why not) }
+    procedure ProofAnswered(const AKey: string; ASerial: Integer; AState: TReaderProofState; const AWhy: string);
     {$IFDEF IOS}
     { Bonjour's find (the window's thread): watched from now on.
       @param(AFound  'address:port' a BookManager; empty = none now) }
@@ -238,6 +306,18 @@ type
     procedure StopScan;
     { Look on this network is running. }
     function Scanning: Boolean;
+    { What the reader says of a paired BookManager's proof (zip 690): ''
+      when proved or never asked, else "checking", "needs updating", "could
+      not be checked", "not answering".
+      @param(AId  its id)
+      @returns(the words) }
+    function ProofNote(const AId: string): string;
+    { This reader's id (the form's linkId): what a BookManager keeps its
+      token under, sent with /info to be proved to (zip 690). }
+    property ReaderId: string read FReaderId write FReaderId;
+    { A BookManager's proof came: the link panel and the library shown
+      again. }
+    property OnProved: TReaderStreamsEvent read FOnProved write FOnProved;
     { The finder (its peers, its watch note). }
     property Finder: TLinkFinder read FFinder;
     { The tokens: asked at every look. }
@@ -282,6 +362,19 @@ const
   SCAN_CONNECT_MS = 700;
   { Look on this network: /info's answer's time-out, ms. }
   SCAN_READ_MS = 1500;
+  { A proof's connection time-out, ms (zip 690). }
+  PROOF_CONNECT_MS = 5000;
+  { ... its answer's, ms. }
+  PROOF_READ_MS = 10000;
+
+var
+  { The TReaderStreams living: its FLive (0 = none) - a proof's answer
+    queued after it was freed is dropped (zip 690). }
+  GStreamsLive: Integer;
+  { That TReaderStreams. }
+  GStreamsObj: TReaderStreams;
+  { Counts the TReaderStreams made. }
+  GStreamsMade: Integer;
 
 constructor TReaderScan.Create(AOnScan: TReaderScanEvent; AOnAddr: TProc<string>);
 var
@@ -506,6 +599,12 @@ end;
 constructor TReaderStreams.Create;
 begin
   inherited Create;
+  FProofs := TDictionary<string, TReaderProof>.Create;
+  FProofSaid := TStringList.Create;
+  Inc(GStreamsMade);
+  FLive := GStreamsMade;
+  GStreamsLive := FLive;
+  GStreamsObj := Self;
   FFinder := TLinkFinder.Create;
   FFinder.OnChange := FinderChange;
   FFinder.OnBye := FinderBye;
@@ -524,6 +623,13 @@ begin
     FTimer.Enabled := False;
   FreeAndNil(FTimer);
   FreeAndNil(FFinder);
+  if GStreamsLive = FLive then
+  begin
+    GStreamsLive := 0;
+    GStreamsObj := nil;
+  end;
+  FProofSaid.Free;
+  FProofs.Free;
   inherited;
 end;
 
@@ -762,28 +868,39 @@ procedure TReaderStreams.Look(AAsk: Boolean);
 var
   P: TLinkPeer;
   Up: TArray<string>;
-  Token, Tree, Id: string;
+  Token, Tree, Id, Key: string;
   I: Integer;
-  Known, Came, Changed: Boolean;
+  Known, Came, Changed, Paired: Boolean;
+  Heard: TArray<string>;
+  Keys: TArray<string>;
 begin
   Up := nil;
+  Heard := nil;
   for P in FFinder.Peers do
   begin
     // a BookManager that serves (zip 391 on: a port)
     if (P.App <> LINK_APP_MANAGER) or (P.Port <= 0) then
       Continue;
+    Heard := Heard + [LowerCase(P.Id)];
     if Assigned(FOnTokenOf) then
       Token := FOnTokenOf(P.Id, P.Name)
     else
       Token := TokenFor(P.Name);
+    // link 2 (zip 690, Link-protocol 12a): a paired BookManager proves the
+    // pairing at this address before it is sent anything - the token, a
+    // call, a ticket; until then (and when it does not, or speaks link 1)
+    // its books stay faint
+    Paired := Token <> '';
+    if Paired and not Proved(P.Id, P.Host, P.Port, Token) then
+      Token := '';
     // shown by the name its owner gave it, when it has one (zip 650; the
     // token is still found by its own name and id above)
     StreamServerHeard(P.Id, LinkPeerShown(P), P.Host, P.Port, Token);
     // not paired with this TV: not called - the form may pair by a ticket
-    // of the link site (zip 639)
+    // of the link site (zip 639); paired and not proved: nothing
     if Token = '' then
     begin
-      if Assigned(FOnUnpaired) then
+      if not Paired and Assigned(FOnUnpaired) then
         FOnUnpaired(P.Id, P.Name, P.Host, P.Port);
       Continue;
     end;
@@ -825,10 +942,185 @@ begin
     end;
   end;
   FUp := Up;
+  // a BookManager no longer heard proves itself again when it is heard
+  // again ("every time a BookManager comes up" - 12a)
+  Keys := FProofs.Keys.ToArray;
+  for Key in Keys do
+  begin
+    Known := False;
+    for I := 0 to High(Heard) do
+      if Heard[I] = Key then
+        Known := True;
+    if not Known then
+      FProofs.Remove(Key);
+  end;
   // the books of one back are prepared again; the library shows who is
   // there
   if Changed and Assigned(FOnUpChanged) then
     FOnUpChanged;
+end;
+
+function TReaderStreams.Proved(const AId, AHost: string; APort: Integer; const AToken: string): Boolean;
+var
+  R: TReaderProof;
+  Wait: UInt64;
+begin
+  Result := False;
+  if (AId = '') or (AHost = '') or (APort <= 0) or (AToken = '') then
+    Exit;
+  if FProofs.TryGetValue(LowerCase(AId), R) and SameText(R.Addr, Format('%s:%d', [AHost, APort])) and
+    (R.Token = AToken) then
+  begin
+    if R.State = rpProved then
+      Exit(True);
+    if R.State = rpAsking then
+      Exit;
+    Wait := PROOF_RETRY_MS;
+    if R.State = rpOld then
+      Wait := PROOF_OLD_RETRY_MS;
+    if TThread.GetTickCount64 - R.Tick < Wait then
+      Exit;
+  end;
+  AskProof(AId, AHost, APort, AToken);
+end;
+
+procedure TReaderStreams.AskProof(const AId, AHost: string; APort: Integer; const AToken: string);
+var
+  R: TReaderProof;
+  Key, Id, Host, Token, Me: string;
+  Port, Serial, Live: Integer;
+begin
+  Key := LowerCase(AId);
+  if FReaderId = '' then
+  begin
+    // (the form sets it before Start: never)
+    DebugLog('stream: ' + AId + ' not asked to prove the pairing - this reader has no id yet');
+    Exit;
+  end;
+  Inc(FProofSerial);
+  R := Default(TReaderProof);
+  R.Addr := Format('%s:%d', [AHost, APort]);
+  R.Token := AToken;
+  R.State := rpAsking;
+  R.Serial := FProofSerial;
+  R.Tick := TThread.GetTickCount64;
+  FProofs.AddOrSetValue(Key, R);
+  // the thread's own copies (never this object's fields - it may be freed
+  // first)
+  Id := AId;
+  Host := AHost;
+  Port := APort;
+  Token := AToken;
+  Me := FReaderId;
+  Serial := R.Serial;
+  Live := FLive;
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Client: TLinkClient;
+      State: TReaderProofState;
+      Why: string;
+    begin
+      Client := nil;
+      Why := '';
+      try
+        try
+          Client := TLinkClient.Create(Host, Port, '', '');
+          Client.ConnectTimeout := PROOF_CONNECT_MS;
+          Client.ReadTimeout := PROOF_READ_MS;
+          case Client.Prove(Me, Token, Id, Why) of
+            lkProved:
+              State := rpProved;
+            lkOldLink:
+              State := rpOld;
+          else
+            State := rpRefused;
+          end;
+        except
+          on E: Exception do
+          begin
+            State := rpNoAnswer;
+            Why := E.Message;
+          end;
+        end;
+      finally
+        Client.Free;
+      end;
+      TThread.Queue(nil,
+        procedure
+        begin
+          if (GStreamsLive = Live) and (GStreamsObj <> nil) then
+            GStreamsObj.ProofAnswered(Key, Serial, State, Why);
+        end);
+    end).Start;
+end;
+
+procedure TReaderStreams.ProofAnswered(const AKey: string; ASerial: Integer; AState: TReaderProofState;
+  const AWhy: string);
+var
+  R: TReaderProof;
+  Said: string;
+  I: Integer;
+begin
+  // forgotten (no longer heard) or asked again since: not kept
+  if not FProofs.TryGetValue(AKey, R) or (R.Serial <> ASerial) then
+    Exit;
+  R.State := AState;
+  R.Why := AWhy;
+  R.Tick := TThread.GetTickCount64;
+  FProofs[AKey] := R;
+  if AState = rpProved then
+  begin
+    DebugLog(Format('stream: %s at %s proved our pairing (link 2) - its books are read from there', [AKey,
+      R.Addr]));
+    // a refusal is told again if it comes again
+    for I := FProofSaid.Count - 1 downto 0 do
+      if FProofSaid[I].StartsWith(AKey + ' ') then
+        FProofSaid.Delete(I);
+  end
+  else
+  begin
+    // once per BookManager per run for each way it fails
+    Said := AKey + ' ' + IntToStr(Ord(AState));
+    if FProofSaid.IndexOf(Said) < 0 then
+    begin
+      FProofSaid.Add(Said);
+      case AState of
+        rpOld:
+          DebugLog(Format('stream: %s at %s speaks link 1 - needs updating; nothing is sent to it (%s)', [AKey,
+            R.Addr, AWhy]));
+        rpRefused:
+          DebugLog(Format('stream: %s at %s did not prove our pairing - %s; nothing is sent to it (asked ' +
+            'again every %d s)', [AKey, R.Addr, AWhy, PROOF_RETRY_MS div 1000]));
+      else
+        DebugLog(Format('stream: %s at %s - the pairing''s proof not answered (%s); asked again in %d s', [AKey,
+          R.Addr, AWhy, PROOF_RETRY_MS div 1000]));
+      end;
+    end;
+  end;
+  // proved: its books now (Look sees it come); not: shown as it is
+  Look(False);
+  if Assigned(FOnProved) then
+    FOnProved;
+end;
+
+function TReaderStreams.ProofNote(const AId: string): string;
+var
+  R: TReaderProof;
+begin
+  Result := '';
+  if not FProofs.TryGetValue(LowerCase(AId), R) then
+    Exit;
+  case R.State of
+    rpAsking:
+      Result := 'checking';
+    rpOld:
+      Result := 'needs updating';
+    rpRefused:
+      Result := 'could not be checked';
+    rpNoAnswer:
+      Result := 'not answering';
+  end;
 end;
 
 procedure TReaderStreams.FinderChange(Sender: TObject);

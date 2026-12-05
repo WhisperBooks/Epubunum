@@ -143,7 +143,11 @@ While it runs, BookManager serves the books here (the folder Books Made
 fetches to, its sub-folders too) to the readers paired with it - a TV
 streams them instead of storing them. Read only: nothing can be sent to
 BookManager this way, and only the programs paired with it (the tokens
-they gave it, the Reader tab's pairing) are answered. Its UDP
+they gave it, the Reader tab's pairing) are answered. Since zip 690
+(link 2) its `/info` also PROVES a pairing to a reader that asks with
+its id and a nonce (notes/Link-protocol.md 12a): a reader of link 2 sends
+this BookManager nothing until it has - and sends nothing at all to one
+of link 1 ("needs updating"). Its UDP
 announcement now says the port of that server (EpubBuilder on the same
 computer has 47821: BookManager takes the next free one, 47822); when no
 port is free it says where it is as before, without serving.

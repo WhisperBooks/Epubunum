@@ -65,8 +65,10 @@ const
   LINK_DISCOVERY_PORT = 47820;
   { The builder's HTTP port (or one of the next nine, when taken). }
   LINK_HTTP_PORT = 47821;
-  { The link's version (in /info and the announcements). }
-  LINK_VERSION = 1;
+  { The link's version (in /info and the announcements). 2 since zip 690:
+    /info proves a pairing (notes/Link-protocol.md 12a) - a reader of link
+    2 sends nothing to a server of link 1. }
+  LINK_VERSION = 2;
   { Space an upload never takes: building needs room too (2 GiB). }
   LINK_RESERVE = Int64(2) * 1024 * 1024 * 1024;
   { A builder not heard for this long (s) leaves the finder's list. }
@@ -136,6 +138,9 @@ const
   LINK_ANSWER_MAX = 32 * 1024 * 1024;
   { ... of /info, asked of any address heard or typed. }
   LINK_INFO_MAX = 64 * 1024;
+  { The link that first proves a pairing (zip 690, Link-protocol 12a): a
+    server below it is sent nothing (12d). }
+  LINK_PROOF_VERSION = 2;
 
 type
   { A builder heard (TLinkFinder). }
@@ -161,6 +166,16 @@ type
 
   { The builders heard. }
   TLinkPeerArray = array of TLinkPeer;
+
+  { What a server's /info came to when asked to prove a pairing
+    (TLinkClient.Prove, zip 690 - Link-protocol 12a). }
+  TLinkProof = (
+    { It holds the pairing, and proved it at the address called. }
+    lkProved,
+    { It did not prove it: no proof, a wrong one, another id. }
+    lkNotProved,
+    { It speaks a link before LINK_PROOF_VERSION: nothing is sent to it. }
+    lkOldLink);
 
   { The builder shows a pairing code: AClient asked, ACode is the code. }
   TLinkPairCodeEvent = procedure(const AClient, ACode: string) of object;
@@ -340,6 +355,10 @@ type
       than LINK_BOOKS_MS, a folder or a file that cannot be read left out
       (zip 659). Any thread; one walk at a time. }
     function BooksText: string;
+    { The token of the program whose id is AClient (the last pairing's:
+      token=id lines, as /pair/confirm and /pair/ticket keep them; zip 690
+      - /info's proof); '' when none. Any thread. }
+    function TokenOfClient(const AClient: string): string;
   public
     { Not started yet (Start).
       @param(AApp  LINK_APP_BUILDER or LINK_APP_READER)
@@ -617,8 +636,9 @@ type
     FBatch: string;
     { Backing field of ReadTimeout. }
     FReadTimeout: Integer;
-    { A new HTTP client with the token. }
-    function NewHttp: TIdHTTP;
+    { A new HTTP client with the token (AToken False: none - /info, zip
+      690: a token sent there goes to whoever answers). }
+    function NewHttp(AToken: Boolean = True): TIdHTTP;
     { The call running is AHttp's (nil: none now) - for Cancel. }
     procedure Running(AHttp: TIdHTTP);
     { Raises ELinkCancelled when Cancel was called. }
@@ -631,8 +651,10 @@ type
       message, ELinkCancelled after Cancel, else what went wrong and
       where. }
     function Failure(E: Exception): Exception;
-    { GET APath: the answer's JSON (raises with the builder's message). }
-    function GetJson(const APath: string): TJSONObject;
+    { GET APath: the answer's JSON (raises with the builder's message).
+      @param(ALimit  the most bytes taken of the answer)
+      @param(AToken  the token sent (False: none - /info)) }
+    function GetJson(const APath: string; ALimit: Int64 = LINK_ANSWER_MAX; AToken: Boolean = True): TJSONObject;
     { POST APath with no body: the answer's JSON. }
     function PostJson(const APath: string): TJSONObject;
   public
@@ -644,8 +666,21 @@ type
     { Stops the call running (from any thread): it raises ELinkCancelled.
       A download's .part file stays (the next try goes on from it). }
     procedure Cancel;
-    { /info: the builder's JSON (the caller frees it). }
+    { /info: the builder's JSON (the caller frees it). No token is sent
+      (zip 690). }
     function Info: TJSONObject;
+    { Asks the server to prove the pairing (zip 690, Link-protocol 12a):
+      /info?client=AMyId&nonce=N, no token sent; its "proof" checked
+      against the address and port called (a name is resolved first and
+      its IPv4 address called). Blocks: call it in a thread.
+      @param(AMyId  this program's id - what the server keeps the token
+        under)
+      @param(AToken  the pairing's token)
+      @param(APeerId  the server's id as heard)
+      @param(AWhy  why not, when not proved)
+      @returns(what it came to)
+      @raises(ELinkError when it does not answer) }
+    function Prove(const AMyId, AToken, APeerId: string; out AWhy: string): TLinkProof;
     { Says this program is closing (POST /bye; paired only) - a phone's link
       panel closes. }
     procedure Bye;
@@ -766,6 +801,36 @@ function LinkKindOf(const AFileName: string): string;
   @returns(the name) }
 function LinkTidy(const AText: string): string;
 
+{ HMAC-SHA256 (zip 690, Link-protocol 12): the key and the text as their
+  UTF-8 bytes (both ASCII in the link).
+  @param(AKey  the key - a token's 32 hex digits)
+  @param(AText  what is signed)
+  @returns(64 lower-case hex digits) }
+function LinkHmac(const AKey, AText: string): string;
+
+{ A nonce (zip 690): 32 lower-case hex digits from the system's secure
+  random source (/dev/urandom; a GUID's on Windows, or where that cannot
+  be read).
+  @returns(the nonce) }
+function LinkNonce: string;
+
+{ Whether AText is a nonce as LinkNonce makes them (32 hex digits).
+  @param(AText  what a caller sent)
+  @returns(the answer) }
+function LinkIsNonce(const AText: string): Boolean;
+
+{ The proof a server of link 2 gives in /info (Link-protocol 12a):
+  HMAC(token, "link2 server <server id> <caller id> <nonce> <address>"),
+  the ids and the token lower case.
+  @param(AToken  the pairing's token)
+  @param(AServerId  the server's id)
+  @param(AClientId  the caller's id)
+  @param(ANonce  the caller's nonce)
+  @param(AAddress  the address and port the call came in on as the
+    server's socket has it ("192.168.1.20:47821"))
+  @returns(the proof) }
+function LinkServerProof(const AToken, AServerId, AClientId, ANonce, AAddress: string): string;
+
 { A media type a caller or a list names, safe in a header (zip 659; in
   the interface since zip 660 - the reader's own /slice): 'audio/mp4'
   when it is none or has anything but letters, digits and the few signs
@@ -820,7 +885,9 @@ uses
   // the transfers' buffers
   IdIOHandler, IdIOHandlerStack, IdTCPConnection,
   // Id_WSAECONNREFUSED: a watched address's port with nobody on it
-  IdStackConsts;
+  IdStackConsts,
+  // HMAC-SHA256 (zip 690, Link-protocol 12)
+  System.Hash;
 
 const
   { Book files. }
@@ -1418,6 +1485,118 @@ begin
     Result := 'cover'
   else
     Result := '';
+end;
+
+{ Bytes as lower-case hex digits. }
+function LinkHex(const ABytes: TBytes): string;
+const
+  DIGITS: string = '0123456789abcdef';
+var
+  I: Integer;
+begin
+  SetLength(Result, Length(ABytes) * 2);
+  for I := 0 to High(ABytes) do
+  begin
+    Result[I * 2 + 1] := DIGITS[(ABytes[I] shr 4) + 1];
+    Result[I * 2 + 2] := DIGITS[(ABytes[I] and $0F) + 1];
+  end;
+end;
+
+function LinkHmac(const AKey, AText: string): string;
+var
+  Data, Key: TBytes;
+begin
+  Data := TEncoding.UTF8.GetBytes(AText);
+  Key := TEncoding.UTF8.GetBytes(AKey);
+  Result := LinkHex(THashSHA2.GetHMACAsBytes(Data, Key));
+end;
+
+function LinkNonce: string;
+var
+  G: TGUID;
+  {$IFDEF POSIX}
+  Bytes: TBytes;
+  F: TFileStream;
+  {$ENDIF}
+begin
+  Result := '';
+  {$IFDEF POSIX}
+  // the system's secure random source (Linux, macOS, Android, iOS)
+  try
+    F := TFileStream.Create('/dev/urandom', fmOpenRead or fmShareDenyNone);
+    try
+      SetLength(Bytes, 16);
+      if F.Read(Bytes[0], 16) = 16 then
+        Result := LinkHex(Bytes);
+    finally
+      F.Free;
+    end;
+  except
+    Result := '';
+  end;
+  {$ENDIF}
+  if Result <> '' then
+    Exit;
+  // Windows (CoCreateGuid: 122 random bits from the system's generator),
+  // or /dev/urandom not read
+  G := TGUID.NewGuid;
+  Result := LowerCase(G.ToString.Replace('{', '').Replace('}', '').Replace('-', ''));
+end;
+
+function LinkIsNonce(const AText: string): Boolean;
+var
+  C: Char;
+begin
+  if Length(AText) <> 32 then
+    Exit(False);
+  for C in AText do
+    if not CharInSet(C, ['0'..'9', 'a'..'f', 'A'..'F']) then
+      Exit(False);
+  Result := True;
+end;
+
+function LinkServerProof(const AToken, AServerId, AClientId, ANonce, AAddress: string): string;
+begin
+  Result := LinkHmac(LowerCase(AToken), 'link2 server ' + LowerCase(AServerId) + ' ' + LowerCase(AClientId) + ' ' +
+    LowerCase(ANonce) + ' ' + AAddress);
+end;
+
+{ Whether AHost is an IPv4 address written out (a.b.c.d). }
+function LinkIsIPv4(const AHost: string): Boolean;
+var
+  Parts: TArray<string>;
+  P: string;
+  N: Integer;
+begin
+  Parts := AHost.Split(['.']);
+  if Length(Parts) <> 4 then
+    Exit(False);
+  for P in Parts do
+    if (P = '') or (Length(P) > 3) or not TryStrToInt(P, N) or (N < 0) or (N > 255) or
+      not CharInSet(P[1], ['0'..'9']) then
+      Exit(False);
+  Result := True;
+end;
+
+{ AHost's IPv4 address (a name resolved; an address as it is).
+  @raises(ELinkError when the name has none) }
+function LinkIPv4Of(const AHost: string): string;
+begin
+  if LinkIsIPv4(AHost) then
+    Exit(AHost);
+  TIdStack.IncUsage;
+  try
+    try
+      Result := GStack.ResolveHost(AHost, Id_IPv4);
+    except
+      on E: Exception do
+        raise ELinkError.CreateFmt('%s: no address - %s', [AHost, E.Message]);
+    end;
+  finally
+    TIdStack.DecUsage;
+  end;
+  if not LinkIsIPv4(Result) then
+    raise ELinkError.CreateFmt('%s: no IPv4 address', [AHost]);
 end;
 
 function LinkTidy(const AText: string): string;
@@ -2109,6 +2288,24 @@ begin
   end;
 end;
 
+function TLinkServer.TokenOfClient(const AClient: string): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  if AClient = '' then
+    Exit;
+  FLock.Enter;
+  try
+    // the last pairing's: the one the program holds
+    for I := FTokens.Count - 1 downto 0 do
+      if (Length(FTokens.Names[I]) >= 16) and SameText(FTokens.ValueFromIndex[I], AClient) then
+        Exit(FTokens.Names[I]);
+  finally
+    FLock.Leave;
+  end;
+end;
+
 function TLinkServer.TokenOk(const AToken: string): Boolean;
 begin
   if Length(AToken) < 16 then
@@ -2479,6 +2676,8 @@ var
   Shown: Boolean;
   Tick: UInt64;
   Caller: string;
+  // (zip 690: /info's proof)
+  ProofClient, Nonce, PairToken, Here: string;
 begin
   Doc := LowerCase(ARequestInfo.Document);
   Token := ARequestInfo.RawHeaders.Values['X-Link-Token'];
@@ -2543,7 +2742,28 @@ begin
       if GetNick <> '' then
         O.AddPair('nick', GetNick);
       O.AddPair('id', FId);
-      O.AddPair('paired', TJSONBool.Create(TokenOk(Token)));
+      // link 2 (zip 690, Link-protocol 12a): the caller says who it is and
+      // gives a nonce - the pairing is proved, bound to the address the
+      // call came in on as this socket has it (never the Host header: a
+      // relay passing a reader's nonce on gets a proof of the wrong address)
+      ProofClient := LowerCase(SafeClient(QueryValue(ARequestInfo, 'client')));
+      Nonce := QueryValue(ARequestInfo, 'nonce');
+      if ProofClient <> '' then
+      begin
+        PairToken := '';
+        if LinkIsNonce(Nonce) then
+          PairToken := TokenOfClient(ProofClient);
+        O.AddPair('paired', TJSONBool.Create(PairToken <> ''));
+        if PairToken <> '' then
+        begin
+          Here := Format('%s:%d', [AContext.Binding.IP, AContext.Binding.Port]);
+          O.AddPair('proof', LinkServerProof(PairToken, FId, ProofClient, Nonce, Here));
+        end;
+      end
+      else
+        // link 1's: the token sent is good (taken until link 1 is turned
+        // off - 12d; ReaderTVOS and ReaderVega ask so)
+        O.AddPair('paired', TJSONBool.Create(TokenOk(Token)));
       // it takes a ticket of the link site in place of the code
       O.AddPair('ticket', TJSONBool.Create(Assigned(FTicketCheck) and TakesTickets));
       SendJson(AResponseInfo, O);
@@ -3608,7 +3828,7 @@ begin
   inherited;
 end;
 
-function TLinkClient.NewHttp: TIdHTTP;
+function TLinkClient.NewHttp(AToken: Boolean): TIdHTTP;
 begin
   Result := TIdHTTP.Create(nil);
   // a megabyte at a time both ways (books are hundreds of megabytes)
@@ -3617,7 +3837,8 @@ begin
   Result.IOHandler.SendBufferSize := LINK_BUFFER;
   Result.ConnectTimeout := FConnectTimeout;
   Result.ReadTimeout := FReadTimeout;
-  Result.Request.CustomHeaders.Values['X-Link-Token'] := FToken;
+  if AToken then
+    Result.Request.CustomHeaders.Values['X-Link-Token'] := FToken;
   // who calls (zip 436): a streaming reader is named on BookManager's
   // Reader tab by its list calls too, not only by its book blocks
   if FClient <> '' then
@@ -3703,7 +3924,7 @@ begin
     Result := ELinkError.CreateFmt('%s:%d: %s', [FHost, FPort, E.Message]);
 end;
 
-function TLinkClient.GetJson(const APath: string): TJSONObject;
+function TLinkClient.GetJson(const APath: string; ALimit: Int64; AToken: Boolean): TJSONObject;
 var
   H: TIdHTTP;
   S: string;
@@ -3712,12 +3933,12 @@ var
   Capped: TLinkGrowStream;
 begin
   CheckCancel;
-  H := NewHttp;
+  H := NewHttp(AToken);
   Answer := TStringStream.Create('', TEncoding.UTF8);
   // (never sized by what the other end says, never more than
-  // LINK_ANSWER_MAX - zip 660)
+  // LINK_ANSWER_MAX - zip 660; /info LINK_INFO_MAX)
   Capped := TLinkGrowStream.Create(Answer);
-  Capped.Limit := LINK_ANSWER_MAX;
+  Capped.Limit := ALimit;
   try
     Running(H);
     try
@@ -3783,7 +4004,52 @@ end;
 
 function TLinkClient.Info: TJSONObject;
 begin
-  Result := GetJson('/info');
+  // no token: whoever answers at this address would have it (zip 690)
+  Result := GetJson('/info', LINK_INFO_MAX, False);
+end;
+
+function TLinkClient.Prove(const AMyId, AToken, APeerId: string; out AWhy: string): TLinkProof;
+var
+  Nonce, Got, Want, Id, Addr: string;
+  Version: Integer;
+  O: TJSONObject;
+begin
+  AWhy := '';
+  // the address called is the one the proof is checked against: a name
+  // resolved first, its address called
+  FHost := LinkIPv4Of(FHost);
+  Nonce := LinkNonce;
+  O := GetJson(Format('/info?client=%s&nonce=%s', [TNetEncoding.URL.Encode(LowerCase(AMyId)), Nonce]),
+    LINK_INFO_MAX, False);
+  try
+    Version := O.GetValue<Integer>('link', 0);
+    Id := O.GetValue<string>('id', '');
+    // (a string only: anything else is no proof)
+    Got := '';
+    if O.GetValue('proof') is TJSONString then
+      Got := TJSONString(O.GetValue('proof')).Value;
+  finally
+    O.Free;
+  end;
+  Addr := Format('%s:%d', [FHost, FPort]);
+  if Version < LINK_PROOF_VERSION then
+  begin
+    AWhy := Format('speaks link %d - needs updating', [Version]);
+    Exit(lkOldLink);
+  end;
+  Result := lkNotProved;
+  if not SameText(Id, APeerId) then
+    AWhy := Format('answers at %s as another id (%s)', [Addr, LinkTidy(Id)])
+  else if Got = '' then
+    AWhy := 'holds no pairing with this program'
+  else
+  begin
+    Want := LinkServerProof(AToken, Id, AMyId, Nonce, Addr);
+    if SameSecret(LowerCase(Got), Want) then
+      Result := lkProved
+    else
+      AWhy := 'its proof is wrong for ' + Addr;
+  end;
 end;
 
 procedure TLinkClient.Bye;

@@ -276,18 +276,23 @@ is this device's only and wants the run's key.
 ## 6. Open - the reader
 
 1. THE TOKEN TO AN ANNOUNCER (5.1). Without a change to the link:
-   - find the token BY ID once an id is known for it, never by the name
-     alone (uMain.StreamTokenOf matches the name first and then keeps
-     whatever id announced it) - a BookManager set up anew, with a new
-     id and its old name, pairs again;
+   - DONE IN ZIP 690 (not compiled): the token found BY ID first
+     (uMain.StreamTokenOf), by the name only when no other id holds that
+     token - a BookManager set up anew, with a new id and its old name,
+     pairs again; a pairing by code made after the id's is taken (the
+     token BookManager keeps);
    - keep the address a pairing was made at and say so in the log when
      its BookManager is heard somewhere else.
    The cure is the link's. DECIDED 2026-12-05 (the owner 10:26: "nonce
    sounds good"): `notes/Link-protocol.md` 12a - /info asked with a nonce
    and no token, the server's proof bound to the address it was reached
    at, nothing sent to an address that has not proved the pairing; then
-   12b, proofs in place of the token. Not built; the bullets above are
-   still worth doing first (StreamTokenOf by id).
+   12b, proofs in place of the token. 12a BUILT IN ZIP 690 for the Delphi
+   programs (uLink's server and TLinkClient.Prove; the reader asks before
+   anything is sent, refuses link 1) - not compiled; 12b, 12c,
+   bookmanagerd and the TV readers to come. STILL OPEN until 12b: the
+   token itself still goes in the clear on each call (now only to an
+   address that proved the pairing).
 2. THE TICKET TO AN ANNOUNCER (5.2): a nonce cannot cure it (nothing is
    shared before a ticket pairing). DECIDED with 12 above:
    `notes/Link-protocol.md` 12c - the site gives both ends a secret with
