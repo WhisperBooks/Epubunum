@@ -492,21 +492,29 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-12-04 23:45, END OF SESSION 30 - code-only linking works; the UI round of the evening) - READ THIS FIRST
+## Where it stands (2026-12-05 00:25, END OF SESSION 30 - code-only linking works; the UI round of the evening) - READ THIS FIRST
 
-SESSION 30 (2026-12-04 12:03 - 23:45): zips 638 - 654 here, and
+SESSION 30 (2026-12-04 12:03 - 2026-12-05 00:25): zips 638 - 656 here, and
 fpcBookManager deliveries 21 - 23 in ITS repository.
 
 FIRST, ASK the owner (nothing of this was seen when the session ended):
 - WHAT IS PUSHED. e8ef736 "Start code-only Steam" had 638 - 648 and the
   pads' Deploy entries (he ran deploy_redist.py --media-only, 16:20).
-  649 - 654 were delivered after; he built at least 648 (23:02) and 652/653
-  were notes and the first start. PULL FIRST; a .dproj changed since -
-  pull before touching one.
+  649 - 656 were delivered after; he built at least 648 (23:02), and 653,
+  then 656 on the Steam Deck (00:09 - 00:23). PULL FIRST; a .dproj changed
+  since - pull before touching one.
 - 647 NEEDS THE PACKAGE REBUILT (EpubUnumFMX -> dclEpubUnumFMX, Win64 too:
   TEpubView.FooterLeft / FooterRight) - "Undeclared identifier
   'FooterRight'" at 16:08 was the old package; whether he got past it.
 - 650 NEEDS A STEAM REBUILD of EpubReader AND EpubBuilder (uLink).
+- 653 SEEN on the Deck (00:09): Public at the first start, "Library :
+  Public - 2 Books" - but dark half applied: 655 mends it (no settings
+  file: ApplyTheme never ran), 656 the library's title / time after Dark
+  set by hand (they ignored ApplyTheme). 656 SEEN, 00:23: "OK, that's
+  good"; then 00:24, the session's last words: "Everything is fine now -
+  all tested and good". Take the reader's side of 638 - 656 as tested;
+  ask only about what he may not have reached (the fpc 21 - 23 daemon,
+  the Steam rebuild).
 - What he saw of: 649 (the 80 % box, "Getting books from pi5"), 650 (the
   nick: BookManager's Library tab "Shown to readers as"), 651 (a desktop's
   Download: the "Downloaded" mark, the Downloaded library, Remove), 653
@@ -537,7 +545,8 @@ rule since 15:46: every UI change into it in the same zip):
   foot title / author left, time right (3c0); one cover per book across
   editions; Author sorted by one key per author; the count a book once;
   This book: Download / Remove on every reader; the progress box 80 %
-  wide; a BookManager's NICKNAME ("Bedroom server" - only shown, nothing
+  wide; Dark from the menu turns every word of the library's top at once
+  (656); a BookManager's NICKNAME ("Bedroom server" - only shown, nothing
   depends on it; 649's rename taken back by 650); the first start Public
   and dark; what a reader remembers (3e, written at the end).
 - One way on the pairing panel: the site's code only; "Pair at
@@ -1283,4 +1292,37 @@ demos/common/uVersion.pas (654).
   the reader starts in the library, the book read last its large first
   cover).
 
-Last number used: 654
+## Zip 655 (on top of zip 654): the first start's dark mode applied
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b), demos/common/
+uVersion.pas (655), CLAUDE.md.
+- 2026-12-05 00:11 the owner (653 on the Steam Deck, a first start -
+  "Library : Public - 2 Books" shown, the clock): "Defaulting to Dark
+  mode didn't work properly" - the menu's panel dark, its words and the
+  library's page light.
+- FOUND: LoadSettings set FDark := True, then with no settings file left
+  at once - ApplyTheme and miDark are after the file is read. Now the
+  no-file path applies the theme and checks miDark too.
+- 653's first start otherwise SEEN WORKING: Public shown, its two books,
+  "Library : Public - 2 Books", the time.
+
+## Zip 656 (on top of zip 655): the library's title follows Dark
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b), demos/common/
+uVersion.pas (656), CLAUDE.md. Holds 655's change too.
+- 2026-12-05 00:13 the owner: Dark set by hand, "the Page title for
+  Library is illegible - dark grey on black. Page footer is OK though".
+- FOUND: lblLibTitle/lblLibHint/lblLibClock took View1.TextColor only in
+  the library's refresh, not in ApplyTheme. ApplyTheme sets all three.
+
+## Zip 657 (on top of zip 656): the end-of-session-30 handover
+NO PACKAGE REBUILD. No .dproj. Nothing to build. Files: CLAUDE.md ("Where
+it stands" brought to 00:25 with 655 / 656), demos/common/uVersion.pas
+(657).
+
+## Zip 658 (on top of zip 657): "all tested and good"
+NO PACKAGE REBUILD. No .dproj. Nothing to build. Files: CLAUDE.md (the
+owner's 00:24 "Everything is fine now - all tested and good" in "Where it
+stands"), demos/common/uVersion.pas (658).
+
+Last number used: 658

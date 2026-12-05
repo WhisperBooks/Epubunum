@@ -5592,7 +5592,15 @@ begin
   // no file, or not a JSON object: nothing more (as before)
   S := CurrentSettings;
   if not ReadReaderSettings(SettingsFile, S) then
+  begin
+    // no file yet (a first start): the defaults APPLIED - 653 set FDark
+    // and left here before ApplyTheme, so the panels were dark and the
+    // page and the words light (the owner's Steam Deck, 2026-12-05 00:09:
+    // "Defaulting to Dark mode didn't work properly")
+    ApplyTheme;
+    miDark.IsChecked := FDark;
     Exit;
+  end;
   FDark := S.Dark;
   FHideUnavailable := S.HideUnavailable;
   FLibColumns := S.LibColumns;
@@ -13145,6 +13153,16 @@ begin
     recLibrary.Fill.Color := View1.BackgroundColor;
     lblLibrary.TextSettings.FontColor := View1.TextColor;
   end;
+  // the library's top - its title, its hint, the time - with the page's
+  // words too: they took their colour only when the library was drawn,
+  // so Dark turned on in the menu left them dark grey on the dark page
+  // (the owner, Steam Deck, 2026-12-05 00:13; zip 655)
+  if lblLibTitle <> nil then
+    lblLibTitle.TextSettings.FontColor := View1.TextColor;
+  if lblLibHint <> nil then
+    lblLibHint.TextSettings.FontColor := View1.TextColor;
+  if lblLibClock <> nil then
+    lblLibClock.TextSettings.FontColor := View1.TextColor;
   // Learn to read: the green band behind the tool bar
   recLearn.Visible := FLearn;
   if FDark then

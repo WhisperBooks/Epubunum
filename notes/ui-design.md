@@ -353,7 +353,13 @@ bit big" today (5 columns, fixed).
 So the rules of section 3 are DEFAULTS, and each reader keeps the
 choices in its own settings, per device. **Dark mode is ON by default**
 (DECIDED 2026-12-04 23:32 - section 1, THE FIRST START; BUILT 0.0.653:
-the Delphi reader with no settings file starts dark).
+the Delphi reader with no settings file starts dark - SEEN WRONG
+2026-12-05 00:09 on the Steam Deck: the menu's panel dark, the page and
+every word light - the theme was never applied without a settings file;
+mended 0.0.655. Also SEEN 00:13: Dark turned on from the menu left the
+library's title and time dark grey on black (they took their colour only
+when the library was drawn) - they follow the theme at once, 0.0.656;
+the page's foot was right).
 
 BUILT 0.0.595 in the Delphi reader (not seen), in the library's Settings
 submenu: **Columns** - Auto, 3 .. 12, stepped left / right and round
