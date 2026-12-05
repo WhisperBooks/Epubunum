@@ -9,10 +9,20 @@ demos/BookManager/src/uManager.pas. When those units change, this note
 changes with them. Where this note and the code differ, the code is right
 and this note is to be fixed.
 
-"Reader" below is any EpubReader (Android phone / TV, iPhone / iPad, the
-coming Apple TV); "BookManager" is the Windows program on the user's
-computer. Everything is on the home network: plain HTTP, no TLS, no
-outside service.
+"Reader" below is any reader of the link: the Delphi EpubReader (desktops,
+Steam, Android phone / tablet / TV, iPhone / iPad), ReaderTVOS (the Apple
+TV) and ReaderVega (Vega OS). "BookManager" is any server of the link: the
+Delphi BookManager (Windows, macOS, Linux - demos/BookManager) or
+bookmanagerd, the headless one in Free Pascal (the repository
+fpcBookManager). The link itself is on the home network, plain HTTP, no
+TLS. The one outside service is OPTIONAL: the link site
+(https://link.epubunum.com, section 6b), only to pair by an account; the
+web libraries (section 10) are not the link.
+
+A CHANGE TO THE LINK IS COMING (section 12, DECIDED 2026-12-05, not
+built): a pairing's token stops travelling; the server proves it holds the
+pairing before a reader sends it anything, and calls carry proofs. A reader
+written now writes section 12's calls, not the token's.
 
 ## 1. The pieces
 
@@ -21,7 +31,7 @@ outside service.
 | Announcements | UDP port 47820, one line of JSON every 2 s | BookManager always; a reader only while its link panel is open |
 | HTTP server | TCP 47821, else the next free of 47822 - 47830 | BookManager always (its books, to paired readers); a reader only while its link panel is open (pairing, books sent to it) |
 | Bonjour service | `_epubunum._tcp` in `local.` | BookManager advertises; iPhone / iPad (and Apple TV) browse |
-| Pairing | a 6-digit code shown on the reader, typed into BookManager | once per reader and BookManager; kept by both |
+| Pairing | a 6-digit code shown on one side, typed on the other (6, 6a); or a ticket of the link site (6b) | once per reader and BookManager; kept by both |
 
 One token per pairing, made by the READER, works BOTH ways: BookManager
 calls the reader's server with it, and the reader calls BookManager's
@@ -37,6 +47,19 @@ Constants (uLink.pas unless said):
 | LINK_GONE_SECONDS | 10 | a peer not heard this long is gone |
 | LINK_PAIR_MINUTES | 5 | a pairing code's life |
 | LINK_RANGE_MAX | 16 MiB | most bytes one /book call with a length gives |
+| LINK_PAIR_TRIES | 5 | wrong codes that end a code |
+| LINK_PAIR_WAIT / _MAX | 30 s / 1 hour | the wait after a code ended by wrong codes, doubled each time up to the most (forgotten an hour after the last wait ended - zip 659) |
+| LINK_PAIR_SHOW_MS | 10 s | a code still good is shown again on the server at most this often (zip 659) |
+| LINK_TICKET_TRIES / _ALL | 5 / 30 | tickets the site refused in a minute from one address / from all before 429 (zip 659) |
+| LINK_BOOKS_MS | 15 s | /books' "books" kept this long (zip 659) |
+| LINK_BOOKS_DEPTH | 32 | folder levels /books walks (zip 659) |
+| LINK_BODY_MAX | 64 KiB | most of a body that is no upload kept by the Delphi server (zip 659) |
+| LINK_CONNECTIONS | 100 | connections at a time, the Delphi server (zip 659) |
+| LINK_READ_MS | 2 min | a caller silent this long is hung up on, the Delphi server (zip 659) |
+| LINK_QUEUE_MOST | 200 | OnRequest lines waiting at most, the Delphi server (zip 659) |
+| LINK_CLIENT_EVERY_MS | 5 s | OnClient tells of each token at most this often (zip 660) |
+| LINK_ANSWER_MAX | 32 MiB | most bytes of a JSON answer a client reads (zip 660) |
+| LINK_INFO_MAX | 64 KiB | most bytes of an /info answer a client reads (zip 660) |
 | STREAM_BLOCK (uStreamBook) | 512 KiB | the reader's block size for a streamed book |
 | STREAM_BLOCKS_KEPT (uStreamBook) | 32 | blocks a streamed book keeps in memory (16 MB) |
 | STREAM_KEEP_FREE (uStreamBook) | 1 GiB | never taken from the device's free space |
@@ -126,7 +149,8 @@ BookManager by Bonjour and by a typed address, both through /info
      Network question answered Allow - else PolicyDenied (-65570), and
      until it is answered connections fail with "No route to host".
 2. A typed address (kept as `managerHost`): 'host' or 'host:port'.
-   BookManager's Send to device tab shows its address.
+   BookManager's Send to device tab shows its address. (Nothing types one
+   since zip 673 - point 5 below; one typed before is still asked.)
 3. Watching (TLinkWatcher): every 2 s, GET http://host:port/info for each
    address (typed + found). With no port given, the port that answered
    last is tried first, then 47821 - 47830; a refused port or an HTTP
@@ -139,6 +163,33 @@ BookManager by Bonjour and by a typed address, both through /info
 
 Get books from BookManager on iOS never asks for the address first: the
 panel opens and waits; "Address..." is a row on it.
+
+EVERY READER SINCE ZIP 671 (the Delphi reader; ReaderTVOS and ReaderVega
+OWED): announcements are lost on some networks too - the owner's Windows
+PC (MONSTER, wired) heard the Pi's and NEVER the Mac's BookManager by UDP,
+while the Mac's /books answered it by TCP (2026-12-05: Test-NetConnection
+192.168.1.164 -Port 47821 succeeded; the Steam Deck heard the same Mac's
+announcements). So:
+
+4. Each paired BookManager's address is kept where it was last reached,
+   `linkHosts` (id=host:port a line, 16 at most), and watched as in 3 -
+   all the time, whether its announcements come or not. A BookManager
+   that moves is learnt again at its new address (heard, or typed).
+5. **Look on this network** (zip 673; zips 671 - 672 had put 2's typed
+   Address... - the system's own dialog - on every reader, and the owner:
+   "This dialog goes directly against all UI-design rules"; he chose this,
+   on EVERY reader, the iPhone / iPad too): a row of the link panel; the
+   reader asks every address of each of its IPv4 networks (a.b.c.1 - 254,
+   not 127.* or 169.254.*) for GET /info on 47821, 32 at a time (0.7 s to
+   connect, 1.5 s to answer), no token; each that answers
+   `"app":"BookManager"` is asked from then on as in 3, and a paired one
+   kept by 4. Its progress and what it found are said in the panel; Stop
+   looking ends it. A BookManager on another port than 47821 is not found
+   so (it is when it runs first on its computer).
+   Nothing is TYPED any more (an iPhone / iPad's `managerHost` typed before
+   zip 673 is still asked until BookManager answers elsewhere).
+   The watch and the look ask /info with no token (link 2 adds its nonce -
+   section 12).
 
 ## 5. HTTP (both servers)
 
@@ -171,9 +222,12 @@ panel opens and waits; "Address..." is a row on it.
   blank, the rest is cut - and in `client` an `=` becomes `_`. Send an id
   or a name that needs none of it (a reader's id is a UUID).
 - A call that is not /upload needs NO BODY: everything is in the address.
-  A server keeps at most 64 KiB of one and drops the rest (zip 659). At
-  most 100 connections at a time; a caller that sends nothing for 2
-  minutes is hung up on.
+  THE DELPHI SERVER (zip 659) keeps at most 64 KiB of one and drops the
+  rest, takes at most 100 connections at a time and hangs up on a caller
+  that sends nothing for 2 minutes. bookmanagerd does NONE of these yet
+  (fphttpserver reads a body whole, takes any number of connections and
+  waits for ever - `notes/book-server.md` 3 and 4.12): a client must not
+  count on either behaviour.
 
 ### Calls
 
@@ -466,7 +520,23 @@ TV can do that, and take books through offers only.
   /book blocks; /slice for the audio; whole copies in the cache; offers
   taken (into the cache) and /taken.
 - The token in every call (header, or `&token=` for the player) and
-  X-Link-Client = the TV's name.
+  X-Link-Client = the TV's name - UNTIL SECTION 12: then no token is sent,
+  /info is asked with a nonce and its proof checked before anything else
+  goes to that address, and calls carry proofs.
+- Added since this list was first written - every one OWED to ReaderTVOS
+  and ReaderVega (`notes/ui-design.md` 7 says which):
+  - code-only linking (6b): the site's code first, the 6-digit code only
+    when the site cannot be reached; Sign out forgets the tokens got by
+    ticket. With section 12 the ticket pairing sends no token back: both
+    ends make it from the site's secret (12c);
+  - the nick (section 2): a BookManager shown by `nick`, else `name`;
+  - a pairing kept by the BookManager's ID, not only its name (section 6's
+    `linkIds`) - a renamed machine stays paired;
+  - what a client checks (5b): never more bytes than the size known, a
+    download taken up again only from its own .part, a name or token of
+    the other end one line;
+  - an id's first address kept while it is heard, a goodbye only from it
+    (section 3).
 
 ## 10. Web libraries (Public) - beside BookManager
 
@@ -567,11 +637,148 @@ chooser may use the same words.
   of 2026-12-05, `notes/book-server.md` 5 and 6): a reader gives its
   token - and, signed in to the link site, a fresh TICKET for the real
   BookManager - to whatever address announced that BookManager's id or
-  name. The cure is the link's to make: the server proves it knows the
-  token before it is sent anything (a nonce and a hash of token + nonce
-  in /info), and calls carry such a proof instead of the token itself;
-  for a ticket, a secret the site gives both ends. Until then: an id's
-  first address is kept (section 3), and what is in book-server.md 6.
+  name (today even /info carries X-Link-Token). DECIDED: section 12. Until
+  it is built: an id's first address is kept (section 3), and what is in
+  book-server.md 6.
 - A lending library (CLAUDE.md, "design for it now"): /books would carry
   a title id, rights, copies free and a loan's due date; a loan taken and
   returned through the link.
+
+## 12. Proof in place of the token (link 2) - DECIDED 2026-12-05, NOT BUILT
+
+The owner, 2026-12-05 10:26, of the cure offered for `notes/book-server.md`
+6.1 (a reader's token goes to whoever announces its BookManager): "nonce
+sounds good". The design below is the writer's, from that answer: CHANGE
+IT HERE BEFORE ANY CODE IS WRITTEN FROM IT. Three steps, each useful
+alone, in this order: (a) the server proves it holds the pairing before it
+is sent anything; (b) calls carry proofs, the token is never sent; (c) a
+pairing by ticket sends no token either. Step (c) is what the nonce alone
+cannot do (before a ticket pairing nothing is shared to prove with), so it
+uses the other cure offered: a secret the link site gives both ends.
+
+Terms: HMAC = HMAC-SHA256 written as 64 lower-case hex digits, the key the
+ASCII bytes of the hex text it is made from. K = the pairing's token (32
+hex). A nonce = 32 hex digits from the system's secure random source, never
+used twice. Ids lower case, as in section 2. Strings joined by ONE blank.
+Proofs are compared in constant time (as SameSecret).
+
+THE VERSION: `"link":2` in announcements and /info, and `"proof":true` in
+/info, from a server that does all of this. A server of link 2 still
+takes link 1's token during the change-over (12d).
+
+### 12a. The server proves itself first (cures book-server.md 6.1)
+
+- `GET /info?client=<the caller's id>&nonce=<N>` - with NO X-Link-Token
+  (link 1 sends it even here: that alone gives the token to whatever
+  answers). The answer is /info as today, and, when the server holds a
+  pairing with that caller:
+
+      "proof": HMAC(K, "link2 server " + <server id> + " " + <caller id> + " " + N + " " + <A>)
+
+  where A is the address and port THE CONNECTION CAME IN ON as the server's
+  own socket has it ("192.168.1.20:47821" - Indy's binding, fphttpserver's
+  local address; never the Host header, which a relay rewrites). No
+  pairing: no "proof", `"paired":false`.
+- The caller makes the same HMAC with the address and port IT CONNECTED TO
+  (a typed name resolved first and the address called; IPv4 as today) and
+  compares. Only then is that address the pairing's: from then on (12b)
+  calls go to it. Not proved - no "proof", a wrong one, or an address
+  that differs - nothing more goes there: the log says "<id> at <address>
+  did not prove our pairing", the books stay faint ("Unavailable").
+- WHY THE ADDRESS IS IN IT: a stranger who announces the BookManager's id
+  could otherwise pass the reader's nonce on to the real BookManager's
+  /info and hand its proof back (a relay). The real one signs the address
+  it was reached at, which is not the stranger's.
+- WHEN: every time a BookManager comes up (heard anew, at a new address or
+  port) - not on every look. bookmanagerd and BookManager ask a reader's
+  server the same way before they call it with anything (section 8, a
+  phone's link panel): the reader's /info gives the same proof with the
+  roles turned round ("link2 server " + the reader's id + ...).
+- Cheap for the server (one HMAC), and /info needs no token: limited for
+  everybody as the other calls without a token are (5a).
+
+### 12b. Calls carry proofs, the token is never sent (the half of book-server.md 4.2 that can be done without TLS)
+
+- The /info answer of 12a gives, with the proof, `"session": S` (a
+  nonce of the server's for this caller) and `"lasts": <seconds>` (600).
+  S stays good while it is used: each call that uses it gives it
+  another `lasts`; one unused that long is forgotten. A server keeps at
+  most a few S per caller (the newest 4).
+- Every call that needed X-Link-Token sends instead:
+
+      X-Link-Id: <the caller's id>
+      X-Link-Session: S
+      X-Link-Nonce: <a new nonce>
+      X-Link-Proof: HMAC(K, "link2 call " + S + " " + <nonce> + " " + <METHOD> + " " + <path and query exactly as sent>)
+
+  The server finds K by the caller's id (never by a name), checks the
+  proof and that this nonce has not been used with S (it keeps the
+  nonces of S until S is forgotten). Refused: 401 with `"error"` "not
+  paired", "session gone" (the caller asks /info again and repeats the
+  call once) or "used again".
+- THE PLAYER'S /slice (a player sets no headers and asks the same address
+  for every range): `&id=<caller id>&session=S&proof=HMAC(K, "link2 slice "
+  + S + " " + path + " " + offset + " " + length)` in place of `&token=`.
+  Good for that slice only, while S lasts - and a playing book keeps S
+  in use. (The reader's own /slice on 127.0.0.1 keeps its run's key.)
+- WHAT THIS DOES NOT DO: nothing is encrypted. Whoever is on the network
+  still sees the book list and the books, and one who can put itself AT
+  the BookManager's address (ARP spoofing) can still pass calls on
+  unchanged and read the answers. It can no longer take the token and use
+  it later, from anywhere, for anything.
+- THE 6-DIGIT CODE (6, 6a) still answers the token in /pair/confirm: seen
+  by whoever watches the network at that moment. Left so - the code is
+  typed by a person in the same room; noted, not cured.
+
+### 12c. A pairing by ticket sends no token (cures book-server.md 6.2 and 4.1)
+
+- THE SITE (web/link): `ticket.php` answers, beside `ticket`, `secret`:
+  HMAC(<a key in the site's settings file>, ticket) - nothing new kept,
+  the same value made again from the ticket. `check.php` answers the same
+  `secret` to the server that shows the ticket. Both over HTTPS, each to
+  the installation that is meant to have it. A program of before ignores
+  the field.
+- `POST /pair/ticket?client=<id>&ticket=T&nonce=N`: the server asks
+  check.php, KEEPS THE PAIRING UNDER THE INSTALL ID THE SITE NAMES (never
+  `client` - book-server.md 4.1's cure; bookmanagerd does so already) and
+  makes
+
+      K = the first 32 hex digits of HMAC(secret, "link2 token " + <server id> + " " + <reader id>)
+
+  and answers `{"ok":true,"proof":HMAC(K, "link2 paired " + N)}` - NO
+  token. The reader makes K the same way from the secret ticket.php gave
+  it, checks the proof, and keeps K as a code's token is kept.
+- So whoever relays the ticket learns no token, and a ticket used by a
+  stranger pairs the reader's own id only (its pairing then useless to
+  the stranger). Asking before pairing by ticket (book-server.md 6.2's
+  stop-gap) is NOT needed: code-only linking stays one step.
+
+### 12d. The change-over
+
+- A server of link 2 takes link 2's proofs AND link 1's X-Link-Token
+  until the owner turns link 1 off (a setting; later a release that
+  drops it), so ReaderTVOS and ReaderVega keep working until each is
+  updated.
+- A READER OF LINK 2 REFUSES A SERVER OF LINK 1 (DECIDED 2026-12-05
+  10:32, the owner chose (1) of: refuse it, or go on sending it the token
+  at its pairing's address for a while): /info without `"proof"` (or
+  `"link"` below 2) = NOTHING is sent to it - no token, no ticket, no
+  /pair/ticket; the reader says "<name> needs updating" (its nick, else
+  its name - ui-design.md 5) and its books stay faint. Logged once per
+  BookManager per run: "<id> at <address> speaks link 1 - needs
+  updating". So THE SERVERS ARE UPDATED FIRST: a Delphi reader of link 2
+  sees the Pi's bookmanagerd only once bookmanagerd speaks link 2 - build
+  and put both out together (the order below).
+- THE ORDER OF THE WORK (each in its own repository): uLink (both halves)
+  + BookManager + the Delphi reader, with web/link's `secret`; then
+  bookmanagerd (fpcBookManager); then ReaderTVOS and ReaderVega - BEFORE
+  their code-only linking (the OWED list), so that is written once.
+- TO CHECK BEFORE THE CODE: HMAC-SHA256 on each side - Delphi:
+  System.Hash's THashSHA2.GetHMAC (no new library); FPC 3.2.2: no SHA-256
+  in its RTL as far as remembered - OpenSSL is loaded on Unix since
+  delivery 24, Windows has BCrypt, or a small SHA-256 unit of the
+  project's own; Swift: CryptoKit's HMAC<SHA256>; Vega (React Native,
+  Hermes): no Web Crypto assumed - a small SHA-256 in TypeScript; PHP:
+  hash_hmac. The secure random source: bookmanagerd /dev/urandom
+  (delivery 24); the Delphi programs' tokens come from CreateGUID - what
+  that draws on POSIX is NOT CHECKED.

@@ -19,7 +19,9 @@ For every .dproj / .groupproj under the repository:
   * no source spells a constant in two ways (Pascal ignores case);
   * VERSION_BUILD in demos/common/uVersion.pas is the number of the zip
     being made - CLAUDE.md's "Last number used" (owner's standing rule,
-    2026-11-26: major.minor.build, the build an integer).
+    2026-11-26: major.minor.build, the build an integer);
+  * notes/ui-design.md under 128 KB (a problem at 128 KB, a warning from
+    112 KB - owner 2026-12-05).
 
 Adapted from TSteamAPI's tools/project_check.py (Lazarus / Free Pascal twin
 and Steam demo checks removed).
@@ -165,6 +167,19 @@ if os.path.exists(ver) and os.path.exists(notes):
     elif n and int(m.group(1)) != int(n.group(1)):
         problems.append(f"demos/common/uVersion.pas: VERSION_BUILD = {m.group(1)}, but CLAUDE.md's "
                         f"\"Last number used\" is {n.group(1)} - the build is the zip's number")
+
+# notes/ui-design.md may pass the notes' ~60 KB split, but never 128 KB
+# unwarned (owner 2026-12-05 10:26: "warn urgently if it gets to 128k -
+# it's an important document")
+UI_DESIGN = os.path.join(ROOT, "notes", "ui-design.md")
+UI_DESIGN_MOST = 128 * 1024
+if os.path.exists(UI_DESIGN):
+    size = os.path.getsize(UI_DESIGN)
+    if size >= UI_DESIGN_MOST:
+        problems.append(f"notes/ui-design.md: {size // 1024} KB - URGENT: past 128 KB, "
+                        "tell the owner at once and agree how to split it")
+    elif size >= UI_DESIGN_MOST - 16 * 1024:
+        print(f"WARNING: notes/ui-design.md is {size // 1024} KB - 128 KB is the owner's limit")
 
 for p in problems:
     print(p)

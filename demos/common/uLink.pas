@@ -2735,7 +2735,6 @@ begin
       end;
       Why := '';
       Named := '';
-      Good := False;
       try
         Good := TicketOk(Ticket, Named, Why);
       except

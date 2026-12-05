@@ -19,7 +19,9 @@ interface
 {$WARN DUPLICATE_CTOR_DTOR OFF}
 
 uses
-  System.SysUtils, Epub.Book;
+  System.SysUtils, Epub.Book,
+  // TStorePlace (zip 669)
+  uBookStore;
 
 type
   { The library's order (zip 340): as last opened, or by a book's details.
@@ -125,6 +127,10 @@ type
       line (zip 649) - a BookManager renamed is found by its id. Settings
       key "linkIds". }
     LinkIds: string;
+    { The link: where each paired BookManager was last reached, id=host:port
+      a line (zip 671) - asked there for /info, whether its announcements
+      reach this device or not. Settings key "linkHosts". }
+    LinkHosts: string;
     { The link site (link.epubunum.com; zip 638): this reader's key there,
       which Register gave ('' = not made known yet). A SECRET: never
       logged. Settings key "siteKey". }
@@ -142,8 +148,9 @@ type
       "public"; '' = none chosen yet - BookManager when paired, else
       Public). }
     ChosenLibrary: string;
-    { Android: the Books folder Download book last wrote to (zip 501 - the
-      answer chosen first the next time; '' = the built-in one). Settings
+    { The Books folder Download book last wrote to (zip 501 - Android's
+      answer chosen first the next time; '' = the built-in one; every reader
+      since zip 683: Download to's first row when it has room). Settings
       key "downloadTo". }
     DownloadTo: string;
     { The store's size, MB (0: the device's default). }
@@ -156,6 +163,10 @@ type
       desktop's This book > Remove the copy may delete - the desktop's
       other books are the user's own files. Settings key "downloads". }
     Downloads: TArray<string>;
+    { The storage places in their order of use (zip 669 - notes/
+      ui-design.md 3, "Storage - a general rule"); none kept: this
+      device's own only. Settings key "storage". }
+    Storage: TArray<TStorePlace>;
     { Another books folder, put in the file by hand (read, never written). }
     BooksFolder: string;
     { EpubBuilder's books the library had seen (lower case) - not used
@@ -217,7 +228,7 @@ implementation
 
 uses
   System.Classes, System.IOUtils, System.JSON, System.Generics.Collections, System.Generics.Defaults,
-  uDebugLog, uBookImport, uBookStore, uReaderFiles, uReaderUtil,
+  uDebugLog, uBookImport, uReaderFiles, uReaderUtil,
   // LinkPrivateFile (zip 660)
   uLink;
 
@@ -329,6 +340,7 @@ var
   Folder: string;
   Sort: TLibrarySort;
   High_: THighlightUnit;
+  Place: TStorePlace;
   On_: Boolean;
 begin
   Result := False;
@@ -353,6 +365,7 @@ begin
       O.TryGetValue<string>('linkId', S.LinkId);
       O.TryGetValue<string>('linkTokens', S.LinkTokens);
       O.TryGetValue<string>('linkIds', S.LinkIds);
+      O.TryGetValue<string>('linkHosts', S.LinkHosts);
       O.TryGetValue<string>('siteKey', S.SiteKey);
       O.TryGetValue<Boolean>('siteClaimed', S.SiteClaimed);
       O.TryGetValue<string>('siteTokens', S.SiteTokens);
@@ -366,6 +379,22 @@ begin
         for I := 0 to A.Count - 1 do
           if (A.Items[I] is TJSONString) and (TJSONString(A.Items[I]).Value <> '') then
             S.Downloads := S.Downloads + [TJSONString(A.Items[I]).Value];
+      // the storage places (zip 669): what is not a place is passed over
+      S.Storage := nil;
+      if O.TryGetValue<TJSONArray>('storage', A) then
+        for I := 0 to A.Count - 1 do
+          if A.Items[I] is TJSONObject then
+          begin
+            Place := Default(TStorePlace);
+            Place.DownloadsMB := STORE_LIMIT_AUTO;
+            Place.CacheMB := STORE_LIMIT_AUTO;
+            if not TJSONObject(A.Items[I]).TryGetValue<string>('place', Place.Place) then
+              Continue;
+            TJSONObject(A.Items[I]).TryGetValue<Boolean>('on', Place.Used);
+            TJSONObject(A.Items[I]).TryGetValue<Integer>('downloadsMB', Place.DownloadsMB);
+            TJSONObject(A.Items[I]).TryGetValue<Integer>('cacheMB', Place.CacheMB);
+            S.Storage := S.Storage + [Place];
+          end;
       S.StreamSeen := nil;
       if O.TryGetValue<TJSONArray>('streamSeen', A) then
         for I := 0 to A.Count - 1 do
@@ -490,6 +519,8 @@ begin
       O.AddPair('linkTokens', S.LinkTokens);
     if S.LinkIds <> '' then
       O.AddPair('linkIds', S.LinkIds);
+    if S.LinkHosts <> '' then
+      O.AddPair('linkHosts', S.LinkHosts);
     // the link site (zip 638): the key, whether an account has this
     // reader, the tokens that came by its tickets
     if S.SiteKey <> '' then
@@ -526,6 +557,21 @@ begin
       O.AddPair('downloads', A);
       for I := 0 to High(S.Downloads) do
         A.Add(S.Downloads[I]);
+    end;
+    // the storage places, in their order of use (zip 669)
+    if Length(S.Storage) > 0 then
+    begin
+      A := TJSONArray.Create;
+      O.AddPair('storage', A);
+      for I := 0 to High(S.Storage) do
+      begin
+        E := TJSONObject.Create;
+        A.AddElement(E);
+        E.AddPair('place', S.Storage[I].Place);
+        E.AddPair('on', TJSONBool.Create(S.Storage[I].Used));
+        E.AddPair('downloadsMB', TJSONNumber.Create(S.Storage[I].DownloadsMB));
+        E.AddPair('cacheMB', TJSONNumber.Create(S.Storage[I].CacheMB));
+      end;
     end;
     O.AddPair('speed', TJSONNumber.Create(S.Speed));
     if S.StoreMB > 0 then

@@ -941,6 +941,9 @@ type
       the library shown once one is paired or comes (LinkPairedHere,
       LinkCloseWhenUp). Cancel, or the link ending, forgets it. }
     FLibraryPending: Boolean;
+    { The library DrawLibrary drew last (zip 689): another one shown has
+      its first cover chosen. }
+    FDrawnLibrary: string;
     { A desktop's window (zip 562): the library's own bar, where the
       reading tool bar (layTop) is while a page shows - the library's
       name and count, Back to the book, Select library, Open a book, the
@@ -1005,6 +1008,54 @@ type
     { A book with NO sound: the word its reading place is at - the
       sentence lit by the pad's steps (TextMove; zip 610); -1 = none yet. }
     FTextWord: Integer;
+    { A desktop build's library dragged by the finger or the mouse (zip
+      665): the button is down on a cover or the box under them. }
+    FLibDragDown: Boolean;
+    { It moved past TAP_SLOP: a drag - the click that ends it opens no
+      book. Set at each press. }
+    FLibDragged: Boolean;
+    { Where the press was, in the form's own units (a cover moves with
+      the scroll: its own units would too). }
+    FLibDragFrom: Single;
+    { The scroll's top at the press. }
+    FLibDragTop: Single;
+    { The storage places in their order of use (zip 669 - notes/
+      ui-design.md 3, "Storage - a general rule"), as kept ("storage") and
+      merged with the drives found when the Storage page opens. }
+    FStorePlaces: TArray<TStorePlace>;
+    { The place whose page is open (MODE_STORE_PLACE, MODE_STORE_CLEAR). }
+    FStorePlace: Integer;
+    { The Storage page's rows: a place's index, STORE_ROW_INDEXES or
+      STORE_ROW_BACK. }
+    FStoreRows: TArray<Integer>;
+    { A place's page's rows: PLACE_ROW_*. }
+    FPlaceRows: TArray<Integer>;
+    { Other drives' rows: the places' indexes, -1 = Back (zip 676). }
+    FStoreOthers: TArray<Integer>;
+    { Where each paired BookManager was last reached, id=host:port a line
+      (zip 671; settings "linkHosts"): FStreams asks there for /info. }
+    FLinkHosts: string;
+    { Look on this network as last told (the link panel's; zip 673). }
+    FScanNote: string;
+    { The link panel's rows' BookManager ids (LINK_ROW_MANAGER; '' for
+      the others), as FLinkRows (zip 675). }
+    FLinkRowIds: TArray<string>;
+    { The unpaired BookManager whose box the link panel shows ('' = the
+      list; zip 675). }
+    FLinkPairId: string;
+    { Download to's places (a desktop, iOS - zip 682): those the book fits,
+      as FDownloadPlaces' rows. }
+    FDownloadTargets: TArray<TStoreTarget>;
+    { Move to... (zip 685): the book. }
+    FMoveBook: string;
+    { Its file. }
+    FMoveFile: string;
+    { The places offered. }
+    FMoveTargets: TArray<TStoreTarget>;
+    { Its box while it is copied (nil until the first move). }
+    FMoveFrame: TProgressFrame;
+    { Cancel asked (read by the copy's thread). }
+    FMoveCancel: Boolean;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1083,22 +1134,20 @@ type
     { A note in the menu's box, with OK. }
     procedure ShowNote(const ATitle, AText: string);
     { A phone: starts the link (BookManager finds this reader and sends it
-      books) and shows its panel. An iPhone / iPad asks for BookManager's
-      address first (AskManagerHost) - only when no BookManager is heard
+      books) and shows its panel. An iPhone / iPad looked for BookManager's
+      address first - only when no BookManager is heard
       (Bonjour finds it, zip 435); an address typed that it does not
       answer at is forgotten then. }
     procedure StartLink;
     { StartLink's work: the link's server, the finder, the panel (Android,
       iOS). }
     procedure StartLinkServer;
-    { An iPhone / iPad: asks for BookManager's address (the last one
-      offered), keeps it (SetManagerHost), then StartLinkServer; nothing
-      when the question is left. }
-    procedure AskManagerHost;
     {$IFDEF IOS}
     { BookManager's typed address kept, and asked by the streaming finder
-      from now on (SetManagerHost('') stops that). An iPhone / iPad only
-      (zip 489: its only callers are iOS's - H2219 on Win64). }
+      from now on (SetManagerHost('') stops that). Nothing types one since
+      zip 673 (Look on this network); an iPhone / iPad's typed before is
+      still asked, and forgotten when BookManager answers elsewhere. iOS
+      only (its only caller; H2219 elsewhere). }
     procedure SetManagerHost(const AHost: string);
     {$ENDIF}
     { FStreams' watch note changed: the link panel shown again with it. }
@@ -1486,9 +1535,14 @@ type
       faint when it cannot be read now, "Downloaded" on the device's
       copies, the title and the empty library's words, the layout, the
       cover chosen put back.
+      A library with books ALWAYS has a cover chosen (zip 689): the one
+      chosen before; the first one in a library other than the one drawn
+      last; the book just read when it is AFromBook.
       @param(AWasSel  the cover chosen before (-1: none))
-      @param(AWasName  its book's file name ('' : none)) }
-    procedure DrawLibrary(AWasSel: Integer; const AWasName: string);
+      @param(AWasName  its book's file name ('' : none))
+      @param(AFromBook  AWasName is the book just closed - chosen even in
+        another library) }
+    procedure DrawLibrary(AWasSel: Integer; const AWasName: string; AFromBook: Boolean = False);
     { The library drawn again from FRecent as it is - nothing listed anew
       (zip 535: a new order, a book that was not opened after all): the
       cover chosen kept, the details an order needs read. }
@@ -2174,6 +2228,186 @@ type
       @param(AUnit  UNIT_PARAGRAPH or UNIT_SENTENCE)
       @param(AStep  -1 the one before (first this one's start), +1 the next) }
     procedure TextMove(AUnit, AStep: Integer);
+    { A desktop build's library: the left button (a finger on the Steam
+      Deck's screen, which comes as the mouse) pressed on a cover or the
+      box under the covers - a drag may begin (zip 665; the owner
+      2026-12-05: "touch devices Library responded to swipe-up/down by
+      scrolling the library"). A touch build's box has its own finger.
+      @param(Sender  the cover or the scroll box)
+      @param(Button  which button)
+      @param(Shift  the modifier keys)
+      @param(X  where, in Sender's units)
+      @param(Y  where, in Sender's units) }
+    procedure LibDragDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+    { The pointer moved with the button down: past TAP_SLOP up or down it
+      is a drag, and the covers follow it.
+      @param(Sender  the control that has the mouse)
+      @param(Shift  the modifier keys)
+      @param(X  where, in Sender's units)
+      @param(Y  where, in Sender's units) }
+    procedure LibDragMove(Sender: TObject; Shift: TShiftState; X, Y: Single);
+    { The button let go: the drag ends (a cover's click after a drag
+      opens nothing - CoverClick reads FLibDragged).
+      @param(Sender  the control that has the mouse)
+      @param(Button  which button)
+      @param(Shift  the modifier keys)
+      @param(X  where, in Sender's units)
+      @param(Y  where, in Sender's units) }
+    procedure LibDragUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+    { Settings > Storage (zip 669; the owner 2026-12-05 12:40: "Add the
+      storage menu to settings"): a row per place that is ON, in the order
+      of use - what it holds and its free space - then Other drives (the
+      found ones that are off - zip 676), Book indexes (the store's size,
+      the old "Book storage" row) and Back. The drives found are merged
+      into FStorePlaces first.
+      @param(ASel  what to select: a place's index, or STORE_ROW_*) }
+    procedure ShowStoragePage(ASel: Integer);
+    { Storage's Other drives (zip 676; the owner 13:49 of a computer's
+      drives all on the page: "OK, loads of places to store on my laptop
+      of course" - and "OK" to this): the places found that are OFF, each
+      opening its page (Use this place turns it on: then it is on the
+      Storage page, last in the order), Back.
+      @param(ASelPlace  the place to select (its index), else the first) }
+    procedure ShowStoreOthers(ASelPlace: Integer);
+    { A row of Other drives chosen.
+      @param(AIndex  the row) }
+    procedure StoreOthersChosen(AIndex: Integer);
+    { Back from a place's page: Storage (a place on) or Other drives (one
+      off), on its row (zip 676). }
+    procedure StorePlaceBack;
+    { A place's own page: Use this place, Downloads up to, Cache up to,
+      Move up / down, Clear the cache here, Back; its use at the foot.
+      @param(AIndex  the place in FStorePlaces)
+      @param(ASelKind  the PLACE_ROW_ to select, when it is shown) }
+    procedure ShowStorePlace(AIndex, ASelKind: Integer);
+    { A row of the Storage page chosen.
+      @param(AIndex  the row) }
+    procedure StorageChosen(AIndex: Integer);
+    { A row of a place's page chosen.
+      @param(AIndex  the row) }
+    procedure StorePlaceChosen(AIndex: Integer);
+    { Left / right on a place's page: its on / off or a limit stepped.
+      @param(ADelta  -1 or +1) }
+    procedure StorePlaceStep(ADelta: Integer);
+    { A place as the pages name it: "This Steam Deck", "This computer",
+      "Drive E:", a drive's or folder's own name.
+      @param(AIndex  the place in FStorePlaces)
+      @returns(the name) }
+    function StorePlaceName(AIndex: Integer): string;
+    { What a place holds now: its downloaded books, its cached copies and
+      its free space (this device's own: a desktop's books are the files
+      Download book wrote; a phone's, its Books folder's).
+      @param(AIndex  the place in FStorePlaces)
+      @param(ABooks  the books' bytes)
+      @param(ACache  the cached copies' bytes)
+      @param(AFree  free bytes, -1 not known)
+      @param(ANBooks  how many books)
+      @param(ANCache  how many copies)
+      @returns(@false when the place is not there now - all 0) }
+    function StorePlaceUse(AIndex: Integer; out ABooks, ACache, AFree: Int64; out ANBooks, ANCache: Integer): Boolean;
+    { Clear the cache here: every cached copy of the place deleted but the
+      open book's (it is being read from it).
+      @param(AIndex  the place in FStorePlaces) }
+    procedure ClearStoreCache(AIndex: Integer);
+    { Book indexes' value: the store's size and what it holds ("< 100 MB,
+      25 MB used >"), as the old "Book storage" row said it.
+      @returns(the words) }
+    function StoreIndexesValue: string;
+    { FStreams' OnKnown: a paired BookManager's last address changed - kept
+      (zip 671).
+      @param(AText  them all, id=host:port a line) }
+    procedure StreamKnown(const AText: string);
+    { Look on this network: how far it has come, into the link panel (zip
+      673).
+      @param(ADone  addresses asked)
+      @param(ATotal  to ask)
+      @param(AFound  "name at address" each BookManager found)
+      @param(AFinished  the end) }
+    procedure LinkScanned(ADone, ATotal: Integer; const AFound: TArray<string>; AFinished: Boolean);
+    { The BookManagers the link panel lists (zip 675): those heard, then
+      those paired and not heard - each once, by its id.
+      @param(AIds  their ids, lower case)
+      @param(ANames  their names as shown (nick, else name; "BookManager
+        on " left off))
+      @param(AHeard  heard now)
+      @param(APaired  this reader holds a token for it)
+      @param(AHosts  the address heard at ('' when not heard))
+      @param(APorts  the port heard at (0 when not heard)) }
+    procedure LinkManagers(out AIds, ANames: TArray<string>; out AHeard, APaired: TArray<Boolean>;
+      out AHosts: TArray<string>; out APorts: TArray<Integer>);
+    { A BookManager's state as its row says it: "paired - 27 books",
+      "paired - not on the network", "not paired".
+      @param(AId  its id)
+      @param(AHeard  heard now)
+      @param(APaired  paired)
+      @returns(the words) }
+    function LinkManagerState(const AId: string; AHeard, APaired: Boolean): string;
+    { The link site's pairing (its code, or Looking for your BookManagers
+      in an account), its Cancel going back to AFrom (zip 675: StartPairing's
+      own part, also reached from an unpaired BookManager's box).
+      @param(AFrom  MODE_MAIN, MODE_FOLDERS, MODE_START or MODE_LINK) }
+    procedure StartSitePairing(AFrom: Integer);
+    { The storage places as a download or an offer is put in them (zip
+      677): FStorePlaces in their order, each with its folders and limit;
+      this device's own downloads counted by FDownloads on a desktop (its
+      Books folder holds EpubBuilder's books too).
+      @returns(StoreChooseDownload's places) }
+    function StoreTargets: TArray<TStoreTarget>;
+    { The library shown has nothing to show (DrawLibrary): another is shown
+      instead - Private when a paired BookManager is on the network and has
+      answered, else Public (zip 680; ui-design 1, AN EMPTY LIBRARY). Not
+      in the first LIB_LOOK_MS of a run, not while a paired BookManager's
+      list is coming, not while a library chosen waits for a pairing; never
+      away from Public (always there - its list may still be coming).
+      @returns(another was chosen - shown at once after this drawing) }
+    function EmptyLibraryMove: Boolean;
+    { The downloaded book ABook's file, when it may be moved to another
+      storage place (zip 685): not streamed, the reader's own copy
+      (DeviceCopyFile), no move under way. The open book too (zip 686: it
+      is closed before it is moved).
+      @param(ABook  the book)
+      @returns(its file; '' = not) }
+    function MovableFile(const ABook: string): string;
+    { The storage places a file of ASize bytes in AFolder may move to: on,
+      with room for it, not where it is.
+      @param(AFolder  where it is)
+      @param(ASize  its bytes)
+      @returns(the places, in the Storage order) }
+    function MoveTargetsFor(const AFolder: string; ASize: Int64): TArray<TStoreTarget>;
+    { This book > Move to...: the places with room for it, Back. }
+    procedure ShowMoveTo;
+    { A row of Move to... chosen: the book copied there.
+      @param(AIndex  the row) }
+    procedure MoveToChosen(AIndex: Integer);
+    { The copy's progress (the window's thread).
+      @param(ADone  bytes copied)
+      @param(ATotal  the book's) }
+    procedure MoveStep(ADone, ATotal: Int64);
+    { The move ended (the window's thread): the library, the downloads list
+      and the settings follow the file - or why not.
+      @param(AFrom  the file it was)
+      @param(ATo  the file it is ('' = not moved))
+      @param(AWhy  why not) }
+    procedure MoveDone(const AFrom, ATo, AWhy: string);
+    { The move's box: Cancel (A / Enter, B / Esc too).
+      @param(Sender  the box) }
+    procedure MoveCancelClick(Sender: TObject);
+    { The open book closed - its place kept by RememberBook first (zip 687:
+      the library never has a book open behind it - the owner: "It should
+      not be open when on the library screen"). Nothing when none is. }
+    procedure CloseOpenBook;
+    { MoveStep queued from the copy's thread with its own copies.
+      @param(ADone  bytes copied)
+      @param(ATotal  the book's) }
+    procedure QueueMoveStep(ADone, ATotal: Int64);
+    { MoveDone queued from the copy's thread with its own copies.
+      @param(AFrom  the file it was)
+      @param(ATo  the file it is ('' = not moved))
+      @param(AWhy  why not) }
+    procedure QueueMoveDone(const AFrom, ATo, AWhy: string);
+    { The places told to uStreamBook for the offers (its thread): at each
+      SaveSettings and when streaming starts (zip 677). }
+    procedure PublishStoreTargets;
   end;
 
 var
@@ -2193,10 +2427,6 @@ uses
   Posix.Unistd,
   // and RenameFile's (H2443, owner's build 2026-11-27)
   Posix.Stdio,
-  {$ENDIF}
-  {$IFDEF IOS}
-  // BookManager's address asked for (zip 409; iOS has no sync dialogs)
-  FMX.DialogService.Async,
   {$ENDIF}
   // a TV: the remote's OK and Menu given FMX keys (TvKeyMappings)
   FMX.KeyMapping,
@@ -2297,6 +2527,37 @@ const
   MODE_SITE = 15;
   { Sign out of the link site: Sign out / Keep (zip 638). }
   MODE_SIGN_OUT = 16;
+  { Settings > Storage: the places and Book indexes (zip 669). }
+  MODE_STORAGE = 17;
+  { A storage place's own page (zip 669). }
+  MODE_STORE_PLACE = 18;
+  { Clear the cache here: Clear / Keep (zip 669). }
+  MODE_STORE_CLEAR = 19;
+  { Storage's Other drives: the places found that are off (zip 676). }
+  MODE_STORE_OTHERS = 20;
+  { This book > Move to...: the places with room for it (zip 685). }
+  MODE_MOVE_TO = 21;
+  { The Storage page's row Book indexes (FStoreRows; a place is its
+    index). }
+  STORE_ROW_INDEXES = -1;
+  { The Storage page's Back. }
+  STORE_ROW_BACK = -2;
+  { The Storage page's Other drives (zip 676). }
+  STORE_ROW_OTHERS = -3;
+  { A place's page's rows (FPlaceRows): Use this place. }
+  PLACE_ROW_ON = 0;
+  { Downloads up to. }
+  PLACE_ROW_DOWNLOADS = 1;
+  { Cache up to. }
+  PLACE_ROW_CACHE = 2;
+  { Move up. }
+  PLACE_ROW_UP = 3;
+  { Move down. }
+  PLACE_ROW_LATER = 4;
+  { Clear the cache here. }
+  PLACE_ROW_CLEAR = 5;
+  { Back. }
+  PLACE_ROW_BACK = 6;
   { The link site's panel's rows (FSiteRows): Open in browser (a
     desktop: the site's page with the code in it). }
   SITE_ROW_OPEN = 0;
@@ -2316,8 +2577,10 @@ const
   { The web library shown is asked for its list again this often until
     it answers, ms (the Apple TV's minute). }
   WEB_LOOK_MS = 60000;
-  { The link panel's rows (FLinkRows, zip 437): Address... (an iPhone /
-    iPad types BookManager's address). }
+  { The link panel's rows (FLinkRows, zip 437): Look on this network /
+    Stop looking (zip 673; it was Address... - an iPhone / iPad typed
+    BookManager's address in the system's dialog, every reader in 671 -
+    672). }
   LINK_ROW_ADDRESS = 0;
   { Refuse (a code shown). }
   LINK_ROW_REFUSE = 1;
@@ -2325,6 +2588,15 @@ const
   LINK_ROW_CANCEL = 2;
   { Done. }
   LINK_ROW_DONE = 3;
+  { A BookManager's row (FLinkRowIds has its id; zip 675). }
+  LINK_ROW_MANAGER = 4;
+  { An unpaired BookManager's box: Pair through the link site. }
+  LINK_ROW_SITE = 5;
+  { An unpaired BookManager's box, in an account: Try again now (its
+    ticket). }
+  LINK_ROW_TICKET = 6;
+  { An unpaired BookManager's box: Back to the list. }
+  LINK_ROW_BACK = 7;
   { A TV: a held key (OK, Play / Pause, Menu) coming down again within
     this many ms of its last coming down is a repeat, not a press (zip
     394; a key up lost: after this, a press). }
@@ -3739,6 +4011,15 @@ begin
     // no touches there); a desktop's covers take their own clicks
     FLibScroll.OnMouseDown := LibScrollMouseDown;
     FLibScroll.OnMouseUp := LibScrollMouseUp;
+  end
+  else
+  begin
+    // a desktop build: a drag on the box or on a cover scrolls it too
+    // (zip 665 - the Steam Deck's screen and a desktop's touch screen
+    // give the finger as the mouse)
+    FLibScroll.OnMouseDown := LibDragDown;
+    FLibScroll.OnMouseMove := LibDragMove;
+    FLibScroll.OnMouseUp := LibDragUp;
   end;
 end;
 
@@ -3809,6 +4090,8 @@ var
   { The cover chosen before (zip 521): its place and its book. }
   WasSel: Integer;
   WasName: string;
+  { A book was open: it is the cover chosen (zip 689). }
+  FromBook: Boolean;
 begin
   DebugLog('library: showing');
   // the cover chosen (the pad's, a TV's): kept on its book after the
@@ -3829,10 +4112,37 @@ begin
   StopPlaying;
   lbToc.Visible := False;
   Splitter1.Visible := False;
-  // the open book first, with where it is
+  // the open book first, with where it is - and its cover the one chosen
+  // (zip 689: "the book you were just reading should be highlighted")
+  FromBook := not LibraryShowing and (EpubUnum1.Book <> nil) and (FBookFile <> '');
   RememberBook;
+  if FromBook then
+  begin
+    WasSel := 0;
+    WasName := BookFileName(FBookFile);
+  end;
+  // ...and CLOSED (zip 687 - the owner 2026-12-05 14:37: "That isn't the
+  // open book - it's the last one I was reading / It should not be open
+  // when on the library screen"): its file is free (moved, removed, its
+  // copy dropped, read from its download at once); its cover opens it
+  // again at its place. Until 687 it stayed open behind the library, and
+  // every "not the open book" rule held for it
+  CloseOpenBook;
   RefreshBooks;
-  DrawLibrary(WasSel, WasName);
+  DrawLibrary(WasSel, WasName, FromBook);
+end;
+
+procedure TfrmMain.CloseOpenBook;
+begin
+  if EpubUnum1.Book = nil then
+    Exit;
+  DebugLog('library: ' + ExtractFileName(FBookFile) + ' closed - its place kept');
+  StopPlaying;
+  EpubUnum1.Active := False;
+  View1.Clear;
+  FBookFile := '';
+  FAudioPath := '';
+  FClip := -1;
 end;
 
 procedure TfrmMain.RefreshBooks;
@@ -3887,8 +4197,11 @@ begin
   DrawLibrary(WasSel, WasName);
 end;
 
-procedure TfrmMain.DrawLibrary(AWasSel: Integer; const AWasName: string);
+procedure TfrmMain.DrawLibrary(AWasSel: Integer; const AWasName: string; AFromBook: Boolean);
 var
+  { The cover to choose (zip 689) and its book's file name. }
+  SelAt: Integer;
+  SelName, Lib: string;
   I, K: Integer;
   Img: TImage;
   F: string;
@@ -3986,8 +4299,24 @@ begin
       Img.Hint := Img.Hint + Format(' (%d)', [FRecent[I].Year]);
     if FRecent[I].Genre <> '' then
       Img.Hint := Img.Hint + ' - ' + FRecent[I].Genre;
-    Img.ShowHint := True;
+    // never in Big Picture or on the Steam Deck (zip 664, the owner
+    // 2026-12-05 11:18 of the Deck: "it's showing ToolTips - these do not
+    // go away, better if they never showed in the first place"): a
+    // windowed desktop's mouse only (a touch build's cover takes no mouse
+    // - HitTest above). ShowHint False alone was NOT enough (664 on the
+    // Deck, 12:14: the tooltip still there, over the About box too):
+    // there is no hint text at all
+    if TouchBuild or SteamBigPicture or SteamOnDeck then
+      Img.Hint := '';
+    Img.ShowHint := Img.Hint <> '';
     Img.OnClick := CoverClick;
+    // a drag that begins on a cover scrolls the library (zip 665)
+    if not TouchBuild then
+    begin
+      Img.OnMouseDown := LibDragDown;
+      Img.OnMouseMove := LibDragMove;
+      Img.OnMouseUp := LibDragUp;
+    end;
     F := CoverFile(FRecent[I].FileName);
     Tick := TThread.GetTickCount;
     if FileExists(F) then
@@ -4080,9 +4409,9 @@ begin
       lblLibTitle.Height := 64;
       lblLibTitle.TextSettings.Font.Size := 28;
     end;
-    // shown while empty too where it has the Menu button (the only way to
-    // the menu with the bar hidden)
-    lblLibTitle.Visible := (Here + Away + Checking + Hidden > 0) or (layTouch <> nil);
+    // in EVERY layout, empty too (ui-design 3.7 - zip 680: Big Picture's
+    // empty Downloaded had no title and no clock, 2026-12-05 14:07)
+    lblLibTitle.Visible := True;
   end;
   // a desktop's library bar (zip 562): the same words, and the order
   if lblLibBarTitle <> nil then
@@ -4100,6 +4429,12 @@ begin
     DebugLog(Format('library: %d book(s) not sure yet (a spinner) - known within %d ms of the start', [Checking,
       LIB_LOOK_MS]));
   lblLibrary.Visible := (Here + Away + Checking = 0) and (Length(FScanQueue) = 0) and not FScanReading;
+  // left with an empty library: Private when a paired BookManager is here,
+  // else Public (zip 680 - the owner 2026-12-05 14:07, Downloaded empty in
+  // Big Picture: "If you are left with an empty library you should switch
+  // to private if available or public if no private")
+  if lblLibrary.Visible and (Hidden = 0) and EmptyLibraryMove then
+    lblLibrary.Visible := False;
   {$IF not (Defined(ANDROID) or Defined(IOS))}
   // why it is empty (zip 488 - a desktop paired with the BookManager on
   // the same computer showed "No books yet": its 12 books were the
@@ -4176,18 +4511,40 @@ begin
     recCoverSel.Visible := False;
   LayoutLibrary;
   // the choice back (zip 521): its book where it is now, else the book in
-  // its place (the last when the library is shorter); none on an empty one
-  if (AWasSel >= 0) and (Length(FCoverImages) > 0) then
+  // its place (the last when the library is shorter); none on an empty one.
+  // ALWAYS ONE when there are books (zip 689 - the owner 2026-12-05 14:43:
+  // "When you have finished reading a book the book you were just reading
+  // should be highlighted in the Library / When switching Library always
+  // make the first item in it the active one / The only time you should
+  // see the no book selected library menu is when there are no books"):
+  // the book just read; in a library other than the one drawn last, the
+  // first; else as before; nothing chosen yet - the first
+  SelAt := AWasSel;
+  SelName := AWasName;
+  Lib := ShownLibrary;
+  if not SameText(Lib, FDrawnLibrary) and not AFromBook then
   begin
-    FCoverSel := Min(AWasSel, High(FCoverImages));
-    if AWasName <> '' then
+    if FDrawnLibrary <> '' then
+      DebugLog('library: ' + LibraryName(Lib) + ' shown - its first book chosen');
+    SelAt := 0;
+    SelName := '';
+  end;
+  FDrawnLibrary := Lib;
+  if SelAt < 0 then
+    SelAt := 0;
+  if Length(FCoverImages) > 0 then
+  begin
+    FCoverSel := Min(SelAt, High(FCoverImages));
+    if SelName <> '' then
       for I := 0 to High(FCoverImages) do
         if (FCoverImages[I].Tag >= 0) and (FCoverImages[I].Tag <= High(FRecent)) and
-          SameText(BookFileName(FRecent[FCoverImages[I].Tag].FileName), AWasName) then
+          SameText(BookFileName(FRecent[FCoverImages[I].Tag].FileName), SelName) then
         begin
           FCoverSel := I;
           Break;
         end;
+    if AFromBook then
+      DebugLog('library: the book just read chosen - cover ' + IntToStr(FCoverSel));
     ShowCoverSelection;
   end;
   UpdateControls;
@@ -4406,6 +4763,12 @@ var
 begin
   // only the mouse comes here (the pad's choice is PadPress's own)
   PointerUsed;
+  // the end of a drag that scrolled the library opens nothing (zip 665)
+  if FLibDragged then
+  begin
+    FLibDragged := False;
+    Exit;
+  end;
   I := (Sender as TImage).Tag;
   CoverChosen(I);
 end;
@@ -4533,6 +4896,471 @@ begin
         CoverChosen(FCoverImages[I].Tag);
       Exit;
     end;
+end;
+
+procedure TfrmMain.LibDragDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+begin
+  PointerUsed;
+  FLibDragged := False;
+  FLibDragDown := (Button = TMouseButton.mbLeft) and (FLibScroll <> nil) and (Sender is TControl);
+  if not FLibDragDown then
+    Exit;
+  // the form's units: a cover moves with the scroll, the form does not
+  FLibDragFrom := TControl(Sender).LocalToAbsolute(PointF(X, Y)).Y;
+  FLibDragTop := FLibScroll.ViewportPosition.Y;
+end;
+
+procedure TfrmMain.LibDragMove(Sender: TObject; Shift: TShiftState; X, Y: Single);
+var
+  At, Top, Most, Bottom: Single;
+  I: Integer;
+begin
+  if not FLibDragDown or (FLibScroll = nil) or not (Sender is TControl) then
+    Exit;
+  At := TControl(Sender).LocalToAbsolute(PointF(X, Y)).Y;
+  // a tap's own wobble is no drag
+  if not FLibDragged and (Abs(At - FLibDragFrom) <= TAP_SLOP) then
+    Exit;
+  FLibDragged := True;
+  // no further than the last row and its gap (the covers' places are the
+  // scrolled content's, as in LibScrollMouseUp)
+  Bottom := 0;
+  for I := 0 to High(FCoverImages) do
+    Bottom := Max(Bottom, FCoverImages[I].BoundsRect.Bottom);
+  Most := Max(Single(0), Bottom + COVER_GAP - FLibScroll.Height);
+  // the covers follow the finger: drawn up, they go up
+  Top := Max(Single(0), Min(Most, FLibDragTop - (At - FLibDragFrom)));
+  if not SameValue(Top, FLibScroll.ViewportPosition.Y, 0.5) then
+    FLibScroll.ViewportPosition := PointF(FLibScroll.ViewportPosition.X, Top);
+end;
+
+procedure TfrmMain.LibDragUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+begin
+  // FLibDragged stays until the next press: the click that may follow
+  // this (a cover's) reads it
+  if FLibDragDown and FLibDragged then
+    DebugLog(Format('library: dragged - the covers scrolled to %.0f', [FLibScroll.ViewportPosition.Y]));
+  FLibDragDown := False;
+end;
+
+function TfrmMain.StoreIndexesValue: string;
+begin
+  // the size chosen, and what is kept now (zip 397)
+  if FStoreUsed >= 0 then
+    Result := Format('%s  %s, %s used  %s', [#$2039, StoreText(Int64(StoreBudgetMB) * 1024 * 1024),
+      StoreText(FStoreUsed), #$203A])
+  else
+    Result := Format('%s  %s  %s', [#$2039, StoreText(Int64(StoreBudgetMB) * 1024 * 1024), #$203A]);
+end;
+
+function TfrmMain.StorePlaceName(AIndex: Integer): string;
+var
+  P: string;
+begin
+  Result := '';
+  if (AIndex < 0) or (AIndex > High(FStorePlaces)) then
+    Exit;
+  P := FStorePlaces[AIndex].Place;
+  if P = '' then
+  begin
+    if SteamOnDeck then
+      Result := 'This Steam Deck'
+    else
+      Result := 'This ' + DeviceWord;
+  end
+  // Windows: 'E:\'
+  else if (Length(P) >= 2) and (Length(P) <= 3) and (P[2] = ':') then
+    Result := 'Drive ' + Copy(P, 1, 2)
+  else
+    Result := ExtractFileName(ExcludeTrailingPathDelimiter(P));
+  if Result = '' then
+    Result := P;
+end;
+
+function TfrmMain.StorePlaceUse(AIndex: Integer; out ABooks, ACache, AFree: Int64;
+  out ANBooks, ANCache: Integer): Boolean;
+var
+  P: string;
+  {$IF not Defined(ANDROID) and not Defined(IOS)}
+  F: string;
+  {$ENDIF}
+begin
+  ABooks := 0;
+  ACache := 0;
+  AFree := -1;
+  ANBooks := 0;
+  ANCache := 0;
+  Result := False;
+  if (AIndex < 0) or (AIndex > High(FStorePlaces)) then
+    Exit;
+  P := FStorePlaces[AIndex].Place;
+  if P = '' then
+  begin
+    {$IF Defined(ANDROID) or Defined(IOS)}
+    // a phone's Books folder is the reader's own
+    ABooks := StoreFolderBytes(FBooksFolder, '*.epub', ANBooks);
+    {$ELSE}
+    // a desktop's Books folder holds EpubBuilder's books too: only what
+    // Download book wrote (zip 648)
+    for F in FDownloads do
+      if FileExists(F) then
+      begin
+        Inc(ABooks, TFile.GetSize(F));
+        Inc(ANBooks);
+      end;
+    {$ENDIF}
+    ACache := StoreFolderBytes(StreamCacheFolder, '*.epub', ANCache);
+    AFree := StoreFree(FBooksFolder);
+    Result := True;
+    Exit;
+  end;
+  // a drive taken out, a folder's share gone: away
+  if not DirectoryExists(P) then
+    Exit;
+  ABooks := StoreFolderBytes(StorePlaceBooks(P, FBooksFolder), '*.epub', ANBooks);
+  ACache := StoreFolderBytes(StorePlaceCache(P, StreamCacheFolder), '*.epub', ANCache);
+  AFree := StoreFree(P);
+  Result := True;
+end;
+
+procedure TfrmMain.ShowStoragePage(ASel: Integer);
+var
+  Items: TArray<TPadMenuItem>;
+  I, NB, NC, Off, Sel: Integer;
+  Books, Cache, Free_: Int64;
+  Value: string;
+begin
+  FStorePlaces := StorePlacesMerged(FStorePlaces, StoreDrivesFound);
+  Items := nil;
+  FStoreRows := nil;
+  Off := 0;
+  // the places ON, in their order of use (zip 676: the ones off are under
+  // Other drives - a computer has many drives)
+  for I := 0 to High(FStorePlaces) do
+  begin
+    if not FStorePlaces[I].Used then
+    begin
+      Inc(Off);
+      Continue;
+    end;
+    if not StorePlaceUse(I, Books, Cache, Free_, NB, NC) then
+      Value := 'not here now'
+    else
+      Value := Format('books %s, cache %s, %s free', [StoreText(Books), StoreText(Cache), StoreText(Free_)]);
+    Items := Items + [TPadMenu.Item(StorePlaceName(I), Value)];
+    FStoreRows := FStoreRows + [I];
+  end;
+  if Off > 0 then
+  begin
+    Items := Items + [TPadMenu.Item('Other drives', Format('%d %s', [Off, #$203A]))];
+    FStoreRows := FStoreRows + [STORE_ROW_OTHERS];
+  end;
+  Items := Items + [TPadMenu.Item('Book indexes', StoreIndexesValue)];
+  FStoreRows := FStoreRows + [STORE_ROW_INDEXES];
+  Items := Items + [TPadMenu.Item('Back')];
+  FStoreRows := FStoreRows + [STORE_ROW_BACK];
+  Sel := 0;
+  for I := 0 to High(FStoreRows) do
+    if FStoreRows[I] = ASel then
+      Sel := I;
+  FMenuMode := MODE_STORAGE;
+  PadMenuColors;
+  FPadMenu.Show('Storage', Items, Sel, Format('In this order. %s is always left free on each.',
+    [StoreText(STORE_RESERVE)]));
+end;
+
+procedure TfrmMain.ShowStoreOthers(ASelPlace: Integer);
+var
+  Items: TArray<TPadMenuItem>;
+  I, NB, NC, Sel: Integer;
+  Books, Cache, Free_: Int64;
+  Value: string;
+begin
+  Items := nil;
+  FStoreOthers := nil;
+  Sel := 0;
+  for I := 0 to High(FStorePlaces) do
+  begin
+    if FStorePlaces[I].Used then
+      Continue;
+    if not StorePlaceUse(I, Books, Cache, Free_, NB, NC) then
+      Value := 'not here now'
+    else if NB + NC > 0 then
+      // turned off with books on it: still read
+      Value := Format('off - books %s, cache %s', [StoreText(Books), StoreText(Cache)])
+    else
+      Value := Format('off - %s free', [StoreText(Free_)]);
+    if I = ASelPlace then
+      Sel := Length(Items);
+    Items := Items + [TPadMenu.Item(StorePlaceName(I), Value)];
+    FStoreOthers := FStoreOthers + [I];
+  end;
+  Items := Items + [TPadMenu.Item('Back')];
+  FStoreOthers := FStoreOthers + [-1];
+  FMenuMode := MODE_STORE_OTHERS;
+  PadMenuColors;
+  FPadMenu.Show('Other drives', Items, Sel, 'Off: nothing new is kept there. Choose one to turn it on.');
+end;
+
+procedure TfrmMain.StoreOthersChosen(AIndex: Integer);
+begin
+  if (AIndex < 0) or (AIndex > High(FStoreOthers)) then
+    Exit;
+  if FStoreOthers[AIndex] < 0 then
+    ShowStoragePage(STORE_ROW_OTHERS)
+  else
+    ShowStorePlace(FStoreOthers[AIndex], PLACE_ROW_ON);
+end;
+
+procedure TfrmMain.StorePlaceBack;
+begin
+  if (FStorePlace >= 0) and (FStorePlace <= High(FStorePlaces)) and not FStorePlaces[FStorePlace].Used then
+    ShowStoreOthers(FStorePlace)
+  else
+    ShowStoragePage(FStorePlace);
+end;
+
+procedure TfrmMain.ShowStorePlace(AIndex, ASelKind: Integer);
+var
+  Items: TArray<TPadMenuItem>;
+  P: TStorePlace;
+  NB, NC, I, Sel, Prev, Next: Integer;
+  Books, Cache, Free_: Int64;
+  Here: Boolean;
+  Foot: string;
+
+  procedure AddRow(AKind: Integer; const AItem: TPadMenuItem);
+  begin
+    Items := Items + [AItem];
+    FPlaceRows := FPlaceRows + [AKind];
+  end;
+
+begin
+  if (AIndex < 0) or (AIndex > High(FStorePlaces)) then
+  begin
+    ShowStoragePage(0);
+    Exit;
+  end;
+  FStorePlace := AIndex;
+  P := FStorePlaces[AIndex];
+  Here := StorePlaceUse(AIndex, Books, Cache, Free_, NB, NC);
+  Items := nil;
+  FPlaceRows := nil;
+  if P.Place = '' then
+    AddRow(PLACE_ROW_ON, TPadMenu.Item('Use this place', 'always'))
+  else if P.Used then
+    AddRow(PLACE_ROW_ON, TPadMenu.Item('Use this place', 'On'))
+  else
+    AddRow(PLACE_ROW_ON, TPadMenu.Item('Use this place', 'Off'));
+  AddRow(PLACE_ROW_DOWNLOADS, TPadMenu.Item('Downloads up to', Format('%s  %s  %s', [#$2039,
+    StoreLimitText(P.DownloadsMB), #$203A])));
+  AddRow(PLACE_ROW_CACHE, TPadMenu.Item('Cache up to', Format('%s  %s  %s', [#$2039, StoreLimitText(P.CacheMB),
+    #$203A])));
+  // the order is of the places ON (zip 676): their neighbours there
+  if P.Used then
+  begin
+    Prev := -1;
+    for I := AIndex - 1 downto 0 do
+      if (Prev < 0) and FStorePlaces[I].Used then
+        Prev := I;
+    Next := -1;
+    for I := AIndex + 1 to High(FStorePlaces) do
+      if (Next < 0) and FStorePlaces[I].Used then
+        Next := I;
+    if Prev >= 0 then
+      AddRow(PLACE_ROW_UP, TPadMenu.Item('Move up', 'used before ' + StorePlaceName(Prev)));
+    if Next >= 0 then
+      AddRow(PLACE_ROW_LATER, TPadMenu.Item('Move down', 'used after ' + StorePlaceName(Next)));
+  end;
+  if NC > 0 then
+    AddRow(PLACE_ROW_CLEAR, TPadMenu.Item('Clear the cache here', StoreText(Cache)));
+  AddRow(PLACE_ROW_BACK, TPadMenu.Item('Back'));
+  Sel := 0;
+  for I := 0 to High(FPlaceRows) do
+    if FPlaceRows[I] = ASelKind then
+      Sel := I;
+  if not Here then
+    Foot := 'Not here now - what it holds is kept for when it is back.'
+  else
+    Foot := Format('Books %s (%d), cache %s (%d), %s free. %s is always left free.', [StoreText(Books), NB,
+      StoreText(Cache), NC, StoreText(Free_), StoreText(STORE_RESERVE)]);
+  FMenuMode := MODE_STORE_PLACE;
+  PadMenuColors;
+  FPadMenu.Show(StorePlaceName(AIndex), Items, Sel, Foot);
+end;
+
+procedure TfrmMain.StorageChosen(AIndex: Integer);
+begin
+  if (AIndex < 0) or (AIndex > High(FStoreRows)) then
+    Exit;
+  case FStoreRows[AIndex] of
+    STORE_ROW_BACK:
+      begin
+        ShowPadMenu;
+        SelectMain(MENU_STORE);
+      end;
+    // a tap (or OK) is a step up; on the value's arrow back a step down
+    // (as the old Book storage row, zip 421)
+    STORE_ROW_INDEXES:
+      StepStore(IfThen(FPadMenu.TapBack, -1, 1));
+    STORE_ROW_OTHERS:
+      ShowStoreOthers(-1);
+  else
+    ShowStorePlace(FStoreRows[AIndex], PLACE_ROW_ON);
+  end;
+end;
+
+procedure TfrmMain.StorePlaceStep(ADelta: Integer);
+var
+  Kind, I, Last: Integer;
+  T: TStorePlace;
+  Targets: TArray<TStoreTarget>;
+  Keep: string;
+begin
+  if (FStorePlace < 0) or (FStorePlace > High(FStorePlaces)) or (FPadMenu.Selected < 0) or
+    (FPadMenu.Selected > High(FPlaceRows)) then
+    Exit;
+  Kind := FPlaceRows[FPadMenu.Selected];
+  case Kind of
+    PLACE_ROW_ON:
+      begin
+        // this device's own is always used
+        if FStorePlaces[FStorePlace].Place = '' then
+          Exit;
+        if FStorePlaces[FStorePlace].Used then
+          FStorePlaces[FStorePlace].Used := False
+        else
+        begin
+          // turned on: LAST in the order of the places on (zip 676)
+          T := FStorePlaces[FStorePlace];
+          T.Used := True;
+          Delete(FStorePlaces, FStorePlace, 1);
+          Last := -1;
+          for I := 0 to High(FStorePlaces) do
+            if FStorePlaces[I].Used then
+              Last := I;
+          Insert(T, FStorePlaces, Last + 1);
+          FStorePlace := Last + 1;
+        end;
+      end;
+    PLACE_ROW_DOWNLOADS:
+      FStorePlaces[FStorePlace].DownloadsMB := StoreLimitStep(FStorePlaces[FStorePlace].DownloadsMB, ADelta);
+    PLACE_ROW_CACHE:
+      FStorePlaces[FStorePlace].CacheMB := StoreLimitStep(FStorePlaces[FStorePlace].CacheMB, ADelta);
+  else
+    Exit;
+  end;
+  // a cache limit lowered (or Off): the copies over it go at once - the
+  // least used first, never the open book's (zip 679, Storage rule 6); the
+  // Cached marks with them
+  if Kind = PLACE_ROW_CACHE then
+  begin
+    Targets := StoreTargets;
+    Keep := '';
+    if (EpubUnum1.Book <> nil) and IsStreamName(FBookFile) then
+      Keep := StreamCopyFile(FBookFile);
+    if (FStorePlace <= High(Targets)) and (StoreTrimCache(Targets[FStorePlace], Keep) > 0) and LibraryShowing and
+      not FOpening then
+      ShowLibrary;
+  end;
+  DebugLog(Format('storage: %s - used %s, downloads up to %s, cache up to %s', [StorePlaceName(FStorePlace),
+    BoolToStr(FStorePlaces[FStorePlace].Used, True), StoreLimitText(FStorePlaces[FStorePlace].DownloadsMB),
+    StoreLimitText(FStorePlaces[FStorePlace].CacheMB)]));
+  SaveSettings;
+  ShowStorePlace(FStorePlace, Kind);
+end;
+
+procedure TfrmMain.StorePlaceChosen(AIndex: Integer);
+var
+  Kind, Other, I: Integer;
+  T: TStorePlace;
+  Books, Cache, Free_: Int64;
+  NB, NC: Integer;
+begin
+  if (AIndex < 0) or (AIndex > High(FPlaceRows)) or (FStorePlace < 0) or (FStorePlace > High(FStorePlaces)) then
+    Exit;
+  Kind := FPlaceRows[AIndex];
+  case Kind of
+    // a tap (or OK) is a step up; on the value's arrow back a step down
+    PLACE_ROW_ON, PLACE_ROW_DOWNLOADS, PLACE_ROW_CACHE:
+      StorePlaceStep(IfThen(FPadMenu.TapBack, -1, 1));
+    PLACE_ROW_UP, PLACE_ROW_LATER:
+      begin
+        // the neighbour among the places ON (zip 676)
+        Other := -1;
+        if Kind = PLACE_ROW_UP then
+        begin
+          for I := FStorePlace - 1 downto 0 do
+            if (Other < 0) and FStorePlaces[I].Used then
+              Other := I;
+        end
+        else
+          for I := FStorePlace + 1 to High(FStorePlaces) do
+            if (Other < 0) and FStorePlaces[I].Used then
+              Other := I;
+        if Other < 0 then
+          Exit;
+        T := FStorePlaces[Other];
+        FStorePlaces[Other] := FStorePlaces[FStorePlace];
+        FStorePlaces[FStorePlace] := T;
+        DebugLog(Format('storage: %s moved to place %d of %d in the order', [StorePlaceName(Other), Other + 1,
+          Length(FStorePlaces)]));
+        SaveSettings;
+        ShowStorePlace(Other, Kind);
+      end;
+    PLACE_ROW_CLEAR:
+      begin
+        StorePlaceUse(FStorePlace, Books, Cache, Free_, NB, NC);
+        FMenuMode := MODE_STORE_CLEAR;
+        PadMenuColors;
+        FPadMenu.ShowText('Clear the cache here', Format('The cached copies on %s (%d, %s) are deleted - the ' +
+          'books stay in their libraries and are read from their servers again, a new copy kept as they are ' +
+          'played. The open book''s copy is kept.', [StorePlaceName(FStorePlace), NC, StoreText(Cache)]),
+          [TPadMenu.Item('Clear'), TPadMenu.Item('Keep')], 1, '');
+      end;
+    PLACE_ROW_BACK:
+      StorePlaceBack;
+  end;
+end;
+
+procedure TfrmMain.ClearStoreCache(AIndex: Integer);
+var
+  Folder, Keep, F: string;
+  Freed: Int64;
+  N: Integer;
+begin
+  if (AIndex < 0) or (AIndex > High(FStorePlaces)) then
+    Exit;
+  Folder := StorePlaceCache(FStorePlaces[AIndex].Place, StreamCacheFolder);
+  // the open book is being read from its copy
+  Keep := '';
+  if (EpubUnum1.Book <> nil) and IsStreamName(FBookFile) then
+    Keep := StreamCopyFile(FBookFile);
+  Freed := 0;
+  N := 0;
+  if (Folder <> '') and TDirectory.Exists(Folder) then
+    for F in TDirectory.GetFiles(Folder, '*.epub') do
+    begin
+      // whole copies only: a .part is a copy being fetched now
+      if not SameText(ExtractFileExt(F), '.epub') or ((Keep <> '') and SameFileName(F, Keep)) then
+        Continue;
+      try
+        Inc(Freed, TFile.GetSize(F));
+        if System.SysUtils.DeleteFile(F) then
+          Inc(N);
+      except
+        on E: Exception do
+          DebugLog('storage: ' + F + ' not deleted: ' + E.Message);
+      end;
+    end;
+  DebugLog(Format('storage: %s - its cache cleared, %d cop(ies), %s (the open book''s kept: %s)',
+    [StorePlaceName(AIndex), N, StoreText(Freed), BoolToStr(Keep <> '', True)]));
+  // the covers' "Cached" marks go with them, and the Cached library's
+  // books (the owner 12:52: "Remember to update cached markers"): listed
+  // again, not only redrawn - then the page over it again
+  if LibraryShowing and not FOpening then
+    ShowLibrary;
+  ShowStorePlace(AIndex, PLACE_ROW_CACHE);
 end;
 
 procedure TfrmMain.EnsureLibraryMeta;
@@ -5120,6 +5948,15 @@ begin
     Exit;
   end;
   Book := ABook;
+  {$IF not Defined(ANDROID)}
+  // the place downloaded to last: first in Download to next time (zip 683;
+  // Android keeps its own in DownloadToChosen)
+  if not SameText(FDownloadTo, AFolder) then
+  begin
+    FDownloadTo := AFolder;
+    SaveSettings;
+  end;
+  {$ENDIF}
   StreamDownloadBook(ABook, AFolder,
     procedure(AFile, AWhy: string)
     begin
@@ -5187,7 +6024,16 @@ function TfrmMain.DownloadPlaceName(const AFolder: string): string;
 var
   Rest: string;
   P: Integer;
+  {$IF not Defined(ANDROID)}
+  T: TStoreTarget;
+  {$ENDIF}
 begin
+  {$IF not Defined(ANDROID)}
+  // a storage place's own name (zip 682: a drive was "Drive")
+  for T in StoreTargets do
+    if SameFileName(ExcludeTrailingPathDelimiter(AFolder), ExcludeTrailingPathDelimiter(T.Books)) then
+      Exit(T.Name);
+  {$ENDIF}
   if SameFileName(ExcludeTrailingPathDelimiter(AFolder), ExcludeTrailingPathDelimiter(FBooksFolder)) then
     Exit('This ' + DeviceWord);
   // the system's own name for it ("SanDisk USB drive", "SD card" - zip
@@ -5209,6 +6055,9 @@ end;
 procedure TfrmMain.DownloadToChosen(AIndex: Integer);
 var
   Book, Folder: string;
+  {$IF not Defined(ANDROID)}
+  Keep, Why: string;
+  {$ENDIF}
 begin
   Book := FDownloadBook;
   FDownloadBook := '';
@@ -5218,6 +6067,26 @@ begin
     FPadMenu.Hide;
     Exit;
   end;
+  {$IF not Defined(ANDROID)}
+  // a storage place (zip 682): its room made (cached copies giving way)
+  // as StoreChooseDownload does, then there
+  if AIndex <= High(FDownloadTargets) then
+  begin
+    FPadMenu.Hide;
+    Keep := StreamCopyFile(Book);
+    if (Keep = '') or not FileExists(Keep) then
+      Keep := '';
+    if StoreChooseDownload([FDownloadTargets[AIndex]], StreamBookSize(Book), Keep, Folder, Why) then
+    begin
+      DebugLog('download: Download to ' + FDownloadTargets[AIndex].Name + ' - ' + Folder);
+      DownloadBookTo(Book, Folder);
+    end
+    else
+      Say('No room for this book', Format('%s has no room for it now: %s.', [FDownloadTargets[AIndex].Name,
+        Why]));
+    Exit;
+  end;
+  {$ENDIF}
   Folder := FDownloadPlaces[AIndex];
   if not SameText(FDownloadTo, Folder) then
   begin
@@ -5561,6 +6430,7 @@ begin
   Result.LinkId := FLinkId;
   Result.LinkTokens := FLinkTokens;
   Result.LinkIds := FLinkIds;
+  Result.LinkHosts := FLinkHosts;
   Result.SiteKey := FSiteKey;
   Result.SiteClaimed := FSiteClaimed;
   Result.SiteTokens := FSiteTokens;
@@ -5571,6 +6441,7 @@ begin
   Result.BooksTrees := FBooksTrees;
   Result.StreamSeen := FStreamSeen;
   Result.Downloads := FDownloads;
+  Result.Storage := FStorePlaces;
   Result.BooksFolder := FBooksFolder;
   Result.Seen := FSeen;
   Result.Recent := FRecent;
@@ -5619,6 +6490,7 @@ begin
   FLinkId := S.LinkId;
   FLinkTokens := S.LinkTokens;
   FLinkIds := S.LinkIds;
+  FLinkHosts := S.LinkHosts;
   FSiteKey := S.SiteKey;
   FSiteClaimed := S.SiteClaimed;
   FSiteTokens := S.SiteTokens;
@@ -5628,6 +6500,7 @@ begin
   FStoreMB := S.StoreMB;
   FStreamSeen := S.StreamSeen;
   FDownloads := S.Downloads;
+  FStorePlaces := S.Storage;
   FLibrarySort := S.LibrarySort;
   FHighUnit := S.HighUnit;
   FHighTrailing := S.HighTrailing;
@@ -5658,6 +6531,353 @@ procedure TfrmMain.SaveSettings;
 begin
   // uReaderSettings (zip 420)
   WriteReaderSettings(SettingsFile, CurrentSettings);
+  // the storage places as the offers' thread reads them (zip 677)
+  PublishStoreTargets;
+end;
+
+function TfrmMain.StoreTargets: TArray<TStoreTarget>;
+var
+  I: Integer;
+  T: TStoreTarget;
+  {$IF not Defined(ANDROID) and not Defined(IOS)}
+  F, Own: string;
+  {$ENDIF}
+begin
+  // this device's own always among them
+  FStorePlaces := StorePlacesMerged(FStorePlaces, nil);
+  Result := nil;
+  for I := 0 to High(FStorePlaces) do
+  begin
+    T := Default(TStoreTarget);
+    T.Name := StorePlaceName(I);
+    T.Root := FStorePlaces[I].Place;
+    T.Books := StorePlaceBooks(FStorePlaces[I].Place, FBooksFolder);
+    T.Cache := StorePlaceCache(FStorePlaces[I].Place, StreamCacheFolder);
+    T.Used := FStorePlaces[I].Used;
+    T.DownloadsMB := FStorePlaces[I].DownloadsMB;
+    T.CacheMB := FStorePlaces[I].CacheMB;
+    T.Files := nil;
+    {$IF not Defined(ANDROID) and not Defined(IOS)}
+    // a desktop's own Books folder: only what Download book wrote counts
+    if FStorePlaces[I].Place = '' then
+    begin
+      Own := IncludeTrailingPathDelimiter(ExpandFileName(FBooksFolder));
+      T.Listed := True;
+      for F in FDownloads do
+        if SameText(Copy(ExpandFileName(F), 1, Length(Own)), Own) then
+          T.Files := T.Files + [F];
+    end;
+    {$ENDIF}
+    Result := Result + [T];
+  end;
+end;
+
+function TfrmMain.EmptyLibraryMove: Boolean;
+var
+  Shown, Target, T: string;
+  Info: TWebLibraryInfo;
+begin
+  Result := False;
+  if FLibraryPending or FOpening or (TThread.GetTickCount64 - FStartedAt < LIB_LOOK_MS) then
+    Exit;
+  Shown := ShownLibrary;
+  // Public, or another web library: the last place to go - stays
+  if WebLibraryInfo(Shown, Info) then
+    Exit;
+  if Shown = LIBRARY_BOOKMANAGER then
+  begin
+    // a paired BookManager's list on its way: not empty yet
+    for T in FBooksTrees do
+      if IsStreamName(T) and not IsWebName(T) and StreamListing(T) then
+        Exit;
+    Target := LIBRARY_PUBLIC;
+  end
+  else if BookManagerUp then
+    Target := LIBRARY_BOOKMANAGER
+  else
+    Target := LIBRARY_PUBLIC;
+  DebugLog(Format('library: %s has no books to show - %s shown instead', [LibraryName(Shown),
+    LibraryName(Target)]));
+  FLibraryChoice := Target;
+  SaveSettings;
+  if Target = LIBRARY_PUBLIC then
+    WebLook(True);
+  // after this drawing (DrawLibrary is under way)
+  TThread.ForceQueue(nil,
+    procedure
+    begin
+      if LibraryShowing and not FOpening then
+        ShowLibrary;
+    end);
+  Result := True;
+end;
+
+function TfrmMain.MovableFile(const ABook: string): string;
+var
+  Why: string;
+begin
+  Result := '';
+  if (ABook = '') or IsStreamName(ABook) or ((FMoveFrame <> nil) and FMoveFrame.Active) then
+    Exit;
+  // the open book too (zip 686 - the owner 14:35, the large first cover:
+  // "Forward the Foundation is on D: No option to move here"): it is
+  // closed first, its place kept (MoveToChosen)
+  Result := DeviceCopyFile(ABook, Why);
+  if (Result <> '') and not FileExists(Result) then
+    Result := '';
+end;
+
+function TfrmMain.MoveTargetsFor(const AFolder: string; ASize: Int64): TArray<TStoreTarget>;
+var
+  T: TStoreTarget;
+  Free_: Int64;
+  Why: string;
+begin
+  Result := nil;
+  for T in StoreTargets do
+    if not SameFileName(ExcludeTrailingPathDelimiter(ExpandFileName(T.Books)),
+      ExcludeTrailingPathDelimiter(ExpandFileName(AFolder))) and StorePlaceFits(T, ASize, '', Free_, Why) then
+      Result := Result + [T];
+end;
+
+procedure TfrmMain.ShowMoveTo;
+var
+  Items: TArray<TPadMenuItem>;
+  T: TStoreTarget;
+  Size, Free_: Int64;
+  Why, Title: string;
+  I: Integer;
+begin
+  FMoveBook := MenuBook;
+  FMoveFile := MovableFile(FMoveBook);
+  if FMoveFile = '' then
+    Exit;
+  Size := TFile.GetSize(FMoveFile);
+  FMoveTargets := MoveTargetsFor(ExtractFileDir(FMoveFile), Size);
+  Items := nil;
+  for T in FMoveTargets do
+  begin
+    StorePlaceFits(T, Size, '', Free_, Why);
+    if Why <> '' then
+      Items := Items + [TPadMenu.Item(T.Name, Why)]
+    else
+      Items := Items + [TPadMenu.Item(T.Name, StoreText(Free_) + ' free')];
+  end;
+  Items := Items + [TPadMenu.Item('Back')];
+  Title := ChangeFileExt(BookFileName(FMoveBook), '');
+  I := RecentIndexOf(FRecent, FMoveBook);
+  if (I >= 0) and (FRecent[I].Title <> '') then
+    Title := FRecent[I].Title;
+  FMenuMode := MODE_MOVE_TO;
+  PadMenuColors;
+  FPadMenu.Show('Move to', Items, 0, Format('%s - %s, on %s now', [Title, StoreText(Size),
+    DownloadPlaceName(ExtractFileDir(FMoveFile))]));
+end;
+
+procedure TfrmMain.MoveToChosen(AIndex: Integer);
+var
+  Folder, Why, Src, Target, Name, Title: string;
+  K, I: Integer;
+  Size: Int64;
+begin
+  if (AIndex < 0) or (AIndex > High(FMoveTargets)) then
+  begin
+    // Back
+    ShowPadMenu;
+    SelectMain(MENU_MOVE);
+    Exit;
+  end;
+  FPadMenu.Hide;
+  Src := FMoveFile;
+  if (Src = '') or not FileExists(Src) then
+    Exit;
+  Size := TFile.GetSize(Src);
+  // its room made there (its cached copies may give way) - as a download
+  if not StoreChooseDownload([FMoveTargets[AIndex]], Size, '', Folder, Why) then
+  begin
+    Say('Not moved', Format('%s has no room for it now: %s.', [FMoveTargets[AIndex].Name, Why]));
+    Exit;
+  end;
+  ForceDirectories(Folder);
+  // its own name there; another book of that name: beside it
+  Name := ExtractFileName(Src);
+  Target := System.IOUtils.TPath.Combine(Folder, Name);
+  K := 2;
+  while FileExists(Target) do
+  begin
+    Target := System.IOUtils.TPath.Combine(Folder, Format('%s (%d)%s', [ChangeFileExt(Name, ''), K,
+      ExtractFileExt(Name)]));
+    Inc(K);
+  end;
+  Title := ChangeFileExt(BookFileName(FMoveBook), '');
+  I := RecentIndexOf(FRecent, FMoveBook);
+  if (I >= 0) and (FRecent[I].Title <> '') then
+    Title := FRecent[I].Title;
+  DebugLog(Format('move: %s (%s) - %s to %s', [Title, StoreText(Size), Src, Target]));
+  // the open book: closed first, its place kept - its file is free to go
+  // (Windows holds an open file); its cover opens it from the new place
+  // (zip 686)
+  if (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameBookKey(FMoveBook, FBookFile) then
+  begin
+    DebugLog('move: ' + Title + ' is the open book - closed first, its place kept');
+    RememberBook;
+    CloseOpenBook;
+  end;
+  // its box: the bar, Cancel - the pad and the keys both (PadPress,
+  // FormKeyDown)
+  if FMoveFrame = nil then
+  begin
+    FMoveFrame := TProgressFrame.Create(Self);
+    FMoveFrame.Parent := Self;
+  end;
+  ProgressColours(FMoveFrame);
+  FMoveFrame.Start('Moving', Title + ' - to ' + FMoveTargets[AIndex].Name);
+  FMoveFrame.ShowCancel('Cancel', '', MoveCancelClick);
+  FMoveCancel := False;
+  // copied in a thread: to <target>.part, checked whole, put in place,
+  // then the old file deleted
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      FromS, ToS: TFileStream;
+      Buf: TBytes;
+      N: Integer;
+      Done, Total: Int64;
+      Part, Why_: string;
+      Tick: UInt64;
+    begin
+      Part := Target + '.part';
+      Why_ := '';
+      Done := 0;
+      Total := Size;
+      try
+        FromS := TFileStream.Create(Src, fmOpenRead or fmShareDenyWrite);
+        try
+          ToS := TFileStream.Create(Part, fmCreate);
+          try
+            SetLength(Buf, 1024 * 1024);
+            Tick := TThread.GetTickCount64;
+            repeat
+              if FMoveCancel then
+                raise Exception.Create('cancelled');
+              N := FromS.Read(Buf[0], Length(Buf));
+              if N > 0 then
+              begin
+                ToS.WriteBuffer(Buf[0], N);
+                Inc(Done, N);
+                if TThread.GetTickCount64 - Tick >= 200 then
+                begin
+                  Tick := TThread.GetTickCount64;
+                  QueueMoveStep(Done, Total);
+                end;
+              end;
+            until N <= 0;
+          finally
+            ToS.Free;
+          end;
+        finally
+          FromS.Free;
+        end;
+        // whole: its size, and it ends as a ZIP does
+        if (TFile.GetSize(Part) <> Total) or not LinkLooksWhole(Part) then
+          raise Exception.Create('the copy is not whole');
+        TFile.Move(Part, Target);
+        // only now the old one goes
+        if not System.SysUtils.DeleteFile(Src) then
+        begin
+          System.SysUtils.DeleteFile(Target);
+          raise Exception.Create('the book could not be taken away where it was (in use?)');
+        end;
+      except
+        on E: Exception do
+        begin
+          Why_ := E.Message;
+          System.SysUtils.DeleteFile(Part);
+        end;
+      end;
+      if Why_ = '' then
+        QueueMoveDone(Src, Target, '')
+      else
+        QueueMoveDone(Src, '', Why_);
+    end).Start;
+end;
+
+procedure TfrmMain.QueueMoveStep(ADone, ATotal: Int64);
+var
+  Done, Total: Int64;
+begin
+  Done := ADone;
+  Total := ATotal;
+  TThread.Queue(nil,
+    procedure
+    begin
+      MoveStep(Done, Total);
+    end);
+end;
+
+procedure TfrmMain.QueueMoveDone(const AFrom, ATo, AWhy: string);
+var
+  From_, To_, Why: string;
+begin
+  From_ := AFrom;
+  To_ := ATo;
+  Why := AWhy;
+  TThread.Queue(nil,
+    procedure
+    begin
+      MoveDone(From_, To_, Why);
+    end);
+end;
+
+procedure TfrmMain.MoveStep(ADone, ATotal: Int64);
+begin
+  if (FMoveFrame = nil) or not FMoveFrame.Active or (ATotal <= 0) then
+    Exit;
+  FMoveFrame.Step(ADone * 100 / ATotal, Format('%d of %d MB', [ADone div (1024 * 1024), ATotal div (1024 * 1024)]));
+end;
+
+procedure TfrmMain.MoveDone(const AFrom, ATo, AWhy: string);
+var
+  I: Integer;
+begin
+  if FMoveFrame <> nil then
+    FMoveFrame.Finish;
+  if ATo = '' then
+  begin
+    DebugLog('move: ' + ExtractFileName(AFrom) + ' not moved - ' + AWhy);
+    if AWhy <> 'cancelled' then
+      Say('Not moved', Format('"%s" stays where it was: %s.', [ChangeFileExt(ExtractFileName(AFrom), ''), AWhy]));
+    Exit;
+  end;
+  DebugLog('move: ' + ExtractFileName(AFrom) + ' is on ' + DownloadPlaceName(ExtractFileDir(ATo)) + ' now - ' + ATo);
+  // the library's entry, its place in the book with it (its key is the
+  // book's - the same name), and the downloads list follow the file
+  for I := 0 to High(FRecent) do
+    if SameFileName(ExpandFileName(FRecent[I].FileName), ExpandFileName(AFrom)) then
+      FRecent[I].FileName := ATo;
+  for I := 0 to High(FDownloads) do
+    if SameFileName(ExpandFileName(FDownloads[I]), ExpandFileName(AFrom)) then
+      FDownloads[I] := ExpandFileName(ATo);
+  // a book Download book did not write but a place keeps: the reader's
+  // from now on (Remove may take it away there)
+  if not DownloadedHere(ATo) then
+    FDownloads := FDownloads + [ExpandFileName(ATo)];
+  SaveSettings;
+  if LibraryShowing and not FOpening then
+    ShowLibrary;
+end;
+
+procedure TfrmMain.MoveCancelClick(Sender: TObject);
+begin
+  FMoveCancel := True;
+  DebugLog('move: Cancel');
+end;
+
+procedure TfrmMain.PublishStoreTargets;
+begin
+  if StreamCacheFolder = '' then
+    Exit;
+  StreamSetStoreTargets(StoreTargets);
 end;
 
 procedure TfrmMain.AppException(Sender: TObject; E: Exception);
@@ -6197,6 +7417,34 @@ begin
     end;
     Exit;
   end;
+  // the download's box over the library (zip 678; the owner 2026-12-05
+  // 14:00: "The dialog is not in the foreground, the dpad moved around the
+  // library. This means there is no way to press Cancel with the DPad" -
+  // zip 514 gave it the KEYS only, FormKeyDown; a pad's buttons came here
+  // and went to the library under it): A is its Cancel, B / Menu hide it
+  // (the download goes on, the bar at the foot shows it), nothing else
+  // reaches what is under it
+  if (FDownFrame <> nil) and FDownFrame.Active then
+  begin
+    case AButton of
+      PAD_PLAY: FDownFrame.Cancel;
+      PAD_BACK, PAD_MENU: DownDialogHide('its dialog hidden - the bar at the foot shows it');
+    end;
+    Exit;
+  end;
+  // the move's box (zip 685): any of A, B, Menu is its Cancel; nothing
+  // reaches what is under it
+  if (FMoveFrame <> nil) and FMoveFrame.Active then
+  begin
+    if AButton in [PAD_PLAY, PAD_BACK, PAD_MENU] then
+      MoveCancelClick(nil);
+    Exit;
+  end;
+  // "Opening book" and "Getting books" over the window: no button does
+  // anything until they are done - as no key does (FormKeyDown; zip 678:
+  // the pad's buttons went past them too)
+  if ((FProgress <> nil) and FProgress.Active) or ScanFrameShowing then
+    Exit;
   // the menu first: it is over everything
   if FPadMenu.Showing then
   begin
@@ -6271,7 +7519,16 @@ begin
         // the link panel: Back is Cancel (the link ends, back to where
         // books come from)
         else if FMenuMode = MODE_LINK then
-          LinkCancel
+        begin
+          // a BookManager's box: the list again (zip 675)
+          if FLinkPairId <> '' then
+          begin
+            FLinkPairId := '';
+            ShowLinkPanel;
+          end
+          else
+            LinkCancel;
+        end
         // the link site's panel (zip 638): Back is Cancel
         else if FMenuMode = MODE_SITE then
           SiteCancel('Back')
@@ -6281,6 +7538,25 @@ begin
           ShowPadMenu;
           SelectMain(MENU_SIGN_OUT);
         end
+        // Storage (zip 669): the Settings row; a place: Storage, on its
+        // row; Clear the cache here: Keep
+        else if FMenuMode = MODE_STORAGE then
+        begin
+          ShowPadMenu;
+          SelectMain(MENU_STORE);
+        end
+        else if FMenuMode = MODE_STORE_PLACE then
+          StorePlaceBack
+        else if FMenuMode = MODE_STORE_OTHERS then
+          ShowStoragePage(STORE_ROW_OTHERS)
+        // Move to...: This book again, on its row (zip 685)
+        else if FMenuMode = MODE_MOVE_TO then
+        begin
+          ShowPadMenu;
+          SelectMain(MENU_MOVE);
+        end
+        else if FMenuMode = MODE_STORE_CLEAR then
+          ShowStorePlace(FStorePlace, PLACE_ROW_CLEAR)
         // a submenu (zip 587): closed, the menu it was opened from is
         // there again - by Menu as by Back (zip 588, the owner's rule:
         // "Submenus should be stack-like - i.e. close one and the calling
@@ -6571,6 +7847,9 @@ begin
     // book too (527 had left that out); a desktop's own files are the
     // user's and are never removed here (DeviceCopyFile)
     MENU_REMOVE: Result := (MenuBook = '') or (DeviceCopyFile(MenuBook, Why) = '');
+    // a downloaded book with another place that has room (zip 685)
+    MENU_MOVE: Result := (MenuBook = '') or (MovableFile(MenuBook) = '') or
+      (Length(MoveTargetsFor(ExtractFileDir(MovableFile(MenuBook)), TFile.GetSize(MovableFile(MenuBook)))) = 0);
     // a streamed book its list lets be kept, readable now, not being
     // downloaded (zip 474)
     // every reader since zip 648 (the owner: "If it's not been downloaded
@@ -6736,13 +8015,18 @@ begin
         else
           Result := Why;
       end;
-    // the size chosen, and what is kept now (zip 397)
+    // Storage: a page of its own (zip 669 - the store's size is its Book
+    // indexes row, StoreIndexesValue)
     MENU_STORE:
-      if FStoreUsed >= 0 then
-        Result := Format('%s  %s, %s used  %s', [#$2039, StoreText(Int64(StoreBudgetMB) * 1024 * 1024),
-          StoreText(FStoreUsed), #$203A])
-      else
-        Result := Format('%s  %s  %s', [#$2039, StoreText(Int64(StoreBudgetMB) * 1024 * 1024), #$203A]);
+      Result := #$203A;
+    // Move to...: where it is now (zip 685)
+    MENU_MOVE:
+      begin
+        Result := '';
+        Kept := MovableFile(MenuBook);
+        if Kept <> '' then
+          Result := 'on ' + DownloadPlaceName(ExtractFileDir(Kept)) + ' ' + #$203A;
+      end;
   else
     Result := '';
   end;
@@ -7471,9 +8755,14 @@ var
       // Scandal in Bohemia to iPad then quit book manager. Everything was
       // unavailable"; zip 452 - RehomeBooks sees only the books folders
       // chosen and BookManager's lists, not a file in the Books folder).
-      // Not the open book: it is read from where it is
-      if IsStreamName(FRecent[K].FileName) and not IsBookAddress(AFile) and
-        not ((EpubUnum1.Book <> nil) and (FBookFile <> '') and SameBookKey(FRecent[K].FileName, FBookFile)) then
+      // THE OPEN BOOK TOO since zip 664 (the owner 2026-12-05 11:18:
+      // Ender's Shadow downloaded while open stayed "Cached", Download
+      // still offered - "If you download a cached book its location and
+      // status should change"): its entry moves to the file now; the book
+      // itself is read from where it was opened until it is opened again
+      // (its cover chosen opens the file - FBookFile is still the stream's
+      // name), and its place goes by the book's key, not the name
+      if IsStreamName(FRecent[K].FileName) and not IsBookAddress(AFile) then
       begin
         DebugLog('library: ' + BookFileName(AFile) + ' read from this device''s copy from now on - ' + AFile);
         // where it came from, for when the copy is removed (zip 453)
@@ -7560,6 +8849,17 @@ begin
   // (ListBooksFolders; a phone's order is by name, below: no time needed)
   for J := 0 to High(FFolderBooks) do
     Consider(FFolderBooks[J], 0);
+  // a book downloaded keeps no copy in the cache as well (zip 664): the
+  // download drops it at once (zip 497) except the open book's, which is
+  // being read from it - that one goes here, at the first listing after
+  // the book is closed or another opened (or the next start). A copy that
+  // cannot go now (Windows: still open) is tried at the next listing
+  for I := 0 to High(FRecent) do
+    if IsStreamName(FRecent[I].Stream) and not IsStreamName(FRecent[I].FileName) and
+      (IsBookAddress(FRecent[I].FileName) or FileExists(FRecent[I].FileName)) and
+      StreamHasCopy(FRecent[I].Stream) and
+      not ((EpubUnum1.Book <> nil) and (FBookFile <> '') and SameText(FRecent[I].Stream, FBookFile)) then
+      StreamDropCopy(FRecent[I].Stream);
   if Rehomed > 0 then
   begin
     BuildRecentMenu;
@@ -8060,9 +9360,14 @@ begin
   // none paired: the link site's code first, the 6-digit code its second
   // row (DECIDED, the owner 2026-12-04 01:15)
   if FMenuMode in [MODE_FOLDERS, MODE_MAIN] then
-    FSiteFrom := FMenuMode
+    StartSitePairing(FMenuMode)
   else
-    FSiteFrom := MODE_START;
+    StartSitePairing(MODE_START);
+end;
+
+procedure TfrmMain.StartSitePairing(AFrom: Integer);
+begin
+  FSiteFrom := AFrom;
   if FSiteClaimed then
   begin
     DebugLog('link site: no BookManager paired - this reader is in an account (asked again); the ' +
@@ -8389,8 +9694,11 @@ begin
     FLibraryPending := False;
     DebugLog('library: no BookManager paired - ' + LibraryName(ShownLibrary) + ' stays shown');
   end;
-  // back to where it was opened from (as LinkCancel)
-  if FSiteFrom = MODE_FOLDERS then
+  // back to where it was opened from (as LinkCancel); from a BookManager's
+  // box in the link panel: the panel (zip 675)
+  if (FSiteFrom = MODE_LINK) and LinkRunning then
+    ShowLinkPanel
+  else if FSiteFrom = MODE_FOLDERS then
     ShowFoldersMenu
   else if FSiteFrom = MODE_MAIN then
   begin
@@ -8768,41 +10076,6 @@ begin
   {$ENDIF}
 end;
 
-procedure TfrmMain.AskManagerHost;
-begin
-  {$IFDEF IOS}
-  if FManagerHost = '' then
-    DebugLog('link: asking for BookManager''s address (none typed yet)')
-  else
-    DebugLog('link: asking for BookManager''s address (last: ' + FManagerHost + ')');
-  // async: the only kind iOS has. The answer comes on the window's thread;
-  // the closure uses only its own Host and the form's fields
-  TDialogServiceAsync.InputQuery('BookManager''s address',
-    ['The address BookManager shows on its Reader tab (such as 192.168.1.91):'], [FManagerHost],
-    procedure(const AResult: TModalResult; const AValues: array of string)
-    var
-      Host: string;
-    begin
-      if (AResult <> mrOk) or (Length(AValues) = 0) then
-      begin
-        DebugLog('link: no address given - left');
-        Exit;
-      end;
-      Host := CleanManagerHost(AValues[0]);
-      // empty: the address typed before is dropped (Bonjour finds
-      // BookManager; zip 437)
-      if (Host = '') and (FManagerHost = '') then
-      begin
-        DebugLog('link: an empty address - left');
-        Exit;
-      end;
-      SetManagerHost(Host);
-      // the link's panel again (already up when asked from its Address...)
-      StartLinkServer;
-    end);
-  {$ENDIF}
-end;
-
 {$IFDEF IOS}
 procedure TfrmMain.SetManagerHost(const AHost: string);
 begin
@@ -8856,6 +10129,9 @@ begin
   // every reader since zip 487 (the desktops were left out)
   if not LinkRunning then
   begin
+    // Look on this network's last words are not this panel's (zip 673)
+    if (FStreams = nil) or not FStreams.Scanning then
+      FScanNote := '';
     EnsureLinkId;
     Name := ReaderLinkName;
     if Name = '' then
@@ -8955,65 +10231,118 @@ end;
 
 procedure TfrmMain.ShowLinkPanel;
 var
-  Text: string;
+  Text, Short: string;
   Items: TArray<TPadMenuItem>;
+  Sel, I, K: Integer;
+  Again: Boolean;
+  Ids, Names, Hosts: TArray<string>;
+  Heard, Paired: TArray<Boolean>;
+  Ports: TArray<Integer>;
+
+  procedure AddRow(AKind: Integer; const AId: string; const AItem: TPadMenuItem);
+  begin
+    Items := Items + [AItem];
+    FLinkRows := FLinkRows + [AKind];
+    FLinkRowIds := FLinkRowIds + [AId];
+  end;
+
 begin
   if (FPadMenu = nil) or (FReaderLink = nil) then
     Exit;
-  Text := FReaderLink.Status;
+  // shown again while it shows (Look on this network, the finder's
+  // change): the row selected stays selected (zip 673)
+  Again := FPadMenu.Showing and (FMenuMode = MODE_LINK);
+  Items := nil;
+  FLinkRows := nil;
+  FLinkRowIds := nil;
+  // ONE BOX, ITS ROWS SAY IT (zip 675; the owner 13:33 of the panel of
+  // paragraphs: "That UI is UGLY" - and "y" to a BookManager a row, its
+  // state as the value, no text but a code to type)
+  // A BookManager asks to pair: its code - nothing else
   if FReaderLink.Code <> '' then
-    // the code in two halves, easier to read across a room
-    Text := Format('%s asks to send books to this %s.' + sLineBreak + sLineBreak +
-      'Type this code there:  %s %s' + sLineBreak + sLineBreak + 'It works for 5 minutes. Not you? Refuse.',
-      [FReaderLink.CodeFor, DeviceWord, Copy(FReaderLink.Code, 1, 3), Copy(FReaderLink.Code, 4, MaxInt)]);
-  {$IFDEF IOS}
-  // what the address typed gives (zip 409): BookManager answering, or not;
-  // none typed: Bonjour looks (zip 437)
-  if (FStreams <> nil) and (FReaderLink.Code = '') then
   begin
-    if FManagerHost = '' then
-      Text := Text + sLineBreak + sLineBreak + 'Looking for BookManager on this network (Bonjour). Not ' +
-        'found? Address... types the one its Reader tab shows.'
+    FLinkPairId := '';
+    Short := ServerShortName(FReaderLink.CodeFor);
+    Text := Format('Type this code on %s:   %s %s' + sLineBreak + sLineBreak +
+      'It works for 5 minutes. Not you? Refuse.', [Short, Copy(FReaderLink.Code, 1, 3),
+      Copy(FReaderLink.Code, 4, MaxInt)]);
+    AddRow(LINK_ROW_REFUSE, '', TPadMenu.Item('Refuse'));
+    AddRow(LINK_ROW_CANCEL, '', TPadMenu.Item('Cancel'));
+    FMenuMode := MODE_LINK;
+    PadMenuColors;
+    FPadMenu.ShowText('Pair with ' + Short, Text, Items, 1, '');
+    Exit;
+  end;
+  LinkManagers(Ids, Names, Heard, Paired, Hosts, Ports);
+  // A BookManager not paired, chosen: its own box - until it is paired
+  if FLinkPairId <> '' then
+  begin
+    K := -1;
+    for I := 0 to High(Ids) do
+      if SameText(Ids[I], FLinkPairId) then
+        K := I;
+    if (K < 0) or Paired[K] then
+      FLinkPairId := ''
     else
-      Text := Text + sLineBreak + sLineBreak + 'BookManager''s address: ' + FManagerHost;
-    if FStreams.Finder.WatchNote <> '' then
-      Text := Text + sLineBreak + UpperCase(Copy(FStreams.Finder.WatchNote, 1, 1)) +
-        Copy(FStreams.Finder.WatchNote, 2, MaxInt) + '.';
-  end;
-  {$ENDIF}
-  if FReaderLink.Progress <> '' then
-    Text := Text + sLineBreak + sLineBreak + FReaderLink.Progress;
-  if FReaderLink.Received > 0 then
-    Text := Text + sLineBreak + sLineBreak + Format('Received: %d book(s), the last "%s" - in the library.',
-      [FReaderLink.Received, FReaderLink.Last]);
-  // Cancel back to where books come from; Done only once something
-  // happened (faded until then); Refuse with a code; an iPhone / iPad:
-  // Address... (zip 437 - the panel no longer asks first). FLinkRows: what
-  // each row is
-  if FReaderLink.Code <> '' then
-  begin
-    Items := [TPadMenu.Item('Refuse'), TPadMenu.Item('Cancel'), TPadMenu.Item('Done')];
-    FLinkRows := [LINK_ROW_REFUSE, LINK_ROW_CANCEL, LINK_ROW_DONE];
-  end
-  else
-  begin
-    Items := [TPadMenu.Item('Cancel'), TPadMenu.Item('Done')];
-    FLinkRows := [LINK_ROW_CANCEL, LINK_ROW_DONE];
-    {$IFDEF IOS}
-    if FStreams <> nil then
     begin
-      Items := [TPadMenu.Item('Address...')] + Items;
-      FLinkRows := [LINK_ROW_ADDRESS] + FLinkRows;
+      if FSiteClaimed then
+      begin
+        Text := Format('This %s is in your account at link.epubunum.com: it pairs with %s by itself when %s ' +
+          'is in the same account.', [DeviceWord, Names[K], Names[K]]);
+        if FTicketNote <> '' then
+          Text := Text + sLineBreak + sLineBreak + FTicketNote;
+        AddRow(LINK_ROW_TICKET, Ids[K], TPadMenu.Item('Try again now'));
+      end
+      else
+      begin
+        Text := 'Pair through the link site: one code, typed at link.epubunum.com - then every BookManager of ' +
+          'your account pairs by itself.';
+        AddRow(LINK_ROW_SITE, Ids[K], TPadMenu.Item('Pair through the link site'));
+      end;
+      Text := Text + sLineBreak + sLineBreak + Format('Or on %s itself: choose %s on its Reader tab (a server ' +
+        'with no window: its admin program''s Devices tab, Ask it to pair) - the code to type there then ' +
+        'shows here.', [Names[K], ReaderLinkName]);
+      AddRow(LINK_ROW_BACK, '', TPadMenu.Item('Back'));
+      FMenuMode := MODE_LINK;
+      PadMenuColors;
+      FPadMenu.ShowText('Pair with ' + Names[K], Text, Items, 0, '');
+      Exit;
     end;
-    {$ENDIF}
   end;
-  Items[High(Items)].Dim := not FReaderLink.Active;
+  // The list: a BookManager a row, its state the value
+  for I := 0 to High(Ids) do
+    AddRow(LINK_ROW_MANAGER, Ids[I], TPadMenu.Item(Names[I], LinkManagerState(Ids[I], Heard[I], Paired[I])));
+  // Look on this network (zip 673): how far, or what it found, the value
+  if (FStreams <> nil) and FStreams.Scanning then
+    AddRow(LINK_ROW_ADDRESS, '', TPadMenu.Item('Stop looking', FScanNote))
+  else if FStreams <> nil then
+  begin
+    if FScanNote <> '' then
+      AddRow(LINK_ROW_ADDRESS, '', TPadMenu.Item('Look on this network', FScanNote))
+    else
+      AddRow(LINK_ROW_ADDRESS, '', TPadMenu.Item('Look on this network', #$203A));
+  end;
+  AddRow(LINK_ROW_DONE, '', TPadMenu.Item('Done'));
+  Sel := 0;
+  if Again and (FPadMenu.Selected >= 0) and (FPadMenu.Selected <= High(Items)) then
+    Sel := FPadMenu.Selected;
+  // no text - but what a phone has been sent through it
+  Text := '';
+  if FReaderLink.Progress <> '' then
+    Text := FReaderLink.Progress;
+  if FReaderLink.Received > 0 then
+  begin
+    if Text <> '' then
+      Text := Text + sLineBreak;
+    Text := Text + Format('Received: %d book(s), the last "%s" - in the library.', [FReaderLink.Received,
+      FReaderLink.Last]);
+  end;
   FMenuMode := MODE_LINK;
   PadMenuColors;
-  if FReaderLink.Active then
-    FPadMenu.ShowText('Get books from BookManager', Text, Items, High(Items), '')
+  if Text <> '' then
+    FPadMenu.ShowText('Private library', Text, Items, Sel, '')
   else
-    FPadMenu.ShowText('Get books from BookManager', Text, Items, High(Items) - 1, '');
+    FPadMenu.Show('Private library', Items, Sel, '');
 end;
 
 procedure TfrmMain.LinkFinderChange(Sender: TObject);
@@ -9220,6 +10549,9 @@ var
   {$IFDEF IOS}
   Own: string;
   {$ENDIF}
+  {$IF not Defined(ANDROID)}
+  T: TStoreTarget;
+  {$ENDIF}
   Mine: Boolean;
 begin
   Result := '';
@@ -9235,8 +10567,23 @@ begin
     Exit;
   end;
   // only this reader's own Books folder: a folder the user chose is theirs
-  // (a memory card's or USB drive's too - zip 501)
+  // (a memory card's or USB drive's too - zip 501) - and, since the storage
+  // places (zip 684 - the owner 14:21: "Forward the Foundation is
+  // downloaded - why can't I remove it here?", downloaded to Drive D: by
+  // 682), a file Download book wrote wherever it put it, and any storage
+  // place's own EpubUnum/Books
   Mine := (FBooksFolder <> '') and InOwnFolder(ABook, OwnBooksFolders);
+  {$IF not Defined(ANDROID)}
+  if not Mine then
+  begin
+    Mine := DownloadedHere(ABook);
+    for T in StoreTargets do
+      if (T.Root <> '') and SameText(Copy(ExpandFileName(ABook), 1,
+        Length(IncludeTrailingPathDelimiter(ExpandFileName(T.Books)))),
+        IncludeTrailingPathDelimiter(ExpandFileName(T.Books))) then
+        Mine := True;
+  end;
+  {$ENDIF}
   {$IFDEF IOS}
   // an iPhone / iPad: its Documents are the app's own (Finder and Files
   // put books there)
@@ -9987,7 +11334,101 @@ var
   I, Sel: Integer;
   Free_: Int64;
   Near: string;
+  {$IF not Defined(ANDROID)}
+  Size: Int64;
+  Keep, Folder, Why, Title: string;
+  Targets: TArray<TStoreTarget>;
+  T: TStoreTarget;
+  Item: TPadMenuItem;
+  {$ENDIF}
 begin
+  {$IF not Defined(ANDROID)}
+  // THE STORAGE PLACES (zip 677 - notes/ui-design.md 3, Storage rules 1 -
+  // 6): the first in their order that is on, has room under its downloads
+  // limit and keeps 1 GiB free after it - its cached copies giving way;
+  // none: said why. (Android keeps Download to until its own zip.)
+  Size := StreamBookSize(ABook);
+  // the copy the download is made from is not given way; else the open
+  // book's (it is read from it)
+  Keep := StreamCopyFile(ABook);
+  if (Keep = '') or not FileExists(Keep) then
+  begin
+    Keep := '';
+    if (EpubUnum1.Book <> nil) and IsStreamName(FBookFile) then
+      Keep := StreamCopyFile(FBookFile);
+  end;
+  // DOWNLOAD TO (zip 682 - the owner 2026-12-05 14:14: "With C + D drives
+  // available if I download a book I am not asked if it should go to C or
+  // D"): the places that are on and have room for it; one: straight
+  // there; more: asked, the first in the order chosen - one press
+  Targets := StoreTargets;
+  FDownloadTargets := nil;
+  FDownloadPlaces := nil;
+  Items := nil;
+  for I := 0 to High(Targets) do
+    if StorePlaceFits(Targets[I], Size, Keep, Free_, Why) then
+    begin
+      FDownloadTargets := FDownloadTargets + [Targets[I]];
+      FDownloadPlaces := FDownloadPlaces + [Targets[I].Books];
+      if Why <> '' then
+        Items := Items + [TPadMenu.Item(Targets[I].Name, Why)]
+      else if Free_ >= 0 then
+        Items := Items + [TPadMenu.Item(Targets[I].Name, StoreText(Free_) + ' free')]
+      else
+        Items := Items + [TPadMenu.Item(Targets[I].Name)];
+    end;
+  if Length(FDownloadTargets) > 1 then
+  begin
+    // the place downloaded to last first, when it has room (zip 683 - the
+    // owner 14:19: "If a drive has space and was the most recently
+    // downloaded location then it should appear at the top of this list -
+    // a sort of MRU for drives. This minimised user interaction"); the
+    // others in the Storage order
+    for I := 1 to High(FDownloadTargets) do
+      if (FDownloadTo <> '') and SameFileName(ExcludeTrailingPathDelimiter(FDownloadTargets[I].Books),
+        ExcludeTrailingPathDelimiter(FDownloadTo)) then
+      begin
+        T := FDownloadTargets[I];
+        Delete(FDownloadTargets, I, 1);
+        Insert(T, FDownloadTargets, 0);
+        Folder := FDownloadPlaces[I];
+        Delete(FDownloadPlaces, I, 1);
+        Insert(Folder, FDownloadPlaces, 0);
+        Item := Items[I];
+        Delete(Items, I, 1);
+        Insert(Item, Items, 0);
+        Break;
+      end;
+    FDownloadBook := ABook;
+    Items := Items + [TPadMenu.Item('Back')];
+    FMenuMode := MODE_DOWNLOAD_TO;
+    PadMenuColors;
+    FPadMenu.Show('Download to', Items, 0, StoreText(Size) + ' - the places with room for it, the last used first');
+    DebugLog(Format('download: Download to - %d places with room, %s first', [Length(FDownloadTargets),
+      FDownloadTargets[0].Name]));
+    Exit;
+  end;
+  if (Length(FDownloadTargets) = 1) and StoreChooseDownload(FDownloadTargets, Size, Keep, Folder, Why) then
+  begin
+    DebugLog('download: ' + BookFileName(ABook) + ' goes to ' + Folder);
+    DownloadBookTo(ABook, Folder);
+  end
+  else
+  begin
+    // none: why, place by place
+    StoreChooseDownload(Targets, Size, Keep, Folder, Why);
+    Title := ChangeFileExt(BookFileName(ABook), '');
+    I := RecentIndexOf(FRecent, ABook);
+    if (I >= 0) and (FRecent[I].Title <> '') then
+      Title := FRecent[I].Title;
+    DebugLog(Format('download: %s not downloaded - no place has room for %s: %s', [Title, StoreText(Size),
+      Why]));
+    Say('No room for this book', Format('"%s" is %s. No storage place has room for it: %s.' + sLineBreak +
+      sLineBreak + 'Settings > Storage says where books go and how much each place keeps. It can still be read ' +
+      'from %s.', [Title, StoreText(Size), Why, StreamFolderName(ABook)]));
+  end;
+  Exit;
+  {$ENDIF}
   // one place (a phone with no card, iOS): straight there; more (a memory
   // card, a USB drive): Download to, the last place used chosen first -
   // one OK (zip 501, owner 12:41: "as little need for user interaction as
@@ -10057,6 +11498,15 @@ end;
 procedure TfrmMain.StreamOfferArrived(const AFile: string);
 begin
   DebugLog('library: ' + ExtractFileName(AFile) + ' is here now (BookManager sent it while streaming)');
+  {$IF not Defined(ANDROID) and not Defined(IOS)}
+  // a desktop: kept as a download is (zip 677) - in its library, counted for
+  // its place's limit, and This book > Remove may take it away
+  if not DownloadedHere(AFile) then
+  begin
+    FDownloads := FDownloads + [ExpandFileName(AFile)];
+    SaveSettings;
+  end;
+  {$ENDIF}
   if LibraryShowing and not FOpening then
     ShowLibrary;
 end;
@@ -10115,6 +11565,9 @@ begin
   // the link panel's (a TV's link hears through this finder)
   FStreams.OnFinderChange := LinkFinderChange;
   FStreams.OnBye := LinkBye;
+  // a paired BookManager asked where it was last reached, whether its
+  // announcements reach this device or not (zip 671)
+  FStreams.OnKnown := StreamKnown;
   // books BookManager offers this reader while it streams (Send on its
   // Reader tab; zip 442): into the books folder, the library shown
   StreamOfferFolder := FBooksFolder;
@@ -10128,7 +11581,144 @@ begin
     begin
       StreamOfferArrived(AFile);
     end;
+  // offers go where downloads go (zip 677)
+  PublishStoreTargets;
   FStreams.Start(FManagerHost);
+  FStreams.SetKnown(FLinkHosts);
+end;
+
+procedure TfrmMain.LinkScanned(ADone, ATotal: Integer; const AFound: TArray<string>; AFinished: Boolean);
+var
+  Names: TArray<string>;
+  F, N: string;
+  I, P: Integer;
+  Seen: Boolean;
+begin
+  // what it found counted by BookManager, not by address (the Mac and the
+  // Pi answer at two each - zip 675); the BookManagers themselves are the
+  // panel's rows
+  Names := nil;
+  for F in AFound do
+  begin
+    N := F;
+    P := Pos(' at ', N);
+    if P > 0 then
+      N := Copy(N, 1, P - 1);
+    Seen := False;
+    for I := 0 to High(Names) do
+      if SameText(Names[I], N) then
+        Seen := True;
+    if not Seen then
+      Names := Names + [N];
+  end;
+  // the row's value (zip 675: the panel says no more than that)
+  if not AFinished then
+    FScanNote := Format('%d of %d', [ADone, ATotal])
+  else if Length(Names) = 0 then
+    FScanNote := 'none found'
+  else
+    FScanNote := Format('found %d', [Length(Names)]);
+  if LinkRunning and (FMenuMode = MODE_LINK) then
+    ShowLinkPanel;
+end;
+
+procedure TfrmMain.LinkManagers(out AIds, ANames: TArray<string>; out AHeard, APaired: TArray<Boolean>;
+  out AHosts: TArray<string>; out APorts: TArray<Integer>);
+var
+  P: TLinkPeer;
+  Ids, Tokens: TStringList;
+  I, J: Integer;
+  Id, Token, Name: string;
+  Seen: Boolean;
+begin
+  AIds := nil;
+  ANames := nil;
+  AHeard := nil;
+  APaired := nil;
+  AHosts := nil;
+  APorts := nil;
+  // heard now
+  if FStreams <> nil then
+    for P in FStreams.Finder.Peers do
+    begin
+      if (P.App <> LINK_APP_MANAGER) or (P.Port <= 0) or (P.Id = '') then
+        Continue;
+      Id := LowerCase(P.Id);
+      Seen := False;
+      for J := 0 to High(AIds) do
+        if AIds[J] = Id then
+          Seen := True;
+      if Seen then
+        Continue;
+      AIds := AIds + [Id];
+      ANames := ANames + [ServerShortName(LinkPeerShown(P))];
+      AHeard := AHeard + [True];
+      APaired := APaired + [StreamTokenOf(P.Id, P.Name) <> ''];
+      AHosts := AHosts + [P.Host];
+      APorts := APorts + [P.Port];
+    end;
+  // paired and not heard (their tokens still held)
+  Ids := TStringList.Create;
+  Tokens := TStringList.Create;
+  try
+    Ids.Text := FLinkIds;
+    Tokens.Text := FLinkTokens;
+    for I := 0 to Ids.Count - 1 do
+    begin
+      Id := LowerCase(Trim(Ids.Names[I]));
+      Token := Ids.ValueFromIndex[I];
+      if (Id = '') or (Token = '') or (Tokens.IndexOfName(Token) < 0) then
+        Continue;
+      Seen := False;
+      for J := 0 to High(AIds) do
+        if AIds[J] = Id then
+          Seen := True;
+      if Seen then
+        Continue;
+      // its name as heard this run, else as paired
+      Name := StreamFolderName(StreamTree(Id));
+      if SameText(Name, 'BookManager ' + Id) then
+        Name := Tokens.Values[Token];
+      AIds := AIds + [Id];
+      ANames := ANames + [ServerShortName(Name)];
+      AHeard := AHeard + [False];
+      APaired := APaired + [True];
+      AHosts := AHosts + [''];
+      APorts := APorts + [0];
+    end;
+  finally
+    Tokens.Free;
+    Ids.Free;
+  end;
+end;
+
+function TfrmMain.LinkManagerState(const AId: string; AHeard, APaired: Boolean): string;
+var
+  Tree, Note: string;
+begin
+  if not APaired then
+  begin
+    if FSiteClaimed then
+      Exit('not paired - pairing through your account');
+    Exit('not paired');
+  end;
+  if not AHeard then
+    Exit('paired - not on the network');
+  Tree := StreamTree(AId);
+  if StreamReachable(Tree) then
+    Result := Format('paired - %d books', [Length(StreamBooks(Tree, Note))])
+  else if StreamListing(Tree) then
+    Result := 'paired - getting its books'
+  else
+    Result := 'paired - not answering';
+end;
+
+procedure TfrmMain.StreamKnown(const AText: string);
+begin
+  if AText = FLinkHosts then
+    Exit;
+  FLinkHosts := AText;
+  SaveSettings;
 end;
 
 function TfrmMain.StreamTokens: string;
@@ -10445,7 +12035,12 @@ end;
 
 procedure TfrmMain.PadMenuChoose(Sender: TObject; AIndex: Integer);
 var
-  Id, Sel: Integer;
+  Id, Sel, K: Integer;
+  // the link panel's BookManagers (zip 675)
+  MgrId: string;
+  LIds, LNames, LHosts: TArray<string>;
+  LHeard, LPaired: TArray<Boolean>;
+  LPorts: TArray<Integer>;
 begin
   if AIndex < 0 then
     Exit;
@@ -10507,6 +12102,35 @@ begin
     end;
     Exit;
   end;
+  // Storage, a place's page, Clear the cache here: Clear / Keep (zip 669)
+  if FMenuMode = MODE_STORAGE then
+  begin
+    StorageChosen(AIndex);
+    Exit;
+  end;
+  if FMenuMode = MODE_STORE_PLACE then
+  begin
+    StorePlaceChosen(AIndex);
+    Exit;
+  end;
+  if FMenuMode = MODE_STORE_OTHERS then
+  begin
+    StoreOthersChosen(AIndex);
+    Exit;
+  end;
+  if FMenuMode = MODE_MOVE_TO then
+  begin
+    MoveToChosen(AIndex);
+    Exit;
+  end;
+  if FMenuMode = MODE_STORE_CLEAR then
+  begin
+    if AIndex = 0 then
+      ClearStoreCache(FStorePlace)
+    else
+      ShowStorePlace(FStorePlace, PLACE_ROW_CLEAR);
+    Exit;
+  end;
   if FMenuMode = MODE_LINK then
   begin
     // the rows as ShowLinkPanel made them (FLinkRows)
@@ -10514,8 +12138,19 @@ begin
       Exit;
     case FLinkRows[AIndex] of
       LINK_ROW_ADDRESS:
-        // an iPhone / iPad: BookManager's address typed (zip 437)
-        AskManagerHost;
+        // Look on this network, or Stop looking (zip 673 - every reader;
+        // the typed address of zips 437 - 672 went)
+        if FStreams <> nil then
+        begin
+          if FStreams.Scanning then
+            FStreams.StopScan
+          else
+          begin
+            FScanNote := 'starting';
+            FStreams.Scan(LinkScanned);
+          end;
+          ShowLinkPanel;
+        end;
       LINK_ROW_REFUSE:
         begin
           // Refuse: BookManager is told, the link stays
@@ -10526,10 +12161,54 @@ begin
       LINK_ROW_CANCEL:
         // Cancel: back to where books come from
         LinkCancel;
+      // a BookManager's row (zip 675): one not paired opens its box (in an
+      // account its ticket is tried again at once); a paired one not
+      // answering is asked again
+      LINK_ROW_MANAGER, LINK_ROW_TICKET:
+        begin
+          MgrId := FLinkRowIds[AIndex];
+          LinkManagers(LIds, LNames, LHeard, LPaired, LHosts, LPorts);
+          for K := 0 to High(LIds) do
+            if SameText(LIds[K], MgrId) then
+            begin
+              if LPaired[K] then
+              begin
+                if FStreams <> nil then
+                  FStreams.Look(True);
+              end
+              else
+              begin
+                FLinkPairId := MgrId;
+                if FSiteClaimed and LHeard[K] then
+                begin
+                  if FTicketTried <> nil then
+                    FTicketTried.Remove(MgrId);
+                  FTicketNote := '';
+                  StreamUnpaired(MgrId, LNames[K], LHosts[K], LPorts[K]);
+                end;
+              end;
+            end;
+          ShowLinkPanel;
+        end;
+      LINK_ROW_SITE:
+        begin
+          // the link site's code (as a first pairing's); its Cancel comes
+          // back here
+          FLinkPairId := '';
+          StartSitePairing(MODE_LINK);
+        end;
+      LINK_ROW_BACK:
+        begin
+          FLinkPairId := '';
+          ShowLinkPanel;
+        end;
     else
-      // Done: only once something happened (faded until then)
+      // Done: the link ends - as Done once something happened, else as
+      // Cancel (zip 675: never faded - the panel's only way out)
       if (FReaderLink <> nil) and FReaderLink.Active then
-        LinkDone('Done');
+        LinkDone('Done')
+      else
+        LinkCancel;
     end;
     Exit;
   end;
@@ -10793,9 +12472,9 @@ begin
     MENU_SIGN_OUT:
       if not MenuRowOff(MENU_SIGN_OUT) then
         ShowSignOut;
-    // a tap (or OK) is a step up - the menu stays; on the value's arrow
-    // back a step down (zip 421)
-    MENU_STORE: StepStore(IfThen(FPadMenu.TapBack, -1, 1));
+    // Storage: its page (zip 669; Book indexes - the store's size, stepped
+    // as this row was - is a row there)
+    MENU_STORE: ShowStoragePage(0);
     MENU_COVER:
       begin
         FPadMenu.Hide;
@@ -10807,6 +12486,9 @@ begin
     MENU_DOWNLOAD:
       if not MenuRowOff(MENU_DOWNLOAD) then
         DownloadBook(MenuBook);
+    MENU_MOVE:
+      if not MenuRowOff(MENU_MOVE) then
+        ShowMoveTo;
     MENU_ABOUT: ShowAbout;
     MENU_EXIT:
       begin
@@ -10849,6 +12531,19 @@ begin
     ToggleRemotePresses;
     Exit;
   end;
+  // Storage (zip 669): Book indexes' size; a place's on / off and limits
+  if FMenuMode = MODE_STORAGE then
+  begin
+    if (FPadMenu.Selected >= 0) and (FPadMenu.Selected <= High(FStoreRows)) and
+      (FStoreRows[FPadMenu.Selected] = STORE_ROW_INDEXES) then
+      StepStore(ADelta);
+    Exit;
+  end;
+  if FMenuMode = MODE_STORE_PLACE then
+  begin
+    StorePlaceStep(ADelta);
+    Exit;
+  end;
   if FMenuMode <> MODE_MAIN then
     Exit;
   Id := MainRowId(FPadMenu.Selected);
@@ -10870,11 +12565,9 @@ begin
         SetHighlight(FHighUnit, not FHighTrailing, FHighWord);
     MENU_BACKGROUND:
       SetPlayBackground(not FPlayBackground);
+    // Storage opens a page: left / right do nothing on it (zip 669)
     MENU_STORE:
-      begin
-        StepStore(ADelta);
-        Exit;
-      end;
+      Exit;
     MENU_COLUMNS:
       StepLibColumns(ADelta);
     MENU_FONT:
@@ -11077,6 +12770,16 @@ begin
   // not a press (zip 394)
   if FTV and TvKeyIgnored(Key) then
   begin
+    Key := 0;
+    KeyChar := #0;
+    Exit;
+  end;
+  // the move's box (zip 685 - as the pad, PadPress): Enter, Space, Esc or
+  // Back is its Cancel; no other key reaches what is under it
+  if (FMoveFrame <> nil) and FMoveFrame.Active then
+  begin
+    if (Key = vkReturn) or (KeyChar = ' ') or (Key = vkEscape) or (Key = vkHardwareBack) then
+      MoveCancelClick(nil);
     Key := 0;
     KeyChar := #0;
     Exit;
@@ -12307,7 +14010,10 @@ begin
   SaveSettings;
   DebugLog(Format('store: its size set to %d MB', [FStoreMB]));
   if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_MAIN) then
-    SetMainValue(MENU_STORE);
+    SetMainValue(MENU_STORE)
+  // Book indexes on the Storage page (zip 669)
+  else if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_STORAGE) then
+    ShowStoragePage(STORE_ROW_INDEXES);
   TrimStore('its size set');
 end;
 
@@ -12448,7 +14154,10 @@ begin
   else if AWhy <> 'start' then
     DebugLog(Format('store: %s - %s of %s', [AWhy, StoreText(FStoreUsed), StoreText(ABudget)]));
   if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_MAIN) then
-    SetMainValue(MENU_STORE);
+    SetMainValue(MENU_STORE)
+  // what Book indexes says, on the Storage page (zip 669)
+  else if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_STORAGE) then
+    ShowStoragePage(STORE_ROW_INDEXES);
   if FStoreAgain <> '' then
   begin
     Again := FStoreAgain;
@@ -12973,9 +14682,22 @@ begin
                 Src.Free;
               end;
             except
-              // no half file left to be taken for the audio next time
-              System.SysUtils.DeleteFile(Target);
-              raise;
+              on E: Exception do
+              begin
+                // no half file left to be taken for the audio next time
+                System.SysUtils.DeleteFile(Target);
+                // the copy gone since it was looked at (zip 669: deleted by
+                // hand on the Deck - "a System Exception"): the audio from
+                // its server, as if there were no copy
+                Url := StreamAudioUrl(B.Zip.FileName, Offset, Size);
+                if (Url = '') or not FPlayer.OpenUrl(Url) then
+                  raise Exception.Create('this device''s copy of the book could not be read (' + E.Message +
+                    '), and its audio could not be streamed from ' + StreamFolderName(B.Zip.FileName));
+                DebugLog(Format('clip %d: the copy could not be read (%s) - streaming %s from %s', [AClip,
+                  E.Message, C.AudioPath, StreamFolderName(B.Zip.FileName)]));
+                FAudioPath := C.AudioPath;
+                Exit(True);
+              end;
             end;
           end
           else

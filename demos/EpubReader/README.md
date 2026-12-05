@@ -17,6 +17,13 @@ deploys Skia's library (`sk4d.dll`, `libsk4d.so`, ...) next to the program.
 
 ## Using it
 
+THE KEYS, THE PAD, THE REMOTE AND THE MOUSE are in `notes/ui-design.md`
+3c (the one table - the keyboard is the pad: Enter = A, Backspace = B, the
+arrows = the D-pad, Esc the menu, Tab Select library, Page Up / Down the
+chapter, Home the start of the book, End Contents) and Settings >
+Controls in the reader. The table below is a desktop WINDOW's own bar and
+menus.
+
 | | |
 |---|---|
 | File > Open, Ctrl+O | choose a book |
@@ -27,14 +34,17 @@ deploys Skia's library (`sk4d.dll`, `libsk4d.so`, ...) next to the program.
 | Contents list | jump to a chapter - the audio follows |
 | bar + double triangle | previous / next chapter (contents entries; documents when there are none; the audiobook's chapters when the contents list has no chapters that are read - see below); the audio moves to the chapter's first clip - playing on when playing, else Play starts there. Previous goes to the start of the chapter being read, pressed at its start to the one before |
 | triangle + bar | previous / next sentence or paragraph (the drop-down beside them), whatever the clips are (a word-level book has one per word). Previous: the start of the sentence being read; within 1.5 s of that start, the one before |
-| moon, D | dark mode (page, window, contents; the buttons keep the platform style) |
-| Play / Pause, P | play or pause the book's audio (books with media overlays) |
-| Abc, L | Learn to read on / off (below) |
-| speed slider, [ / ] | playing speed 0.5x - 1.5x in steps of 0.1, the pitch kept (FFmpeg's atempo: needs `swscale-9.dll` and `avfilter-11.dll`); click the `1.0x` label for normal speed; the new speed starts when the slider stops moving |
-| click a word | play from there |
+| moon | dark mode (page, window, contents; the buttons keep the platform style) |
+| Play / Pause, Enter | play or pause the book's audio (books with media overlays) |
+| Abc | Learn to read on / off (below) |
+| speed slider | playing speed 0.5x - 1.5x in steps of 0.1, the pitch kept (FFmpeg's atempo: needs `swscale-9.dll` and `avfilter-11.dll`); click the `1.0x` label for normal speed; the new speed starts when the slider stops moving |
+| a click on the page | NOTHING since 0.0.607 (the owner: "stray clicks can mess things up") - Learn to read keeps its click on a word |
 | A- / A+, Ctrl+Minus / Ctrl+Plus | text size |
-| Up / Down, Left / Right | on a page: the paragraph before / after, the sentence before / after - the reading and the highlight go with them, as a pad's D-pad (0.0.579; a book with no sound: a little, a page). In the library: the cover chosen (Enter opens it). In a menu: the menu's rows and values |
-| wheel, Page Up / Page Down, Space, Home / End | move the page by hand |
+| Up / Down, Left / Right | on a page: the paragraph before / after, the sentence before / after - the reading and the highlight go with them, as a pad's D-pad (0.0.579; a book with no sound: the same steps, 0.0.610). In the library: the cover chosen (Enter opens it). In a menu: the menu's rows and values |
+| the wheel, a drag | move the page by hand - the wheel only while paused (0.0.609; a drag still moves it while playing - OPEN, ui-design.md 8). In the library the wheel and a drag scroll the covers (a drag since 0.0.665) |
+
+The letter keys P, D, L, R, Space and [ / ] went in 0.0.607 (the menu has
+what they did); Home / End moved the page until 0.0.608.
 
 ### Learn to read
 

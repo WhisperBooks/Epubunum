@@ -23,7 +23,16 @@ end of the LAST numbered archive file until it passes ~60 KB, then the
 NEXT NUMBER is begun (its first lines say what it holds) and
 archive/INDEX.md gets its row in the same zip - never one file growing
 for ever. A note under notes/ that passes ~60 KB is split by subject
-the same way.
+the same way - EXCEPT notes/ui-design.md (owner 2026-12-05 10:26: "can
+grow a little more if needed but warn urgently if it gets to 128k - it's
+an important document"): kept whole; AT 128 KB TELL THE OWNER AT ONCE, at
+the top of the reply (tools/project_check.py warns from 112 KB and fails
+at 128 KB).
+A FINDING OR AN ITEM CLOSED AND THEN OPEN AGAIN is marked RE-OPENED with
+the zip and WHY (owner 2026-12-05 10:26: "anything that was earlier
+closed but that is now open again has been re-opened for some unexplained
+reason (a reason would be nice)"); one still open without that mark was
+never closed - only a part of it was, and it says which.
 
 ## Standing rules - the owner's, every one of them has bitten
 
@@ -94,7 +103,11 @@ the same way.
   2026-12-04 15:46: "All UI changes belong in notes/ui-design.md - I hope
   you're updating this" - zips 640, 642 and 643 had not; 645 caught up):
   the readers' AND BookManager's (its section 9), with DECIDED / BUILT and
-  the owner's words.
+  the owner's words. NOT CREATOR'S (owner 2026-12-05 11:31: "This is only
+  for Reader though, Creator will have it's own design later"): its own
+  note when its design is begun. An idea offered and not answered goes
+  into ui-design.md 8 ("Offered, not answered"), not only into "Next".
+  ui-design.md MAY GROW TO 128 KB (the owner 11:31) - the rule at the top.
 
 ### Project files
 - PULL BEFORE CHANGING A .dproj (fetch again right before - zip 507's
@@ -125,7 +138,7 @@ the same way.
   too) after the last method (E2169, zips 199, 287). The E2250 "no
   overloaded version of Queue / ForceQueue" errors that follow an
   earlier error are its cascade.
-- A unit-level const is visible only BELOW its declaration (put a
+- A unit-level const OR VAR is visible only BELOW its declaration (put a
   method that uses it after the const block). An array constructor
   cannot be indexed (['A', 'B'][I]): use a typed const. A nested
   function must not share a name with a const or field (Pascal ignores
@@ -141,12 +154,16 @@ the same way.
 - dlopen / dlsym in Delphi: the handle is a NativeUInt, the symbol a
   Pointer (zip 415). A unit that uses TEpubBook carries
   {$WARN DUPLICATE_CTOR_DTOR OFF} (W1029, zip 417).
-- In uMain, names Winapi.Windows also has (TBitmap, DeleteFile) are
-  written qualified (FMX.Graphics.TBitmap, System.SysUtils.DeleteFile).
+- In uMain - and in ANY unit that uses Winapi.Windows (uBookStore, zip
+  670: its FindClose hid SysUtils') - names Winapi.Windows also has
+  (TBitmap, DeleteFile, FindClose) are written qualified (FMX.Graphics.TBitmap, System.SysUtils.DeleteFile).
   A unit using FMX.Objects writes System.IOUtils.TPath (FMX.Objects has
   a TPath shape). Hints on the owner's compile are cleared in the next
   zip.
 - Never build a file name on disk from a path inside a book.
+- A BOX OVER THE WINDOW (a progress box, a chooser) is routed in BOTH
+  PadPress (Steam Input's buttons) and FormKeyDown (the keys): zip 678 -
+  the download's box took the keys and not the pad for 30 zips.
 - Never free a TLinkServer inside one of its own events: it queues
   OnPaired BEFORE it writes the pairing's answer (zip 432).
 - A change to the link (uLink, uBonjour, uStreamBook, uReaderStreams,
@@ -336,8 +353,9 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   speak it - the tvOS reader's reference; KEEP IN STEP with uLink,
   uBonjour, uStreamBook, uReaderStreams, uReaderLink),
   `notes/book-server.md` (zip 659: the code review of both book servers
-  - TLinkServer and fpcBookManager's bookmanagerd - every finding, what
-  was changed, what is OPEN; a finding closed moves out of its "Open"),
+  - TLinkServer and fpcBookManager's bookmanagerd; zip 660: the reader's
+  side of the link - every finding, what was changed, what is OPEN; a
+  finding closed moves out of its "Open", one re-opened says why),
   `notes/Vega.md` (zip 532: Vega OS - the devices, the decision, the SDK
   on the Mac, Developer Mode, the stick by TCP/IP, what a Vega reader
   needs read in Amazon's docs first), `notes/ui-design.md` (zip 564:
@@ -500,17 +518,22 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 SESSION 30 (2026-12-04 12:03 - 2026-12-05 00:25): zips 638 - 656 here, and
 fpcBookManager deliveries 21 - 23 in ITS repository.
 
-AFTER SESSION 30 (2026-12-05 00:26 - 01:10, a session of its own): THE
+AFTER SESSION 30 (2026-12-05 00:26 - 01:27, a session of its own): THE
 CODE REVIEW OF THE TWO BOOK SERVERS and its fixes - fpcBookManager
 deliveries 24 and 25 (its repository), EpubUnum zip 659 (TLinkServer,
 BookManager) - then THE READER's side of the link, zip 660. ALL OF IT IS
 IN notes/book-server.md: the findings, what was changed, what is open
-(its sections 4 and 6). NOTHING OF 659 AND 660 IS COMPILED; ask for the
-compiler's messages first - and both NEED A STEAM REBUILD of BookManager,
-EpubReader and EpubBuilder (uLink). THE TWO THAT MATTER MOST ARE OPEN
-(book-server.md 6.1, 6.2): a reader gives its token, and a ticket, to
-whatever announces its BookManager - the link's to cure; he has not been
-asked how.
+(its sections 4 and 6). 659 AND 660 ARE PUSHED (25fe207 "Code Review",
+01:27) BUT NOT KNOWN TO COMPILE: ask for the compiler's messages first -
+and both NEED A STEAM REBUILD of BookManager, EpubReader and EpubBuilder
+(uLink). THE TWO THAT MATTER MOST (book-server.md 6.1, 6.2: a reader gives
+its token, and a ticket, to whatever announces its BookManager) - THE CURE
+DECIDED 2026-12-05 10:26 ("nonce sounds good"): LINK 2,
+notes/Link-protocol.md 12 (zip 661 - the design only, NOT BUILT; "Next"
+0 a4). SEEN 10:40 - 11:18: 659 - 663 compile (Windows, the Mac); the
+Deck on 663 against the Mac's BookManager 663 and the Pi's bookmanagerd 25:
+"Everything works" (book-server.md 1, "Not known"). 12d DECIDED 10:32: a reader of link 2 REFUSES a BookManager of
+link 1 ("<name> needs updating") - the servers go out first.
 
 FIRST, ASK the owner (nothing of this was seen when the session ended):
 - WHAT IS PUSHED. e8ef736 "Start code-only Steam" had 638 - 648 and the
@@ -580,93 +603,82 @@ Then Android ("Next" 0 b - "Assuming no issues next time Android").
 OPEN (the owner's): Account...'s place in BookManager (ui-design 9.2);
 the link site's pages; Windows / macOS auto-start of bookmanagerd.
 
-### Before session 30 - where it stood (2026-12-04 11:10, END OF SESSION 29 - the Controls page done; code-only linking begun)
-
-- SESSION 29 (2026-12-03 22:00 - 2026-12-04 01:15, the handover 11:10):
-  zips 612 - 637. The desktops tested to 619 with no issues (Mac,
-  Linux, SteamOS, Windows); the Mac's Big Picture start mended (618).
-- THE CONTROLS PAGE - DONE AND SEEN (630 on Windows in Big Picture, all
-  three pads): Settings > Controls shows the control in use - the pad's
-  rendered picture ABOVE the rows (628), the selected row's button lit
-  in the readers' amber (630), the D-pad's arm only (631), whole rows
-  (632), following a pad swapped mid-page (633), the keyboard and
-  mouse's page drawn (621); the Deck always its own page (629). The
-  pads' pictures: tools/render_pad.py run by Blender from the owner's
-  GLBs (art/pads/, the reader's logo on the centre button since 627) -
-  THE ROUND TRIP IS notes/pad-renders.md (a hand-copied build takes
-  pads\ with it). Several pads: the pad in use is the last one used,
-  one always assigned (635). 632 - 635 NOT YET SEEN RUNNING (the owner
-  was to build and Steam-deploy them: ask).
-- CODE-ONLY LINKING - BEGUN (the owner 01:07: "one last thing that it
-  would be wise to get working before the other platforms are modified
-  to match"): DECIDED and written up in notes/Link-protocol.md 6b and
-  notes/ui-design.md 5.3; 636 = the Delphi BookManager takes readers'
-  tickets (not compiled). THE READER SIDE IS NEXT ("Next" 0 a3).
-- NOT ANDROID YET: Android (Next 0 b) comes after code-only linking.
-- SESSION 30 (2026-12-04 12:03 - ), on a84fce6 "Start code-only" (637
-  pushed): everything compiled. 636 SEEN WORKING 12:47 - the owner's first
-  run was an OLD SHORTCUT's build (the status line without 636's words);
-  the 636 build forgot the GUID-made site id (as designed), Account...,
-  the code typed, /info "ticket":true. The site now lists: the Delphi
-  BookManager (12-04), the Pi's, BookManagerAdmin - EpubBuilder's entry
-  was REMOVED by the owner (its pairing stays; Account... on EpubBuilder
-  makes it known again when wanted). 638 = the reader's site account.
+(Before session 30 - where it stood at the end of session 29: moved to
+archive/CLAUDE.022 in zip 661.)
 
 ## Next, in this order
 
 (Session 30 did 0 a3 for the Delphi reader and BookManager - code-only
 linking - and the day's UI round: see "Where it stands". Next: the
-asks there, then the OWED list, then 0 b, Android.)
+asks there, then 0 a4 (link 2), then the OWED list, then 0 b, Android.)
+
+0 a5. STORAGE - A GENERAL RULE (DECIDED 2026-12-05 12:40 and his answers;
+   notes/ui-design.md 3, "Storage - a general rule"): places (this device,
+   drives found, folders chosen), two limits each, the order the user's,
+   1 GiB always free, the cache gives way to a download, nothing stored is
+   moved unless the user moves a downloaded book (12:47 - This book > Move
+   to...); a cached copy checked before use (12:50). ZIPS: 669 the Storage
+   page and settings, the check; THEN IN THIS ORDER (a zip each, numbered
+   as they come): downloads and offers obey; cached copies obey; Add a
+   folder; Move to...; then Android's Download to and the TVs. Asked by the owner while the Deck was being tested -
+   it comes BEFORE 0 a4 unless he says otherwise.
+
+0 a4. LINK 2 - PROOF IN PLACE OF THE TOKEN (DECIDED 2026-12-05 10:26;
+   the design notes/Link-protocol.md 12, written in zip 661 - read it
+   first and change it there before any code). BEFORE THE OWED LIST:
+   ReaderTVOS's and ReaderVega's code-only linking is then written once,
+   for link 2. 12d ANSWERED 10:32: a link 2 reader REFUSES a link 1
+   BookManager - so bookmanagerd's link 2 must be ready when the Delphi
+   reader's is put out (the Pi). Then, a zip each,
+   not compiled until the owner builds: (1) uLink - 12a /info with a
+   nonce, the server's proof bound to its socket's address, the client's
+   check, no X-Link-Token on /info - and the Delphi reader's StreamTokenOf
+   by id (book-server.md 6.1's first bullet); (2) 12b - sessions, proofs
+   on calls and on /slice addresses, link 1's token still taken; (3) 12c
+   - web/link's `secret` (a settings key; tools/test_link.py), /pair/ticket
+   kept under the site's install id (book-server.md 4.1), the token made
+   at both ends; (4) bookmanagerd (fpcBookManager, its own repository -
+   ITS SHA-256 TO CHECK, 12d); then ReaderTVOS, ReaderVega. Also wanted:
+   tools/test_link.py run against BOTH servers (book-server.md 4.21).
+   STARTED 2026-12-05 14:49 ("Done all that. Link 2" - 687 - 689 built
+   and tried), then handed to a fresh session at 14:51 (context full).
+   FOUND, for zip (1) - nothing written yet:
+   - SERVER (uLink TLinkServer.CommandGet, `if Doc = '/info'` ~2536):
+     /info adds "paired" from TokenOk(X-Link-Token) - link 2 reads
+     `client` + `nonce` instead. FTokens is "token=CLIENT ID" lines (its
+     comment says name - it is the id: /pair/confirm and /pair/ticket add
+     Token + '=' + Client) - K for a caller = the LAST line whose value is
+     its id. The address the call came in on: AContext.Binding.IP / .Port
+     (Indy's local side; PeerIP is the caller's). LINK_VERSION = 1 (const
+     at ~69; also in announcements and LinkSayBye ~1355). HMAC: System.Hash
+     THashSHA2.GetHMAC (check its overloads in Delphi 13); nonce: 32 hex
+     from a secure source - CreateGUID's on POSIX NOT CHECKED (12d).
+   - CLIENTS OF /info: TLinkClient.Info (GetJson('/info') - NewHttp ~3620
+     ALWAYS adds X-Link-Token: drop it for /info); uManager.pas ~2346
+     (BookManager pairing to a reader); uMain.pas ~9924 (the reader's
+     pairing); TLinkWatcher.GetInfo ~3433 (no token - discovery; stays);
+     uReaderStreams' TReaderScan (Look on this network - no token).
+   - WHERE THE READER SENDS ITS TOKEN: TReaderStreams.Look (uReaderStreams
+     ~760) - FOnTokenOf = TfrmMain.StreamTokenOf(Id, Name) (uMain ~11729:
+     by NAME first, then FLinkIds by id - book-server 6.1's hole; make it
+     by id first) -> StreamServerHeard(Id, shown, Host, Port, Token) ->
+     uStreamBook's calls with the token. Look runs on the main thread
+     every 2 s (TimerTick) - THE PROOF MUST BE ASKED OFF IT: e.g. a proved
+     cache (id + host:port -> proved / refused / asking) filled by a
+     thread, Look passing Token '' (books faint) until proved; refused /
+     link 1 logged once per id per run ("<id> at <address> speaks link 1 -
+     needs updating" / "did not prove our pairing"), the link panel's
+     state "needs updating" (LinkManagerState, ui-design 5).
+   - The Pi's bookmanagerd is link 1 until fpcBookManager's zip: with
+     reader zip (1) in, the Pi's books go faint ("needs updating") - say so
+     when delivering, or hold the reader's refusal behind a setting until
+     bookmanagerd is done (ASK the owner which).
 
 0. SESSION 29 (the owner, 2026-12-03 20:18): "Assuming no issues next
    time Android, if issues - fix those then Android."
-   a. DONE (22:24): the Steam deploy of 597 - 619 tested on the Mac,
-      Linux, SteamOS and Windows - no issues (618 mended the Mac's
-      start). WAS: what his Steam deploy of 597 - 610 showed (Windows,
-      the Mac, the Deck) - the log first. Most likely to need mending: 610
-      (a book with no sound), 603 (the Mac's Esc; Tab on a windowed
-      desktop), 607 (the menu's right click; the keys left), 604 (the
-      box on a 21:9 screen - an upper limit was offered).
-   a2. DONE (zips 621 - 635, seen 2026-12-04 00:45 - see "Where it
-      stands"). WAS: THE CONTROLS PAGE - BEFORE ANDROID (the owner 22:25:
-      "Controls page first"). IN HAND (session 29): zip 621 = the one table
-      (gen_reader_input.py CONTROLS / KEYBOARD) + the keyboard and
-      mouse's page (drawn). NEXT: the pads' pictures - the owner's GLBs
-      (22:31: XBoxOne_Animated, PS5_Animated, SteamController_Animated;
-      one armature, bones A B X Y DPad Stick_Left / Right Shoulder_ /
-      Trigger_ Left / Right Menu View Guide, a press animation each -
-      the PS5's face buttons X_Press (cross) Circle_ Square_ Triangle_)
-      into art/pads/, rendered per button by a Blender script (posed at
-      each press animation's deepest frame, the button lit amber) as
-      tools/render_remote.py does the Fire TV's. WHICH PAD SHOWS WHICH
-      (22:33): any PlayStation = PS5, the Steam Controller and the Deck =
-      the Steam Controller, everything else = the Xbox. ANSWERED 22:35:
-      "pads = mine = CC0"; the pictures staged as pads/ beside the
-      program - "OK". ZIP 622 = all of it (render_pad.py, the page's
-      picture, the staging). What was known before:
-      - 07:54 - 07:59: the Controls display is to be redone "when all
-        these alterations are finalised" - they now are, for the
-        desktops: the keys (ui-design 3c's table), the pad (Steam Input
-        revision 7), the mouse. "There is a very nice design for VegaOS
-        and Android that shows the TV Control" - a model's picture, each
-        button named / lit (this reader's: FRemoteHelp, RemoteHelp...,
-        MODE_CONTROLS on a TV; the pictures art/remotes/ made by
-        art/render_remote.py; ReaderVega has its own - READ BOTH first).
-      - THE MODELS: a Fire TV remote's he has; "All are commissioned,
-        XBox and Playstation models I already have" - ASK for the pad
-        models' files (or their renders) and which pads the page must
-        show (Steam Input knows the pad in use: Xbox, PlayStation,
-        Switch, the Deck, generic - uReaderInput's 11 layouts).
-      - TWO PAGES AT LEAST: the pad's (the picture) and the keyboard and
-        mouse's (a keyboard cannot be one model - a drawn key cluster,
-        or the list as now); the control method in use picks the page
-        (SetPadKeys, 578).
-      - TODAY: ShowControlsMenu's two text lists - ROWS (a pad, 9 rows,
-        Steam's glyphs) and KEY_ROWS (15 rows). THE STANDING RULE holds
-        for the new page: it shows exactly what the buttons do, from one
-        place - better generated from the tables (gen_reader_input.py's
-        actions, a new table of the page's keys) than written twice.
-      - It is the Settings submenu's Controls row on every platform.
+   a. / a2. DONE - the desktops' Steam deploy tested (597 - 619) and THE
+      CONTROLS PAGE (621 - 635, seen): the items as they stood moved to
+      archive/CLAUDE.022 in zip 661.
    a3. CODE-ONLY LINKING, THE DELPHI READER (desktops first) - BEFORE
       ANDROID. The design: notes/Link-protocol.md 6b (DECIDED 01:15: the
       site's code FIRST, the 6-digit code second; Sign out of the link
@@ -1258,75 +1270,145 @@ desktop, the 80 % box and "Getting books from pi5", the NICKNAME (650),
 a desktop's download taken in: moved to archive/CLAUDE.022 at session
 30's handover.)
 
-## Zip 659 (on top of zip 658): the code review of BookManager's server - its nine findings mended
-NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: BookManager, EpubReader,
-EpubBuilder (demos/common/uLink.pas). NOT COMPILED. Files:
-demos/common/uLink.pas, demos/BookManager/src/uManager.pas,
-notes/book-server.md (NEW), notes/Link-protocol.md (5, the calls, 5a),
-notes/ui-design.md (9.5), CLAUDE.md (the map, "Where it stands"; zips
-652 - 656 to the archive), archive/CLAUDE.022 + INDEX.md,
-demos/common/uVersion.pas (659).
-- 2026-12-05 00:52 the owner: "code review the delphi BookManager server
-  part" (after the same for fpcBookManager at 00:26, its "fix 1-11" -
-  deliveries 24, 25 there); 00:58 "fix 1-9 then add a list of all
-  changes and recomendations outstanding in notes/book-server.md
-  mentioning these modifications in claude.md. Include the changes made
-  to fpcBookManager"; 01:01 "modify notes/Link-protocol.md if required".
-- THE LIST IS notes/book-server.md - read it, not this section. In one
-  line each (uLink unless said):
-  1. /book from an offset answers with a TLinkWindowStream (Indy sends a
-     stream from its first byte - FROM MEMORY; a download taken up again
-     got the wrong bytes at the right size, if so).
-  2. `client` through SafeClient (one line, 80, no '='); 3. X-Link-Client
-     through LinkTidy (new, interface) - both reached BookManager.ini.
-  4. OnPairCode for a new code or every 10 s; uManager: one pairing box
-     (FPairBoxOpen); 200 OnRequest lines waiting at most (GLinkQueued);
-     TLinkSmallStream for a body that is no upload (64 KiB); 100
-     connections, 2 minutes' ReadTimeout.
-  5. BooksText: /books' "books" kept 15 s, a folder or file that cannot
-     be read left out (was: 500, no books).
-  6. /slice: `RangeLen > Size - Offset`. 7. SafeType for its type.
-  8. Tickets counted by address (5) and for all (30), one not 64 long
-     not at all; the code wait's doubling forgotten after an hour.
-  9. SameSecret for the code; LinkPrivateFile (new, interface): the ini
-     0600 on POSIX (uManager.SaveSettings).
-- NOT DONE, and why (book-server.md 4): a caller can still pair under
-  another device's id (a change to the link - the ticket's id from the
-  site, as bookmanagerd); plain HTTP on every address; no roles; the
-  uploads' X-Link-Size and left-over .part files (EpubBuilder's and a
-  phone's server, found in the same reading).
-- NOT KNOWN until built: everything - first the compile (TLinkSmallStream,
-  BooksText's nested procedures, Posix.SysStat in uLink's uses,
-  FHttp.MaxConnections). TO SEE: a reader lists, streams and downloads
-  as before; a book put into a library folder shows within 15 s + a
-  reader's 20; a device that asks to pair twice gets one box.
-- tools/project_check.py says 1 problem here that is not this zip's
-  (EpubBuilder.dproj's FastMM5 reference - the clone has no external/).
+(Zip 659 - the code review of BookManager's server, its nine findings
+mended - THE LIST IS notes/book-server.md 1 and 4: moved to
+archive/CLAUDE.022 in zip 661.)
 
-## Zip 660 (on top of zip 659): the code review of the reader's side of the link - findings 3 to 11 mended
-NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: BookManager, EpubReader,
-EpubBuilder (demos/common/uLink.pas). NOT COMPILED. Files:
-demos/common/uLink.pas, demos/EpubReader/src/uStreamBook.pas,
-uReaderLink.pas, uReaderSettings.pas, notes/book-server.md (5 and 6 new),
-notes/Link-protocol.md (3, 5b, 8, 11), notes/ui-design.md (5),
-CLAUDE.md (zips 657, 658 to the archive), archive/CLAUDE.022 + INDEX.md,
-demos/common/uVersion.pas (660).
-- 2026-12-05 01:08 the owner: "Now check Reader"; 01:17 "yes" to the
-  fixes that need no change to the link (3 - 11) and to the findings in
-  notes/book-server.md.
-- THE LIST IS notes/book-server.md 5 (found / changed) and 6 (open). In
-  short: TLinkGrowStream.Limit - never more bytes than the size known
-  (Download's new AExpected, WebDownload, a block, JSON answers, /info);
-  a .part gone on from only when it is this book's (LinkPartIs /
-  LinkPartMark, X-Link-Offset read, LinkLooksWhole); TLinkFinder keeps
-  an id's first address, takes a goodbye only from it, tidies names;
-  TLinkPartStream stops at Size and deletes an unfinished .part (EVERY
-  TLinkServer - this closes book-server.md 4.5); the reader's /slice
-  checks without adding; "In touch" by OnClient; EpubReader.json 0600.
-- OPEN, THE ONES THAT MATTER (6.1, 6.2): the token and the ticket to an
-  announcer. Only the first address was done for them.
-- NOT KNOWN until built: book-server.md 5's list - first that a reader
-  still finds BookManager at once (the first address kept) and that a
-  download, an offered book and an upload still arrive.
+(Zips 660 - 662 - the review of the reader's side of the link (THE LIST
+IS notes/book-server.md 5 and 6), link 2 decided and its design
+(notes/Link-protocol.md 12), a reader of link 2 refuses a BookManager of
+link 1: moved to archive/CLAUDE.022 in zip 664.)
 
-Last number used: 660
+(Zip 663 - the hint of 659's first compile: moved to archive/CLAUDE.022 in
+zip 666.)
+
+(Zip 664 - a downloaded open book moves to its file (SEEN WORKING 12:14), the
+covers' tooltips (not enough - 667): moved to archive/CLAUDE.022 in zip 668.)
+
+(Zip 665 - a drag scrolls a desktop build's library: moved to
+archive/CLAUDE.022 in zip 669.)
+
+(Zip 666 - ui-design.md is the readers'; the offered ideas gathered; the
+reader's README keys: moved to archive/CLAUDE.022 in zip 671.)
+
+(Zips 667 - 668 - no tooltips on the Deck (the hint text gone), the storage
+rule written: moved to archive/CLAUDE.022 in zip 671.)
+
+(Zips 669 - 672 - Settings > Storage (the places, limits, order, Clear the
+cache; a cached copy checked before use; the Cached marks), its compile
+errors (670: Winapi.Windows' FindClose), a paired BookManager asked where
+it was last reached (671), 671's compile errors (672): moved to
+archive/CLAUDE.022 in zip 673 - THEIR "TO SEE" LISTS ARE STILL OPEN:
+`grep -n "## Zip 669" archive/CLAUDE.022`.)
+
+(Zips 673 - 676 - Look on this network (the system's address dialog gone),
+its compile error, the link panel a row per BookManager, Storage's Other
+drives: moved to archive/CLAUDE.023 in zip 677 - their "TO SEE" lists are
+still open: `grep -n "## Zip 67" archive/CLAUDE.023`.)
+
+(Zips 677 - 680 - downloads and offers go where the storage places say
+(SEEN 14:00: a download went), the download's box takes the pad, cached
+copies go where the places say, an empty library is left for Private or
+Public: moved to archive/CLAUDE.023 in zip 682 - their "TO SEE" lists are
+still open there.)
+
+(Zips 681 - 684 - 679's compile error, Download to (SEEN 14:19), the last
+place first in it, a book downloaded to a drive removable (SEEN 14:25):
+moved to archive/CLAUDE.023 in zip 685.)
+
+## Zip 685 (on top of zip 684): This book > Move to...
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas (MovableFile, MoveTargetsFor, ShowMoveTo,
+MoveToChosen - the copy's thread, QueueMoveStep / QueueMoveDone, MoveStep,
+MoveDone, MoveCancelClick; MODE_MOVE_TO; FMoveFrame routed in PadPress and
+FormKeyDown), uReaderMenu.pas + notes/reader-menu.md / .json (generated:
+MENU_MOVE in This book, MENU_REVISION 14), tools/gen_reader_menu.py,
+notes/ui-design.md (3 Storage rule 6), CLAUDE.md (681 - 684 to the archive),
+archive/CLAUDE.023 + INDEX.md, demos/common/uVersion.pas (685).
+- 2026-12-05 14:25 the owner: "OK, that's all good - next" (684 SEEN).
+- THE MOVE: room made in the place chosen (StoreChooseDownload - its
+  cached copies may give way), <name>.part written in 1 MB blocks (the box
+  told every 200 ms), checked (size, LinkLooksWhole), renamed, THEN the
+  old file deleted (not deleted: the new one goes, "in use?"); FRecent's
+  FileName and FDownloads follow (the book's key is its name - the same).
+  Cancel: the .part deleted, nothing changed.
+- TO SEE: Forward the Foundation (on D:): This book > "Move to...  on
+  Drive D: >" > This computer - Moving, the bar; then on This computer,
+  Downloaded, opens at its place; D:\EpubUnum\Books without it. The open
+  book: no Move to... row.
+
+## Zip 686 (on top of zip 685): Move to... for the open book too
+NO PACKAGE REBUILD. No .dproj. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas (MovableFile; MoveToChosen closes the open
+book first), notes/ui-design.md (3 Storage rule 6), CLAUDE.md,
+demos/common/uVersion.pas (686).
+- 2026-12-05 14:34 "If a book is on D there is no option toi move it back
+  to C"; told the two cases (the open book left out; C: is the system
+  drive - never found, and This computer here is E:\SteamLibrary\...\
+  Books); 14:35 a screenshot: Forward the Foundation, the large first
+  cover (the open book), This book = Remove 846 MB, Cover, Back: "Forward
+  the Foundation is on D: No option to move here". NOW: offered; chosen:
+  StopPlaying, RememberBook, EpubUnum1.Active := False, View1.Clear,
+  FBookFile := '' - then the copy as 685.
+- OPEN, NOT ANSWERED: whether C: (the system drive) should be offered as
+  a place (StoreDrivesFound leaves it out).
+- TO SEE: This book on the open book on D: - Move to... on Drive D: >;
+  This computer - Moving; its cover then opens it at its place.
+
+## Zip 687 (on top of zip 686): the library has no book open behind it
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas (CloseOpenBook, called by ShowLibrary after
+RememberBook; 686's move uses it), notes/ui-design.md (3.13), CLAUDE.md,
+demos/common/uVersion.pas (687).
+- 2026-12-05 14:37 the owner: "That isn't the open book - it's the last
+  one I was reading / It should not be open when on the library screen".
+  Until 687 the book stayed open behind the library (OpenCover's "the open
+  book: back to it, where it was" - an instant return), and every rule
+  that spares "the open book" (664's download, the copy kept, 685's move,
+  Clear the cache) held for the large first cover. NOW: ShowLibrary ->
+  StopPlaying, RememberBook, CloseOpenBook (EpubUnum1.Active := False,
+  View1.Clear, FBookFile / FAudioPath / FClip reset). Those rules still
+  stand for a book open on its PAGE (a menu over the page).
+- TO SEE: read a book, back to the library - the log "library: <file>
+  closed - its place kept"; This book on it offers Move to... / Remove;
+  its cover opens it ("Opening book" briefly) at the place left, playing
+  as before (3a.1).
+
+## Zip 688 (on top of zip 687): ui-design.md caught up with the session
+NO PACKAGE REBUILD. No .dproj. Notes only (no code). Files:
+notes/ui-design.md, CLAUDE.md, demos/common/uVersion.pas (688).
+- 2026-12-05 14:39 the owner: "OK, all of this stuff needs to be in
+  ui-design". Checked zips 661 - 687 against it; put in: Storage's status
+  (BUILT 0.0.669 - 687, "the open book" = one open on its page), the
+  system drive left out and the open question (rule 2), the Download to
+  box's words as seen (rule 4), rule 6 / 9 / 3.6 / 3a.1 / 1's
+  "never the open book" after 687, `linkHosts` in 3e, the Mac's Local
+  Network permission (5), the 13:0x proposal marked answered, twelve rows
+  in section 7 (3.6 - 3.13, the box, storage, empty library, Look on this
+  network, link panel), three items in 8's "Offered, not answered".
+- RULE KEPT: every UI decision goes into ui-design.md IN THE SAME ZIP as
+  the code - CLAUDE.md's zip sections are the history, not the record.
+
+## Zip 689 (on top of zip 688): a library with books always has a cover chosen
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas (DrawLibrary's AFromBook and FDrawnLibrary;
+ShowLibrary passes the book just closed), notes/ui-design.md (3.5, 6's
+state 1, a row in 7), CLAUDE.md, demos/common/uVersion.pas (689).
+- 2026-12-05 14:43 the owner: "When you have finished reading a book the
+  book you were just reading should be highlighted in the Library / When
+  switching Library always make the first item in it the active one / The
+  only time you should see the no book selected library menu is when there
+  are no books"; 14:44 "Add this to ui-design of course".
+- NOW: DrawLibrary always chooses a cover when there are any - the book
+  just read (ShowLibrary: RememberBook put it first; matched by
+  BookFileName(FBookFile), else cover 0); the first when ShownLibrary is
+  not the library drawn last (FDrawnLibrary - every way of switching:
+  LibraryChosen, EmptyLibraryMove, a pairing); else the cover kept (521);
+  else the first. Zip 520's "none until the pad moves it" is gone.
+- TO SEE: read a book in Title order, back to the library - its cover
+  framed, scrolled to (log "library: the book just read chosen - cover
+  n"); Select library > another - the first cover framed ("library: <name>
+  shown - its first book chosen"); the menu (Menu / Start, a phone's Menu
+  button) has the book rows; an empty library - the menu of no book.
+
+Last number used: 689

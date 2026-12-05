@@ -14,7 +14,13 @@ The owner asked for a code review of each on 2026-12-05 (00:26 the fpc
 server, 00:52 the Delphi one) and then for the fixes. This note is the
 list: every finding, what was changed for it, and what is still open.
 Keep it in step: a finding closed moves from "Open" to its section with
-the zip or delivery that closed it.
+the zip or delivery that closed it. Only its part not closed stays under
+"Open", saying that the rest was closed and where. A finding closed and
+then found open again is RE-OPENED: it goes back under "Open" marked
+"RE-OPENED in <zip>" with WHY - what was seen or read that shows it open
+(the owner 2026-12-05 10:26: "anything that was earlier closed but that is
+now open again has been re-opened ... a reason would be nice"). A finding
+under "Open" with no such mark was never closed.
 
 READ BY EYE, NOTHING RUN: no finding here was reproduced, and no fix was
 compiled where it was written. "Seen" is said where the owner's compiler
@@ -52,7 +58,17 @@ they are queued.
 
 ### Not known until zip 659 is built and run
 
-- That it compiles: `TLinkSmallStream` (as TLinkGrowStream is written),
+- SEEN 2026-12-05 10:40: BookManager COMPILES on Windows (Win64) with 659
+  - one hint, H2077 'Good' in /pair/ticket, cleared in zip 663.
+- SEEN 2026-12-05 10:45 - 11:18: BookManager 0.0.663 COMPILES AND RUNS on
+  the Mac (its log: the Mac's and the Pi's announcements heard at once;
+  /books every 20 s); the Steam Deck's reader 0.0.656 (before 659 / 660)
+  lists and PLAYS from both servers (the Mac's 663, the Pi's bookmanagerd
+  25); then the Deck on 0.0.663 (660's client): "Everything works" -
+  both servers, a download (Ender's Shadow; its "Cached" mark was a UI
+  fault of its own, ui-design.md 3.6 - zip 664). Not yet seen:
+  EpubBuilder built; Linux / Windows readers on 660.
+- That it compiles (the rest of this list, until each is seen): `TLinkSmallStream` (as TLinkGrowStream is written),
   the nested procedures of BooksText, `Posix.SysStat` in uLink's uses
   (chmod, S_IRUSR, S_IWUSR), `TInterlocked` on a unit's variable,
   `FHttp.MaxConnections`.
@@ -128,20 +144,26 @@ MoveFileExW).
    it is a change to the link. For the code there is no second word to
    check the id against; a pairing made from BookManager's own side
    could at least not be replaced from outside.
+   DECIDED 2026-12-05 for a ticket: `notes/Link-protocol.md` 12c keeps
+   the pairing under the id the site names. Not built.
 2. PLAIN HTTP ON EVERY ADDRESS: tokens (the one in a /slice address too),
    tickets and books are readable and replayable by whoever is on the
    network - a shared or public Wi-Fi as much as the home. The link's
    design; a list of networks or addresses BookManager serves on would
-   be the small step.
+   be the small step. DECIDED 2026-12-05, the token's half:
+   `notes/Link-protocol.md` 12b - the token is never sent, calls carry
+   proofs that cannot be used again. The books themselves stay readable
+   (no encryption). Not built.
 3. NO ROLES: every paired program may call everything of the server it
    paired with - on EpubBuilder and a phone that is /upload, /log and
    /status too. bookmanagerd has reader / admin.
 4. FIVE WRONG CODES STILL MAKE A WAIT, by anybody: BookManager has no
    way out of it but waiting (RefusePair ends a code, not a wait). A
    button, or the wait counted by address as the tickets are.
-5. CLOSED IN ZIP 660 (section 5, row 10): uploads past `X-Link-Size`
-   and the .part a broken connection left. Still: EpubBuilder clears no
-   old .part files at its start (the reader does - DropPartFiles).
+5. EpubBuilder clears no old .part files at its start (the reader does -
+   DropPartFiles). The rest of this finding - uploads past `X-Link-Size`,
+   the .part a broken connection left - was closed in zip 660 (section 5,
+   row 10); this part never was.
 6. BOOKS FETCHED WITH A DOWNLOAD TAKEN UP AGAIN before zip 660 may be the
    wrong bytes at the right size (finding 1, if Indy is as remembered):
    from 660 the client checks what two tries made (section 5, row 4).
@@ -260,13 +282,19 @@ is this device's only and wants the run's key.
      id and its old name, pairs again;
    - keep the address a pairing was made at and say so in the log when
      its BookManager is heard somewhere else.
-   The cure is the link's (`notes/Link-protocol.md` 11): the server
-   proves it knows the token before a reader sends it anything.
-2. THE TICKET TO AN ANNOUNCER (5.2): ask before pairing by ticket with a
-   BookManager at an address not paired with before (a line and OK in
-   the link site's panel) - the owner's to decide, it is a step more in
-   "code-only" linking. The cure: a secret the site gives both ends with
-   the ticket, the token answered under it.
+   The cure is the link's. DECIDED 2026-12-05 (the owner 10:26: "nonce
+   sounds good"): `notes/Link-protocol.md` 12a - /info asked with a nonce
+   and no token, the server's proof bound to the address it was reached
+   at, nothing sent to an address that has not proved the pairing; then
+   12b, proofs in place of the token. Not built; the bullets above are
+   still worth doing first (StreamTokenOf by id).
+2. THE TICKET TO AN ANNOUNCER (5.2): a nonce cannot cure it (nothing is
+   shared before a ticket pairing). DECIDED with 12 above:
+   `notes/Link-protocol.md` 12c - the site gives both ends a secret with
+   the ticket, /pair/ticket answers a proof and NO token, both make the
+   token from the secret. The stop-gap offered before (ask before pairing
+   by ticket with a BookManager at a new address) is then not needed -
+   code-only linking stays one step. Not built.
 3. OFFERS ARE TAKEN WITHOUT A QUESTION (5.3): right for the owner's own
    BookManager; with 6.1 open it is how a stranger's book reaches the
    Books folder. A list of what came, or taking them only after the

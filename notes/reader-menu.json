@@ -1,5 +1,5 @@
 {
-  "revision": 12,
+  "revision": 14,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -98,9 +98,9 @@
     },
     {
       "id": "STORE",
-      "text": "Book storage",
+      "text": "Storage",
       "book": false,
-      "about": "The size of what the reader keeps of the books (left / right)."
+      "about": "A page: the storage places in their order of use (each its downloads' and cache's limits, on / off, Clear the cache) and Book indexes (the size of what the reader keeps of the books)."
     },
     {
       "id": "REMOVE",
@@ -197,6 +197,12 @@
       "text": "Sign out of the link site",
       "book": false,
       "about": "Leaves the account at link.epubunum.com; the BookManagers paired through it are forgotten here."
+    },
+    {
+      "id": "MOVE",
+      "text": "Move to...",
+      "book": true,
+      "about": "A downloaded book to another storage place: copied, checked, then deleted where it was."
     }
   ],
   "conditions": {
@@ -321,6 +327,12 @@
       },
       {
         "row": "REMOVE",
+        "when": [
+          "omit_off"
+        ]
+      },
+      {
+        "row": "MOVE",
         "when": [
           "omit_off"
         ]

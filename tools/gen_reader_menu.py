@@ -92,7 +92,16 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #       code-only linking (notes/Link-protocol.md 6b: "Sign out of the
 #       link site" forgets the pairings made by its tickets), only while
 #       the reader is in an account or still holds such a pairing
-MENU_REVISION = 12
+#  13 - 2026-12-05 (zip 669): Settings' "Book storage" is "Storage" - a
+#       page of its own (the owner: "Add the storage menu to settings. Let
+#       it limit cache size and download sizes ... This is a general
+#       design rule"): the places in their order of use, each with its
+#       page, and Book indexes (the store's size this row stepped)
+#  14 - 2026-12-05 (zip 685): This book's "Move to..." (the owner: "User
+#       should be able to move books to alternate storage if downloaded")
+#       - after Remove the copy; only for a downloaded book that is not
+#       the open one, with another storage place that has room
+MENU_REVISION = 14
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -119,7 +128,7 @@ ITEMS = [
     ("LEARN", "Learn to read", True, "On / Off, in the open book."),
     ("CONTROLS", "Controls", False, "What the buttons or keys do (a TV: the remote's page)."),
     ("COVER", "Cover of this book", True, "Thumbnails to choose the library's picture of it from."),
-    ("STORE", "Book storage", False, "The size of what the reader keeps of the books (left / right)."),
+    ("STORE", "Storage", False, "A page: the storage places in their order of use (each its downloads' and cache's limits, on / off, Clear the cache) and Book indexes (the size of what the reader keeps of the books)."),
     ("REMOVE", "Remove the copy on this device", True, "A downloaded book's file, or a streamed book's copy in the cache."),
     ("EXIT", "Exit", False, "Leaves the reader. Never on iOS."),
     ("ABOUT", "About", False, "The version, the copyright, the licences."),
@@ -136,6 +145,7 @@ ITEMS = [
     ("THIS_BOOK", "This book", True, "A submenu: what can be done with the book selected, other than opening it."),
     ("BACK", "Back", False, "A submenu's last row: the menu it was opened from."),
     ("SIGN_OUT", "Sign out of the link site", False, "Leaves the account at link.epubunum.com; the BookManagers paired through it are forgotten here."),
+    ("MOVE", "Move to...", True, "A downloaded book to another storage place: copied, checked, then deleted where it was."),
 ]
 
 # The conditions a row of a menu may carry. (name, Pascal, what it means)
@@ -185,6 +195,7 @@ SUBMENUS = {
     "THIS_BOOK": [
         ("DOWNLOAD", ["omit_off"]),
         ("REMOVE", ["omit_off"]),
+        ("MOVE", ["omit_off"]),
         ("COVER", ["omit_off"]),
         ("BACK", []),
     ],

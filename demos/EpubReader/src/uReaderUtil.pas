@@ -46,11 +46,6 @@ function FindKey(const AText: string): string;
   @param(AText  its answer) }
 procedure LogWifi(const AText: string);
 
-{$IFDEF IOS}
-{ An address as typed, made plain: no scheme, path or spaces
-  ('http://192.168.1.91/' -> '192.168.1.91'; 'MONSTER.local:47822' kept). }
-function CleanManagerHost(const AText: string): string;
-{$ENDIF}
 
 {$IFDEF LINUX}
 { The faces Skia finds for a few family names, and where fontconfig would
@@ -186,22 +181,6 @@ begin
     DebugLog('link: ' + AText);
 end;
 
-{$IFDEF IOS}
-function CleanManagerHost(const AText: string): string;
-var
-  P: Integer;
-begin
-  Result := Trim(AText);
-  if SameText(Copy(Result, 1, 7), 'http://') then
-    Delete(Result, 1, 7)
-  else if SameText(Copy(Result, 1, 8), 'https://') then
-    Delete(Result, 1, 8);
-  P := Pos('/', Result);
-  if P > 0 then
-    Result := Copy(Result, 1, P - 1);
-  Result := StringReplace(Result, ' ', '', [rfReplaceAll]);
-end;
-{$ENDIF}
 
 {$IFDEF LINUX}
 procedure LogFontProbe;

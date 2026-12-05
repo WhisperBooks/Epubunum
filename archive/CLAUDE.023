@@ -1,0 +1,246 @@
+# archive/CLAUDE.023 - zip sections moved out of CLAUDE.md
+
+Begun in zip 677 (2026-12-05, after session 30): zips 673 - 676 first -
+Look on this network, the link panel a row per BookManager, Storage's
+Other drives. Earlier sections: archive/CLAUDE.022 and before
+(archive/INDEX.md says which file holds which).
+
+## Zip 673 (on top of zip 672): Look on this network - the system's address dialog gone
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uReaderStreams.pas (TReaderScan, Scan / StopScan /
+Scanning, FScanned watched), uMain.pas (the link panel's row, LinkScanned,
+FScanNote, the panel's selection kept when shown again; AskManagerHost and
+FMX.DialogService.Async gone; SetManagerHost iOS-only again),
+uReaderUtil.pas (CleanManagerHost gone), notes/Link-protocol.md (4: 2, 5),
+notes/ui-design.md (5), CLAUDE.md (zips 669 - 672 to the archive),
+archive/CLAUDE.022 + INDEX.md, demos/common/uVersion.pas (673).
+- 2026-12-05 13:21 the owner, a screenshot of 672's "BookManager's address"
+  (Windows' own light dialog over Big Picture): "This dialog goes directly
+  against all UI-design rules". Asked; answered: "Look on this network"
+  (not numbers stepped in the box, not both), and on the iPhone / iPad
+  "Same as the others".
+- THE RULE, ui-design 5: NO SYSTEM DIALOG IN A READER - every question is
+  the readers' own box (TPadMenu). (Other system dialogs left: a desktop
+  window's File > Open - a windowed desktop's own, not Big Picture; check
+  for others when next in uMain.)
+- TReaderScan: LinkLocalAddresses' IPv4 networks (each /24 once), every
+  a.b.c.1 - 254 but its own, GET /info on 47821, 32 workers, 700 / 1500 ms;
+  a BookManager found -> FScanned (watched by Rewatch; a paired one then
+  KeepKnown -> linkHosts). Progress every 0.5 s, queued by TellScan /
+  TellAddr (each queue its own copies - the closure rule). Freed (stopped,
+  waited, its queued events removed) with TReaderStreams.
+- NOT KNOWN until built: the compile (IdHTTP in uReaderStreams' uses;
+  TInterlocked on fields; TThread.CreateAnonymousThread(Work) with a
+  method); the time on MONSTER - three networks there (192.168.1, and the
+  two virtual adapters' 192.168.239 / 192.168.150: 762 addresses, 15 - 20 s
+  at most).
+- TO SEE on MONSTER: Select library > Private > Look on this network ->
+  "found BookManager on Simons-Mac-mini-2.local at 192.168.1.164" (and
+  pi5) -> the Mac's 20 books bright again; after a restart without looking
+  ("its address 192.168.1.164:47821 kept" in the log once).
+
+## Zip 674 (on top of zip 673): 673's compile error
+NO PACKAGE REBUILD. No .dproj. EpubReader only. Files:
+demos/EpubReader/src/uReaderStreams.pas, CLAUDE.md, demos/common/uVersion.pas
+(674).
+- 2026-12-05 13:27 the owner, Win64: "uReaderStreams.pas(594): E2010
+  Incompatible types: 'TProc<string>' and 'Procedure of object'" - a
+  method with a CONST parameter (ScanFoundAddr) given where a
+  TProc<string> is wanted. An anonymous procedure calls it now; the
+  workers' Work too (CreateAnonymousThread), the same way. RULE: give a
+  method to a TProc<...> through an anonymous procedure.
+
+## Zip 675 (on top of zip 674): the link panel - a row per BookManager, no text
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas (ShowLinkPanel rewritten; LinkManagers,
+LinkManagerState, StartSitePairing - StartPairing's own part; LINK_ROW_
+MANAGER / SITE / TICKET / BACK; FLinkRowIds, FLinkPairId; LinkScanned
+gives the row's value; SiteCancel back to the panel), notes/ui-design.md
+(5), CLAUDE.md, demos/common/uVersion.pas (675).
+- 2026-12-05 13:32 the owner, MONSTER on 674: Look on this network found
+  the Mac (.70, .164) and the Pi (.128, .130); the Mac's books still faint.
+  The Mac's BookManager: "phone: 192.168.1.63:47821: Socket Error # 65 No
+  route to host" - TOLD: macOS's Local Network privacy refusing
+  BookManager (EHOSTUNREACH is its sign), the app built anew in PAServer's
+  scratch folder each time; System Settings > Privacy & Security > Local
+  Network > BookManager on, restart it. ANSWERED 13:46: "It just paired
+  this time". KEEP IN MIND: a BookManager built on the Mac through
+  PAServer may lose that permission at each build.
+- 13:33 "That UI is UGLY" (the panel); a layout offered - "y". Built as
+  ui-design 5 says.
+- NOT KNOWN until built: the compile; a phone's panel while BookManager
+  sends it books (its Received line kept); the site's code from an
+  unpaired BookManager's box and its Cancel back.
+- TO SEE on MONSTER: Select library > Private - "Simons-Mac-mini-2 paired
+  - 30 books" (once the Mac's permission is given), "Pi5 paired - 27
+  books", Look on this network, Done; nothing else on the box.
+
+## Zip 676 (on top of zip 675): Storage - the places on, and Other drives
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas (ShowStoragePage: places on only + Other
+drives; ShowStoreOthers, StoreOthersChosen, StorePlaceBack; MODE_STORE_
+OTHERS, STORE_ROW_OTHERS, FStoreOthers; turning a place on puts it last
+among the places on; Move up / down among the places on; ShowStoragePage's
+argument is what to select - a place's index or STORE_ROW_*),
+notes/ui-design.md (3, Storage rule 8), CLAUDE.md, demos/common/uVersion.pas
+(676).
+- 2026-12-05 13:46 the owner: "It just paired this time" (MONSTER and the
+  Mac, after the Mac's Local Network permission - zip 675's question
+  ANSWERED: that was it). "Storage - no UI yet?" - told where it is
+  (Settings in the LIBRARY's menu). 13:49 "OK, loads of places to store on
+  my laptop of course" - offered this; "OK".
+- TO SEE: Settings > Storage - "This computer", Other drives n >, Book
+  indexes, Back; a drive turned on there - on the Storage page, last;
+  turned off - back under Other drives; after a restart as left.
+
+## Zip 677 (on top of zip 676): downloads and offers go where the storage places say
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uBookStore.pas (TStoreTarget, StoreChooseDownload,
+CopiesOldestFirst; uDebugLog in its uses), uStreamBook.pas (uBookStore in
+its interface's uses; StreamSetOfferTargets, OfferTargets + its lock;
+TakeOne chooses the folder), uMain.pas (StoreTargets, PublishStoreTargets
+at every SaveSettings and the streams' start; DownloadBook on every
+platform but Android; StreamOfferArrived keeps a desktop's offer as a
+download), notes/ui-design.md (3, Storage: BUILT), CLAUDE.md (673 - 676 to the archive),
+archive/CLAUDE.023 (NEW) + INDEX.md, demos/common/uVersion.pas (677).
+- 2026-12-05 13:51 the owner: "next" - the storage plan's next zip.
+- THE RULE as ui-design 3 Storage 1 - 5 says; Android's Download to stays
+  until Android's own zip (its volumes are not StoreDrivesFound's).
+- NOT KNOWN until built: the compile (System.Insert / Delete on the place
+  array came in 676; here: TStoreTarget across three units, the lock in
+  uStreamBook's initialization); a download onto a drive (E:) then read in
+  the library (FDownloads holds its path - the desktop's scan takes it).
+- TO SEE: (1) Download book with only This computer on: as before; the
+  log "download: <book> goes to <Books folder>". (2) A drive turned on and
+  moved FIRST: the book goes to <drive>\EpubUnum\Books, Downloaded in the
+  library, Remove takes it away. (3) This computer's Downloads up to set
+  below what is there, the drive off: "No room for this book" naming the
+  limit. (4) BookManager's Send to MONSTER while it streams: the book in
+  the first place with room, in the library.
+
+## Zip 678 (on top of zip 677): the download's box takes the pad
+NO PACKAGE REBUILD. No .dproj. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas (PadPress), notes/ui-design.md (3, opening
+shows what it is doing: a box takes every control method), CLAUDE.md,
+demos/common/uVersion.pas (678).
+- 2026-12-05 14:00 the owner, MONSTER in Big Picture, Downloading
+  "Magician ..." 997 of 1982 MB (677's download - it WENT, a screenshot):
+  "The dialog is not in the foreground, the dpad moved around the
+  library. This means there is no way to press Cancel with the DPad".
+  WHY: zip 514 gave FDownFrame the keys in FormKeyDown only; Steam Input's
+  buttons come by PadPress, which never looked at it (a desktop has had
+  the box since 648). NOW: PadPress - A = Cancel, B / Menu = on in the
+  background, the rest stopped; "Opening book" / "Getting books" stop the
+  pad as they stop the keys. RULE (CLAUDE "Code"): a box over the window
+  is routed in BOTH PadPress and FormKeyDown.
+- TO SEE: Download book in Big Picture - the D-pad does nothing behind the
+  box, A cancels, B hides it (the bar at the foot).
+
+## Zip 679 (on top of zip 678): cached copies go where the storage places say
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uBookStore.pas (TStoreTarget.CacheMB,
+StoreChooseCache, StoreTrimCache, CacheAllowed), uStreamBook.pas
+(StreamSetOfferTargets is StreamSetStoreTargets; CacheFolders, FindCopy -
+StreamCopyFile / StreamHasCopy / StreamCachedCopy / StreamDropCopy /
+StreamReachable / StreamBookSize look in every place; StreamCacheBook
+chooses the place), uMain.pas (StoreTargets' CacheMB; StorePlaceStep trims
+a lowered cache), notes/ui-design.md (3 Storage: BUILT), CLAUDE.md,
+demos/common/uVersion.pas (679).
+- 2026-12-05 14:03 the owner: "OK, next". 14:04: "When is download
+  location coming?" - told: since 677 a download goes to the first place
+  of Storage's order that is on and has room (the order IS the download
+  location); Move to... (a downloaded book to another place) after Add a
+  folder; ASKED whether he means a choice of place at each download.
+- A copy is kept in ONE place (the first with room); the same file name
+  (MD5 of the address) in each place's Cache - FindCopy takes the first
+  found in the places' order (+ the system's cache folder last).
+- NOT KNOWN until built: the compile; a copy on a drive read from (open,
+  the slice) as from the system's cache.
+- TO SEE: This computer's Cache up to set to 1 GB with ~2.5 GB cached: the
+  copies over it go at once (the log "storage: ... a cached copy dropped,
+  its cache up to 1 GB"), their Cached marks with them; a drive turned on
+  and moved first, Play a streamed book not cached: its copy in
+  <drive>\EpubUnum\Cache, marked Cached; This computer's cache Off: no
+  new copy here.
+
+## Zip 680 (on top of zip 679): an empty library is left - Private, else Public
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas (EmptyLibraryMove, called by DrawLibrary;
+lblLibTitle always shown), notes/ui-design.md (4), CLAUDE.md,
+demos/common/uVersion.pas (680).
+- 2026-12-05 14:07 the owner, a screenshot: Big Picture, Downloaded empty
+  ("No books yet: the menu's Select library for Private (your own server)
+  or Public.", no title, no clock): "If you are left with an empty library
+  you should switch to private if available or public if no private".
+- EmptyLibraryMove: not in the first LIB_LOOK_MS, not FLibraryPending /
+  FOpening, not while a paired tree's StreamListing; Private (BookManager
+  Up) else Public; Public never left; WebLook(True) for Public; the library
+  shown again by ForceQueue after the drawing. Hidden > 0 (Show
+  unavailable books Off) is not empty - left as it is.
+- The title line: shown empty too (was hidden but on a touch build).
+- TO SEE: Downloaded emptied (Remove the last downloaded book) - Private
+  shown at once (paired, BookManager up), else Public; the log "library:
+  Downloaded has no books to show - Private shown instead". Cache up to
+  Off with Cached shown - the same.
+
+## Zip 681 (on top of zip 680): 679's compile error
+NO PACKAGE REBUILD. No .dproj. EpubReader only. Files:
+demos/EpubReader/src/uStreamBook.pas, CLAUDE.md, demos/common/uVersion.pas
+(681).
+- 2026-12-05 14:10 the owner, Win64: "uStreamBook.pas(910): E2003
+  Undeclared identifier: 'OfferTargetsLock'" (and 'OfferTargets', then
+  the Queue cascade) - 679's CacheFolders / FindCopy are above the var
+  block 677 put before StreamSetStoreTargets. The block is above
+  CopyFileOf now. (The rule "a unit-level const is visible only BELOW its
+  declaration" holds for vars too.)
+- 680's uMain compiles only after this: its messages may follow.
+
+## Zip 682 (on top of zip 681): Download to - the places that are on and have room
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uBookStore.pas (StorePlaceFits - StoreChooseDownload's
+checks, nothing deleted), uMain.pas (DownloadBook: the places it fits -
+one straight, more MODE_DOWNLOAD_TO; DownloadToChosen makes the room in the
+place chosen; FDownloadTargets; DownloadPlaceName by the places' names),
+notes/ui-design.md (3 Storage rule 4), CLAUDE.md (677 - 680 to the archive),
+archive/CLAUDE.023 + INDEX.md, demos/common/uVersion.pas (682).
+- 2026-12-05 14:11 the owner: "Is there anything left for non-Android
+  storage?" - told: Add a folder, Move to..., two small fixes (the box's
+  place name; the open book's copy - found not to happen: only the open
+  book is ever cached, before it has a copy). 14:14: "With C + D drives
+  available if I download a book I am not asked if it should go to C or
+  D". 14:15 a screenshot of Storage on MONSTER: This computer (books 321
+  MB, cache 2.0 GB, 851.5 GB free), Drive D: (on, 476.2 GB free), Other
+  drives 1, Book indexes 2.0 GB / 21 MB - 676 SEEN WORKING.
+- TO SEE: Download book with C and D on - "Download to" (This computer,
+  Drive D:), the first selected; D chosen: the box "Downloading ... - to
+  Drive D:", the book in D:\EpubUnum\Books, Downloaded; Back: nothing.
+
+## Zip 683 (on top of zip 682): Download to - the last place used first
+NO PACKAGE REBUILD. No .dproj. EpubReader only. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas (DownloadBook moves FDownloadTo's place to
+the top; DownloadBookTo keeps FDownloadTo on every reader but Android),
+uReaderSettings.pas (downloadTo's comment), notes/ui-design.md (3
+Storage rule 4; 3e), CLAUDE.md, demos/common/uVersion.pas (683).
+- 2026-12-05 14:19 the owner, a screenshot of 682's Download to on MONSTER
+  (This computer 851.5 GB free, Drive D: 475.4 GB free, Back; "873 MB -
+  the places with room for it, in your order") - 682 SEEN WORKING: "If a
+  drive has space and was the most recently downloaded location then it
+  should appear at the top of this list - a sort of MRU for drives. This
+  minimised user interaction (buttons to click)".
+- TO SEE: a book downloaded to Drive D: - the next Download to has Drive
+  D: first, selected; D: full (or off): This computer first again.
+
+## Zip 684 (on top of zip 683): a book downloaded to a drive can be removed
+NO PACKAGE REBUILD. No .dproj. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas (DeviceCopyFile), notes/ui-design.md (3
+Storage rule 4), CLAUDE.md, demos/common/uVersion.pas (684).
+- 2026-12-05 14:21 the owner, a screenshot: Forward the Foundation marked
+  Downloaded, This book = Cover of this book and Back only: "Forwards the
+  Foundation is downloaded - why can't I remove it here?" WHY: it went to
+  Drive D: (682's Download to); DeviceCopyFile counted as the reader's
+  only files in its own Books folder (OwnBooksFolders - the device's) -
+  D:\EpubUnum\Books was "the user's own", "read where it is". NOW (not
+  Android): a file Download book wrote (FDownloads) wherever it is, and
+  anything under a storage place's Books folder, is the reader's to remove.
+- TO SEE: This book on it - Remove the copy on this device (its size);
+  removed: back to streamed, D:\EpubUnum\Books without it.

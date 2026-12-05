@@ -53,6 +53,63 @@ type
     it (zip 638's code-only linking: the form pairs by a ticket of the
     link site when both are in the same account). }
   TReaderPeerEvent = procedure(const AId, AName, AHost: string; APort: Integer) of object;
+  { The addresses the paired BookManagers were last reached at changed:
+    AText is them all, id=host:port a line (the form keeps it - zip 671). }
+  TReaderKnownEvent = procedure(const AText: string) of object;
+  { Look on this network (zip 673): how far it has come - ADone of ATotal
+    addresses asked, AFound the BookManagers found ("name at host:port"),
+    AFinished at the end (or when stopped). }
+  TReaderScanEvent = procedure(ADone, ATotal: Integer; const AFound: TArray<string>; AFinished: Boolean) of object;
+
+  { Look on this network (zip 673; the owner 2026-12-05 13:21, of the
+    system's address dialog: "This dialog goes directly against all
+    UI-design rules" - and his choice, "Look on this network", on every
+    reader): every address of this device's IPv4 networks (a.b.c.1 - 254,
+    not 127.* or 169.254.*) asked for /info on LINK_HTTP_PORT, SCAN_AT_ONCE
+    at a time, no token sent. The BookManagers that answer are handed to
+    TReaderStreams, which asks them from then on as it asks a BookManager
+    heard. }
+  TReaderScan = class(TThread)
+  private
+    { The addresses to ask. }
+    FTargets: TArray<string>;
+    { The next one to ask (TInterlocked). }
+    FNext: Integer;
+    { How many have been asked (TInterlocked). }
+    FDone: Integer;
+    { What answered as BookManager: "name at host". }
+    FFound: TArray<string>;
+    { Guards FFound / FFoundAddr. }
+    FLock: TObject;
+    { Told on the window's thread. }
+    FOnScan: TReaderScanEvent;
+    { Told each BookManager found (host:port), on the window's thread. }
+    FOnAddr: TProc<string>;
+    { One worker: the next address, until none is left or Terminated. }
+    procedure Work;
+    { Asks AHost for /info: a BookManager's name, or ''. }
+    function Ask(const AHost: string): string;
+    { OnAddr queued with its own copy of AAddr (a closure of a loop must
+      not share the loop's variable).
+      @param(AAddr  host:port) }
+    procedure TellAddr(const AAddr: string);
+    { OnScan queued with its own copies.
+      @param(ADone  asked)
+      @param(ATotal  to ask)
+      @param(AFound  found)
+      @param(AFinished  the end) }
+    procedure TellScan(ADone, ATotal: Integer; const AFound: TArray<string>; AFinished: Boolean);
+  protected
+    { The workers, then the end told. }
+    procedure Execute; override;
+  public
+    { Starts at once.
+      @param(AOnScan  how far, on the window's thread)
+      @param(AOnAddr  a BookManager found (host:port), on the window's thread) }
+    constructor Create(AOnScan: TReaderScanEvent; AOnAddr: TProc<string>);
+    { Stops (the workers end within a call's time-out) and waits. }
+    destructor Destroy; override;
+  end;
 
   { The BookManagers streamed from (one, the form's, while streaming). }
   TReaderStreams = class
@@ -98,6 +155,19 @@ type
     { FTimer's ticks (STREAM_GONE_CHECK_MS each): every STREAM_LOOK_MS a
       look that asks for the lists. }
     FTicks: Integer;
+    { Where each paired BookManager was last reached, id=host:port a line
+      (zip 671): asked for /info there all the time, so that one whose
+      announcements do not reach this device is still heard (the owner's
+      MONSTER, 2026-12-05: the Mac's BookManager never heard by UDP, its
+      address reached by TCP). }
+    FKnown: string;
+    { Backing field of OnKnown. }
+    FOnKnown: TReaderKnownEvent;
+    { What Look on this network found: host:port a BookManager, asked as a
+      BookManager heard is (zip 673). }
+    FScanned: TArray<string>;
+    { Look on this network running (nil: not). }
+    FScan: TReaderScan;
     { A BookManager came, went or moved. }
     procedure FinderChange(Sender: TObject);
     { A BookManager said goodbye. }
@@ -121,6 +191,16 @@ type
     { The finder asks the address typed and what Bonjour found (one of
       them once when they are the same address). }
     procedure Rewatch;
+    { A paired BookManager reached at AHost:APort: kept as its last
+      address (OnKnown, Rewatch) when that is new.
+      @param(AId  its id)
+      @param(AHost  its address)
+      @param(APort  its port) }
+    procedure KeepKnown(const AId, AHost: string; APort: Integer);
+    { Look on this network found a BookManager at AAddr: asked there from
+      now on (a paired one is then kept by KeepKnown at the next look).
+      @param(AAddr  host:port) }
+    procedure ScanFoundAddr(const AAddr: string);
     {$IFDEF IOS}
     { Bonjour's find (the window's thread): watched from now on.
       @param(AFound  'address:port' a BookManager; empty = none now) }
@@ -145,6 +225,19 @@ type
     { Bonjour looks again at once (iOS; nothing elsewhere): Get books from
       BookManager with no BookManager heard yet (zip 437). }
     procedure LookAgain;
+    { The paired BookManagers' last addresses as kept (id=host:port a line;
+      zip 671): asked for /info from now on, wherever announcements reach.
+      @param(AText  the settings' "linkHosts") }
+    procedure SetKnown(const AText: string);
+    { Look on this network (zip 673): every address of this device's
+      networks asked for /info; the BookManagers found asked from then on.
+      Nothing when it is running already.
+      @param(AOnScan  how far it has come, on the window's thread) }
+    procedure Scan(AOnScan: TReaderScanEvent);
+    { Look on this network stopped (what it found is kept). }
+    procedure StopScan;
+    { Look on this network is running. }
+    function Scanning: Boolean;
     { The finder (its peers, its watch note). }
     property Finder: TLinkFinder read FFinder;
     { The tokens: asked at every look. }
@@ -172,12 +265,243 @@ type
     property OnFinderChange: TNotifyEvent read FOnFinderChange write FOnFinderChange;
     { A BookManager said goodbye (the link panel's). }
     property OnBye: TLinkRequestEvent read FOnBye write FOnBye;
+    { A paired BookManager's last address changed (zip 671). }
+    property OnKnown: TReaderKnownEvent read FOnKnown write FOnKnown;
   end;
 
 implementation
 
 uses
-  uDebugLog, uStreamBook;
+  System.JSON, System.SyncObjs, IdHTTP, uDebugLog, uStreamBook;
+
+const
+  { Look on this network: addresses asked at once (zip 673). }
+  SCAN_AT_ONCE = 32;
+  { Look on this network: a connection's time-out, ms (a home network
+    answers in a few; an address with no device takes all of it). }
+  SCAN_CONNECT_MS = 700;
+  { Look on this network: /info's answer's time-out, ms. }
+  SCAN_READ_MS = 1500;
+
+constructor TReaderScan.Create(AOnScan: TReaderScanEvent; AOnAddr: TProc<string>);
+var
+  Own: TArray<string>;
+  A, Net: string;
+  Parts: TArray<string>;
+  Nets: TArray<string>;
+  I, N: Integer;
+  Seen: Boolean;
+begin
+  FOnScan := AOnScan;
+  FOnAddr := AOnAddr;
+  FLock := TObject.Create;
+  FTargets := nil;
+  Nets := nil;
+  Own := LinkLocalAddresses.Split([' '], TStringSplitOptions.ExcludeEmpty);
+  for A in Own do
+  begin
+    if A.StartsWith('127.') or A.StartsWith('169.254.') then
+      Continue;
+    Parts := A.Split(['.']);
+    if Length(Parts) <> 4 then
+      Continue;
+    Net := Parts[0] + '.' + Parts[1] + '.' + Parts[2] + '.';
+    Seen := False;
+    for I := 0 to High(Nets) do
+      if Nets[I] = Net then
+        Seen := True;
+    if Seen then
+      Continue;
+    Nets := Nets + [Net];
+    for N := 1 to 254 do
+      if Net + IntToStr(N) <> A then
+        FTargets := FTargets + [Net + IntToStr(N)];
+  end;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+destructor TReaderScan.Destroy;
+begin
+  // stops and waits first; nothing it queued runs after it is gone
+  Terminate;
+  WaitFor;
+  TThread.RemoveQueuedEvents(Self);
+  FLock.Free;
+  inherited;
+end;
+
+function TReaderScan.Ask(const AHost: string): string;
+var
+  Http: TIdHTTP;
+  Answer: TStringStream;
+  Capped: TLinkGrowStream;
+  V: TJSONValue;
+  App, Name, Nick: string;
+begin
+  Result := '';
+  Http := TIdHTTP.Create(nil);
+  Answer := TStringStream.Create('', TEncoding.UTF8);
+  // never more than /info is (zip 660)
+  Capped := TLinkGrowStream.Create(Answer);
+  Capped.Limit := LINK_INFO_MAX;
+  try
+    Http.ConnectTimeout := SCAN_CONNECT_MS;
+    Http.ReadTimeout := SCAN_READ_MS;
+    Http.HandleRedirects := False;
+    try
+      // no token: /info is anybody's (link 2 will add its nonce)
+      Http.Get(Format('http://%s:%d/info', [AHost, LINK_HTTP_PORT]), Capped);
+    except
+      // nobody there, or not the link
+      Exit;
+    end;
+    V := TJSONObject.ParseJSONValue(Answer.DataString);
+    try
+      if not (V is TJSONObject) then
+        Exit;
+      App := '';
+      Name := '';
+      Nick := '';
+      TJSONObject(V).TryGetValue<string>('app', App);
+      TJSONObject(V).TryGetValue<string>('name', Name);
+      TJSONObject(V).TryGetValue<string>('nick', Nick);
+      if App <> LINK_APP_MANAGER then
+        Exit;
+      if Nick <> '' then
+        Name := Nick;
+      if Name = '' then
+        Name := LINK_APP_MANAGER;
+      Result := LinkTidy(Name);
+    finally
+      V.Free;
+    end;
+  finally
+    Capped.Free;
+    Answer.Free;
+    Http.Free;
+  end;
+end;
+
+procedure TReaderScan.TellAddr(const AAddr: string);
+var
+  Addr: string;
+  OnAddr: TProc<string>;
+begin
+  Addr := AAddr;
+  OnAddr := FOnAddr;
+  TThread.Queue(Self,
+    procedure
+    begin
+      if Assigned(OnAddr) then
+        OnAddr(Addr);
+    end);
+end;
+
+procedure TReaderScan.TellScan(ADone, ATotal: Integer; const AFound: TArray<string>; AFinished: Boolean);
+var
+  Done, Total: Integer;
+  Found: TArray<string>;
+  Finished: Boolean;
+  OnScan: TReaderScanEvent;
+begin
+  Done := ADone;
+  Total := ATotal;
+  Found := Copy(AFound);
+  Finished := AFinished;
+  OnScan := FOnScan;
+  TThread.Queue(Self,
+    procedure
+    begin
+      if Assigned(OnScan) then
+        OnScan(Done, Total, Found, Finished);
+    end);
+end;
+
+procedure TReaderScan.Work;
+var
+  I: Integer;
+  Host, Name, Addr: string;
+begin
+  while not Terminated do
+  begin
+    I := TInterlocked.Increment(FNext) - 1;
+    if I > High(FTargets) then
+      Break;
+    Host := FTargets[I];
+    Name := Ask(Host);
+    TInterlocked.Increment(FDone);
+    if (Name = '') or Terminated then
+      Continue;
+    Addr := Format('%s:%d', [Host, LINK_HTTP_PORT]);
+    TMonitor.Enter(FLock);
+    try
+      FFound := FFound + [Name + ' at ' + Host];
+    finally
+      TMonitor.Exit(FLock);
+    end;
+    DebugLog('stream: look on this network - BookManager "' + Name + '" answers at ' + Addr);
+    TellAddr(Addr);
+  end;
+end;
+
+procedure TReaderScan.Execute;
+var
+  Workers: TArray<TThread>;
+  I, Total: Integer;
+  Found: TArray<string>;
+  Running: Boolean;
+  Tick: UInt64;
+begin
+  Total := Length(FTargets);
+  DebugLog(Format('stream: look on this network - %d address(es) asked for /info on port %d, %d at a time',
+    [Total, LINK_HTTP_PORT, SCAN_AT_ONCE]));
+  Workers := nil;
+  for I := 1 to SCAN_AT_ONCE do
+  begin
+    Workers := Workers + [TThread.CreateAnonymousThread(
+      procedure
+      begin
+        Work;
+      end)];
+    Workers[High(Workers)].FreeOnTerminate := False;
+    Workers[High(Workers)].Start;
+  end;
+  Tick := 0;
+  repeat
+    Sleep(100);
+    Running := False;
+    for I := 0 to High(Workers) do
+      if not Workers[I].Finished then
+        Running := True;
+    // how far, every half second
+    Inc(Tick);
+    if Running and (Tick mod 5 = 0) then
+    begin
+      TMonitor.Enter(FLock);
+      try
+        Found := Copy(FFound);
+      finally
+        TMonitor.Exit(FLock);
+      end;
+      TellScan(FDone, Total, Found, False);
+    end;
+  until not Running;
+  for I := 0 to High(Workers) do
+  begin
+    Workers[I].WaitFor;
+    Workers[I].Free;
+  end;
+  TMonitor.Enter(FLock);
+  try
+    Found := Copy(FFound);
+  finally
+    TMonitor.Exit(FLock);
+  end;
+  DebugLog(Format('stream: look on this network - done: %d of %d asked, %d BookManager(s) found', [FDone, Total,
+    Length(Found)]));
+  TellScan(FDone, Total, Found, True);
+end;
 
 constructor TReaderStreams.Create;
 begin
@@ -190,6 +514,8 @@ end;
 
 destructor TReaderStreams.Destroy;
 begin
+  // Look on this network: stopped and waited for (zip 673)
+  FreeAndNil(FScan);
   {$IFDEF IOS}
   // its thread ends within a second (its own wait)
   FreeAndNil(FBonjour);
@@ -210,6 +536,16 @@ begin
   FTimer.Enabled := True;
   DebugLog('stream: listening for BookManager - ' + FFinder.State + '; a paired one''s books are read ' +
     'from it');
+  {$IFNDEF IOS}
+  // an address typed (Address... in the link panel - every reader since
+  // zip 671): asked as well as the announcements heard
+  FHost := AManagerHost;
+  if AManagerHost <> '' then
+  begin
+    DebugLog('stream: asking BookManager at "' + AManagerHost + '" every 2 s too');
+    Rewatch;
+  end;
+  {$ENDIF}
   {$IFDEF IOS}
   // what reaches an iPhone / iPad on UDP comes late (zip 438: an
   // announcement 25 s after BookManager closed, its "bye" 40 s after -
@@ -248,10 +584,82 @@ begin
   {$ENDIF}
 end;
 
+procedure TReaderStreams.SetKnown(const AText: string);
+begin
+  FKnown := AText;
+  Rewatch;
+end;
+
+procedure TReaderStreams.Scan(AOnScan: TReaderScanEvent);
+begin
+  if Scanning then
+    Exit;
+  FreeAndNil(FScan);
+  // (a method with a const parameter is not a TProc<string>: E2010 in 673)
+  FScan := TReaderScan.Create(AOnScan,
+    procedure(AAddr: string)
+    begin
+      ScanFoundAddr(AAddr);
+    end);
+end;
+
+procedure TReaderStreams.StopScan;
+begin
+  if FScan <> nil then
+    FScan.Terminate;
+end;
+
+function TReaderStreams.Scanning: Boolean;
+begin
+  Result := (FScan <> nil) and not FScan.Finished;
+end;
+
+procedure TReaderStreams.ScanFoundAddr(const AAddr: string);
+var
+  A: string;
+begin
+  for A in FScanned do
+    if SameText(A, AAddr) then
+      Exit;
+  FScanned := FScanned + [AAddr];
+  Rewatch;
+end;
+
+procedure TReaderStreams.KeepKnown(const AId, AHost: string; APort: Integer);
+var
+  Lines: TStringList;
+  Addr: string;
+begin
+  if (AId = '') or (AHost = '') or (APort <= 0) then
+    Exit;
+  Addr := Format('%s:%d', [AHost, APort]);
+  Lines := TStringList.Create;
+  try
+    Lines.Text := FKnown;
+    if SameText(Lines.Values[LowerCase(AId)], Addr) then
+      Exit;
+    Lines.Values[LowerCase(AId)] := Addr;
+    // a few: the BookManagers of one home (the oldest kept go first)
+    while Lines.Count > 16 do
+      Lines.Delete(0);
+    FKnown := Lines.Text;
+  finally
+    Lines.Free;
+  end;
+  DebugLog(Format('stream: %s - its address %s kept: asked there for /info from now on, whether its ' +
+    'announcements reach this device or not', [AId, Addr]));
+  Rewatch;
+  if Assigned(FOnKnown) then
+    FOnKnown(FKnown);
+end;
+
 procedure TReaderStreams.Rewatch;
 var
   Hosts: TArray<string>;
-  F, TypedHost: string;
+  F, TypedHost, Addr: string;
+  Lines: TStringList;
+  I, J: Integer;
+  Twice: Boolean;
 begin
   Hosts := nil;
   if FHost <> '' then
@@ -263,6 +671,31 @@ begin
   for F in FFound do
     if (TypedHost = '') or not SameText(Copy(F, 1, Pos(':', F) - 1), TypedHost) then
       Hosts := Hosts + [F];
+  // what Look on this network found (zip 673)
+  for F in FScanned do
+    if (TypedHost = '') or not SameText(Copy(F, 1, Pos(':', F) - 1), TypedHost) then
+      Hosts := Hosts + [F];
+  // where each paired BookManager was last reached (zip 671): every
+  // reader, not only an iPhone / iPad - announcements are lost on some
+  // networks (a Windows PC heard the Pi's and never the Mac's)
+  Lines := TStringList.Create;
+  try
+    Lines.Text := FKnown;
+    for I := 0 to Lines.Count - 1 do
+    begin
+      Addr := Lines.ValueFromIndex[I];
+      if (Addr = '') or (Pos(':', Addr) <= 1) then
+        Continue;
+      Twice := (TypedHost <> '') and SameText(Copy(Addr, 1, Pos(':', Addr) - 1), TypedHost);
+      for J := 0 to High(Hosts) do
+        if SameText(Hosts[J], Addr) then
+          Twice := True;
+      if not Twice then
+        Hosts := Hosts + [Addr];
+    end;
+  finally
+    Lines.Free;
+  end;
   if Length(Hosts) = 0 then
     FFinder.Watch(nil)
   else
@@ -355,6 +788,8 @@ begin
       Continue;
     end;
     Up := Up + [P.Id];
+    // where it was reached: asked there from now on (zip 671)
+    KeepKnown(P.Id, P.Host, P.Port);
     Tree := StreamTree(P.Id);
     // its books in the library (the form's books folders); taken off them
     // by hand: not put back, not asked

@@ -2093,6 +2093,15 @@
         </DeployFile>
     </ItemGroup>
     <ItemGroup Condition="'$(Platform)'=='OSXARM64'">
+        <DeployFile Include="OSXARM64\Release\EpubReader.entitlements" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader.app\..\</RemoteDir>
+            <RemoteName>EpubReader.entitlements</RemoteName>
+            <DeployClass>ProjectOSXEntitlements</DeployClass>
+            <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
         <DeployFile Include="..\..\art\pads\render\ps5-view.png">
             <RemoteDir>EpubReader.app\Contents\Resources\pads\</RemoteDir>
             <RemoteName>ps5-view.png</RemoteName>
@@ -2233,6 +2242,15 @@
             <RemoteName>ps5-y.png</RemoteName>
             <DeployClass>File</DeployClass>
             <Operation>0</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="OSXARM64\Release\EpubReader.info.plist" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader.app\Contents\</RemoteDir>
+            <RemoteName>Info.plist</RemoteName>
+            <DeployClass>ProjectOSXInfoPList</DeployClass>
+            <Operation>1</Operation>
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
@@ -2425,6 +2443,16 @@
             <LocalCommand/>
             <RemoteCommand/>
             <Overwrite>True</Overwrite>
+        </DeployFile>
+        <DeployFile Include="OSXARM64\Release\EpubReader" Condition="'$(Config)'=='Release'">
+            <RemoteDir>EpubReader.app\Contents\MacOS\</RemoteDir>
+            <RemoteName>EpubReader</RemoteName>
+            <DeployClass>ProjectOutput</DeployClass>
+            <Operation>1</Operation>
+            <LocalCommand/>
+            <RemoteCommand/>
+            <Overwrite>True</Overwrite>
+            <Required>True</Required>
         </DeployFile>
         <DeployFile Include="..\..\redistributable_bin\OSXARM64\libswscale.dylib">
             <RemoteDir>EpubReader.app\Contents\Frameworks\</RemoteDir>

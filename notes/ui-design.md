@@ -1,5 +1,12 @@
 # The readers' UI: what is decided, and why
 
+THE READERS' NOTE ONLY (the owner 2026-12-05 11:31: "This is only for
+Reader though, Creator will have it's own design later"): Creator
+(EpubBuilder) gets a design note of its own when its design is begun -
+its UI is not written here. BookManager's own window (section 9) is here
+by the owner's word of 2026-12-04 ("All UI changes belong in
+notes/ui-design.md") - a reader's other end.
+
 For whoever writes or changes a reader: the Delphi reader here (Windows,
 macOS, Linux, Steam Big Picture and the Steam Deck, Android, iOS),
 WhisperBooks/ReaderTVOS (Apple TV, Swift) and WhisperBooks/ReaderVega
@@ -9,9 +16,22 @@ layouts are the closest to what is wanted - a starting point, not the
 specification: rows may be grouped, changed, added or removed as the
 work goes on.
 
+ReaderTVOS AND READERVEGA TAKE ON AS MUCH OF THIS NOTE AS IS PRACTICABLE
+(the owner 2026-12-05 11:39: "TVOS + Vega are coming soon and they will
+take on as much of the main ui-design as practicable"): section 7's
+OWED rows are their list; what cannot apply to a reader that keeps no
+files or has no touch screen is said there. Their code-only pairing is
+written for link 2 (`Link-protocol.md` 12), once.
+
 How the data moves is in `Link-protocol.md`; this note says what a reader
 shows, where it gets it and what it must check first. Keep it in step: a
 change to a rule below changes this file in the same delivery.
+
+ITS SIZE (the owner 2026-12-05 10:26: "ui-design.md can grow a little
+more if needed but warn urgently if it gets to 128k - it's an important
+document"): this note is NOT split at the notes' ~60 KB; at 128 KB the
+owner is told at once and the split agreed with him.
+`tools/project_check.py` warns from 112 KB and fails at 128 KB.
 
 Each rule carries one of:
 
@@ -145,7 +165,9 @@ reader; OWED to ReaderTVOS, ReaderVega (to check).
      "Both are valid - could make it a user choice in the menu 'Show
      unavailable books?'" - On (the default, as before): shown faint,
      "Unavailable"; Off: left out, the title saying how many ("... (3
-     unavailable, not shown)"). Never the open book; never while the
+     unavailable, not shown)"). Never the open book (since 0.0.687 that is
+     only a book open on its page - the library has none behind it, 3.13,
+     so the book read last is hidden like any other); never while the
      start's spinner has it (3, the look window).
    The Delphi reader: one entry per book since 0.0.533 (DropDoubleBooks,
    RehomeBooks - NOT SEEN with three BookManagers); the choice BUILT
@@ -157,7 +179,8 @@ reader; OWED to ReaderTVOS, ReaderVega (to check).
      (another edition - another dc:identifier) are ONE cover: the same
      title (cut at ':', ' (' or ' [', without a leading The / A / An) by
      the same first author (8's key) - never merged without a title or
-     an author. The cover shown is the best copy: the open book, then
+     an author. The cover shown is the best copy: the open book (none in
+     the library since 0.0.687 - 3.13), then
      one that can be read now, then one on this device (its own file or
      a whole cached copy), then the one read last. The others stay in
      the library, each with its own place in its book (two editions
@@ -247,11 +270,50 @@ in front, when a library is chosen, when a list arrives:
 5. **The selection** (a pad, a remote, the arrow keys) is a frame round
    a cover; the grid scrolls just enough to keep the whole selected
    cover and its frame in view. BUILT.
+   **A LIBRARY WITH BOOKS ALWAYS HAS ONE COVER CHOSEN** (DECIDED
+   2026-12-05 14:43, the owner: "When you have finished reading a book
+   the book you were just reading should be highlighted in the Library /
+   When switching Library always make the first item in it the active
+   one / The only time you should see the no book selected library menu
+   is when there are no books"):
+   - back from a book: THE BOOK JUST READ is chosen (wherever the order
+     puts it - Recent makes it the first; Title, Author, Year, Genre
+     elsewhere, scrolled into view); not in the library shown: the first;
+   - ANOTHER LIBRARY shown (Select library, an empty library left - 4, a
+     pairing that brings Private): its FIRST cover;
+   - the same library drawn again (a new order, a book removed, a
+     download, books coming in): the cover chosen stays on its book, else
+     the one in its place;
+   - the start, or nothing chosen yet: the first.
+   So the frame is always on a cover - on a phone and a desktop window
+   too - and the menu of no book selected (6, state 1) is seen only in a
+   library with no books. Until 0.0.689 nothing was chosen until the pad
+   or the keys moved (zip 520), and a desktop's or a phone's menu was
+   state 1 over a full library. BUILT 0.0.689 (every Delphi reader), not
+   seen; ReaderTVOS / ReaderVega: TO CHECK.
 6. **Labels on a cover.** BUILT.
    - "Downloaded": the book is read from a file on this device and the
      view is BookManager's or a web library's; in Downloaded's own view,
      only a book that came from a library or sits in the reader's own
      Books folder.
+   - A DOWNLOADED BOOK IS "Downloaded", NEVER "Cached", the open book too
+     (DECIDED 2026-12-05 11:18, the owner of Ender's Shadow downloaded
+     while open and still marked Cached, Download still offered: "If you
+     download a cached book its location and status should change"): the
+     entry moves to the downloaded file at once (This book then offers
+     Remove, not Download; it leaves the Cached library) and the cache's
+     copy goes - at once, or for the open book at the first listing after
+     it is closed or another is opened (the next start at the latest).
+     Choosing the open book's cover then opens the downloaded file. A
+     book is in Books AND the cache only for that while (the owner 11:26:
+     "Can there ever be a copy in both downloads and cached?" - during a
+     download made from the copy, and the open book's until it is closed;
+     a copy Windows holds open is tried at every listing). BUILT
+     0.0.664, not seen (0.0.497 - 0.0.663 left the open book's entry and
+     copy as they were until it was opened again from the library - which
+     its entry being the stream never did). SINCE 0.0.687 NO BOOK IS OPEN
+     IN THE LIBRARY (13): the copy of the book read last goes at once too;
+     only a book open on its page waits (its copy goes when it is closed).
    - "Unavailable", over a dark shade: it cannot be read now (section 2).
      A fade alone was not enough to see on a TV.
    - A spinner over a pale veil: not sure yet, at a start (2.4).
@@ -285,6 +347,31 @@ in front, when a library is chosen, when a list arrives:
    there too). BUILT 0.0.647; SEEN 2026-12-04 21:31 on the Steam Deck
    ("Private - 27 Books" at the left, 21:31:36 at the right - the owner:
    "Steam Deck layout - looks good...").
+11. **No tooltips but a windowed desktop's mouse** (DECIDED 2026-12-05
+   11:18, the owner of the Steam Deck: "it's showing ToolTips - these do
+   not go away, better if they never showed in the first place"): a
+   cover's tooltip (title - author (year) - genre) only in a desktop
+   window, never in Big Picture (the Deck's Game Mode), on a TV or on a
+   touch screen. BUILT 0.0.664 (the covers' ShowHint off in Big Picture;
+   a touch build's covers took no mouse already) - SEEN NOT WORKING
+   2026-12-05 12:14 on the Deck (0.0.666: the tooltip of Ender's Shadow,
+   over the About box too - FMX showed the hint with ShowHint off).
+   0.0.667: a cover has NO hint text at all in Big Picture, on the Deck
+   (in Game Mode or not) and in a touch build; not seen. SEEN WORKING
+   the same day: a downloaded open book marked "Downloaded" (3.6, 664).
+12. **A swipe up / down scrolls the library on every touch screen**
+   (DECIDED 2026-12-05 11:18, the owner: "It would also be nice if touch
+   devices Library responded to swipe-up/down by scrolling the library"):
+   a finger dragged up or down moves the covers, a tap still opens one.
+   The Delphi reader's TOUCH BUILDS (phones, tablets) have it - the box
+   under the covers takes the finger (LibScrollMouseUp). A DESKTOP BUILD
+   (the Steam Deck's own screen, a desktop's touch screen - the finger
+   comes as the mouse) since 0.0.665: a press on a cover or between them
+   and a move of more than TAP_SLOP (12) up or down drags the covers with
+   it, as far as the last row; let go, the click opens nothing; a press
+   without the move is a click as before. So a mouse in a desktop window
+   drags them too (the wheel as before). BUILT 0.0.665, not seen.
+   ReaderTVOS and ReaderVega: no touch screen.
 
 ### A window on a desktop
 
@@ -296,15 +383,24 @@ in front, when a library is chosen, when a list arrives:
     first button Library.
 11. **No File > Library.** DECIDED ("Remove"). BUILT 0.0.562.
 
-### Getting back to the open book
+### Getting back to the book read last
 
 13. **From the library, a book is opened in ONE way: by choosing its
-    cover - the open book too.** DECIDED (the owner, 2026-12-03: "[A]
+    cover - the book read last too.** DECIDED (the owner, 2026-12-03: "[A]
     opens the book (same thing)"; of the other ways, "disable those as
     well"). BUILT 0.0.576 - 0.0.577 in the Delphi reader: in the library
     a pad's Back and Select / View, the keyboard's Esc and the library
-    bar do not return to the book. The open book is the large cover, the
-    first one, so it is one press away.
+    bar do not return to the book. The book read last is the large cover,
+    the first one, so it is one press away.
+    **THE LIBRARY HAS NO BOOK OPEN BEHIND IT** (DECIDED 2026-12-05 14:37 -
+    the owner, of the large first cover the reader kept open: "That isn't
+    the open book - it's the last one I was reading / It should not be
+    open when on the library screen"): going to the library stops the
+    sound, keeps the place and CLOSES the book; its cover opens it again
+    at its place ("Opening book" as for any book - quick, its index kept).
+    So nothing in the library is held as "the open book": it may be
+    downloaded, removed, moved, its cached copy dropped, at once. BUILT
+    0.0.687 (every Delphi reader); ReaderTVOS / ReaderVega: to check.
 
 ### Phones, tablets and TVs
 
@@ -329,6 +425,15 @@ as well (this kind of thing is already in VegaOS)"). Every reader:
 - a book with nothing kept of it yet shows the page it was left at as
   soon as its package is read, the rest following behind the box.
 
+- **a box over the window takes every control method** (zip 678 - the
+  owner 2026-12-05 14:00, the Downloading box in Big Picture: "the dpad
+  moved around the library. This means there is no way to press Cancel
+  with the DPad"): its buttons are the pad's and the keys' alike - A /
+  Enter its Cancel, B / Menu / Esc go on in the background (a download),
+  nothing reaches what is under it; "Opening book" and "Getting books"
+  take no button and no key until they are done. A NEW BOX OVER THE WINDOW
+  IS ROUTED IN PadPress AS IN FormKeyDown (the pad and the keys come by
+  two ways). BUILT 0.0.678.
 - the box is at least 60 % of the screen's width, its shape kept - its
   words and bar grow with it (DECIDED 19:33, of the desktop's: "OK but
   way too small"; BUILT 0.0.604 for every progress box of the Delphi
@@ -411,13 +516,209 @@ the screen's shape as in 3.2:
 OPEN: the TV's number (6 is a guess between today's 5 and 6); whether
 dark mode gains "as the system has it"; the options still to come.
 
+### Storage - A GENERAL RULE FOR EVERY READER
+
+**DECIDED** (the owner 2026-12-05 12:40, of "Book storage 100 MB, 25 MB
+used" beside a 605 MB cached copy: "Add the storage menu to settings. Let
+it limit cache size and download sizes. There must never be a situation
+where the user fills up their storage. Storage should also be allowed on
+external drives with their own limits. The order of usage of storage
+should be user-definable. This is a general design rule"; his answers
+12:4x: two limits per place, the cache gives way to a download, books
+already stored stay where they are, places are drives found by themselves
+AND folders chosen). BUILT 0.0.669 - 0.0.687 on the desktops and iOS
+(each rule below says how far; section 7 has a row each); Android's
+Download to, Add a folder and the TVs still to come (THE ZIPS, below).
+"THE OPEN BOOK" in these rules is a book open ON ITS PAGE (a menu over
+it): since 0.0.687 the library never has one behind it (13).
+
+BEFORE 0.0.669 (why the rule was made): downloads went to the reader's Books folder (a desktop:
+Documents/EpubUnum/Books; a Steam build: Books beside the program;
+Android: the app's Books or the volume Download to chose; iOS: the app's
+Documents/Books); cached copies to the SYSTEM'S CACHE folder, EpubUnum/
+Books under it (Linux and the Deck: ~/.cache; Android and iOS: the app's
+cache), named by a hash of the book's address - never the same folder,
+and a book is in both only while it is downloaded from its copy or is the
+open book (3.6). "Book storage" (storeMB) held only the books' indexes
+and page layouts; the cache had no limit of its own (a copy was kept when
+it fitted in half of the free space beyond 1 GiB, the least used dropped).
+
+THE RULE:
+
+1. **Never full.** Every place keeps 1 GiB free whatever its limits
+   (STORE_RESERVE / STREAM_KEEP_FREE): nothing the reader writes - a
+   download, a cached copy, an offer taken, an index - takes a place
+   below it. "There must never be a situation where the user fills up
+   their storage."
+2. **The places.** This device's own storage (always there; first until
+   the user moves it) and every drive the system mounts - an SD card, a
+   USB drive, another disk - FOUND BY ITSELF (Windows: the drive letters,
+   fixed and removable, not the system's; macOS: /Volumes but the
+   start-up disk; Linux and the Deck: /run/media/<user> and
+   /media/<user>; Android: the app's folder on each volume; iOS: none -
+   only the app's own), and on a WINDOWED DESKTOP any folder chosen ("Add
+   a folder..."). A drive found is LISTED but OFF until the user turns it
+   on: nothing is written to a drive unasked. THE SYSTEM DRIVE (Windows'
+   C:, the Mac's start-up disk, Linux's /) is NOT among the drives found:
+   This device's own storage is the reader's own folder, wherever that is
+   (a Steam build's Books beside the program - on MONSTER E:\SteamLibrary
+   \...\Books, so C: is not offered at all - the owner 14:34: "If a book
+   is on D there is no option to move it back to C"). OPEN, asked
+   2026-12-05 14:34, not answered: whether the system drive is offered as
+   a place too (off until turned on, as any drive). On a place: its downloads in
+   `<place>/EpubUnum/Books`, its cached copies in `<place>/EpubUnum/Cache`
+   (this device's own: as today).
+3. **Two limits per place** (answer 1): **Downloads up to** and **Cache up
+   to** - each Off, Auto, 100, 250, 500 MB, 1, 2, 5, 10, 20, 50, 100,
+   200, 500 GB, 1 TB (the small sizes: the owner 12:45, "Some devices
+   have extremely limited storage" - a device with less than the 1 GiB
+   free keeps nothing new at all, and its page says what it has free).
+   Off: that place takes none of it. Auto: downloads - all but the 1 GiB;
+   the cache - today's rule (half of the free space beyond the 1 GiB).
+4. **The order is the user's** (Move up / Move down): a new download, an
+   offer taken or a new cached copy goes to the FIRST place in the order
+   that is there now, on, turned on for that kind, and has room under its
+   limit and above the 1 GiB. **DOWNLOAD BOOK ASKS** (DECIDED 2026-12-05
+   14:14, the owner: "With C + D drives available if I download a book I
+   am not asked if it should go to C or D"): with more than one place on
+   that has room for the book, **Download to** lists them (each its free
+   space, or "its cached copies give way"), the first in the order chosen
+   - one press; THE PLACE DOWNLOADED TO LAST IS FIRST, when it has room
+   (DECIDED 14:19, the owner: "If a drive has space and was the most
+   recently downloaded location then it should appear at the top of this
+   list - a sort of MRU for drives. This minimised user interaction";
+   BUILT 0.0.683 - `downloadTo`), the others in the Storage order. The box
+   (SEEN 14:19 on MONSTER, 0.0.682): titled "Download to", its line "873
+   MB - the places with room for it, in your order", a row a place - its
+   name and its free space ("This computer  851.5 GB free", "Drive D:
+   475.4 GB free") - then Back (nothing downloaded). One
+   place: straight there; none: "No room for this book"
+   with each place's reason. A place that is OFF is not offered (Other
+   drives - turn it on first). An offer BookManager sends is not asked
+   about: the first place with room. BUILT 0.0.682 (the desktops, iOS;
+   Android keeps its own Download to until its zip). The download's box
+   names the place as the Storage page does ("Drive D:" - it said
+   "Drive"). A book downloaded to ANY place is removable there (This book
+   > Remove the copy on this device): the reader's own file wherever it
+   put it, and anything in a place's EpubUnum/Books (0.0.684 - the owner
+   14:21, a book downloaded to D: offered only Cover of this book).
+5. **The cache gives way** (answer 2): a download that does not fit a
+   place drops that place's cached copies - the least used first, never
+   the open book's - when that makes room; else the next place. Nowhere:
+   refused, saying why (the book's size, each place's limit and free
+   space, what can be done). A cached copy that does not fit drops the
+   place's own least used copies, else the next place; nowhere: not kept
+   (the book streams as before).
+6. **What is stored stays** (answer 3): a change of order, of a limit or
+   a place added moves nothing BY ITSELF. **The user may move a downloaded
+   book** to another place (DECIDED 12:47, the owner: "User should be able
+   to move books to alternate storage if downloaded"): This book > **Move
+   to...** - the places that are on and have room for it under their
+   downloads limit; the book's entry, place and index go with it; the
+   file is copied, checked whole, and only then the old one deleted.
+   BUILT 0.0.685: This book's row "Move to...  on Drive D: >" (for a
+   downloaded book with another place that has room - THE OPEN BOOK TOO
+   since 0.0.686, the owner 14:35: "Forward the Foundation is on D: No
+   option to move here" - it is closed first, its place kept, and its
+   cover opens it from the new place; since 0.0.687 it is closed already,
+   the library having no book open behind it - 13); a box "Moving" with its bar and
+   Cancel (A / Enter, B / Esc too - routed for the pad and the keys); a
+   book a place keeps is the reader's from then on (Remove). A limit
+   LOWERED: cached copies over it go
+   at once (least used, not the open book's); downloaded books are NEVER
+   deleted by a limit - the place takes no more until it is under it (its
+   row says so). A place turned off keeps its books (they are still
+   read); it takes no new ones.
+7. **A place that is away** (a card or drive out, a folder's share
+   gone): its books are "away" (2.1), and it is passed over for new ones.
+8. **THE STORAGE PAGE** - Settings > **Storage** (the row "Book storage"
+   was; a page of its own as Controls is, since a submenu holds no
+   submenu). ONLY THE PLACES THAT ARE ON (DECIDED 13:49 - the owner, of a
+   computer's every drive on the page: "OK, loads of places to store on my
+   laptop of course"; "OK" to this), then **Other drives  n >** - a page
+   of the drives found that are off, each opening its page (Use this place
+   On: it is on the Storage page from then, LAST in the order; turned Off:
+   back under Other drives, its books still read); the order (Move up /
+   down) is of the places on. BUILT 0.0.676. Each row: a place IN THE
+   ORDER OF USE - its name ("This Steam
+   Deck", "SD card", "Backup (E:)"), On / Off, and "books 1.2 GB, cache
+   605 MB, 42 GB free" - then **Book indexes** (the old row: 100 MB ... -
+   indexes and page layouts, in the settings folder), **Add a folder...**
+   (a windowed desktop), Back. A place chosen opens ITS page: On / Off,
+   Downloads up to < >, Cache up to < >, Move up, Move down, Clear the
+   cache here (a question first), what is used, Back (to the Storage
+   page).
+9. **Kept** as `storage`: one object per place in the order of use -
+   `place` ('' = this device's own; else the drive's or folder's path),
+   `on`, `downloadsMB` and `cacheMB` (-1 Off, 0 Auto); a drive found
+   that is not in the list is added at its end, off. Book indexes stay
+   `storeMB`. `downloadTo` is the place downloaded to last - first in
+   Download to while it has room (rule 4, 0.0.683, every reader; Android's
+   own Download to kept it since 0.0.501).
+10. **Every reader.** The Delphi reader on every platform (iOS: one
+   place); ReaderTVOS and ReaderVega keep only cached copies - one place,
+   Cache up to and Clear the cache.
+11. **A cached copy is checked before it is used** (DECIDED 12:50, the
+   owner: "The cache should be verified before it is used. I manually
+   deleted it on Deck causing a System Exception earlier"): it is there,
+   it is the size its library says (as before), and it ends as a ZIP does
+   (a copy cut short or changed by hand) - else it is dropped and the
+   book read from its server. A copy that cannot be opened when it is
+   used (deleted since it was looked at) is passed over the same way: the
+   book is read from its server, its audio streamed. BUILT 0.0.669, not
+   seen. **The "Cached" marks follow** (the owner 12:52: "Remember to
+   update cached markers"): a copy gone - cleared, dropped by a check, a
+   limit, a download, or deleted by hand - takes its mark and its place in
+   the Cached library with it at the library's next listing; Clear the
+   cache here lists the library again at once.
+
+THE ZIPS (each built and seen before the next): 669 the page and the
+settings (places found, listed with what they hold, limits, order, on /
+off, Clear the cache, Book indexes) - nothing obeys them yet but Clear -
+and rule 11. DOWNLOADS AND OFFERS OBEY (rules 1, 3 - 5) - BUILT 0.0.677
+on the desktops and iOS (Android keeps Download to until its zip), not
+seen: Download book and a book BookManager sends go to the first place in
+the order that is on, under its downloads limit with the book (this
+device's own on a desktop: what Download book wrote there counts, not
+EpubBuilder's books) and keeps 1 GiB free after it - that place's cached
+copies deleted, least used first, when that makes the room (never the
+copy the download is made from, else the open book's); none: "No room for
+this book" with each place's reason; a desktop keeps a taken offer as a
+download (its library, its limit, Remove). CACHED COPIES OBEY (rules 1,
+3 - 6) - BUILT 0.0.679, not seen: a copy is looked for in every place's
+Cache folder (the Cached mark, the Cached library, reading from it,
+dropping it when the book is downloaded); a new one is kept in the first
+place in the order whose cache is not Off and has room under its Cache up
+to (Auto: half of what is free beyond the 1 GiB, its copies counted - as
+before) - its own least used copies dropped for it, but only when that is
+enough; none: not kept, the book streams. A place's Cache up to LOWERED
+(or Off): its copies over it go at once, the least used first, never the
+open book's. THEN, IN THIS ORDER (a zip each; numbers as they come):
+Add a folder (a windowed desktop); then Android's Download to replaced,
+and the TVs. (This book > Move to...: BUILT 0.0.685 - rule 6.)
+
+BUILT 0.0.669, compiled 0.0.670, the places-on layout 0.0.676 (SEEN
+2026-12-05 13:49 on MONSTER: This computer, Drive D: under Other drives 1,
+turned on): Settings > Storage (the row was
+Book storage - MENU_REVISION 13), a row per place: "books 1.2 GB, cache
+605 MB, 42 GB free", "off - 42 GB free" or "not here now", then Book
+indexes and Back; a place's page: Use this place (this device's own:
+"always"), Downloads up to < >, Cache up to < >, Move up / Move down
+(the neighbour named), Clear the cache here (when it holds any; Clear /
+Keep; the open book's copy kept), Back; its use at the foot. The drives
+found (Windows' letters, macOS' /Volumes, Linux's /run/media, /media,
+/mnt mounts) are merged in each time the page opens, off. Kept as
+`storage`.
+
 ## 3a. Opening a book
 
 1. **A book plays by itself when it is opened: from the place it was
    left, or from its start when it is new.** DECIDED (the owner,
    2026-11-29 and again 2026-12-03). BUILT, seen with a book of the
-   computer's own. The same when the open book is chosen again in the
-   library. Not in Learn to read.
+   computer's own. The same when the book read last is chosen again in
+   the library - since 0.0.687 it was closed when the library showed (3.13),
+   so it is opened again ("Opening book", briefly) and plays from its
+   place. Not in Learn to read.
    "Its start" is where the NARRATION starts, not always the first clip:
    a built book's title page can be timed at the audio's end (its words
    matched to the closing credits), and a reader that begins at the
@@ -675,13 +976,15 @@ in their own stores - which of these they keep: TO CHECK (section 7).
 | Highlight, Highlight type, Highlight word | `highlight`, `highlightTrailing`, `highlightWord` | sentence; whole; word on |
 | Play in the background (a phone, tablet, TV) | `playInBackground` | Off |
 | A TV's remote pictures | `remotePresses` | On |
-| The store's size | `storeMB` | the device's default |
-| Download to (Android: the last place) | `downloadTo` | the built-in Books folder |
+| The store's size (Book indexes) | `storeMB` | the device's default |
+| The storage places, in their order of use, each on / off with its two limits (3, Storage - from 0.0.669) | `storage` | this device's own, on, Auto / Auto; drives found: off |
+| Download to's first place: the last place downloaded to (Android since 0.0.501, every reader 0.0.683) | `downloadTo` | the built-in Books folder |
 | The books Download book wrote (a desktop removes only those) | `downloads` | none |
 | Android's books folders chosen | `booksFolders` | none |
 | The pairings: this reader's id, its tokens, each BookManager's id | `linkId`, `linkTokens`, `linkIds` | made at the first pairing |
 | The link site: its key (secret), in an account, the pairings by ticket | `siteKey`, `siteClaimed`, `siteTokens` | none |
 | An iPhone / iPad: BookManager's address typed | `managerHost` | none |
+| Where each paired BookManager was last reached - asked there all the time (5; Link-protocol 4) | `linkHosts` (id=host:port) | none - the first announcement or Look on this network |
 
 NOT remembered: the book OPEN when the reader closed - it starts in the
 library, the book read last the large first cover (13); the cover
@@ -689,6 +992,21 @@ selected; a menu's place; the clock (3.10). Debug notes (`debug`) is
 written every time, set by hand.
 
 ## 4. An empty library says why
+
+**AN EMPTY LIBRARY IS LEFT** (DECIDED 2026-12-05 14:07, the owner, of
+Downloaded left empty in Big Picture: "If you are left with an empty
+library you should switch to private if available or public if no
+private"): a library that has nothing to show is not shown - Private
+instead when a paired BookManager is on the network and has answered,
+else Public. Not in a run's first 5 s (the look window, 2.4), not while a
+paired BookManager's list is coming, not while a library chosen waits for
+a pairing (1.5); never away from Public (it is always there - its list
+may still be coming). The choice is kept as if the user made it. BUILT
+0.0.680 (every Delphi reader); OWED to ReaderTVOS, ReaderVega. The words
+below are for what is left: Public before its list has come, or a
+library with every book hidden as unavailable (3, Show unavailable books
+Off). The title line is shown empty too, in every layout (3.7 - Big
+Picture hid it until 0.0.680).
 
 Never a bare "No books". BUILT 0.0.560 - 0.0.562 on the desktops (the
 phones and TVs word their own box of rows):
@@ -743,11 +1061,82 @@ and typed on the other.
    on "Add this program? ... Yes, add it" - one press. Paired by ticket,
    the panel closes and BookManager is the library shown.
 
+- **A BookManager whose announcements never arrive is still reached**
+  (zip 671 - the owner's MONSTER, 2026-12-05 13:00: "The unavailable
+  server (see faded books) is Pi5 - why no link code?" - they were the
+  Mac's, which MONSTER never heard by UDP; its address answered by TCP):
+  every reader keeps where each paired BookManager was last reached and
+  asks it there all the time (Link-protocol 4). BUILT 0.0.671, not seen.
+  To find one the first time: 0.0.671 - 0.0.672 put the iPad's Address...
+  (the SYSTEM'S dialog) on every reader - the owner 13:21: "This dialog
+  goes directly against all UI-design rules". DECIDED (his choice of two,
+  13:2x): **Look on this network** - a row of the link panel on EVERY
+  reader (the iPhone / iPad too: "Same as the others"), nothing typed;
+  every address of the device's networks asked for BookManager (about 10
+  s), its progress and what it found in the panel's own words ("Looking
+  on this network: 120 of 254 addresses asked - found Mac mini at
+  192.168.1.164"), Stop looking while it runs; a paired one found comes
+  back by itself, one not paired is paired as any heard. **No system
+  dialog in a reader, ever** - every question is the readers' own box.
+  BUILT 0.0.673; SEEN WORKING 13:32 on MONSTER (it found the Mac at .70
+  and .164, the Pi at .128 and .130).
+- **THE LINK PANEL: A ROW PER BOOKMANAGER, ITS STATE THE VALUE, NO TEXT**
+  (DECIDED 2026-12-05 13:33 - the owner, of 673's panel of paragraphs:
+  "That UI is UGLY"; "y" to this layout). Titled **Private library**:
+  - a row per BookManager - heard now, or paired and not heard - by its
+    nick, else its name without "BookManager on"; the value its state:
+    "paired - 27 books", "paired - getting its books", "paired - not
+    answering", "paired - not on the network", "not paired" ("not paired -
+    pairing through your account" in one). One row a BookManager however
+    many addresses it answers at;
+  - **Look on this network** - its value the look's progress ("120 of
+    254"), then "found 2" / "none found"; Stop looking while it runs;
+  - **Done** - never faded: the panel's way out.
+  NO BODY TEXT - only a phone's "Received: ..." while books are sent
+  through the panel. Choosing a NOT PAIRED BookManager opens its own box,
+  "Pair with <name>": in an account, it pairs by itself (Try again now;
+  why it failed, when it did); else **Pair through the link site** (the
+  site's code, its Cancel back to the panel) - and in both the 6-digit way
+  in one paragraph (choose this device on BookManager's Reader tab, or a
+  server's admin program). A paired one chosen is asked again. A pairing
+  code that comes is its own box, "Pair with <name>": the code, Refuse,
+  Cancel - nothing else. BUILT 0.0.675; SEEN 13:46 ("It just paired this
+  time" - MONSTER with the Mac's BookManager). (The proposal of 13:0x it
+  answered: every paired BookManager and its state, pairing only for one
+  not paired - built so. Still PROPOSED, not answered: an unavailable
+  book's This book names its server - "On Mac mini - not on the network
+  now".)
+- **A BookManager on a Mac needs macOS's Local Network permission**
+  (SEEN 2026-12-05 13:31 - the Mac's BookManager logged "phone:
+  192.168.1.63:47821: Socket Error # 65 No route to host"; its books faint
+  on MONSTER though Look on this network found it): until System Settings
+  > Privacy & Security > Local Network has BookManager on, it reaches no
+  reader and its books are unavailable everywhere; given (13:46), it
+  paired at once. A BookManager built on the Mac through PAServer may
+  lose the permission at each build. What the readers show meanwhile:
+  "paired - not answering". OFFERED, not answered (8): BookManager saying
+  so in its own window (9) rather than only in its log.
 - **"In touch with BookManager" only for a paired one** (zip 660, the
   code review of 2026-12-05 - not the owner's words): the link panel
   said so, and let Done be chosen, after ANY call that reached the
   reader - /info of anybody on the network too. Now after the first
   call that carries a good token. BUILT 0.0.660, not compiled.
+- **Proof before anything is sent** (DECIDED 2026-12-05 10:26 - the
+  owner: "nonce sounds good"; Link-protocol 12, not built). What the user
+  sees of it - PROPOSED, not answered: a BookManager that does not prove
+  the pairing is shown as not here (its books faint, "Unavailable"), its
+  name followed by "could not be checked" in the link panel - never asked
+  of the user. One of link 1 (an old BookManager): REFUSED -
+  DECIDED 2026-12-05 10:32 (the owner chose "refuse" of the two offered;
+  Link-protocol 12d): "<name> needs updating" where the reader names
+  it (the link panel, an empty Private library's words), its books
+  faint; nothing is sent to it. Code-only linking stays ONE step: the question
+  "pair with the BookManager at <address>?" offered in the review
+  (book-server.md 6.2) is not needed with 12c.
+- **Books offered are taken without a question** (book-server.md 6.3):
+  right for the owner's own BookManager; once 12 is built only a
+  BookManager that proved the pairing can offer. OPEN whether a reader
+  also lists what came ("3 books added from <name>").
 
 ## 6. The menus
 
@@ -762,7 +1151,8 @@ they are BUILT - read that, not this section, for what is where) and
 first. A row is added, moved or taken out in the tables only.
 
 **The three states** (DECIDED): a menu is opened (1) in the library with
-no book selected, (2) in the library with a book selected, (3) in a
+no book selected - ONLY AN EMPTY ONE since 0.0.689 (3.5: a library with
+books always has a cover chosen), (2) in the library with a book selected, (3) in a
 book. "(1) is a subset of (2) and should include no book-related
 functionality" - so the library has one list and its book rows are
 marked; the script refuses a book's row in state 1. "(3) has too many
@@ -882,7 +1272,7 @@ short menus, the same in every reader:
 | Menu | Rows |
 |---|---|
 | Page (a book open) | Play / Pause, Back to the book, Contents, Speed, Text size, Reading >, Library |
-| Library (no book selected) | Select library, Library order, Open a book (Android: Books folders), Settings >, Exit |
+| Library (no book selected - an empty library, 3.5) | Select library, Library order, Open a book (Android: Books folders), Settings >, Exit |
 | Book (a cover selected or held; titled with the book) | Open book, Download book, Remove the copy, Cover of this book |
 
 Reading > : Highlight, Highlight type, Highlight word, Dark mode, Play in
@@ -897,7 +1287,7 @@ Already DECIDED and BUILT, whatever the menus become:
 - Every button is shown as its glyph with a pad and as its key with a
   keyboard; a Steam build defines every button through Steam Input.
 
-## 7. Where each reader stands (2026-12-03; rows of 2026-12-04 added)
+## 7. Where each reader stands (2026-12-03; rows of 2026-12-04 and 2026-12-05 added)
 
 | | Delphi desktop | Big Picture / Deck | Android, iOS | Apple TV | Vega |
 |---|---|---|---|---|---|
@@ -921,6 +1311,19 @@ Already DECIDED and BUILT, whatever the menus become:
 | Progress box 80 % wide; "Getting books from <its own name>" (1; 3) | 0.0.649 | 0.0.649 | 0.0.649 | not checked | not checked |
 | This book: Download / Remove (6) | 0.0.648 + 651 (not seen) | 0.0.648 + 651 (648 seen: no mark - mended in 651) | since 0.0.588 | n/a (keeps no files) | n/a (keeps no files) |
 | Choice waits for a pairing (1.5) | 0.0.560 | 0.0.560 | 0.0.560, not run | not checked | not checked |
+| Downloaded never Cached (3.6) | 0.0.664 | 0.0.664 (seen) | 0.0.664, not run | n/a (keeps no files) | n/a (keeps no files) |
+| No tooltips but a window's mouse (3.11) | a window keeps them | 0.0.667 (seen) | 0.0.667 | not checked | not checked |
+| A swipe / drag scrolls the library (3.12) | 0.0.665 (the mouse drags) | 0.0.665 | yes (touch builds) | no touch screen | no touch screen |
+| A cover always chosen: the book just read, a new library's first (3.5) | 0.0.689 | 0.0.689 | 0.0.689 | TO CHECK | TO CHECK |
+| No book open behind the library (3.13) | 0.0.687 | 0.0.687 | 0.0.687 | TO CHECK | TO CHECK |
+| A box over the window takes the pad and the keys (3) | 0.0.678 | 0.0.678 (the Deck's report) | 0.0.678 | not checked | not checked |
+| Storage page: places on, Other drives, two limits, order (3 Storage 2 - 3, 8) | 0.0.676 (seen) | 0.0.676 | iOS one place; Android 0.0.669 | OWED: one place, Cache up to, Clear the cache | OWED: the same |
+| Downloads where the places say; Download to, the last place first (3 Storage 4 - 5) | 0.0.677 - 683 (seen) | 0.0.683 | iOS one place; Android its own Download to (its zip) | n/a | n/a |
+| A book on any place removable; Move to... (3 Storage 4, 6) | 0.0.684 - 686 (684 seen) | 0.0.686 | iOS one place; Android its zip | n/a | n/a |
+| Cached copies where the places say; checked before use (3 Storage 5, 11) | 0.0.679; 0.0.669 | the same | the same, not run | TO CHECK | TO CHECK |
+| An empty library is left (4) | 0.0.680 | 0.0.680 | 0.0.680 | OWED | OWED |
+| Last address watched; Look on this network (5) | 0.0.671 - 673 (seen: MONSTER) | 0.0.673 | 0.0.673 (iOS too) | OWED | OWED |
+| Link panel: a row per BookManager (5) | 0.0.675 (seen) | 0.0.675 | 0.0.675 | OWED | OWED |
 | Streams from BookManager | yes (0.0.567 and bookmanagerd 0.0.20, seen) | not run | yes | yes | yes |
 | Streams from Public | yes | yes | yes | yes | yes |
 
@@ -932,6 +1335,41 @@ against the rule - do so before relying on the cell.
 - The menus (section 6).
 - Download book and the remote library's view (1.6).
 - Where BookManager's Account... belongs (9.2).
+- The list of offered books taken (5).
+- (The cache's size: DECIDED 12:40 - 3, "Storage - a general rule".)
+
+**Offered, not answered** (gathered 2026-12-05 from CLAUDE.md's "Next",
+where they were the only record - the owner's to take up or drop):
+
+- A SETTINGS VERSION and a "Reset settings" row: a changed default never
+  reaches an old settings file (the Deck kept an old Highlight word).
+- "BACK TO WHERE I WAS" after a jump (Contents, a chapter, Find) - a free
+  key (Insert / Delete) and a pad's?
+- A MOUSE'S DRAG still moves the page WHILE PLAYING (the wheel does not
+  since 0.0.609 - 3c's "Stop this UNLESS the player is paused").
+- LEARN TO READ'S "say it again" has no key since 0.0.607 (R went); its
+  click on a word was kept.
+- A windowed desktop's Ctrl+O / Ctrl+F / F3 / Ctrl+Plus / Minus are kept
+  as its menu bar's - whether they stay.
+- A desktop PREPARING BOOKS in the background as a phone does (the
+  first opening then quick).
+- THE SHIELD: the page menu's Download book shown faint (omit_off - "valid
+  for some Android devices"): left out instead (6, "No faded rows").
+- A touch build's library emptied by Show unavailable books says nothing
+  of the books hidden (4).
+- A touch build's "Getting books" words, the Cached library's labels and
+  the spinner on a phone / TV - to see when Android is next built.
+- A remote's or the system's Back in the submenus (the stack, 6) on
+  Android.
+- THE TV'S HOME SCREEN: the books being read as a row there, as the Apple
+  TV's Top Shelf ("Continue reading": a cover, the title, a link that
+  opens the book at its place) - Android TV / Google TV by the TV
+  Provider's channel; Fire TV only through the shared "Recommended By
+  Your Apps" row; Vega has none for a book app (CLAUDE.md "Next" 3 has
+  what was read of Amazon's and Android's pages).
+- EVERY PAGE REACHABLE (3c's OPEN): Up at a chapter's top = the chapter
+  before (ReaderVega's rule, its zip 21) - in the Delphi reader and
+  ReaderTVOS.
 - The link site's pages (link.epubunum.com): to be made simpler (the
   owner 15:49: "That web page still needs simplifying but that can come a
   little later") - after 0.0.639's one press, still a sign-in by mailed
@@ -944,6 +1382,12 @@ against the rule - do so before relying on the cell.
   contents panel beside the page.
 - How the library is drawn with hundreds of books: today every cover is
   loaded when the library is drawn; not measured.
+- THE SYSTEM DRIVE AS A PLACE (Windows' C:) - asked 2026-12-05 14:34 (3,
+  Storage 2).
+- BOOKMANAGER ON A MAC WITHOUT ITS LOCAL NETWORK PERMISSION saying so in
+  its own window (5; seen only in its log, 13:31).
+- AN UNAVAILABLE BOOK'S THIS BOOK naming its server ("On Mac mini - not
+  on the network now") (5).
 
 ## 9. BookManager's own window (the Delphi program)
 

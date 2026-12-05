@@ -43,7 +43,9 @@ unit uStreamBook;
 interface
 
 uses
-  System.SysUtils, System.Classes, System.SyncObjs, System.Generics.Collections;
+  System.SysUtils, System.Classes, System.SyncObjs, System.Generics.Collections,
+  // TStoreTarget (zip 677)
+  uBookStore;
 
 const
   { A streamed book's address begins so. }
@@ -305,6 +307,22 @@ function StreamCachedCopy(const AName: string): string;
   @param(AName  the book's address)
   @returns(the answer) }
 function StreamHasCopy(const AName: string): Boolean;
+
+{ The file the whole copy of the streamed book AName is (or would be)
+  kept in, in StreamCacheFolder - nothing looked at, nothing marked (zip
+  669: Clear the cache keeps the open book's).
+  @param(AName  the book's address)
+  @returns(the file; '' when AName is not streamed or there is no cache) }
+function StreamCopyFile(const AName: string): string;
+
+{ The storage places (zip 677 - the storage rule): an offered book is
+  taken into the first in their order with room, as a download; a cached
+  copy is kept in the first whose cache has room (zip 679), and looked for
+  in every one's Cache folder. Set by the window's thread whenever they
+  change, read by any. None set: StreamOfferFolder and StreamCacheFolder,
+  as before.
+  @param(ATargets  the places in their order of use) }
+procedure StreamSetStoreTargets(const ATargets: TArray<TStoreTarget>);
 
 { Keeps a whole copy of the streamed book AName in StreamCacheFolder, in a
   thread, when there is room (zip 443): at most half of what is free
@@ -873,6 +891,13 @@ begin
   end;
 end;
 
+var
+  { StreamSetStoreTargets' (OfferTargetsLock) - above every routine that
+    reads them (a unit's variable is seen only below it: E2003 in 679). }
+  OfferTargets: TArray<TStoreTarget>;
+  { Guards OfferTargets. }
+  OfferTargetsLock: TCriticalSection;
+
 { The file the copy of the streamed book AName is kept in (its address's
   hash - never a name from the book or BookManager). }
 function CopyFileOf(const AName: string): string;
@@ -880,12 +905,78 @@ begin
   Result := TPath.Combine(StreamCacheFolder, THashMD5.GetHashString(LowerCase(AName)) + '.epub');
 end;
 
+{ Every place's Cache folder (zip 679): the storage places' (in their
+  order), and StreamCacheFolder when it is not among them. }
+function CacheFolders: TArray<string>;
+var
+  T: TStoreTarget;
+  Own: Boolean;
+begin
+  Result := nil;
+  Own := False;
+  OfferTargetsLock.Enter;
+  try
+    for T in OfferTargets do
+      if T.Cache <> '' then
+      begin
+        Result := Result + [T.Cache];
+        if SameFileName(ExcludeTrailingPathDelimiter(T.Cache), ExcludeTrailingPathDelimiter(StreamCacheFolder)) then
+          Own := True;
+      end;
+  finally
+    OfferTargetsLock.Leave;
+  end;
+  if not Own and (StreamCacheFolder <> '') then
+    Result := Result + [StreamCacheFolder];
+end;
+
+{ The whole copy of the streamed book AName in whichever place keeps it
+  (zip 679), '' when none does. Nothing is checked or marked. }
+function FindCopy(const AName: string): string;
+var
+  Name, Folder, F: string;
+begin
+  Result := '';
+  if StreamCacheFolder = '' then
+    Exit;
+  Name := THashMD5.GetHashString(LowerCase(AName)) + '.epub';
+  for Folder in CacheFolders do
+  begin
+    F := TPath.Combine(Folder, Name);
+    if FileExists(F) then
+      Exit(F);
+  end;
+end;
+
+procedure StreamSetStoreTargets(const ATargets: TArray<TStoreTarget>);
+begin
+  OfferTargetsLock.Enter;
+  try
+    OfferTargets := Copy(ATargets);
+  finally
+    OfferTargetsLock.Leave;
+  end;
+end;
+
+function StreamCopyFile(const AName: string): string;
+begin
+  if (StreamCacheFolder = '') or not IsStreamName(AName) then
+    Result := ''
+  else
+  begin
+    // where it is (any place - zip 679), else where it would be here
+    Result := FindCopy(AName);
+    if Result = '' then
+      Result := CopyFileOf(AName);
+  end;
+end;
+
 function StreamHasCopy(const AName: string): Boolean;
 var
   Id, Path: string;
 begin
   Result := (StreamCacheFolder <> '') and SplitName(AName, Id, Path) and (Path <> '') and
-    FileExists(CopyFileOf(AName));
+    (FindCopy(AName) <> '');
 end;
 
 function StreamReachable(const AName: string): Boolean;
@@ -919,7 +1010,7 @@ begin
   // a book (not the "folder") with a copy here: readable without it (zip
   // 443)
   if not Result and (Path <> '') and (StreamCacheFolder <> '') then
-    Result := FileExists(CopyFileOf(AName));
+    Result := FindCopy(AName) <> '';
 end;
 
 function StreamListing(const ATree: string): Boolean;
@@ -1125,10 +1216,11 @@ var
     @returns('' when taken (or here already), else why not) }
   function TakeOne(const AOffer: TStreamOffer): string;
   var
-    FileName, Target, Book: string;
+    FileName, Target, Book, Folder, Why: string;
     Room: Int64;
     K: Integer;
     Watch: TStopwatch;
+    Targets: TArray<TStoreTarget>;
   begin
     Result := '';
     FileName := OfferFileName(AOffer.Name);
@@ -1138,8 +1230,22 @@ var
     // and it was taken all the same)
     if AOffer.Size < 0 then
       Exit('its size was not said');
-    ForceDirectories(StreamOfferFolder);
-    Target := TPath.Combine(StreamOfferFolder, FileName);
+    // where: the storage places' order, limits and room (zip 677), as a
+    // download - else the offers' folder as before
+    Folder := StreamOfferFolder;
+    OfferTargetsLock.Enter;
+    try
+      Targets := Copy(OfferTargets);
+    finally
+      OfferTargetsLock.Leave;
+    end;
+    if Length(Targets) > 0 then
+    begin
+      if not StoreChooseDownload(Targets, AOffer.Size, '', Folder, Why) then
+        Exit('no room: ' + Why);
+    end;
+    ForceDirectories(Folder);
+    Target := TPath.Combine(Folder, FileName);
     // here already (the same size): nothing fetched
     if FileExists(Target) and (TFile.GetSize(Target) = AOffer.Size) then
     begin
@@ -1151,12 +1257,12 @@ var
     K := 2;
     while FileExists(Target) do
     begin
-      Target := TPath.Combine(StreamOfferFolder, Format('%s (%d)%s', [ChangeFileExt(FileName, ''), K,
+      Target := TPath.Combine(Folder, Format('%s (%d)%s', [ChangeFileExt(FileName, ''), K,
         ExtractFileExt(FileName)]));
       Inc(K);
     end;
     // never the device's last space (CLAUDE.md)
-    Room := LinkFreeSpace(StreamOfferFolder);
+    Room := LinkFreeSpace(Folder);
     if (Room >= 0) and (Room - AOffer.Size < STREAM_KEEP_FREE) then
       Exit(Format('no room: %d MB free, %d MB needed, %d MB always left', [Room div (1024 * 1024),
         AOffer.Size div (1024 * 1024), STREAM_KEEP_FREE div (1024 * 1024)]));
@@ -1692,8 +1798,8 @@ begin
     FindWebBook(AName, Url, Result)
   else
     FindServer(AName, S, Path, Result);
-  if (Result <= 0) and (StreamCacheFolder <> '') and FileExists(CopyFileOf(AName)) then
-    Result := TFile.GetSize(CopyFileOf(AName));
+  if (Result <= 0) and (StreamCacheFolder <> '') and (FindCopy(AName) <> '') then
+    Result := TFile.GetSize(FindCopy(AName));
 end;
 
 function StreamDownloading(const AName: string): Boolean;
@@ -1865,8 +1971,9 @@ begin
   Result := '';
   if (StreamCacheFolder = '') or not IsStreamName(AName) then
     Exit;
-  F := CopyFileOf(AName);
-  if not FileExists(F) then
+  // in whichever place keeps it (zip 679)
+  F := FindCopy(AName);
+  if F = '' then
     Exit;
   try
     // BookManager's book changed since (another build of it): the copy goes
@@ -1879,6 +1986,17 @@ begin
     begin
       DebugLog(Format('cache: %s changed at %s - its copy dropped', [StreamBookFileName(AName),
         StreamFolderName(AName)]));
+      TFile.Delete(F);
+      Exit;
+    end;
+    // checked before it is used (zip 669; the owner 2026-12-05 12:50: "The
+    // cache should be verified before it is used. I manually deleted it on
+    // Deck causing a System Exception earlier"): a copy that does not end
+    // as a ZIP does is no copy - cut short, or changed by hand
+    if not LinkLooksWhole(F) then
+    begin
+      DebugLog(Format('cache: %s - its copy is not whole (%d bytes) - dropped, read from %s instead',
+        [StreamBookFileName(AName), TFile.GetSize(F), StreamFolderName(AName)]));
       TFile.Delete(F);
       Exit;
     end;
@@ -1906,18 +2024,24 @@ var
 begin
   if (StreamCacheFolder = '') or not IsStreamName(AName) then
     Exit;
-  F := CopyFileOf(AName);
-  if not FileExists(F) then
-    Exit;
-  try
-    Size := TFile.GetSize(F);
-    TFile.Delete(F);
-    DebugLog(Format('cache: %s - its copy dropped, the book is downloaded (%d MB back)',
-      [StreamBookFileName(AName), Size div (1024 * 1024)]));
-  except
-    on E: Exception do
-      DebugLog('cache: ' + StreamBookFileName(AName) + ' - its copy kept: ' + E.Message);
-  end;
+  // every place's (zip 679: there is one copy, but whichever place has it)
+  repeat
+    F := FindCopy(AName);
+    if F = '' then
+      Exit;
+    try
+      Size := TFile.GetSize(F);
+      TFile.Delete(F);
+      DebugLog(Format('cache: %s - its copy dropped, the book is downloaded (%d MB back)',
+        [StreamBookFileName(AName), Size div (1024 * 1024)]));
+    except
+      on E: Exception do
+      begin
+        DebugLog('cache: ' + StreamBookFileName(AName) + ' - its copy kept: ' + E.Message);
+        Exit;
+      end;
+    end;
+  until False;
 end;
 
 { The copies kept, the least used first.
@@ -2024,11 +2148,23 @@ var
 begin
   Key := AKey;
   Kept := StreamCachedCopy(ABook);
+  // the copy in the cache: copied (a block at a time, each told - zip
+  // 514), not fetched again - unless it cannot be opened now (zip 669:
+  // deleted by hand since it was looked at): fetched as if there were none
+  Src := nil;
   if (Kept <> '') and not SameFileName(Kept, ATarget) then
+    try
+      Src := TFileStream.Create(Kept, fmOpenRead or fmShareDenyWrite);
+    except
+      on E: Exception do
+      begin
+        DebugLog('cache: ' + StreamBookFileName(ABook) + ' - its copy could not be read, fetched instead: ' +
+          E.Message);
+        Src := nil;
+      end;
+    end;
+  if Src <> nil then
   begin
-    // the copy in the cache: copied (a block at a time, each told - zip
-    // 514), not fetched again
-    Src := TFileStream.Create(Kept, fmOpenRead or fmShareDenyWrite);
     try
       Dst := TFileStream.Create(ATarget + '.part', fmCreate);
       try
@@ -2105,11 +2241,12 @@ end;
 procedure StreamCacheBook(const AName: string);
 var
   S: TStreamServer;
-  Path, Target, Name, Kept, Url, Book: string;
+  Path, Target, Name, Kept, Url, Book, Folder, Why: string;
   Size, Total, Room, Allowed: Int64;
   Files: TArray<string>;
   F: string;
   Down, Stream: Boolean;
+  Targets: TArray<TStoreTarget>;
 begin
   if (StreamCacheFolder = '') or not IsStreamName(AName) or (StreamCachedCopy(AName) <> '') then
     Exit;
@@ -2135,6 +2272,45 @@ begin
   end;
   Name := StreamBookFileName(AName);
   Target := CopyFileOf(AName);
+  // the storage places (zip 679): the first whose cache has room - its
+  // own least used copies dropped to make it; none: no copy kept
+  OfferTargetsLock.Enter;
+  try
+    Targets := Copy(OfferTargets);
+  finally
+    OfferTargetsLock.Leave;
+  end;
+  if Length(Targets) > 0 then
+  begin
+    try
+      if not StoreChooseCache(Targets, Size, '', Folder, Why) then
+      begin
+        DebugLog(Format('cache: no copy of %s kept (%d MB) - %s', [Name, Size div (1024 * 1024), Why]));
+        ServersLock.Enter;
+        try
+          Caching := '';
+        finally
+          ServersLock.Leave;
+        end;
+        Exit;
+      end;
+      ForceDirectories(Folder);
+      Target := TPath.Combine(Folder, ExtractFileName(Target));
+    except
+      on E: Exception do
+      begin
+        DebugLog('cache: ' + Name + ' - ' + E.Message);
+        ServersLock.Enter;
+        try
+          Caching := '';
+        finally
+          ServersLock.Leave;
+        end;
+        Exit;
+      end;
+    end;
+  end
+  else
   try
     ForceDirectories(StreamCacheFolder);
     // room: half of what is free beyond STREAM_KEEP_FREE, the copies
@@ -2385,10 +2561,17 @@ var
   Path, Copy_, Url: string;
   Size: Int64;
 begin
-  // the device's own copy first (zip 443)
+  // the device's own copy first (zip 443) - read from its server when it
+  // cannot be opened now (zip 669: deleted by hand)
   Copy_ := StreamCachedCopy(AName);
   if Copy_ <> '' then
-    Exit(TFileStream.Create(Copy_, fmOpenRead or fmShareDenyWrite));
+    try
+      Exit(TFileStream.Create(Copy_, fmOpenRead or fmShareDenyWrite));
+    except
+      on E: Exception do
+        DebugLog('cache: ' + StreamBookFileName(AName) + ' - its copy could not be opened, read from ' +
+          StreamFolderName(AName) + ' instead: ' + E.Message);
+    end;
   // a web library's book: by ranges from its address (zip 471)
   if IsWebName(AName) then
   begin
@@ -2923,6 +3106,7 @@ end;
 
 initialization
   ServersLock := TCriticalSection.Create;
+  OfferTargetsLock := TCriticalSection.Create;
   SliceLock := TCriticalSection.Create;
   Taking := TStringList.Create;
   Taking.CaseSensitive := False;
@@ -2940,5 +3124,6 @@ finalization
   Downloading.Free;
   DownloadParts.Free;
   ServersLock.Free;
+  OfferTargetsLock.Free;
 
 end.
