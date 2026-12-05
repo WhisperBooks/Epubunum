@@ -4130,10 +4130,10 @@ begin
         'room (%s for the other libraries).', [Where])
     else if (Shown = LIBRARY_DOWNLOADED) and MenuLayout then
       // (its "Open a book" left the menu in zip 582)
-      Empty := 'No books yet: the menu''s Select library for BookManager or the Public library.'
+      Empty := 'No books yet: the menu''s Select library for Private (your own server) or Public.'
     else if Shown = LIBRARY_DOWNLOADED then
-      Empty := 'No books yet: File > Open... (Ctrl+O) to read one, or File > Select library... for BookManager ' +
-        'or the Public library.'
+      Empty := 'No books yet: File > Open... (Ctrl+O) to read one, or File > Select library... for Private ' +
+        '(your own server) or Public.'
     else if Listed > 0 then
       Empty := Format('All %d of %s''s books are on this %s already - they are in Downloaded (%s).', [Listed,
         LibraryName(Shown), DeviceWord, Where])
@@ -5585,6 +5585,9 @@ begin
   FBooksFolder := BooksFolderDefault;
   // On until turned off (zip 509) - also with no settings file yet
   FRemotePresses := True;
+  // dark until turned off (zip 653, the owner: "To start with the default
+  // should be Dark Mode") - a settings file's "dark" says otherwise
+  FDark := True;
   // what is read goes over what the form has (uReaderSettings, zip 420);
   // no file, or not a JSON object: nothing more (as before)
   S := CurrentSettings;
@@ -7533,6 +7536,17 @@ begin
     on E: Exception do
       DebugLog('library: ' + Folders[I] + ': ' + E.Message);
   end;
+  {$IF not Defined(ANDROID) and not Defined(IOS)}
+  // a desktop: the books Download book put in its Books folder (zip 651 -
+  // the owner of 648's desktop download: no "Downloaded" mark, Download
+  // still offered, not in the Downloaded library - this scan never looked
+  // there). Only those (FDownloads): the folder also holds EpubBuilder's
+  // books on its computer. A streamed entry of the same book moves to the
+  // file (Consider), as a phone's has since zip 442
+  for J := 0 to High(FDownloads) do
+    if FileExists(FDownloads[J]) then
+      Consider(FDownloads[J], TFile.GetLastWriteTime(FDownloads[J]));
+  {$ENDIF}
   // Android: the books folders chosen in the system's picker - every book
   // in them and their folders, read where it is (zip 346), as last listed
   // (ListBooksFolders; a phone's order is by name, below: no time needed)
@@ -9639,6 +9653,9 @@ end;
 function TfrmMain.ShownLibrary: string;
 var
   Info: TWebLibraryInfo;
+  {$IF not Defined(IOS) and not Defined(ANDROID)}
+  I: Integer;
+  {$ENDIF}
 begin
   // an iPhone / iPad (zip 471), Android phones, tablets and TVs (zip 480)
   {$IF Defined(IOS) or Defined(ANDROID)}
@@ -9653,12 +9670,26 @@ begin
   else
     Result := LIBRARY_PUBLIC;
   {$ELSE}
-  // a desktop (zip 484): Downloaded (its own books - the default), a web
-  // library, or BookManager (zip 487)
+  // a desktop (zip 484): Downloaded, a web library, or BookManager (zip
+  // 487)
   Result := LowerCase(FLibraryChoice);
   if (Result = LIBRARY_BOOKMANAGER) or (Result = LIBRARY_CACHED) or ((Result <> '') and
     WebLibraryInfo(Result, Info)) then
     Exit;
+  // none chosen yet (a first start): Public - there is always something to
+  // read (zip 653, the owner of the first start's empty Downloaded: "very
+  // confusing ... the user should be switched to Public (as it will always
+  // be available)"); paired with a BookManager: Private; books of its own
+  // (a reader from before): Downloaded, as before
+  if FLibraryChoice = '' then
+  begin
+    for I := 0 to High(FRecent) do
+      if not IsStreamName(FRecent[I].FileName) then
+        Exit(LIBRARY_DOWNLOADED);
+    if FLinkTokens <> '' then
+      Exit(LIBRARY_BOOKMANAGER);
+    Exit(LIBRARY_PUBLIC);
+  end;
   Result := LIBRARY_DOWNLOADED;
   {$ENDIF}
 end;
@@ -14226,7 +14257,7 @@ begin
   // 12:32: "Select Library is much too wordy - no space to actually see
   // libraries"); the one shown now selected first
   ASel := 0;
-  Result := [TPadMenu.Item(LibraryName(LIBRARY_BOOKMANAGER), 'Your own books, from BookManager')];
+  Result := [TPadMenu.Item(LibraryName(LIBRARY_BOOKMANAGER), 'From your own server (if installed)')];
   for I := Low(WEB_LIBRARIES) to High(WEB_LIBRARIES) do
   begin
     Result := Result + [TPadMenu.Item(WEB_LIBRARIES[I].Name, WEB_LIBRARIES[I].About)];

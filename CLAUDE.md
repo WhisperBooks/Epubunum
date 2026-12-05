@@ -492,7 +492,71 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-12-04 11:10, END OF SESSION 29 - the Controls page done; code-only linking begun)
+## Where it stands (2026-12-04 23:45, END OF SESSION 30 - code-only linking works; the UI round of the evening) - READ THIS FIRST
+
+SESSION 30 (2026-12-04 12:03 - 23:45): zips 638 - 654 here, and
+fpcBookManager deliveries 21 - 23 in ITS repository.
+
+FIRST, ASK the owner (nothing of this was seen when the session ended):
+- WHAT IS PUSHED. e8ef736 "Start code-only Steam" had 638 - 648 and the
+  pads' Deploy entries (he ran deploy_redist.py --media-only, 16:20).
+  649 - 654 were delivered after; he built at least 648 (23:02) and 652/653
+  were notes and the first start. PULL FIRST; a .dproj changed since -
+  pull before touching one.
+- 647 NEEDS THE PACKAGE REBUILT (EpubUnumFMX -> dclEpubUnumFMX, Win64 too:
+  TEpubView.FooterLeft / FooterRight) - "Undeclared identifier
+  'FooterRight'" at 16:08 was the old package; whether he got past it.
+- 650 NEEDS A STEAM REBUILD of EpubReader AND EpubBuilder (uLink).
+- What he saw of: 649 (the 80 % box, "Getting books from pi5"), 650 (the
+  nick: BookManager's Library tab "Shown to readers as"), 651 (a desktop's
+  Download: the "Downloaded" mark, the Downloaded library, Remove), 653
+  (first start: Public, dark; "Library : Public - 2 Books"; Private's
+  line "From your own server (if installed)").
+- fpcBookManager 21 (nick in settings / announcements / admin "Set"), 22
+  (--nick / --no-nick), 23 (THE DAEMON: no arguments = the options;
+  --server; changes reach a running server through a local token;
+  --status; sudo --install-service / --uninstall-service - systemd) -
+  NONE COMPILED; no fpc here. A hand-made unit file needs --server now.
+  ASKED, not answered: Windows / macOS auto-start of bookmanagerd.
+
+SEEN WORKING THIS SESSION:
+- CODE-ONLY LINKING END TO END (14:16, 15:15): the reader's Select library
+  > BookManager -> the site's code -> Open in browser -> "Yes, add it" ->
+  in the account -> paired by ticket with the Mac mini's Delphi
+  BookManager in 0.12 s, then the Pi's (0.0.20) by itself. BookManager
+  636's ticket check (12:47, after an OLD SHORTCUT ran an old build - ask
+  for the log's Version line first when "nothing changed").
+- BookManager's Library tab (640): /Volumes/SN770/Books served from the
+  Mac; Big Picture on the Steam Deck with the clock and "Private - N
+  Books" (21:31: "Steam Deck layout - looks good...").
+
+THE OWNER'S UI DECISIONS OF THE DAY - ALL IN notes/ui-design.md (standing
+rule since 15:46: every UI change into it in the same zip):
+- the library "Private" (was BookManager), the title "Library : Public -
+  2 Books", the time HH:MM:SS at its right (Big Picture, TV), the page's
+  foot title / author left, time right (3c0); one cover per book across
+  editions; Author sorted by one key per author; the count a book once;
+  This book: Download / Remove on every reader; the progress box 80 %
+  wide; a BookManager's NICKNAME ("Bedroom server" - only shown, nothing
+  depends on it; 649's rename taken back by 650); the first start Public
+  and dark; what a reader remembers (3e, written at the end).
+- One way on the pairing panel: the site's code only; "Pair at
+  BookManager instead" (6 digits) only when the site cannot be reached.
+  The site: Open in browser lands on "Add this program? ... Yes, add it"
+  (one press; the confirmation KEPT - a link with someone else's code).
+  "That web page still needs simplifying but that can come a little
+  later" (ui-design 8, OPEN).
+
+OWED, in the other repositories (ui-design section 7's rows say which):
+ReaderTVOS and ReaderVega - code-only linking (6b), "Private" and the
+title, the nick, keeping a pairing by the BookManager's id, one cover
+across editions, the first start, what they remember (3e: to check).
+Then Android ("Next" 0 b - "Assuming no issues next time Android").
+
+OPEN (the owner's): Account...'s place in BookManager (ui-design 9.2);
+the link site's pages; Windows / macOS auto-start of bookmanagerd.
+
+### Before session 30 - where it stood (2026-12-04 11:10, END OF SESSION 29 - the Controls page done; code-only linking begun)
 
 - SESSION 29 (2026-12-03 22:00 - 2026-12-04 01:15, the handover 11:10):
   zips 612 - 637. The desktops tested to 619 with no issues (Mac,
@@ -524,83 +588,11 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   was REMOVED by the owner (its pairing stays; Account... on EpubBuilder
   makes it known again when wanted). 638 = the reader's site account.
 
-### Before session 29 - where it stood (2026-12-03 20:18, END OF SESSION 28 - the readers to one UI: the desktops, Big Picture, the Deck)
-
-READ FIRST: `notes/ui-design.md` (every decision of the session, for
-every reader), `notes/reader-menu.md` (the menus as BUILT - generated),
-then this section and "Next".
-
-- SESSION 28 (2026-12-03 04:00 - 20:18): zips 558 - 611 on b2ccf32
-  "Synch", and fpcBookManager's delivery 20 (`Connection: close`). The
-  owner built as it went - Windows, the Mac, the Steam Deck (a Steam
-  deploy at 0.0.593 / 594, the Mac at 596) - and at 20:18: "this seems
-  good now. Write up session handover in claude.md and I'll start a new
-  session when I've steam deployed and tested this lot. Assuming no
-  issues next time Android, if issues - fix those then Android."
-  ASK WHICH ZIPS ARE IN AND PUSHED before the next one (611 is notes
-  only, on 610).
-- THE AIM (the owner, 04:15): every reader one UI and one behaviour;
-  "Android / TVOS have the closest ... the UI may alter as we build".
-  The order agreed: the desktops' own library - DONE; the desktops
-  against a BookManager on another machine - DONE (the Pi 5, streamed,
-  cached, paired from Big Picture on the Mac); code-only pairing by
-  link.epubunum.com (fpcBookManager notes/code-only.md) - NOT STARTED.
-- WHAT THE DELPHI READER IS NOW (all in notes/ui-design.md):
-  - THE LIBRARY: no limit; a scrolling grid, columns by the screen's
-    shape and no narrower than 230 (the Deck 5, Full HD 8, a 21:9 screen
-    11 - 12), the user's own Columns (Auto, 3 - 12) and Current book
-    larger; libraries Downloaded / CACHED (new) / BookManager / web; one
-    cover per book; a library with something to show is shown with its
-    server away; Show unavailable books; "Downloaded" / "Cached" labels;
-    a spinner while a book's state is not known at a start; "Getting
-    books from <library>" with a bar while a library first loads.
-  - THE MENUS: ONE TABLE, tools/gen_reader_menu.py (MENU_REVISION 11) ->
-    uReaderMenu.pas + notes/reader-menu.md / .json. Three states;
-    submenus Settings, Highlighting, This book - a stack, one deep; a
-    menu headed with the book's title (cut at its subtitle). A desktop:
-    the library 5 rows, with a book 7, a book's page 7.
-  - THE CONTROLS: the keyboard is the pad - Enter A, Backspace B, the
-    arrows the D-pad, Esc the menu, Tab Select library, Page Up / Down a
-    chapter, Home the first spoken word, End Contents - AND NO OTHER
-    KEYS ON A PAGE. The mouse: A / B in menus only; on a page a click
-    does nothing, the wheel moves the page only while paused. The last
-    control used is the one every menu names. Steam Input LAYOUT_REVISION
-    7 (shoulders and right stick unbound).
-  - PLAYING AND PAUSED: one table (ui-design 3c); a book with no sound
-    is a book that is always paused.
-  - OPENING: every platform reads the book in a thread behind "Opening
-    book" (the box at least 60 % of the width); EPUBREADER_OPEN_DIRECT
-    is a desktop's way back to the old open.
-  - THE MAC IN BIG PICTURE: since zip 618 the window covers the display
-    from OnCreate, before it is first shown (uMacWindow.MacCoverAtStart,
-    the builder's unit, in EpubReader.dpr by its path there; TSteamAPI's
-    FMX full screen off on the Mac) - no window, no animation; Esc not
-    passed on. SEEN WORKING 22:00 (keys, mouse, stick).
-- SEEN RUNNING BY THE OWNER: 558 - 596, 598 - 600 (the Deck's and the
-  Mac's logs and screenshots; "Connect progress looks a lot better";
-  "the book open is OK but way too small" -> 604); then (2026-12-03
-  22:00 - 22:24, session 29) the whole of it to 619 on the Mac (618's
-  start, keys / mouse / stick), Linux, SteamOS and Windows ("Linux
-  tests fine. As does SteamOS (windows done in development)") - NO
-  ISSUES REPORTED. Not said either way: 568's narration start on a book
-  whose first clips are timed at the end, 565's kept copy on a desktop,
-  610's book with no sound.
-- THE .dproj: EpubReader.dproj wants uReaderMenu.pas (581 - he built
-  it, so his has it) and uMacWindow.pas (596 - likewise); neither was
-  ever in a zip. tools/project_check.py says so here until he pushes.
-- PARKED BY HIM - NOT TO BE RAISED AGAIN BEFORE HE DOES: shipping fonts
-  with the reader ("Leave this for now as its build related"; SteamOS
-  has very few - the log's "fonts: n of 32").
-- THE OTHER READERS ARE UNTOUCHED: ReaderTVOS (three copies of every
-  book - its lists by BookManager id are never merged, rule 6a; paused
-  Up / Down clears the highlight - Vega's way is the rule), ReaderVega
-  (the model for paused; no Cached library, no stored lists).
-
-(### Before session 28 - session 27's code review (zip 557) and session
-26's builder queue: moved to the archive in zip 638.)
-
-
 ## Next, in this order
+
+(Session 30 did 0 a3 for the Delphi reader and BookManager - code-only
+linking - and the day's UI round: see "Where it stands". Next: the
+asks there, then the OWED list, then 0 b, Android.)
 
 0. SESSION 29 (the owner, 2026-12-03 20:18): "Assuming no issues next
    time Android, if issues - fix those then Android."
@@ -1237,137 +1229,58 @@ to the archive in zip 645.)
 across editions, "Private" and the library's title, ui-design.md caught
 up, the count a book once: moved to archive/CLAUDE.022 in zip 649.)
 
-## Zip 647 (on top of zip 646): the time at the library's top; the page's foot - title / author left, time right
+(Zips 647 - 651 - the clock and the page's foot, Download / Remove on a
+desktop, the 80 % box and "Getting books from pi5", the NICKNAME (650),
+a desktop's download taken in: moved to archive/CLAUDE.022 at session
+30's handover.)
 
-=====> PACKAGE REBUILD NEEDED <=====
+## Zip 652 (on top of zip 651): notes/ui-design.md caught up again
+NO PACKAGE REBUILD. Notes only. Files: notes/ui-design.md,
+demos/common/uVersion.pas (652), CLAUDE.md.
+- 23:07 the owner: "is notes/ui-design.md up to date?" - NOT QUITE: 9.3
+  still said bookmanagerd's nick was OWED (fpc 21 / 22 did it); fpc 23's
+  command line (a UI) was not there; the Steam Deck's 21:31 sight of the
+  title and the clock not marked SEEN; section 7 lacked rows for 647 -
+  651. Now: 3.7 / 3.10 SEEN, 9.3 bookmanagerd's Set and --nick, a new
+  9.4 (bookmanagerd's command line, the daemon, the service), section 7's
+  rows (nick, the time, the page's foot, the progress box, This book).
 
-EpubUnumFMX -> dclEpubUnumFMX (fmx/Epub.FMX.View.pas: TEpubView.FooterLeft
-/ FooterRight), then EpubReader. EpubUnum (lib/) unchanged. No .dproj.
-NOT COMPILED. Files: fmx/Epub.FMX.View.pas,
-demos/EpubReader/src/uMain.pas, README.md (the view), notes/ui-design.md
-(3.10, 3c0), demos/common/uVersion.pas (647), CLAUDE.md.
-- 16:04 the owner: "645" (the build of 15:59's "The book count appears to
-  include duplicates?" - 643's merge WAS in it: ASKED what the title says
-  and how many covers; 646 mended the one case found). Then: "As we'l got
-  a load of space at the top lets add the current time HH:MM:SS to the
-  screen / The time could also show in the reading screen at the bottom
-  right in status bar with title / authour bottom left status bar (keep
-  the bar size)".
-- TEpubView: FooterLeft / FooterRight (published strings; a change draws
-  again); DrawFooter: the percentage centred as before, the two either
-  side in the room between the page's margin and it, one line each,
-  "..." where cut, none when that room is under three times the text.
-  The strip's height unchanged.
-- uMain: tmClock (250 ms; ClockShown = a TV, or Big Picture): the time at
-  lblLibClock (right of lblLibTitle, the title's size and colour) and at
-  View1.FooterRight; View1.FooterLeft = "<title> - <creators>" on EVERY
-  reader. MINE: no clock on a phone, a tablet or a desktop window (their
-  own clock is in sight) - said in ui-design 3.10.
+## Zip 653 (on top of zip 652): the first start - Public, dark; "Library : "; Private's line
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, uReaderUtil.pas, notes/ui-design.md
+(section 1: THE NAMES' addition, THE FIRST START; 3.7; 3b; 7's rows),
+demos/common/uVersion.pas (653), CLAUDE.md.
+- 23:32 the owner (a first start's screenshot: the empty Downloaded, "No
+  books yet: the menu's Select library for BookManager or the Public
+  library."): "To start with the default should be Dark Mode" / "When in
+  this state (initial load) this is very confusing. Instead the user
+  should be switched to Public (as it will always be available) with the
+  initial Public library automatically loading. This way the user has
+  some content to begin with whether they use private libraried or not."
+  / "The description in Select Library for Private should now be "From
+  your own server (if installed)"" / "with the library heading of Library
+  Name, e.g. Public prefix that with "Library : "" / "make sure this is in
+  ui-design as well".
+- ShownLibrary (desktops): none chosen -> books of its own: Downloaded
+  (as phones since 483); paired: Private; else PUBLIC (was Downloaded).
+  Public's list is fetched at every start already (WebLook(True)).
+- LoadSettings: FDark := True before the file is read (no file: dark; a
+  file's "dark" as it says).
+- LibraryRows: Private's line "From your own server (if installed)".
+  LibraryTitle: "Library : %s - %d Books". The empty Downloaded's words:
+  "Private (your own server) or Public".
 
-## Zip 648 (on top of zip 647): This book - Download and Remove on a desktop too
-NO PACKAGE REBUILD (647's still needed if not done). No .dproj. NOT
-COMPILED. EpubReader only. Files: demos/EpubReader/src/uMain.pas,
-uReaderSettings.pas, notes/ui-design.md (6, This book), demos/common/
-uVersion.pas (648), CLAUDE.md.
-- 16:08 - 16:20: 647's "Undeclared identifier: 'FooterRight'" = the
-  program built against the OLD EpubUnumFMX (the package not rebuilt for
-  Win64) - told. "pads does not appear to be deployed to Mac and Linux?"
-  - the reader's .dproj has NO pads entries (a84fce6): tools  deploy_redist.py --media-only was never run (pad-renders.md section 3)
-  - told to run it, reopen, deploy, push the .dproj.
-- 16:31 the owner: "In Libraries. Menu -> This Book. If you've
-  downloaded a book you should be able to remove it. If it's not been
-  downloaded you should be able to download a copy. There may be
-  restrictions later".
-- FOUND: MenuRowOff(MENU_DOWNLOAD) was "not TouchBuild or ..." - a
-  desktop never had Download; DeviceCopyFile refused every file on a
-  desktop ("read where it is").
-- NOW: Download wherever MayDownload (streamed, "downloadable" - the
-  later restrictions go there -, size known, readable, not downloading):
-  a desktop's goes to FBooksFolder (one place: DownloadBookTo). Remove:
-  a desktop removes a file in its Books folder ONLY when Download book
-  wrote it - FDownloads ("downloads" in EpubReader.json, added in
-  BookDownloaded, dropped in RemoveDeviceCopy): on the owner's MONSTER
-  Documents/EpubUnum/Books is ALSO EpubBuilder's books folder (its
-  untimed inputs, the same identity as the books made from them -
-  RehomeBooks' Stream mark would have offered them). Cached copies:
-  removable everywhere, as before. The page's menu: Download still touch
-  only ("touch" in gen_reader_menu.py - not asked).
-- NOT KNOWN until run: the download's bar / note on a desktop (built for
-  the phones, zip 536); a book downloaded BEFORE 648 is not in
-  "downloads" - not removable on a desktop (download it again... it is
-  there: delete the file by hand, or say if it matters).
+## Zip 654 (on top of zip 653): what a reader remembers (ui-design 3e); the session 30 handover
+NO PACKAGE REBUILD. Notes only. Files: notes/ui-design.md (3e; section 7's
+row), CLAUDE.md ("Where it stands" - the handover; "Before session 29"
+and zips 647 - 651 to the archive), archive/CLAUDE.022 + INDEX.md,
+demos/common/uVersion.pas (654).
+- 23:42 the owner: "There as several things that persist such as current
+  library, book, dark mode, text settings etc. Add those to ui-design if
+  not already present. Then write a claude.md handover so I can start a
+  new session". Not there before: a new 3e - every key of EpubReader.json
+  with what it keeps and its default; what is NOT kept (the open book -
+  the reader starts in the library, the book read last its large first
+  cover).
 
-## Zip 649 (on top of e8ef736 "Start code-only Steam"): the progress box 80 % wide, "Getting books from pi5"; renaming a BookManager
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Made on e8ef736 (the owner's
-push of 638 - 648 with the pads' Deploy entries; fetched first). Files:
-demos/common/uProgressFrame.pas (EpubReader's only), demos/EpubReader/src/
-uMain.pas, uReaderStreams.pas, uReaderSettings.pas, uReaderUtil.pas,
-demos/BookManager/src/uManager.pas, notes/ui-design.md (Getting books,
-the box, 9.3), notes/Link-protocol.md (6), demos/common/uVersion.pas
-(649), CLAUDE.md, archive/CLAUDE.022 (new: zips 642 - 646) + INDEX.md.
-- 21:52 the owner (the Steam Deck: "Steam Deck layout - looks good..."):
-  "The dialog is fine - size wise but the dialog should be wider - lets's
-  make it 80%" / "The title has ellipses - we don't really need the
-  "BookManager on" text so those would say "Getting books from Pi5" (and
-  Simons-Mac-mini-2.local)." / "The network name is fine for a default
-  but it would be better if you could name the server(s). To do this
-  both BookManager and the headless fpc server should have the ability
-  to be renamed as the user decides".
-- uProgressFrame.Place: the scale as before (60 %), then the box widened
-  to FRAME_WIDE = 80 % of the window at that scale - its words not
-  larger. Every progress box (Opening book, Getting books, a download).
-- "Getting books from " + ServerShortName(...) (uReaderUtil: "BookManager
-  on " cut off; a given name as it is).
-- RENAMING: FOUND the readers find a BookManager's token BY ITS NAME
-  (TokenFor) - a rename unpaired every reader (the fpc admin's Rename has
-  warned so). Now TReaderStreams.OnTokenOf -> TfrmMain.StreamTokenOf: by
-  the name, teaching FLinkIds (id=token, "linkIds"); not by the name: by
-  the id, the linkTokens line renamed, logged "link: BookManager "<old>"
-  is called "<new>" now ... still paired". TicketPaired records the id at
-  once. bookmanagerd ALREADY renames (admin > Rename; server SetName) -
-  NO fpc change; its warning now true only for TVOS / Vega (OWED there).
-- BookManager: Library tab's first row "This BookManager's name:" (edName,
-  60 chars) + Rename -> FNameGiven, [Link] Name; read in FormCreate
-  BEFORE FTargets / the server / the beacon / Bonjour take FClientName;
-  "close BookManager and start it again to use it" (live renaming would
-  touch uLink's threads - not done).
-- NOT KNOWN until run: the box at 80 % on a phone (its own width there -
-  the same box); the Steam Deck's "Getting books from pi5".
-- TAKEN BACK IN 650 (the owner 22:07: a nickname, not a rename):
-  BookManager's Rename. The reader's id fallback stays.
-
-## Zip 650 (on top of zip 649): a NICKNAME readers show a BookManager by - 649's rename taken back
-
-=====> STEAM REBUILD NEEDED <===== (EpubReader and EpubBuilder - uLink
-is demos/common). NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
-demos/common/uLink.pas, demos/BookManager/src/uManager.pas,
-demos/EpubReader/src/uReaderStreams.pas, uMain.pas,
-notes/Link-protocol.md (2, 3, 5, 6), notes/ui-design.md (9.3),
-demos/common/uVersion.pas (650), CLAUDE.md. WITH IT: fpcBookManager-21
-(its own repository - the Pi's nick).
-- 22:07 the owner: "Sorry, I worded that poorly. There is no need to
-  rename a server. This is only the displayed name, it's nickname which
-  need have no internal relation to anything. The server can still be
-  referenced internally as it's GUID, IP address, network name or
-  whatever is best. The server should just advertise itself as AKA e.g.
-  "Bedroom server". This nickname can default to the current default but
-  be changed by the user." / "This then allows the server to have a
-  friendly name when shown to the user".
-- uLink: TLinkPeer.Nick (announcements' and /info's "nick", read by the
-  finder and the /info probe; a nick changed is a change - Heard);
-  TLinkServer.Nick (under FLock; any thread) announced and in /info
-  when not ''; LinkPeerShown(P) = Nick else Name.
-- Reader: StreamServerHeard gets LinkPeerShown(P) - every place a reader
-  names a BookManager (Getting books from <nick>, the empty library's
-  words via HeardName); tokens still by the name (and 649's id
-  fallback - KEPT: a machine renamed, the Pi's old admin Rename).
-- BookManager: 649's Rename and FNameGiven GONE (FClientName is the
-  machine's again); Library's first row "Shown to readers as:" + Set ->
-  FNick, [Link] Nick ([Link] Name of 649 deleted at the next save),
-  FServer.Nick at once and at StartServer. The machine's own name or
-  nothing = no nick.
-- fpcBookManager-21: settings "nick", announced / /info / admin state,
-  /admin/config {"nick"}; the admin's Rename became "Set" of the nick.
-- OWED: ReaderTVOS, ReaderVega show the nick (and keep pairings by id).
-
-Last number used: 650
+Last number used: 654

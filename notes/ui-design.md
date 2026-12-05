@@ -44,6 +44,31 @@ library shows "<name> - <n> Books" at its top (" (<m> unavailable)"
 after it when some are faint). BUILT 0.0.644 in the Delphi reader (Big
 Picture got the title; a desktop's window has it in its library bar);
 OWED to ReaderTVOS, ReaderVega.
+- Then (DECIDED 2026-12-04 23:32, the owner: "with the library heading
+  of Library Name, e.g. Public prefix that with "Library : ""): the
+  title reads **"Library : Public - 2 Books"**. Select library's line
+  under Private: **"From your own server (if installed)"** (it was "Your
+  own books, from BookManager"). An empty library's words name "Private
+  (your own server) or Public". BUILT 0.0.653; OWED to ReaderTVOS,
+  ReaderVega.
+
+**THE FIRST START** (DECIDED 2026-12-04 23:32, the owner of the first
+start's empty Downloaded - "No books yet: the menu's Select library for
+BookManager or the Public library." - "When in this state (initial
+load) this is very confusing. Instead the user should be switched to
+Public (as it will always be available) with the initial Public library
+automatically loading. This way the user has some content to begin with
+whether they use private libraries or not"): a reader with no library
+chosen yet shows **Public**, its books fetched at once (the "Getting
+books from Public library" box) - on every reader. Paired with a
+BookManager already: Private; books of its own already (a reader from
+before): Downloaded, as before. A library chosen in Select library is
+kept as always. Phones, tablets and TVs had this since 0.0.471 / 0.0.480
+(Public when not paired); BUILT for the desktops and Big Picture 0.0.653
+(they showed Downloaded, empty). And **dark mode is the default** (the
+same message: "To start with the default should be Dark Mode") - every
+reader, until the user turns it off (3b). BUILT 0.0.653 in the Delphi
+reader; OWED to ReaderTVOS, ReaderVega (to check).
 
 1. **No limit to the number of books in a library.** DECIDED. BUILT
    0.0.558 (seen). Nothing may cap the list, and nothing may keep a book
@@ -230,13 +255,15 @@ in front, when a library is chosen, when a list arrives:
    - "Unavailable", over a dark shade: it cannot be read now (section 2).
      A fade alone was not enough to see on a TV.
    - A spinner over a pale veil: not sure yet, at a start (2.4).
-7. **The title line**: the library's name and its count - "Private - 24
-   Books (2 unavailable)", "Public - 1 Book", the bracket only when there
+7. **The title line**: the library's name and its count - "Library :
+   Private - 24 Books (2 unavailable)", "Library : Public - 1 Book" (the
+   "Library : " since 0.0.653 - section 1), the bracket only when there
    are any (section 1, THE TITLE - DECIDED 2026-12-04 15:44; "BookManager
    - 24 books available" before 0.0.644). Shown at the library's top in
    EVERY layout - BUILT: a desktop window's library bar since 0.0.562;
    phones and TVs since 0.0.396; Big Picture since 0.0.644 (it had none -
-   "you're never quite sure which one it is"), as large as a TV's.
+   "you're never quite sure which one it is"), as large as a TV's -
+   SEEN 2026-12-04 21:31 on the Steam Deck (3.10).
 8. **The order**: Recent, Title, Author (the Delphi reader also has Year
    and Genre). Recent puts the book read last first, so it is the large
    one. **Author sorts by ONE key per author** (DECIDED 2026-12-04 15:28,
@@ -255,7 +282,9 @@ in front, when a library is chosen, when a list arrives:
    screen"): HH:MM:SS at the right of the library's title line, as large
    as the title - in Big Picture and on a TV (a phone, a tablet and a
    desktop window have the system's clock in sight: MINE, say if wanted
-   there too). BUILT 0.0.647, not seen.
+   there too). BUILT 0.0.647; SEEN 2026-12-04 21:31 on the Steam Deck
+   ("Private - 27 Books" at the left, 21:31:36 at the right - the owner:
+   "Steam Deck layout - looks good...").
 
 ### A window on a desktop
 
@@ -322,7 +351,9 @@ TV's defaults may differ from a desktop's; the Apple TV's covers are "a
 bit big" today (5 columns, fixed).
 
 So the rules of section 3 are DEFAULTS, and each reader keeps the
-choices in its own settings, per device.
+choices in its own settings, per device. **Dark mode is ON by default**
+(DECIDED 2026-12-04 23:32 - section 1, THE FIRST START; BUILT 0.0.653:
+the Delphi reader with no settings file starts dark).
 
 BUILT 0.0.595 in the Delphi reader (not seen), in the library's Settings
 submenu: **Columns** - Auto, 3 .. 12, stepped left / right and round
@@ -612,6 +643,45 @@ mouse page is "not relevant for Steam Deck anyway"): on the Deck the
 Controls page is ALWAYS its own controls' page, whatever was used last.
 BUILT 0.0.629, not run.
 
+## 3e. What a reader remembers between runs
+
+**DECIDED** (the owner, 2026-12-04 23:42: "There as several things that
+persist such as current library, book, dark mode, text settings etc.
+Add those to ui-design"). Every reader keeps these on its own device
+and comes back to them as they were left; a user who never changed one
+gets its default. The Delphi reader keeps them in EpubReader.json (the
+key in brackets; the settings folder - `%APPDATA%\EpubUnum`,
+`~/.config/EpubUnum`, the app's own on a phone); ReaderTVOS and ReaderVega
+in their own stores - which of these they keep: TO CHECK (section 7).
+
+| What | Kept as | Default (nothing kept yet) |
+|---|---|---|
+| The library shown (Select library) | `library` | Public; Private when paired; Downloaded when it has books of its own (1, THE FIRST START) |
+| The library's books, the one read last first - so the book being read is the large first cover, one press away (13) | `recent` | none |
+| Each book's place (the word, the document and the word in it), how often and when it was opened, its title, author, year, genre and identity | `recent`: `word`, `doc`, `docWord`, `opens`, `lastOpen`, `title`, `author` ... | the book's start (where its narration starts) |
+| Dark mode | `dark` | ON (0.0.653) |
+| The library's order | `librarySort` | Recent |
+| Columns, Current book larger (3b) | `libraryColumns`, `libraryPlain` | Auto; larger |
+| Show unavailable books | `hideUnavailable` | On (shown, faint) |
+| Text size | `textSize` | the view's own (a Steam Deck's larger) |
+| The page's font | `font` | the device's |
+| Reading speed | `speed` | 1.0 |
+| Highlight, Highlight type, Highlight word | `highlight`, `highlightTrailing`, `highlightWord` | sentence; whole; word on |
+| Play in the background (a phone, tablet, TV) | `playInBackground` | Off |
+| A TV's remote pictures | `remotePresses` | On |
+| The store's size | `storeMB` | the device's default |
+| Download to (Android: the last place) | `downloadTo` | the built-in Books folder |
+| The books Download book wrote (a desktop removes only those) | `downloads` | none |
+| Android's books folders chosen | `booksFolders` | none |
+| The pairings: this reader's id, its tokens, each BookManager's id | `linkId`, `linkTokens`, `linkIds` | made at the first pairing |
+| The link site: its key (secret), in an account, the pairings by ticket | `siteKey`, `siteClaimed`, `siteTokens` | none |
+| An iPhone / iPad: BookManager's address typed | `managerHost` | none |
+
+NOT remembered: the book OPEN when the reader closed - it starts in the
+library, the book read last the large first cover (13); the cover
+selected; a menu's place; the clock (3.10). Debug notes (`debug`) is
+written every time, set by hand.
+
 ## 4. An empty library says why
 
 Never a bare "No books". BUILT 0.0.560 - 0.0.562 on the desktops (the
@@ -723,7 +793,14 @@ Download was a touch build's only, and a desktop never removed a file
 folder (Documents/EpubUnum/Books) and removes ONLY the files Download
 book wrote (the settings' "downloads") - that folder also holds
 EpubBuilder's books on its computer, which are never removed here. The
-page's menu keeps Download on a touch build only. Not seen.
+page's menu keeps Download on a touch build only. SEEN 648 (the owner
+23:02): the book downloaded, but no "Downloaded" mark, Download still
+offered, not in the Downloaded library - the desktop's library never
+looked in its Books folder. 0.0.651: it takes in the files Download book
+wrote (only those), so the entry moves to the copy - labelled
+Downloaded in its library's view, in Downloaded, Remove offered and
+Download not; Remove puts it back to streamed (Download again). Not
+seen.
 
 **In a book** (DECIDED 09:14): "Highlighting" - a submenu of Highlight,
 Highlight type and Highlight word. BUILT 0.0.589 (it was 587's
@@ -823,6 +900,14 @@ Already DECIDED and BUILT, whatever the menus become:
 | Author by one key (3.8) | 0.0.642 | 0.0.642 | 0.0.642, not run | not checked | not checked |
 | One cover across editions (1.6a) | 0.0.643 | 0.0.643 | 0.0.643, not run | OWED (three copies of every book) | not checked |
 | Code-only pairing (5.3) | 0.0.639 (seen: the Mac's and the Pi's BookManager) | 0.0.639 | 0.0.639, not run | OWED | OWED |
+| What it remembers (3e) | all of 3e | all of 3e | all of 3e | TO CHECK | TO CHECK |
+| First start: Public, dark (1) | 0.0.653 | 0.0.653 | Public since 0.0.471; dark 0.0.653 | OWED (check) | OWED (check) |
+| "Library : " before the title; Private's line "From your own server (if installed)" (1) | 0.0.653 | 0.0.653 | 0.0.653 | OWED | OWED |
+| A BookManager shown by its nick (9.3) | 0.0.650 | 0.0.650 | 0.0.650, not run | OWED | OWED |
+| The time at the library's top (3.10) | no (a window: the system's clock) | 0.0.647 (seen: Steam Deck) | no (the system's clock) | OWED | OWED |
+| The page's foot: title / author, time (3c0) | title / author 0.0.647 | 0.0.647 | title / author 0.0.647 | OWED | OWED |
+| Progress box 80 % wide; "Getting books from <its own name>" (1; 3) | 0.0.649 | 0.0.649 | 0.0.649 | not checked | not checked |
+| This book: Download / Remove (6) | 0.0.648 + 651 (not seen) | 0.0.648 + 651 (648 seen: no mark - mended in 651) | since 0.0.588 | n/a (keeps no files) | n/a (keeps no files) |
 | Choice waits for a pairing (1.5) | 0.0.560 | 0.0.560 | 0.0.560, not run | not checked | not checked |
 | Streams from BookManager | yes (0.0.567 and bookmanagerd 0.0.20, seen) | not run | yes | yes | yes |
 | Streams from Public | yes | yes | yes | yes | yes |
@@ -884,6 +969,28 @@ UI changes belong in notes/ui-design.md").
    machine's own name, or nothing, takes the nick away. Readers show it
    wherever they name a BookManager ("Getting books from Bedroom
    server", the library's words). BUILT 0.0.650 (649 had renamed the
-   NAME, from the next start - taken back). bookmanagerd: OWED - its
-   admin program's Rename changes its NAME (readers other than the
-   Delphi reader then lose the pairing); it should set the nick.
+   NAME, from the next start - taken back). bookmanagerd (fpcBookManager
+   delivery 21): its admin program's "The name readers see / Rename"
+   became "Shown to readers as / Set" - it sets the nick, no question, no
+   pairing lost; delivery 22: `--nick NAME` / `--no-nick` on its command
+   line. Not compiled.
+4. **bookmanagerd's command line** (the headless BookManager - its only
+   UI besides the admin program; DECIDED 2026-12-04 22:42, the owner: "I
+   would like to deamonize the fpc server now. Once converted to a demon
+   bookmanagerd with no arguments should display a list of options
+   available for configuration one of which should be --server which
+   will start daemon-mode. It should be possible to use further config
+   switches to alter the configuration of a running daemon. There should
+   also be system-friendly server auto-start as found with most server
+   applications"): `bookmanagerd` alone lists the options; `--server`
+   serves; `--status` says whether it runs and how; every option that
+   changes a setting (`--add-folder`, `--remove-folder`, `--nick`,
+   `--no-nick`, `--code-pairing on|off`, `--admin-token`,
+   `--no-admin-token`, `--activate` / `--label`, `--name`; `--port` from
+   the next start) tells the server running on the same computer, which
+   takes it at once - else the file, for its next start; asked as
+   another user than the running server's, it refuses and names that
+   user. `sudo bookmanagerd --install-service [--user NAME]` /
+   `--uninstall-service`: a systemd service started with the computer
+   (Linux; Windows and macOS not yet - asked). BUILT fpcBookManager
+   delivery 23, not compiled.

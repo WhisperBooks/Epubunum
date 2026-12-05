@@ -23,10 +23,10 @@ function TouchBuild: Boolean;
   page one word wide. }
 function MenuLayout: Boolean;
 
-{ The library's title (zip 396), its name and its count: "Private - 40
-  Books (18 unavailable)" - the unavailable part only when there are any
-  (zip 644, the owner: "Public - 2 Books or Private - 40 Books"; before,
-  "Public - 2 books available").
+{ The library's title (zip 396), its name and its count: "Library :
+  Private - 40 Books (18 unavailable)" - the unavailable part only when
+  there are any (zip 644, the owner: "Public - 2 Books or Private - 40
+  Books"; "Library : " before it since zip 653).
   @param(AName  "Library", or the library's name)
   @param(AHere  books that can be read now)
   @param(AAway  books faint: gone, or their BookManager away)
@@ -147,7 +147,8 @@ function LibraryTitle(const AName: string; AHere, AAway: Integer): string;
 const
   BOOKS: array[Boolean] of string = ('Books', 'Book');
 begin
-  Result := Format('%s - %d %s', [AName, AHere, BOOKS[AHere = 1]]);
+  // "Library : " before the name (zip 653, the owner's words)
+  Result := Format('Library : %s - %d %s', [AName, AHere, BOOKS[AHere = 1]]);
   if AAway > 0 then
     Result := Result + Format(' (%d unavailable)', [AAway]);
 end;
