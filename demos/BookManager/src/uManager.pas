@@ -2490,7 +2490,10 @@ begin
     on E: Exception do
     begin
       FreeAndNil(FPairClient);
-      SetStatus(ANote + 'Pairing did not start: ' + E.Message);
+      if NetBlocked(E.Message) then
+        SetStatus(ANote + 'Pairing did not start: ' + NET_BLOCKED_TEXT)
+      else
+        SetStatus(ANote + 'Pairing did not start: ' + E.Message);
       Exit;
     end;
   end;
@@ -4294,8 +4297,14 @@ begin
   if AError <> '' then
   begin
     FreeAndNil(FPhonePairClient);
-    SetStatus('Pairing did not start: ' + AError + ' - is EpubReader open in front on the device, on the same ' +
-      'Wi-Fi? Pair... tries again.');
+    // macOS keeps BookManager off the network (zip 701 - the owner
+    // 2026-12-06 18:48: the Shield's pairing "Socket Error # 65 No route to
+    // host" after a new build; 699 said so only for the regular calls)
+    if NetBlocked(AError) then
+      SetStatus('Pairing did not start: ' + NET_BLOCKED_TEXT)
+    else
+      SetStatus('Pairing did not start: ' + AError + ' - is EpubReader open in front on the device, on the ' +
+        'same Wi-Fi? Pair... tries again.');
     Exit;
   end;
   layPhonePair.Visible := True;

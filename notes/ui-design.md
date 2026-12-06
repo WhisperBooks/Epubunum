@@ -741,6 +741,13 @@ found (Windows' letters, macOS' /Volumes, Linux's /run/media, /media,
    for every server. With an older bookmanagerd the first Play fails and
    the next one, a few seconds later, plays from the copy. SEEN
    2026-12-03 with bookmanagerd 0.0.20: sound 0.4 s after Play.
+4. **The sound first: the copy waits.** A streamed book's whole copy
+   for the cache (2) starts 10 s after the book is opened and is kept to
+   20 MB/s, so the sound's `/slice` is never starved by it (the Shield,
+   2026-12-06 19:05: "a definite issue starting sound and synching ...
+   Ender had a long pause" - the copy took the Wi-Fi while the sound
+   waited). Every reader that keeps a copy. BUILT 0.0.702; SEEN on the
+   Shield 19:13: "OK, that's better". Link-protocol.md has the rule.
 
 ## 3c0. The page's foot
 
@@ -1300,6 +1307,9 @@ short menus, the same in every reader:
 | Library (no book selected - an empty library, 3.5) | Select library, Library order, Open a book (Android: Books folders), Settings >, Exit |
 | Book (a cover selected or held; titled with the book) | Open book, Download book, Remove the copy, Cover of this book |
 
+(Since 0.0.705, 6b: Library order is in Settings, and Learn to read's
+row is the page menu's "Reading mode" - Learning is one of its modes.)
+
 Reading > : Highlight, Highlight type, Highlight word, Dark mode, Play in
 the background (phones and TVs), Learn to read. Settings > : Dark mode,
 Book storage, Controls (a TV: Remote), About. The title "epubunum".
@@ -1312,10 +1322,121 @@ Already DECIDED and BUILT, whatever the menus become:
 - Every button is shown as its glyph with a pad and as its key with a
   keyboard; a Steam build defines every button through Steam Input.
 
+## 6b. Reading modes - Normal, Learning, Bedtime, Recall (DECIDED 2026-12-06 20:30; FIRST CUT BUILT 0.0.705)
+
+The owner, 2026-12-06 20:30 ("Another ui-design addition"), for every
+reader:
+
+1. **Library order moves into Settings**; its place in the menu goes to
+   **Reading mode**, with four choices: **Normal, Learning, Bedtime,
+   Recall**.
+2. **Learning = Learn to read.** The Learn to read row goes ("I can't
+   find it anyway" - since 0.0.589 it is in Settings and shown there only
+   with a book open, section 6); Learn to read becomes the Learning mode.
+3. **Normal** is the reading as it is now.
+4. **Bedtime is per book.** In Bedtime the main buttons simply record the
+   current reading position ("this is regularly saved"): if the reader
+   falls asleep while listening, the last press says when they stopped
+   pressing - a timed bookmark.
+   - THE BOOKMARKS: the last **12** kept, each with its time (several
+     presses while dozing).
+   - AT LEAST **2 MINUTES** between two bookmarks: a press within 2
+     minutes of the last one recorded is thrown away (a press by
+     accident).
+   - OUT OF BEDTIME: a **long press** opens the menu - which may itself be
+     an accident while asleep, so only CHANGING THE MODE there leaves
+     Bedtime (typically back to Normal); the menu closed again, Bedtime
+     goes on.
+5. **Recall** shows the list of the times a button was pressed (the
+   bookmarks); choosing one jumps there and plays. Recall's bookmarks
+   are reset the next time Bedtime is chosen.
+
+ANSWERED 2026-12-06 20:40 (the owner):
+- a. THE MODE IS NEVER KEPT: "Mode is never stored. It must be manually
+  set each time. The default mode is Reading" (= Normal - its name to
+  settle). A restart, or another book, is Normal again. (The bookmarks
+  are the book's - Recall lists the open book's.)
+- b. THE PAGE'S MENU ONLY: "The book has to be open for this to make any
+  sense" - the Reading mode row is in a book's menu; the library's menu
+  keeps no mode row (Library order is in Settings).
+- c. IN BEDTIME THE BOOK PLAYS AS NORMAL; EVERY BUTTON IS ONLY A POSSIBLE
+  BOOKMARK (thrown away within 2 minutes of the last). Nothing else
+  happens - no pause, no move. "The only way to do anything is to Long
+  press Menu and change the mode to a different one at which point
+  things return to normal. A recall is also valid - which skips to the
+  bookmark. You could actually exit or About I guess but not much else."
+  So the menu in Bedtime: Reading mode (a change leaves Bedtime; Recall
+  jumps to a bookmark and plays), Exit, About - nothing more.
+- d. NO SLEEP TIMER: "It just plays without interruption until the user
+  does something."
+- THE OWNER: "This idea needs some research so this is the initial plan
+  and it will quite likely be altered"; 20:42: "Do it now".
+
+BUILT 0.0.705 (the Delphi reader, every build; not compiled) - THE FIRST
+CUT:
+- The page's menu has "Reading mode" (its value the mode in use); OK
+  opens its list: Normal, Learning, Bedtime ("(now)" beside the one in
+  use), and "Recall - N bookmark(s)". Library order is in Settings (the
+  library's); Learn to read's row is gone (the L key and a desktop's
+  View > Learn to read still turn it on and off - the mode follows).
+- Bedtime: every press on the page - a pad's button, a key, a TV
+  remote's key, a tap on a word - is only a possible bookmark (the clip
+  lit, the time; 2 minutes at least apart, the newest 12 kept, saved at
+  once: settings "bedBook", "bedMarks"). THE MENU IN BEDTIME: the pad's
+  Menu, the menu's key (F5, a remote's Menu), or ON A TV OK HELD as in the
+  library - A PRESS, NOT A LONG PRESS, except a TV's OK (a pad's buttons
+  come from Steam Input with no release, so a hold cannot be told there
+  yet); the menu shows only Reading mode, About, Exit.
+- Recall: the bookmarks, the newest first, each its time (its day when
+  not today) and chapter; one chosen = its clip, played. Bedtime stays as
+  it was.
+- Never kept: a start, or a book opened, is Normal (Bedtime off).
+- NOT YET: a long press on the pads and keys; the other readers
+  (ReaderTVOS, ReaderVega).
+
+THE OWNER ON THE FIRST CUT (2026-12-06 20:52 - 20:58): "Not bad at all
+for a first try - I like it. I have a habit of reading/listening at
+bedtime and tend to drop off to sleep. I'll try this mode out properly
+tonight when I listen while in bed" - ON THE SHIELD: "this may only get
+into certain devices but is a good feature". So BEDTIME NEED NOT BE IN
+EVERY READER. 21:11: "Bedtime is more suitable for TV-based builds as the
+remote makes for a good "I'm still awake" button" - THE TV READERS FIRST
+(the Android TV / Fire TV build; ReaderTVOS and ReaderVega when their turn
+comes); "bedtime not being important" on the Steam builds (21:09). Whether
+the phones, tablets and desktops keep it, or lose the mode: OPEN (they
+have it in 0.0.705).
+
+BEDTIME ON THE SHIELD (and any Android TV / Fire TV), 0.0.705: OK HELD
+opens the menu (Reading mode, About, Exit); every other remote key -
+Back too - is only a possible bookmark, so a press half asleep never
+leaves the book; the remote's Home is the system's and still leaves the
+app (the book's place kept as on any leaving).
+
+TO SEE (the owner's night on the Shield): the log's "bedtime:" lines
+(each press: a bookmark at clip N, or N s after the last, not kept) and
+Recall's list in the morning - do 2 minutes and 12 suit how one drifts
+off; is OK held easy to find half asleep; did the screen or the TV's own
+screensaver stop the sound.
+
 ## 7. Where each reader stands (2026-12-03; rows of 2026-12-04 and 2026-12-05 added)
+
+THE ORDER (DECIDED, the owner 2026-12-06 19:18: "We do need to apply
+ui-design after devices have passed basic functionality checks"): a
+device first passes the basic check (link 2: paired, its BookManagers'
+books listed, a book opened and played); then this table's column for
+it is gone through as a checklist, the "not run" rows first, and every
+difference mended. THE BASIC CHECK, 2026-12-06: the Shield PASSED
+(paired with link 2 at 19:04, 53 books - the Mac mini's, the Pi's, its
+own; the sound start mended in 702); the Pixel 10a PASSED ("Good");
+MONSTER (Windows) and the Mac PASSED (690 - 700); the Steam Deck and
+every SteamOS build are on 0.0.700 (the owner 21:09 - updated from 0.0.667,
+which took an offer into Books beside the program but did not list it in
+Downloaded: TO SEE on 0.0.700); the iPad NOT YET.
 
 | | Delphi desktop | Big Picture / Deck | Android, iOS | Apple TV | Vega |
 |---|---|---|---|---|---|
+| Reading modes: Normal / Learning / Bedtime / Recall; Library order into Settings (6b) | 0.0.705, not run | built from 0.0.705; the Steam builds are 0.0.700 ("bedtime not being important there" - the owner 21:09) | 0.0.705 - the Shield tried 2026-12-06 night | not built (and maybe never - 6b) | not built (and maybe never - 6b) |
+| The cache's copy waits for the sound (3a.4) | 0.0.702 | 0.0.702 | 0.0.702 (seen: the Shield) | TO CHECK | TO CHECK |
 | No limit (1.1) | 0.0.558 | 0.0.558 | 0.0.558 | not checked | not checked |
 | All of a library's books (1.2) | 0.0.561 | 0.0.561 | 0.0.561, not run | no files kept | no files kept |
 | Files looked for (2.1) | 0.0.563 (seen) | 0.0.563, not run | yes | no files kept | no files kept |
@@ -1363,6 +1484,10 @@ against the rule - do so before relying on the cell.
 - Download book and the remote library's view (1.6).
 - Where BookManager's Account... belongs (9.2).
 - The list of offered books taken (5).
+- Reading modes (6b): which devices keep Bedtime besides the TVs ("more
+  suitable for TV-based builds"); the default mode's name - Normal or "Reading" (the
+  owner's word, 20:40); a real long press on the pads and keys; the
+  2 minutes and the 12, after the Shield's night.
 - (The cache's size: DECIDED 12:40 - 3, "Storage - a general rule".)
 
 **Offered, not answered** (gathered 2026-12-05 from CLAUDE.md's "Next",
@@ -1518,4 +1643,7 @@ UI changes belong in notes/ui-design.md").
    BookManager off your network: System Settings > Privacy & Security >
    Local Network > BookManager on (after a new build: off, then on
    again), then start BookManager again." Only on a Mac. BUILT 0.0.699,
-   not compiled.
+   not compiled. A PAIRING THAT DID NOT START for it says the same
+   ("Pairing did not start: macOS is keeping ...") - 0.0.701 (the owner
+   2026-12-06 18:48: the Shield's pairing "Socket Error # 65 No route to
+   host" after the Steam deploy's new build).

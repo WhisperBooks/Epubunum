@@ -363,6 +363,14 @@ const
   { A download from the cache's copy is copied this many bytes at a time,
     each block told to its bar (zip 514). }
   COPY_BLOCK = 1024 * 1024;
+  { A book's copy kept in the cache while it plays (StreamCacheBook) begins
+    this long after the sound (ms; zip 702 - the owner 2026-12-06 19:08,
+    the Shield: Ender's Game's voice stopped for 13 s while its 654 MB
+    copy came at 50 - 77 MB/s and starved the player's /slice). }
+  CACHE_START_WAIT_MS = 10000;
+  { ... and comes no faster than this (bytes a second; zip 702): the
+    player's stream keeps its share of the network. }
+  CACHE_MAX_RATE = Int64(20) * 1024 * 1024;
   { A download whose count has not moved this long is logged, ms (zip 515). }
   DOWNLOAD_STALL_MS = 15000;
   { A download's progress is logged at least this many bytes apart (and
@@ -1203,9 +1211,11 @@ end;
   @param(AExpected  the book's size when the caller knows it and the list
     may not (an offered book's; -1 = the list's). Never more bytes are
     written than the size known - zip 660)
+  @param(AMaxRate  at most this many bytes a second over the network (0 =
+    as fast as it comes; zip 702 - the cache's copy while a book plays)
   @raises(Exception when it cannot be fetched, EDownloadCancelled when
     cancelled) }
-procedure FetchWhole(const ABook, ATarget, AKey: string; AExpected: Int64 = -1); forward;
+procedure FetchWhole(const ABook, ATarget, AKey: string; AExpected: Int64 = -1; AMaxRate: Int64 = 0); forward;
 
 { The books AOffers of the BookManager AServer taken into
   StreamOfferFolder (zip 442), one at a time (a thread's - StreamRefresh's):
@@ -2145,7 +2155,25 @@ begin
   TFile.Move(Part, ATarget);
 end;
 
-procedure FetchWhole(const ABook, ATarget, AKey: string; AExpected: Int64);
+{ Holds a fetch to ARate (zip 702): when ADone bytes came sooner than
+  ARate allows since AWatch began, the fetch's thread waits the difference
+  (a second at most at a time - the sender is held by the network itself).
+  @param(AWatch  started when the fetch began)
+  @param(ADone  the bytes come so far)
+  @param(ARate  bytes a second (0 = no limit)) }
+procedure PaceFetch(const AWatch: TStopwatch; ADone, ARate: Int64);
+var
+  Due, Spent: Int64;
+begin
+  if (ARate <= 0) or (ADone <= 0) then
+    Exit;
+  Due := ADone * 1000 div ARate;
+  Spent := AWatch.ElapsedMilliseconds;
+  if Due > Spent then
+    Sleep(Min(Due - Spent, Int64(1000)));
+end;
+
+procedure FetchWhole(const ABook, ATarget, AKey: string; AExpected: Int64; AMaxRate: Int64);
 var
   Kept, Url, Path: string;
   Size: Int64;
@@ -2155,8 +2183,13 @@ var
   Buf: TBytes;
   N: Integer;
   Key: string;
+  // (zip 702: the pace)
+  Rate: Int64;
+  Paced: TStopwatch;
 begin
   Key := AKey;
+  Rate := AMaxRate;
+  Paced := TStopwatch.StartNew;
   Kept := StreamCachedCopy(ABook);
   // the copy in the cache: copied (a block at a time, each told - zip
   // 514), not fetched again - unless it cannot be opened now (zip 669:
@@ -2208,6 +2241,7 @@ begin
       procedure(ABytes: Int64)
       begin
         DownloadBytes(Key, ABytes);
+        PaceFetch(Paced, ABytes, Rate);
       end);
   end
   else
@@ -2233,6 +2267,7 @@ begin
         procedure(ADone, ATotal: Int64)
         begin
           DownloadBytes(Key, ADone);
+          PaceFetch(Paced, ADone, Rate);
         end, Size);
     finally
       ServersLock.Enter;
@@ -2365,7 +2400,8 @@ begin
       Exit;
     end;
   end;
-  DebugLog(Format('cache: keeping a copy of %s (%d MB) here', [Name, Size div (1024 * 1024)]));
+  DebugLog(Format('cache: keeping a copy of %s (%d MB) here - from in %d s, at most %d MB/s (the sound first)',
+    [Name, Size div (1024 * 1024), CACHE_START_WAIT_MS div 1000, CACHE_MAX_RATE div (1024 * 1024)]));
   // counted and logged as a download is (zip 529: a big book's copy said
   // nothing until it was in)
   Book := AName;
@@ -2377,8 +2413,11 @@ begin
     begin
       try
         try
+          // the sound first (zip 702): the player's stream has begun and
+          // buffered before the copy takes any of the network
+          Sleep(CACHE_START_WAIT_MS);
           Watch := TStopwatch.StartNew;
-          FetchWhole(Book, Target, CACHE_KEY + Book);
+          FetchWhole(Book, Target, CACHE_KEY + Book, -1, CACHE_MAX_RATE);
           DebugLog(Format('cache: %s kept here (%.1f s) - read from this copy from now on', [Name,
             Watch.Elapsed.TotalSeconds]));
         except

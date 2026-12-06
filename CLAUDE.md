@@ -513,167 +513,106 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-12-05 00:25, END OF SESSION 30 - code-only linking works; the UI round of the evening) - READ THIS FIRST
+## Where it stands (2026-12-06 21:11, END OF SESSION 31 - link 2 on every Delphi program and bookmanagerd; storage places; Reading modes' first cut) - READ THIS FIRST
 
-SESSION 30 (2026-12-04 12:03 - 2026-12-05 00:25): zips 638 - 656 here, and
-fpcBookManager deliveries 21 - 23 in ITS repository.
-
-AFTER SESSION 30 (2026-12-05 00:26 - 01:27, a session of its own): THE
-CODE REVIEW OF THE TWO BOOK SERVERS and its fixes - fpcBookManager
-deliveries 24 and 25 (its repository), EpubUnum zip 659 (TLinkServer,
-BookManager) - then THE READER's side of the link, zip 660. ALL OF IT IS
-IN notes/book-server.md: the findings, what was changed, what is open
-(its sections 4 and 6). 659 AND 660 ARE PUSHED (25fe207 "Code Review",
-01:27) BUT NOT KNOWN TO COMPILE: ask for the compiler's messages first -
-and both NEED A STEAM REBUILD of BookManager, EpubReader and EpubBuilder
-(uLink). THE TWO THAT MATTER MOST (book-server.md 6.1, 6.2: a reader gives
-its token, and a ticket, to whatever announces its BookManager) - THE CURE
-DECIDED 2026-12-05 10:26 ("nonce sounds good"): LINK 2,
-notes/Link-protocol.md 12 (zip 661 - the design only, NOT BUILT; "Next"
-0 a4). SEEN 10:40 - 11:18: 659 - 663 compile (Windows, the Mac); the
-Deck on 663 against the Mac's BookManager 663 and the Pi's bookmanagerd 25:
-"Everything works" (book-server.md 1, "Not known"). 12d DECIDED 10:32: a reader of link 2 REFUSES a BookManager of
-link 1 ("<name> needs updating") - the servers go out first.
+SESSION 31 (2026-12-05 00:26 - 2026-12-06 21:11, several fresh contexts
+in a row): zips 657 - 707 here; fpcBookManager deliveries 24 - 27 in ITS
+repository; ReaderVega NOTHING delivered (its last zip 46; a Hmac.ts was
+begun in a scratch clone and dropped - write it again from
+notes/Link-protocol.md 12 when its link 2 starts). (Session 30's "Where it
+stands": archive/CLAUDE.024.)
 
 THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
 15:05): nothing is tried on it until he says it is back - ReaderTVOS's
-zips can be written but not run, and "TO SEE" items on the Apple TV wait.
+zips can be written but not run.
 
-FIRST, ASK the owner (nothing of this was seen when the session ended):
-- WHAT IS PUSHED. e8ef736 "Start code-only Steam" had 638 - 648 and the
-  pads' Deploy entries (he ran deploy_redist.py --media-only, 16:20).
-  649 - 656 were delivered after; he built at least 648 (23:02), and 653,
-  then 656 on the Steam Deck (00:09 - 00:23). PULL FIRST; a .dproj changed
-  since - pull before touching one.
-- 647 NEEDS THE PACKAGE REBUILT (EpubUnumFMX -> dclEpubUnumFMX, Win64 too:
-  TEpubView.FooterLeft / FooterRight) - "Undeclared identifier
-  'FooterRight'" at 16:08 was the old package; whether he got past it.
-- 650 NEEDS A STEAM REBUILD of EpubReader AND EpubBuilder (uLink).
-- 653 SEEN on the Deck (00:09): Public at the first start, "Library :
-  Public - 2 Books" - but dark half applied: 655 mends it (no settings
-  file: ApplyTheme never ran), 656 the library's title / time after Dark
-  set by hand (they ignored ApplyTheme). 656 SEEN, 00:23: "OK, that's
-  good"; then 00:24, the session's last words: "Everything is fine now -
-  all tested and good". Take the reader's side of 638 - 656 as tested;
-  ask only about what he may not have reached (the fpc 21 - 23 daemon,
-  the Steam rebuild).
-- What he saw of: 649 (the 80 % box, "Getting books from pi5"), 650 (the
-  nick: BookManager's Library tab "Shown to readers as"), 651 (a desktop's
-  Download: the "Downloaded" mark, the Downloaded library, Remove), 653
-  (first start: Public, dark; "Library : Public - 2 Books"; Private's
-  line "From your own server (if installed)").
-- fpcBookManager 21 (nick in settings / announcements / admin "Set"), 22
-  (--nick / --no-nick), 23 (THE DAEMON: no arguments = the options;
-  --server; changes reach a running server through a local token;
-  --status; sudo --install-service / --uninstall-service - systemd) -
-  NONE COMPILED; no fpc here. A hand-made unit file needs --server now.
-  ASKED, not answered: Windows / macOS auto-start of bookmanagerd.
+FIRST, NEXT SESSION - THE OWNER'S BEDTIME TEST (2026-12-06 21:11: "we'll
+see what my bedtime test shows in next session"): he listens in bed
+tonight ON THE SHIELD with Reading mode > Bedtime (0.0.705). ASK FOR the
+Shield's log (its "bedtime:" lines - each press "a bookmark at clip N" or
+"N s after the last bookmark, not kept"; "pad:" / key lines round them)
+and what Recall listed in the morning; then tune with him: the 2 minutes,
+the 12, OK held for the menu (a TV's only long press), whether the TV's
+screensaver or sleep stopped the sound, whether Recall's times and
+chapters found his place. His words: "Not bad at all for a first try - I
+like it" (20:52); "Shield - this may only get into certain devices but is
+a good feature" (20:58); "Bedtime is more suitable for TV-based builds as
+the remote makes for a good "I'm still awake" button" (21:11). All in
+notes/ui-design.md 6b (and 8: what is open).
 
-SEEN WORKING THIS SESSION:
-- CODE-ONLY LINKING END TO END (14:16, 15:15): the reader's Select library
-  > BookManager -> the site's code -> Open in browser -> "Yes, add it" ->
-  in the account -> paired by ticket with the Mac mini's Delphi
-  BookManager in 0.12 s, then the Pi's (0.0.20) by itself. BookManager
-  636's ticket check (12:47, after an OLD SHORTCUT ran an old build - ask
-  for the log's Version line first when "nothing changed").
-- BookManager's Library tab (640): /Volumes/SN770/Books served from the
-  Mac; Big Picture on the Steam Deck with the clock and "Private - N
-  Books" (21:31: "Steam Deck layout - looks good...").
+WHAT SESSION 31 DID (each zip's section, the owner's words and TO SEE:
+archive/CLAUDE.022 - 024; the decisions: notes/ui-design.md):
+- THE CODE REVIEW of both book servers and of the reader's link (659 -
+  660; notes/book-server.md - what is open is listed there).
+- STORAGE, the general rule (ui-design 3 "Storage"; 669 - 689): Settings >
+  Storage (places, two limits each, their order, Clear the cache, Other
+  drives); downloads, offers and cached copies go where the places say; a
+  cached copy checked before use; Download to (the last place first);
+  This book > Move to... (the open book too); a drive's book removable;
+  Look on this network (no system address dialog); the link panel a row
+  per BookManager; an empty library left for Private or Public; no book
+  open behind the library; a cover always chosen. Mostly SEEN on the
+  desktops; several TO SEE lists still open in the archive.
+- LINK 2 (notes/Link-protocol.md 12; "WHAT IS BUILT" there): 690 the
+  BookManager proves the pairing first, link 1 refused; 691 addresses
+  checked; 692 sessions and signed calls, /slice proofs; 695 the link
+  site's ticket secret (web/link uploaded - seen 16:24); 697 pairings kept
+  by BookManager's id; 698 BookManager's own calls prove and sign - NO
+  DELPHI PROGRAM SENDS A TOKEN NOW; bookmanagerd = fpcBookManager 26 (its
+  own SHA-256, a self-test at each start) SEEN on the Pi 16:54.
+- BOOKMANAGER: the version in its caption (693); its Log tab shows its
+  own log (694); macOS's Local Network block said in its window (699) and
+  for a pairing (701) - after EVERY NEW BUILD on the Mac: System Settings >
+  Privacy & Security > Local Network > BookManager off, then on, then
+  restart it; the Reader tab offers every library folder's books (700).
+- THE SOUND FIRST (702): the cache's copy waits 10 s and keeps to 20 MB/s
+  (the Shield's long pause on Ender) - SEEN "OK, that's better".
+- READING MODES (703 - 705): Normal, Learning, Bedtime, Recall; Library
+  order into Settings; Learn to read's row became Learning (ui-design 6b;
+  the reader's README). 706 - 707: ui-design caught up, this handover.
 
-THE OWNER'S UI DECISIONS OF THE DAY - ALL IN notes/ui-design.md (standing
-rule since 15:46: every UI change into it in the same zip):
-- the library "Private" (was BookManager), the title "Library : Public -
-  2 Books", the time HH:MM:SS at its right (Big Picture, TV), the page's
-  foot title / author left, time right (3c0); one cover per book across
-  editions; Author sorted by one key per author; the count a book once;
-  This book: Download / Remove on every reader; the progress box 80 %
-  wide; Dark from the menu turns every word of the library's top at once
-  (656); a BookManager's NICKNAME ("Bedroom server" - only shown, nothing
-  depends on it; 649's rename taken back by 650); the first start Public
-  and dark; what a reader remembers (3e, written at the end).
-- One way on the pairing panel: the site's code only; "Pair at
-  BookManager instead" (6 digits) only when the site cannot be reached.
-  The site: Open in browser lands on "Add this program? ... Yes, add it"
-  (one press; the confirmation KEPT - a link with someone else's code).
-  "That web page still needs simplifying but that can come a little
-  later" (ui-design 8, OPEN).
+THE DEVICES (the owner, 2026-12-06; ui-design 7's opening):
+- PASSED THE BASIC CHECK (link 2: paired, books listed, opened, played):
+  MONSTER (Windows) and the Mac (690 - 701), the Shield (19:04, 53 books -
+  the Mac mini's, the Pi's, its own), the Pixel 10a ("Good").
+- The Steam Deck and every SteamOS build: 0.0.700 (21:09; Bedtime "not
+  being important there"). TO SEE: a book BookManager offers is listed in
+  Downloaded (0.0.667 put one into Books beside the program and did not
+  list it).
+- THE iPAD: NOT CHECKED YET (link 2; the Local Network question may come
+  up again after a new build).
+- NOT SEEN: 698's BookManager -> reader calls were seen at 17:52 (a book
+  sent to MONSTER); 701's words for a blocked pairing; 705 beyond "I like
+  it".
 
 OWED, in the other repositories (ui-design section 7's rows say which):
-ReaderTVOS and ReaderVega - code-only linking (6b), "Private" and the
-title, the nick, keeping a pairing by the BookManager's id, one cover
-across editions, the first start, what they remember (3e: to check).
-Then Android ("Next" 0 b - "Assuming no issues next time Android").
+ReaderVega (next - the Apple TV is away) then ReaderTVOS: link 2 and
+code-only linking written once; "Private" and the title, the nick,
+pairings by the BookManager's id, one cover across editions, the first
+start, what they remember (3e); Bedtime when its design settles (TVs
+first).
 
 OPEN (the owner's): Account...'s place in BookManager (ui-design 9.2);
-the link site's pages; Windows / macOS auto-start of bookmanagerd.
-
-(Before session 30 - where it stood at the end of session 29: moved to
-archive/CLAUDE.022 in zip 661.)
+the link site's pages; Windows / macOS auto-start of bookmanagerd; the
+reader listing all its books to BookManager (offered 17:28); which
+devices keep Bedtime besides the TVs; "Normal" or "Reading".
 
 ## Next, in this order
 
-(Session 30 did 0 a3 for the Delphi reader and BookManager - code-only
-linking - and the day's UI round: see "Where it stands". Next: the
-asks there, then 0 a4 (link 2), then the OWED list, then 0 b, Android.)
+0. THE BEDTIME TEST (above) - read the Shield's log first and tune.
+0 b0. Then the iPad's basic check (link 2), then notes/ui-design.md
+   section 7's "Android, iOS" column made a checklist per device (phone,
+   TV, iPad), the "not run" rows first, every difference mended (the
+   owner 2026-12-06 19:18: "We do need to apply ui-design after devices
+   have passed basic functionality checks"). BEFORE ReaderVega.
+0 c. ReaderVega: link 2 + code-only linking (its own repository and
+   CLAUDE.md; one repository's zips at a time), then ReaderTVOS when the
+   Apple TV is back.
 
-0 a5. STORAGE - A GENERAL RULE (DECIDED 2026-12-05 12:40 and his answers;
-   notes/ui-design.md 3, "Storage - a general rule"): places (this device,
-   drives found, folders chosen), two limits each, the order the user's,
-   1 GiB always free, the cache gives way to a download, nothing stored is
-   moved unless the user moves a downloaded book (12:47 - This book > Move
-   to...); a cached copy checked before use (12:50). ZIPS: 669 the Storage
-   page and settings, the check; THEN IN THIS ORDER (a zip each, numbered
-   as they come): downloads and offers obey; cached copies obey; Add a
-   folder; Move to...; then Android's Download to and the TVs. Asked by the owner while the Deck was being tested -
-   it comes BEFORE 0 a4 unless he says otherwise.
-
-0 a4. LINK 2 - PROOF IN PLACE OF THE TOKEN (DECIDED 2026-12-05 10:26;
-   the design notes/Link-protocol.md 12, written in zip 661 - read it
-   first and change it there before any code). BEFORE THE OWED LIST:
-   ReaderTVOS's and ReaderVega's code-only linking is then written once,
-   for link 2. 12d ANSWERED 10:32: a link 2 reader REFUSES a link 1
-   BookManager - so bookmanagerd's link 2 must be ready when the Delphi
-   reader's is put out (the Pi). Then, a zip each,
-   not compiled until the owner builds: (1) uLink - 12a /info with a
-   nonce, the server's proof bound to its socket's address, the client's
-   check, no X-Link-Token on /info - and the Delphi reader's StreamTokenOf
-   by id (book-server.md 6.1's first bullet); (2) 12b - sessions, proofs
-   on calls and on /slice addresses, link 1's token still taken; (3) 12c
-   - web/link's `secret` (a settings key; tools/test_link.py), /pair/ticket
-   kept under the site's install id (book-server.md 4.1), the token made
-   at both ends; (4) bookmanagerd (fpcBookManager, its own repository -
-   ITS SHA-256 TO CHECK, 12d); then ReaderTVOS, ReaderVega. Also wanted:
-   tools/test_link.py run against BOTH servers (book-server.md 4.21).
-   STARTED 2026-12-05 14:49 ("Done all that. Link 2" - 687 - 689 built
-   and tried), handed to a fresh session at 14:51 (context full). ZIP (1)
-   = 690: 12a in uLink, the reader's proof before anything is sent, link 1
-   refused (the owner, of the Pi: "Refuse it now" - not a setting),
-   StreamTokenOf by id first - SEEN WORKING 2026-12-06 14:55 (the Mac's
-   BookManager proved the pairing at 192.168.1.70, its 30 books listed;
-   the Pi refused once, its 20 books faint); what is built and not:
-   Link-protocol.md 12's "WHAT IS BUILT". 691: addresses checked (the
-   owner's, between). ZIP (2) = 692: 12b - sessions, signed calls and
-   /slice addresses (uLink both halves; the Delphi reader's calls to
-   BookManager) - NOT COMPILED, its section below. LEFT OF (2):
-   BookManager's calls to a reader (still link 1's token) need 12a's
-   reverse first - the reader's server keeps token=NAME lines, so its
-   /info must find K by linkIds (pass the id -> token map to TLinkServer,
-   or keep token=id lines there). 692 SEEN WORKING 2026-12-06 15:43 (the
-   Steam reader and the Mac's BookManager, both 0.0.692: proved, 30 books
-   listed, the Hitchhiker's Guide opened by blocks, its 320 MB copy kept
-   at 47 MB/s, PLAYED by /slice - no 401 either side). ZIP (3) = 695:
-   12c - the link site's ticket secret, /pair/ticket answers a proof, the
-   token made at both ends (reader -> BookManager, BookManager -> Creator)
-   - SEEN WORKING 2026-12-06 16:24 (signed out, the code claimed, the
-   Mac's BookManager paired by ticket and proved). (4) bookmanagerd =
-   fpcBookManager 26 (its own SHA-256, a self-test at each start) - SEEN
-   WORKING 16:54 on the Pi ("Everything works"). LINK 2 IS ON EVERY SERVER.
-   BookManager's calls to a reader (12a's reverse): 697 keeps the
-   reader's pairings by BookManager's id (SEEN 17:12), 698 BookManager's
-   clients prove and sign - NO DELPHI PROGRAM SENDS A TOKEN NOW. NEXT:
-   ReaderVega (the Apple TV is
-   away), ReaderTVOS - each its link 2 and its code-only linking (6b)
-   written once.
+(DONE in session 31 - their text as it stood: archive/CLAUDE.024: 0 a5
+STORAGE (669 - 689) and 0 a4 LINK 2 (690 - 698, bookmanagerd 26). Left of
+them: tools/test_link.py against BOTH servers (book-server.md 4.21);
+Android's own Download to and the TVs' storage rows (ui-design 7).)
 
 0. SESSION 29 (the owner, 2026-12-03 20:18): "Assuming no issues next
    time Android, if issues - fix those then Android."
@@ -692,6 +631,7 @@ asks there, then 0 a4 (link 2), then the OWED list, then 0 b, Android.)
       one press on the site). (what was found for it - uLinkSite, the model in
       uManager, the ids, where the pairing happens, the UI, the zips: moved
       to archive/CLAUDE.023 in zip 690; built in 638 - 639, seen working.)
+   b0. MOVED UP - "0 b0" at the top of this list (2026-12-06).
    b. THEN ANDROID (a phone, a tablet, the Shield / Fire TV) with the
       whole of 558 - 610 - none of it has run there. To look at, said
       or asked during the session:
@@ -1326,22 +1266,47 @@ SEE" list is still open there.)
 archive/CLAUDE.023 in zip 700 - its "TO SEE" list is still open there;
 0.0.699 ran 17:34 - "Asking the device for its books...".)
 
-## Zip 700 (on top of zip 699): the Reader tab offers every library folder's books
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. BookManager only. Files:
-demos/BookManager/src/uManager.pas, notes/ui-design.md (9.1), CLAUDE.md
-(699 to the archive), archive/CLAUDE.023, demos/common/uVersion.pas (700).
-- 2026-12-06 17:35 the owner, BookManager 0.0.699 (Library tab:
-  Transcribed 0 books, /Volumes/SN770/Books 30 books; status "Asking the
-  device for its books..."): "Still no books listed / They're not in the
-  standard place as a book library folder has been added". The Reader
-  tab listed the fetch folder only (ui-design 9.1 said so).
-- FillPhoneBooks lists every LibraryFolders folder (the fetch folder and
-  those added), newest first; one that cannot be read is logged and left
-  out; filled again when a folder is added or removed.
-- STILL OFFERED (ui-design 8): the READER lists all its books to
-  BookManager (every storage place) - today its own Books folder only.
-- TO SEE: the Reader tab with MONSTER chosen lists the SN770's 30 books,
-  "(N new)" in its tab's name; a book sent - 698's TO SEE (the reader's
-  log: BookManager's /info?client=... first, /books, /upload, no 401).
+(Zip 700 - the Reader tab offers every library folder's books: moved to
+archive/CLAUDE.023 in zip 701. SEEN 2026-12-06 17:52 ("OK, worked that
+time": a book sent to MONSTER by the Reader tab - 698's signed calls
+too); the Deck (0.0.667 then) took an offer into Books beside the program
+but did not list it in Downloaded - updated by the Steam deploy of 700.)
 
-Last number used: 700
+(Zip 701 - a pairing blocked by macOS says so: moved to archive/CLAUDE.023
+in zip 702. 2026-12-06 19:04 THE SHIELD (Android TV) PAIRED with link 2,
+53 books listed (Mac Mini 4, Pi5, its own).)
+
+(Zip 702 - the cache's copy waits for the sound and keeps to 20 MB/s:
+moved to archive/CLAUDE.023 in zip 703. SEEN 2026-12-06 19:13 on the
+Shield: "OK, that's better".)
+
+(Zip 703 - notes only: Reading modes written (ui-design 6b), the devices'
+checks - the Shield and the Pixel 10a passed link 2: moved to
+archive/CLAUDE.023 in zip 704.)
+
+(Zip 704 - notes only: Reading modes, the owner's answers: moved to
+archive/CLAUDE.023 in zip 705.)
+
+(Zip 705 - Reading modes, the first cut: moved to archive/CLAUDE.023 in zip
+706 - its "TO SEE" list is still open there; the owner 20:52: "Not bad at
+all for a first try - I like it", to try it in bed tonight ON THE SHIELD.)
+
+(Zip 706 - ui-design.md caught up with the session (Bedtime, the sound
+first, the devices' checks): moved to archive/CLAUDE.024 in zip 707.)
+
+## Zip 707 (on top of zip 706): the session 31 handover
+NO PACKAGE REBUILD. No .dproj. Notes only (and the version). Files:
+CLAUDE.md ("Where it stands" and "Next" rewritten; session 30's and the
+done items 0 a5 / 0 a4 to the archive), archive/CLAUDE.024 (new),
+archive/INDEX.md, notes/ui-design.md, demos/EpubReader/README.md (Reading
+modes), demos/common/uVersion.pas (707).
+- The owner 2026-12-06 21:09: "Deck and all SteamOS builds are currently
+  700 (bedtime not being important there)"; 21:11: "Bedtime is more
+  suitable for TV-based builds as the remote makes for a good "I'm still
+  awake" button. Write up the session handover and we'll see what my
+  bedtime test shows in next session".
+- ui-design.md: 6b (the TV readers first), 7 (the Steam builds 0.0.700),
+  8 (which devices keep Bedtime besides the TVs).
+- The reader's README: "Reading modes" after Learn to read.
+
+Last number used: 707

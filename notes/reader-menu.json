@@ -1,5 +1,5 @@
 {
-  "revision": 14,
+  "revision": 15,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -80,9 +80,9 @@
     },
     {
       "id": "LEARN",
-      "text": "Learn to read",
+      "text": "Reading mode",
       "book": true,
-      "about": "On / Off, in the open book."
+      "about": "Normal, Learning (Learn to read), Bedtime or Recall - a list, in the open book (notes/ui-design.md 6b)."
     },
     {
       "id": "CONTROLS",
@@ -243,6 +243,10 @@
         "when": []
       },
       {
+        "row": "LEARN",
+        "when": []
+      },
+      {
         "row": "HIGHLIGHTING",
         "when": []
       },
@@ -289,10 +293,6 @@
       },
       {
         "row": "LINK",
-        "when": []
-      },
-      {
-        "row": "SORT",
         "when": []
       },
       {
@@ -378,9 +378,9 @@
         ]
       },
       {
-        "row": "LEARN",
+        "row": "SORT",
         "when": [
-          "page"
+          "library"
         ]
       },
       {

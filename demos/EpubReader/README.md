@@ -62,6 +62,21 @@ The mode shows: a green band behind the tool bar, a green highlight
 recording does not read are lit with no sound. The same mode serves for proof-reading a
 book's timings by ear.
 
+### Reading modes (0.0.705, a first cut)
+
+The book's menu has **Reading mode**: Normal, Learning (= Learn to read,
+above), Bedtime and Recall. A mode is never kept: a start, or a book
+opened, is Normal. Library order moved to Settings.
+
+**Bedtime** - for listening in bed, best with a TV remote ("I'm still
+awake"): the book plays on and every press only marks the place - the
+clip and the time, at least 2 minutes apart, the newest 12 kept. The
+menu: OK held on a TV, else the Menu button / key; it shows only Reading
+mode, About and Exit, and only choosing another mode leaves Bedtime.
+**Recall** lists those marks, newest first (time and chapter); one chosen
+plays from there. Choosing Bedtime again clears them. notes/ui-design.md
+6b has the decisions.
+
 Footnotes, endnotes and asides have a background of their own (a shade
 darker than the page; dark grey-blue in dark mode), so they can be told
 from the text. A note is what the book marks as one (an `aside`, or

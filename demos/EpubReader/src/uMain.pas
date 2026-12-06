@@ -727,6 +727,19 @@ type
     FTvLetGo: Word;
     { When FTvLetGo came up. }
     FTvLetGoAt: UInt64;
+    { Reading mode Bedtime (zip 705, notes/ui-design.md 6b): the book plays
+      on, every button is only a possible bookmark. Never kept - a start
+      or another book is Normal. }
+    FBedtime: Boolean;
+    { Bedtime's book: the file its bookmarks are of (saved as "bedBook"). }
+    FBedBook: string;
+    { Bedtime's bookmarks, the last BED_MARKS_KEPT: "yyyy-mm-dd
+      hh:nn:ss=clip" a line, the oldest first (saved as "bedMarks"). }
+    FBedMarks: string;
+    { When the last bookmark was kept (0 = none this Bedtime). }
+    FBedLastAt: TDateTime;
+    { Recall's list shown: each row's clip (zip 705). }
+    FRecallClips: TArray<Integer>;
     { A TV, the library: OK came down on a cover - on its coming up the
       book opens; held TV_OK_HOLD_MS, the menu instead (owner 2026-11-27
       21:06: "There is no way to open menu on Library screen - Long Hold
@@ -1267,6 +1280,25 @@ type
       @param(AId  its id (its name: a BookManager from before zip 697))
       @param(AName  its name) }
     procedure LinkPairedHere(const AId, AName: string);
+    { Reading mode's list (zip 705): Normal, Learning, Bedtime, Recall -
+      the mode in use marked. }
+    procedure ShowReadModes;
+    { Recall's list (zip 705): the open book's Bedtime bookmarks, the
+      newest first, each its time and chapter. }
+    procedure ShowRecall;
+    { Sets the reading mode: 0 Normal, 1 Learning (Learn to read), 2
+      Bedtime (its bookmarks begun again).
+      @param(AMode  the mode) }
+    procedure SetReadMode(AMode: Integer);
+    { Bedtime, on the page: a press is a possible bookmark (zip 705) - kept
+      at the clip lit now, unless the last was kept less than
+      BED_MARK_GAP_S ago; the BED_MARKS_KEPT newest kept, saved at once.
+      @param(AWhat  the press, for the log) }
+    procedure BedMark(const AWhat: string);
+    { Bedtime is on and its page is what the presses reach (a book open,
+      its page shown, no menu or box over it).
+      @returns(the answer) }
+    function BedtimeOnPage: Boolean;
     { FReaderLink's OnReceived: a book arrived - the library shows it now
       (behind the panel; with a book open, the next time it shows). }
     procedure LinkBookReceived(const AText: string);
@@ -2549,6 +2581,17 @@ const
   MODE_STORE_OTHERS = 20;
   { This book > Move to...: the places with room for it (zip 685). }
   MODE_MOVE_TO = 21;
+  { Reading mode's list (zip 705): Normal, Learning, Bedtime, Recall. }
+  MODE_READ_MODES = 22;
+  { Recall's list: the Bedtime bookmarks (zip 705). }
+  MODE_RECALL = 23;
+  { The reading modes as the menus name them (zip 705, ui-design 6b). }
+  READ_MODE_NAMES: array[0..3] of string = ('Normal', 'Learning', 'Bedtime', 'Recall');
+  { Bedtime: the bookmarks kept (the owner: "the last 12"). }
+  BED_MARKS_KEPT = 12;
+  { Bedtime: the least time between two bookmarks, s (the owner: "a
+    minimum of 2 minutes between recording new bookmarks"). }
+  BED_MARK_GAP_S = 120;
   { The Storage page's row Book indexes (FStoreRows; a place is its
     index). }
   STORE_ROW_INDEXES = -1;
@@ -6466,6 +6509,8 @@ begin
   Result.SiteKey := FSiteKey;
   Result.SiteClaimed := FSiteClaimed;
   Result.SiteTokens := FSiteTokens;
+  Result.BedBook := FBedBook;
+  Result.BedMarks := FBedMarks;
   Result.ManagerHost := FManagerHost;
   Result.ChosenLibrary := FLibraryChoice;
   Result.DownloadTo := FDownloadTo;
@@ -6528,6 +6573,8 @@ begin
   FSiteKey := S.SiteKey;
   FSiteClaimed := S.SiteClaimed;
   FSiteTokens := S.SiteTokens;
+  FBedBook := S.BedBook;
+  FBedMarks := S.BedMarks;
   FManagerHost := S.ManagerHost;
   FLibraryChoice := S.ChosenLibrary;
   FDownloadTo := S.DownloadTo;
@@ -7479,6 +7526,16 @@ begin
   // the pad's buttons went past them too)
   if ((FProgress <> nil) and FProgress.Active) or ScanFrameShowing then
     Exit;
+  // Bedtime (zip 705, notes/ui-design.md 6b): on the page every button is
+  // only a possible bookmark - the book plays on; Menu opens the menu,
+  // where only a change of the mode leaves Bedtime
+  if BedtimeOnPage then
+  begin
+    BedMark('pad: ' + PAD_ACTIONS[AButton]);
+    if AButton = PAD_MENU then
+      ShowPadMenu;
+    Exit;
+  end;
   // the menu first: it is over everything
   if FPadMenu.Showing then
   begin
@@ -7583,6 +7640,15 @@ begin
           StorePlaceBack
         else if FMenuMode = MODE_STORE_OTHERS then
           ShowStoragePage(STORE_ROW_OTHERS)
+        // Reading mode's list: the menu, on its row; Recall's: the modes
+        // (zip 705)
+        else if FMenuMode = MODE_READ_MODES then
+        begin
+          ShowPadMenu;
+          SelectMain(MENU_LEARN);
+        end
+        else if FMenuMode = MODE_RECALL then
+          ShowReadModes
         // Move to...: This book again, on its row (zip 685)
         else if FMenuMode = MODE_MOVE_TO then
         begin
@@ -7845,6 +7911,12 @@ begin
   begin
     DebugLog(Format('tv: OK held %d ms in the library - the menu', [TV_OK_HOLD_MS]));
     PadPress(PAD_MENU);
+  end
+  // Bedtime's page (zip 705): OK held is the menu there too
+  else if BedtimeOnPage then
+  begin
+    DebugLog(Format('tv: OK held %d ms in Bedtime - the menu', [TV_OK_HOLD_MS]));
+    ShowPadMenu;
   end;
 end;
 
@@ -8015,7 +8087,13 @@ begin
     // Select library: the one shown (zip 471; Android zip 480, the
     // desktops zip 484)
     MENU_LINK: Result := LibraryName(ShownLibrary);
-    MENU_LEARN: Result := ON_OFF[FLearn];
+    MENU_LEARN:
+      if FBedtime then
+        Result := READ_MODE_NAMES[2]
+      else if FLearn then
+        Result := READ_MODE_NAMES[1]
+      else
+        Result := READ_MODE_NAMES[0];
     MENU_SORT: Result := Format('%s  %s  %s', [#$2039, LIBRARY_SORT_NAMES[FLibrarySort], #$203A]);
     MENU_HIGHLIGHT: Result := Format('%s  %s  %s', [#$2039, HIGHLIGHT_NAMES[FHighUnit], #$203A]);
     // with the word alone: faded, the value without the arrows
@@ -10813,6 +10891,8 @@ var
   L: TArray<Integer>;
   Book: Boolean;
   K: Integer;
+  // (zip 705: Bedtime's rows)
+  Rows: TArray<Integer>;
 
   { A row with conditions AConds, the row AId, is shown here and now. }
   function RowShown(AId: Integer; const AConds: TReaderMenuConds): Boolean;
@@ -10905,6 +10985,16 @@ begin
     AddRows(READER_MENU_LIBRARY)
   else
     AddRows(READER_MENU_PAGE);
+  // Bedtime (zip 705, the owner: "You could actually exit or About I guess
+  // but not much else"): the mode, About, Exit
+  if FBedtime and not LibraryShowing and (FSubRow = 0) then
+  begin
+    Rows := L;
+    L := nil;
+    for K := 0 to High(Rows) do
+      if (Rows[K] = MENU_LEARN) or (Rows[K] = MENU_ABOUT) or (Rows[K] = MENU_EXIT) then
+        L := L + [Rows[K]];
+  end;
   Result := L;
 end;
 
@@ -12428,6 +12518,33 @@ begin
       end);
     Exit;
   end;
+  // Reading mode's list (zip 705): a mode, or Recall's list
+  if FMenuMode = MODE_READ_MODES then
+  begin
+    if AIndex = 3 then
+      ShowRecall
+    else if (AIndex >= 0) and (AIndex <= 2) then
+    begin
+      FPadMenu.Hide;
+      SetReadMode(AIndex);
+    end
+    else
+      FPadMenu.Hide;
+    Exit;
+  end;
+  // Recall's list: that bookmark's clip, played (Bedtime stays as it is)
+  if FMenuMode = MODE_RECALL then
+  begin
+    FPadMenu.Hide;
+    if (AIndex >= 0) and (AIndex <= High(FRecallClips)) and (EpubUnum1.Book <> nil) then
+    begin
+      DebugLog(Format('bedtime: Recall - back to clip %d', [FRecallClips[AIndex]]));
+      GoClip(FRecallClips[AIndex]);
+      if not FPlaying then
+        btnPlayClick(nil);
+    end;
+    Exit;
+  end;
   if FMenuMode = MODE_CONTENTS then
   begin
     FPadMenu.Hide;
@@ -12592,11 +12709,8 @@ begin
         SetMainValue(MENU_BACKGROUND);
       end;
     MENU_LEARN:
-      if EpubUnum1.Book <> nil then
-      begin
-        btnLearnClick(nil);
-        SetMainValue(MENU_LEARN);
-      end;
+      if (EpubUnum1.Book <> nil) and not LibraryShowing then
+        ShowReadModes;
     MENU_CONTROLS: ShowControlsMenu;
     // code-only linking (zip 638): what it does, Sign out / Keep
     MENU_SIGN_OUT:
@@ -12927,6 +13041,28 @@ begin
     KeyChar := #0;
     Exit;
   end;
+  // Bedtime (zip 705): on the page every key is only a possible bookmark;
+  // the menu's key opens the menu - a TV's OK held as long as in the
+  // library (tmOkHold) too: the Shield's remote has no Menu key of its own
+  if BedtimeOnPage then
+  begin
+    if FTV and (Key = vkReturn) and (tmOkHold <> nil) then
+    begin
+      BedMark('remote: OK');
+      FOkWaiting := True;
+      tmOkHold.Enabled := False;
+      tmOkHold.Enabled := True;
+    end
+    else
+    begin
+      BedMark(Format('key %d', [Key]));
+      if (Key = vkMenu) or (Key = vkApps) or SameText(ReaderMenuKeyAction(Key, KeyChar), 'Menu') then
+        ShowPadMenu;
+    end;
+    Key := 0;
+    KeyChar := #0;
+    Exit;
+  end;
   // a TV: the remote's D-pad, OK, Menu and Play / Pause are the pad's
   // buttons (Back below, as on a phone)
   if FTV and (Key <> vkHardwareBack) and not ((edFind <> nil) and edFind.IsFocused) and
@@ -13218,6 +13354,12 @@ var
 begin
   DebugLog('open: ' + AFileName);
   StopPlaying;
+  // the reading mode is never kept (zip 705): another book is Normal
+  if FBedtime then
+  begin
+    FBedtime := False;
+    DebugLog('bedtime: off - a book opened');
+  end;
   // the book being left: its position kept
   RememberBook;
   FFindQuery := '';
@@ -15330,6 +15472,12 @@ var
   C: Integer;
 begin
   PointerUsed;
+  // Bedtime (zip 705): a tap is only a possible bookmark
+  if BedtimeOnPage then
+  begin
+    BedMark('a tap');
+    Exit;
+  end;
   if FLearn then
   begin
     // the phrase / sentence / paragraph (cbStep) the word is in - a click
@@ -15343,6 +15491,187 @@ begin
   // read's click, above, is that mode's way of saying a word and is left.
   C := ClipOfWord(AWord);
   DebugLog(Format('mouse: a click on word %d (clip %d) - not acted on', [AWord, C]));
+end;
+
+function TfrmMain.BedtimeOnPage: Boolean;
+begin
+  Result := FBedtime and (EpubUnum1.Book <> nil) and not LibraryShowing and not FPadMenu.Showing and
+    not ((FCoverPick <> nil) and FCoverPick.Showing);
+end;
+
+procedure TfrmMain.BedMark(const AWhat: string);
+var
+  Lines: TStringList;
+  C, Gap: Integer;
+begin
+  if not FBedtime or (EpubUnum1.Book = nil) then
+    Exit;
+  // two minutes at least between two (the owner: "Any pressed before in
+  // this 2 minute window are simply thrown away")
+  if FBedLastAt > 0 then
+  begin
+    Gap := Round((Now - FBedLastAt) * SecsPerDay);
+    if Gap < BED_MARK_GAP_S then
+    begin
+      DebugLog(Format('bedtime: %s - %d s after the last bookmark, not kept', [AWhat, Gap]));
+      Exit;
+    end;
+  end;
+  C := FClip;
+  if C < 0 then
+    C := FSeekClip;
+  if C < 0 then
+  begin
+    DebugLog(Format('bedtime: %s - no clip lit, no bookmark', [AWhat]));
+    Exit;
+  end;
+  Lines := TStringList.Create;
+  try
+    // another book's bookmarks: begun again
+    if FBedBook <> FBookFile then
+    begin
+      FBedBook := FBookFile;
+      FBedMarks := '';
+    end;
+    Lines.Text := FBedMarks;
+    Lines.Add(FormatDateTime('yyyy"-"mm"-"dd hh":"nn":"ss', Now) + '=' + IntToStr(C));
+    while Lines.Count > BED_MARKS_KEPT do
+      Lines.Delete(0);
+    FBedMarks := Lines.Text;
+  finally
+    Lines.Free;
+  end;
+  FBedLastAt := Now;
+  SaveSettings;
+  DebugLog(Format('bedtime: %s - a bookmark at clip %d', [AWhat, C]));
+end;
+
+procedure TfrmMain.SetReadMode(AMode: Integer);
+begin
+  case AMode of
+    // Normal
+    0:
+      begin
+        FBedtime := False;
+        if FLearn then
+          btnLearnClick(nil);
+      end;
+    // Learning = Learn to read
+    1:
+      begin
+        FBedtime := False;
+        if not FLearn then
+          btnLearnClick(nil);
+      end;
+    // Bedtime: its bookmarks begun again (Recall's too - the owner: "reset
+    // the next time Bedtime mode is selected"); the book plays on
+    2:
+      begin
+        if FLearn then
+          btnLearnClick(nil);
+        FBedtime := True;
+        FBedBook := FBookFile;
+        FBedMarks := '';
+        FBedLastAt := 0;
+        SaveSettings;
+      end;
+  else
+    Exit;
+  end;
+  DebugLog('reading mode: ' + READ_MODE_NAMES[AMode]);
+end;
+
+procedure TfrmMain.ShowReadModes;
+var
+  Items: TArray<TPadMenuItem>;
+  I, Cur, N: Integer;
+  Lines: TStringList;
+  S: string;
+begin
+  if FBedtime then
+    Cur := 2
+  else if FLearn then
+    Cur := 1
+  else
+    Cur := 0;
+  N := 0;
+  if (FBedBook <> '') and (FBedBook = FBookFile) then
+  begin
+    Lines := TStringList.Create;
+    try
+      Lines.Text := FBedMarks;
+      N := Lines.Count;
+    finally
+      Lines.Free;
+    end;
+  end;
+  FMenuMode := MODE_READ_MODES;
+  SetLength(Items, 4);
+  for I := 0 to 2 do
+  begin
+    S := READ_MODE_NAMES[I];
+    if I = Cur then
+      S := S + '  (now)';
+    Items[I] := TPadMenu.Item(S);
+  end;
+  if N > 0 then
+    Items[3] := TPadMenu.Item(Format('%s - %d bookmark(s)', [READ_MODE_NAMES[3], N]))
+  else
+    Items[3] := TPadMenu.Item(READ_MODE_NAMES[3] + ' - no bookmarks in this book');
+  PadMenuColors;
+  FPadMenu.Show('Reading mode', Items, Cur, PadMenuFoot(False));
+  RefreshPadFoot;
+end;
+
+procedure TfrmMain.ShowRecall;
+var
+  Items: TArray<TPadMenuItem>;
+  Lines: TStringList;
+  I, K, C, First, Last, Chap: Integer;
+  T, Txt: string;
+  B: TEpubBook;
+begin
+  B := EpubUnum1.Book;
+  Items := nil;
+  FRecallClips := nil;
+  if (B <> nil) and (FBedBook <> '') and (FBedBook = FBookFile) then
+  begin
+    Lines := TStringList.Create;
+    try
+      Lines.Text := FBedMarks;
+      // the newest first
+      for I := Lines.Count - 1 downto 0 do
+      begin
+        C := StrToIntDef(Lines.ValueFromIndex[I], -1);
+        if (C < 0) or (C > High(B.Clips)) then
+          Continue;
+        T := Lines.Names[I];
+        // the time; the day too when it is not today
+        if Copy(T, 1, 10) = FormatDateTime('yyyy"-"mm"-"dd', Now) then
+          Txt := Copy(T, 12, 8)
+        else
+          Txt := T;
+        // its chapter, by the clip's first word
+        Chap := -1;
+        if B.ClipWords(C, First, Last) then
+          for K := 0 to High(FChapterWord) do
+            if FChapterWord[K] <= First then
+              Chap := K;
+        if (Chap >= 0) and (Chap < lbToc.Count) then
+          Txt := Txt + ' - ' + Trim(lbToc.Items[Chap]);
+        Items := Items + [TPadMenu.Item(Txt)];
+        FRecallClips := FRecallClips + [C];
+      end;
+    finally
+      Lines.Free;
+    end;
+  end;
+  if Length(Items) = 0 then
+    Items := [TPadMenu.Item('No bookmarks in this book (Bedtime keeps them)')];
+  FMenuMode := MODE_RECALL;
+  PadMenuColors;
+  FPadMenu.Show('Recall', Items, 0, PadMenuFoot(False));
+  RefreshPadFoot;
 end;
 
 procedure TfrmMain.View1Edge(Sender: TObject; AForward: Boolean);

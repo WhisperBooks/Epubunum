@@ -510,6 +510,11 @@ its server's port is known.
   (BookManager), into a .part never sized ahead, renamed when whole; each
   logged every tenth of the book ("download:", "cache:", "stream:"). No
   change on the wire.
+  THE CACHE'S COPY WHILE A BOOK PLAYS (zip 702): begun 10 s after the
+  sound, and read at most 20 MB/s - the player's /slice keeps its share
+  (the Shield, 2026-12-06 19:03: a 654 MB copy at 50 - 77 MB/s stopped
+  Ender's Game's voice for 13 s). A reader of its own (ReaderTVOS,
+  ReaderVega) that keeps copies should do the same.
 - A BOOKMANAGER JUST HEARD (the Delphi reader, zip 537): its /books is
   asked for at once, and the library is drawn when that answer comes -
   not also at the announcement (its books could not be read before the

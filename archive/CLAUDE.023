@@ -761,3 +761,128 @@ the archive), archive/CLAUDE.023, demos/common/uVersion.pas (699).
   on (off and on again, BookManager restarted), MONSTER's link panel
   open: 698's TO SEE (BookManager's /info?client=... then /books in the
   reader's log, no 401).
+
+## Zip 700 (on top of zip 699): the Reader tab offers every library folder's books
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. BookManager only. Files:
+demos/BookManager/src/uManager.pas, notes/ui-design.md (9.1), CLAUDE.md
+(699 to the archive), archive/CLAUDE.023, demos/common/uVersion.pas (700).
+- 2026-12-06 17:35 the owner, BookManager 0.0.699 (Library tab:
+  Transcribed 0 books, /Volumes/SN770/Books 30 books; status "Asking the
+  device for its books..."): "Still no books listed / They're not in the
+  standard place as a book library folder has been added". The Reader
+  tab listed the fetch folder only (ui-design 9.1 said so).
+- FillPhoneBooks lists every LibraryFolders folder (the fetch folder and
+  those added), newest first; one that cannot be read is logged and left
+  out; filled again when a folder is added or removed.
+- STILL OFFERED (ui-design 8): the READER lists all its books to
+  BookManager (every storage place) - today its own Books folder only.
+- TO SEE: the Reader tab with MONSTER chosen lists the SN770's 30 books,
+  "(N new)" in its tab's name; a book sent - 698's TO SEE (the reader's
+  log: BookManager's /info?client=... first, /books, /upload, no 401).
+
+## Zip 701 (on top of zip 700): a pairing blocked by macOS says so
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. BookManager only. Files:
+demos/BookManager/src/uManager.pas, notes/ui-design.md (9.8), CLAUDE.md
+(700 to the archive), archive/CLAUDE.023, demos/common/uVersion.pas (701).
+- 2026-12-06 18:48 the owner, the Mac's BookManager after the Steam deploy
+  (a new build): the Shield (Android TV, 192.168.1.60) heard and chosen,
+  "Pairing did not start: 192.168.1.60:47821: Socket Error # 65 No route
+  to host. - is EpubReader open in front on the device ..." - the Local
+  Network permission again; 699's NetBlocked covered the regular calls,
+  not the pairing's ask.
+- PhonePairAsked and the Creator's pairing (btnPairClick's PairAsk):
+  NetBlocked -> "Pairing did not start: macOS is keeping BookManager off
+  your network: System Settings > ...".
+- 17:53 - 17:56 the owner: the Delphi readers on Android (phone, TV) and
+  iOS (the iPad) to build and try with link 2 BEFORE ReaderVega (its
+  link 2 waits; src/Hmac.ts begun there, not delivered); the Steam
+  deploy first.
+- TO SEE: with the permission off, Pair... says so; on, the Shield pairs
+  (its log: "link: paired with ... (kept under <id>)"), then 698's TO SEE
+  on Android - BookManager's /info?client=... first, no 401.
+
+## Zip 702 (on top of zip 701): the cache's copy waits for the sound and keeps to 20 MB/s
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uStreamBook.pas, notes/Link-protocol.md (the whole-
+book fetch), CLAUDE.md (701 to the archive), archive/CLAUDE.023,
+demos/common/uVersion.pas (702).
+- 2026-12-06 19:04 the owner (the Shield): "a definite issue starting
+  sound and synching" (a Bluetooth headset on); 19:06 the log: Ender's
+  Game (Mac Mini 4) - its index did not fit (another copy of the book):
+  read in full, opened 16 s after Play (once; the index is written);
+  the sound by /slice at 19:03:41 while the book's 654 MB copy came into
+  the cache at 50 - 77 MB/s - clip 0 shown at 42.7, clip 1 at 55.9, 0.1 s
+  after "kept here (14.8 s)". Interesting Times, played from its copy:
+  no stall. 19:08: "yes, ender had a long pause" (the voice too).
+- StreamCacheBook's thread waits CACHE_START_WAIT_MS (10 s) before
+  FetchWhole, and FetchWhole(..., AMaxRate) holds it to CACHE_MAX_RATE
+  (20 MB/s) - PaceFetch in the progress callback (BookManager's /book and
+  a web library's ranges). The log: "cache: keeping a copy of X (N MB)
+  here - from in 10 s, at most 20 MB/s (the sound first)"; its progress
+  lines then ~20 MB/s.
+- Downloads (Download book, offers) are not paced.
+- TO SEE (the Shield): a book not yet copied, played - the voice and the
+  lit word go on from the start; the copy's lines begin ~10 s later at
+  ~20 MB/s; a 654 MB book ~35 s.
+
+## Zip 703 (on top of zip 702): notes only - Reading modes (ui-design 6b); the devices' checks
+NO PACKAGE REBUILD. No .dproj. No code but the build number. Files:
+notes/ui-design.md (6b new, a row in 7), CLAUDE.md (702 to the archive,
+"Next"), archive/CLAUDE.023, demos/common/uVersion.pas (703).
+- 2026-12-06 link 2 ON THE DEVICES: the Shield (19:04 - paired, 53
+  books; 702 mended its start, 19:13), the Pixel 10a (19:18: "Good").
+  THE iPAD: still to try.
+- 19:18 THE OWNER: "We do need to apply ui-design after devices have
+  passed basic functionality checks though" - "Next" 0 b0 below.
+- 19:25 asked: a Pi 3 with an e-ink display as a reader - told: not for
+  read-along (e-ink's refresh cannot follow the words; a sentence at
+  best), and none of the reader runs there (no FMX on Linux ARM - a new
+  FPC reader); an Android e-ink tablet (Onyx Boox) runs the Android
+  reader as it is. 19:35 asked: Android 7.0 (API 24) up, built for 36;
+  run only on 11 and up so far.
+- 20:30 THE OWNER: READING MODES - Normal, Learning (Learn to read),
+  Bedtime (per book; buttons record timed bookmarks, 12 kept, 2 minutes
+  apart; a long press opens the menu, only a mode change leaves),
+  Recall (the bookmarks' times, one chosen = jump and play; reset when
+  Bedtime is next chosen); Library order into Settings. Written:
+  ui-design 6b, DECIDED, NOT BUILT; four questions asked (6b OPEN a - d).
+
+## Zip 704 (on top of zip 703): notes only - Reading modes, the owner's answers
+NO PACKAGE REBUILD. No .dproj. No code but the build number. Files:
+notes/ui-design.md (6b), CLAUDE.md (703 to the archive), archive/CLAUDE.023,
+demos/common/uVersion.pas (704).
+- 2026-12-06 20:40 the owner answered 6b's four questions: the mode is
+  never kept (Normal - "Reading" - at every start and book); the row is
+  in a book's menu only; in Bedtime the book plays on, every button is
+  only a possible bookmark, the menu (long press Menu) offers only the
+  mode (a change leaves; Recall jumps), Exit, About; no sleep timer.
+  "This idea needs some research so this is the initial plan and it will
+  quite likely be altered" - NOT TO BE BUILT until he says ("Next" 0 b0
+  keeps it last).
+
+## Zip 705 (on top of zip 704): Reading modes - Normal, Learning, Bedtime, Recall (first cut)
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, uReaderMenu.pas (GENERATED, revision 15),
+uReaderSettings.pas ("bedBook", "bedMarks"), tools/gen_reader_menu.py,
+notes/reader-menu.md + .json (generated), notes/ui-design.md (6b BUILT,
+7), CLAUDE.md (704 to the archive), archive/CLAUDE.023,
+demos/common/uVersion.pas (705).
+- 2026-12-06 20:42 the owner: "Do it now" (ui-design 6b).
+- The menus (gen_reader_menu.py 15): MENU_LEARN is "Reading mode", a row
+  of the page's menu after Text size; SORT (Library order) in Settings
+  ("library"); out of the library's menu.
+- uMain: FBedtime, FBedBook, FBedMarks, FBedLastAt, FRecallClips;
+  MODE_READ_MODES / MODE_RECALL lists (ShowReadModes, ShowRecall),
+  SetReadMode (Learning = btnLearnClick's FLearn), BedMark (2 minutes,
+  12 kept, SaveSettings), BedtimeOnPage - checked first in PadPress,
+  KeyDownDo (a TV's OK starts tmOkHold: held = the menu) and
+  View1WordClick (a tap). MainMenuIds in Bedtime: Reading mode, About,
+  Exit. OpenBook turns Bedtime off.
+- "Long press": a TV's OK only; elsewhere the Menu press opens the menu
+  (Steam Input gives no release) - said in ui-design 6b, "NOT YET".
+- TO SEE: the page's menu - Reading mode (Normal); its list; Learning =
+  Learn to read on; Bedtime - the book plays on, presses log "bedtime:
+  ... a bookmark at clip N" or "... N s after the last bookmark, not
+  kept"; Menu (a TV: OK held) - the menu with three rows; Recall - the
+  list, one chosen plays from there; Normal again - every key as before;
+  Library order in the library's Settings.

@@ -147,6 +147,12 @@ type
       the site (a line each) - what Sign out of the link site forgets.
       Settings key "siteTokens". }
     SiteTokens: string;
+    { Bedtime's book (zip 705, notes/ui-design.md 6b): the file the
+      bookmarks below are of ('' = none). Settings key "bedBook". }
+    BedBook: string;
+    { Bedtime's bookmarks, the last 12: "yyyy-mm-dd hh:nn:ss=clip" a line,
+      the oldest first. Settings key "bedMarks". }
+    BedMarks: string;
     { An iPhone / iPad: BookManager's address as typed (zip 409). }
     ManagerHost: string;
     { The library chosen in Select Library (zip 471: "bookmanager",
@@ -412,6 +418,8 @@ begin
       O.TryGetValue<string>('siteKey', S.SiteKey);
       O.TryGetValue<Boolean>('siteClaimed', S.SiteClaimed);
       O.TryGetValue<string>('siteTokens', S.SiteTokens);
+      O.TryGetValue<string>('bedBook', S.BedBook);
+      O.TryGetValue<string>('bedMarks', S.BedMarks);
       O.TryGetValue<string>('managerHost', S.ManagerHost);
       DropBadHosts(S);
       O.TryGetValue<string>('library', S.ChosenLibrary);
@@ -573,6 +581,10 @@ begin
       O.AddPair('siteClaimed', TJSONBool.Create(True));
     if S.SiteTokens <> '' then
       O.AddPair('siteTokens', S.SiteTokens);
+    if S.BedBook <> '' then
+      O.AddPair('bedBook', S.BedBook);
+    if S.BedMarks <> '' then
+      O.AddPair('bedMarks', S.BedMarks);
     // an iPhone / iPad: BookManager's address as typed (zip 409)
     if S.ManagerHost <> '' then
       O.AddPair('managerHost', S.ManagerHost);

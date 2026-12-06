@@ -101,7 +101,13 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #       should be able to move books to alternate storage if downloaded")
 #       - after Remove the copy; only for a downloaded book that is not
 #       the open one, with another storage place that has room
-MENU_REVISION = 14
+#  15 - 2026-12-06 (zip 705), the owner (notes/ui-design.md 6b): "Library
+#       Order - move that into Settings. This makes space for Reading Mode
+#       which replaces it" - SORT in SETTINGS (condition "library"); LEARN
+#       is "Reading mode" (Normal, Learning - Learn to read -, Bedtime,
+#       Recall: a list), a row of the PAGE's menu ("The book has to be
+#       open for this to make any sense"), out of Settings
+MENU_REVISION = 15
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -125,7 +131,7 @@ ITEMS = [
     ("HIGHLIGHT", "Highlight", False, "Word, Phrase or Sentence."),
     ("HIGH_TYPE", "Highlight type", False, "All, or Trailing (only up to the word)."),
     ("HIGH_WORD", "Highlight word", False, "On: the word in its own colour."),
-    ("LEARN", "Learn to read", True, "On / Off, in the open book."),
+    ("LEARN", "Reading mode", True, "Normal, Learning (Learn to read), Bedtime or Recall - a list, in the open book (notes/ui-design.md 6b)."),
     ("CONTROLS", "Controls", False, "What the buttons or keys do (a TV: the remote's page)."),
     ("COVER", "Cover of this book", True, "Thumbnails to choose the library's picture of it from."),
     ("STORE", "Storage", False, "A page: the storage places in their order of use (each its downloads' and cache's limits, on / off, Clear the cache) and Book indexes (the size of what the reader keeps of the books)."),
@@ -171,6 +177,7 @@ MENUS = {
         ("CONTENTS", []),
         ("SPEED", []),
         ("SIZE", []),
+        ("LEARN", []),
         ("HIGHLIGHTING", []),
         ("LIBRARY", ["touch"]),
         ("DOWNLOAD", ["touch"]),
@@ -182,7 +189,6 @@ MENUS = {
         ("OPEN_BOOK", ["book", "omit_off"]),
         ("THIS_BOOK", ["book"]),
         ("LINK", []),
-        ("SORT", []),
         ("OPEN", ["folders"]),
         ("SETTINGS", []),
         ("ABOUT", []),
@@ -208,7 +214,7 @@ SUBMENUS = {
     "SETTINGS": [
         ("DARK", []),
         ("FONT", ["page"]),
-        ("LEARN", ["page"]),
+        ("SORT", ["library"]),
         ("COLUMNS", ["library"]),
         ("BIG_BOOK", ["library"]),
         ("UNAVAILABLE", ["library"]),
