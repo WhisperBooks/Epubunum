@@ -1069,6 +1069,14 @@ and typed on the other.
   Mac's, which MONSTER never heard by UDP; its address answered by TCP):
   every reader keeps where each paired BookManager was last reached and
   asks it there all the time (Link-protocol 4). BUILT 0.0.671, not seen.
+  AN ADDRESS IS CHECKED BEFORE IT IS TAKEN (DECIDED 2026-12-06 15:04 -
+  the owner, of a mistyped "192.1668.1.164" kept from before 673 and
+  asked every 2 s: "I shouldn't be able to type an invalid IP address and
+  have it continue"; the rules: Link-protocol 4, point 2). BUILT 0.0.691
+  (Delphi readers, not compiled): one kept in the settings that is not an
+  address is forgotten at the start, and never asked. A reader with a box
+  to type an address in (ReaderVega's address panel - OWED there) refuses
+  a bad one in the box, saying why, and keeps the box open.
   To find one the first time: 0.0.671 - 0.0.672 put the iPad's Address...
   (the SYSTEM'S dialog) on every reader - the owner 13:21: "This dialog
   goes directly against all UI-design rules". DECIDED (his choice of two,
@@ -1339,6 +1347,7 @@ Already DECIDED and BUILT, whatever the menus become:
 | An empty library is left (4) | 0.0.680 | 0.0.680 | 0.0.680 | OWED | OWED |
 | Last address watched; Look on this network (5) | 0.0.671 - 673 (seen: MONSTER) | 0.0.673 | 0.0.673 (iOS too) | OWED | OWED |
 | Link panel: a row per BookManager (5) | 0.0.675 (seen) | 0.0.675 | 0.0.675 | OWED | OWED |
+| An address checked before it is taken (5) | 0.0.691, not run | 0.0.691 | 0.0.691 | no box | OWED (its address panel) |
 | Proof before anything is sent; link 1 refused, "needs updating" (5) | 0.0.690, not run | 0.0.690 | 0.0.690, not run | OWED (link 2) | OWED (link 2) |
 | Streams from BookManager | yes (0.0.567 and bookmanagerd 0.0.20, seen) | not run | yes | yes | yes |
 | Streams from Public | yes | yes | yes | yes | yes |
@@ -1477,3 +1486,15 @@ UI changes belong in notes/ui-design.md").
    a second asking opens no other, and the server tells of a code still
    good at most every 10 s. The status line still shows the code each
    time it is told. BUILT 0.0.659, not compiled.
+6. **The version in the window's caption** (DECIDED 2026-12-06 15:47 -
+   the owner: "Can you stick the version number in the caption of
+   BookManager - the Log tab doesn't log anything"): "BookManager
+   0.0.693" - the build at a glance. BUILT 0.0.693, not compiled.
+7. **The Log tab: BookManager's own log, and Creator's** (DECIDED
+   2026-12-06 15:50 - offered three ways after "the Log tab doesn't log
+   anything" (until then it was Creator's log alone, empty with no
+   Creator), the owner chose "1"): BookManager's own debug log lines as
+   the file has them - those since the start when the window opens, then
+   each second's - and, while a Creator is connected, its lines with
+   "Creator: " before each, in one list; the last 5000 kept; the tab's
+   name stays "Log". BUILT 0.0.694, not compiled.

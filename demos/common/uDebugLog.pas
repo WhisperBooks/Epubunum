@@ -32,6 +32,14 @@ procedure DebugLog(const AText: string);
   @returns(the file name) }
 function DebugLogFile: string;
 
+{ The lines logged since ASeen (zip 694 - BookManager's Log tab shows its
+  own log): at most the last DEBUG_RECENT_MAX, each as the file has it.
+  ASeen 0 = from the first kept; it is set to the newest line's number.
+  Any thread.
+  @param(ASeen  the number of the last line already taken)
+  @returns(the new lines, oldest first) }
+function DebugLogRecent(var ASeen: Int64): TArray<string>;
+
 { When and from which commit the program was built: 'yyyy-mm-dd hh:nn,
   <commit>' ('+' after the commit: with changes not committed yet), from
   BuildStamp.inc, which tools\buildstamp.bat writes before every build.
@@ -219,6 +227,17 @@ begin
   end;
 end;
 
+const
+  { The lines kept in memory for DebugLogRecent (zip 694). }
+  DEBUG_RECENT_MAX = 1000;
+
+var
+  { The last DEBUG_RECENT_MAX lines, a ring (under Lock): line N is at
+    N mod DEBUG_RECENT_MAX. }
+  Recent: array[0..DEBUG_RECENT_MAX - 1] of string;
+  { The lines logged since the start (under Lock). }
+  RecentCount: Int64;
+
 procedure DebugLog(const AText: string);
 var
   Lines: TStringList;
@@ -246,6 +265,18 @@ begin
     except
       // a log that cannot be written must not stop the program
     end;
+    // kept for DebugLogRecent (zip 694), a line each
+    Lines := TStringList.Create;
+    try
+      Lines.Text := Text;
+      for I := 0 to Lines.Count - 1 do
+      begin
+        Inc(RecentCount);
+        Recent[RecentCount mod DEBUG_RECENT_MAX] := Lines[I];
+      end;
+    finally
+      Lines.Free;
+    end;
   finally
     Lock.Release;
   end;
@@ -254,6 +285,39 @@ end;
 function DebugLogFile: string;
 begin
   Result := LogName;
+end;
+
+function DebugLogRecent(var ASeen: Int64): TArray<string>;
+var
+  First, N: Int64;
+  I: Integer;
+begin
+  Result := nil;
+  if Lock = nil then
+    Exit;
+  Lock.Acquire;
+  try
+    First := ASeen + 1;
+    if First < RecentCount - DEBUG_RECENT_MAX + 1 then
+      First := RecentCount - DEBUG_RECENT_MAX + 1;
+    if First < 1 then
+      First := 1;
+    if First <= RecentCount then
+    begin
+      SetLength(Result, RecentCount - First + 1);
+      I := 0;
+      N := First;
+      while N <= RecentCount do
+      begin
+        Result[I] := Recent[N mod DEBUG_RECENT_MAX];
+        Inc(I);
+        Inc(N);
+      end;
+    end;
+    ASeen := RecentCount;
+  finally
+    Lock.Release;
+  end;
 end;
 
 function BuildStamp: string;

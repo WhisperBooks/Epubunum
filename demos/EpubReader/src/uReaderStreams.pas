@@ -1087,8 +1087,8 @@ begin
       FProofSaid.Add(Said);
       case AState of
         rpOld:
-          DebugLog(Format('stream: %s at %s speaks link 1 - needs updating; nothing is sent to it (%s)', [AKey,
-            R.Addr, AWhy]));
+          DebugLog(Format('stream: %s at %s speaks link 1 - needs updating; nothing is sent to it', [AKey,
+            R.Addr]));
         rpRefused:
           DebugLog(Format('stream: %s at %s did not prove our pairing - %s; nothing is sent to it (asked ' +
             'again every %d s)', [AKey, R.Addr, AWhy, PROOF_RETRY_MS div 1000]));

@@ -5,7 +5,9 @@
 //
 // Request (JSON):  install_id, key   the server and its secret
 //                  ticket            what the client handed over
-// Answer (JSON):   ok true, client (install_id, app, label, os)
+// Answer (JSON):   ok true, client (install_id, app, label, os), secret
+//                  (link 2: the ticket's secret, as ticket.php gave the
+//                  client - Link-protocol 12c)
 //                  ok false, error "..." (403: the ticket is not for this
 //                  installation, was used, is too old, or the two are no
 //                  longer of one account).
@@ -35,7 +37,7 @@ try {
     if ($q->rowCount() !== 1) {
         ln_refuse(403, $refusal);
     }
-    ln_answer(200, ['ok' => true, 'client' => ln_install_public($row)]);
+    ln_answer(200, ['ok' => true, 'client' => ln_install_public($row), 'secret' => ln_ticket_secret($ticket)]);
 } catch (Throwable $e) {
     error_log('link check: ' . $e->getMessage());
     ln_refuse(500, 'The link site could not do that.');

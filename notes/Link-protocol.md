@@ -154,6 +154,18 @@ BookManager by Bonjour and by a typed address, both through /info
 2. A typed address (kept as `managerHost`): 'host' or 'host:port'.
    BookManager's Send to device tab shows its address. (Nothing types one
    since zip 673 - point 5 below; one typed before is still asked.)
+   CHECKED BEFORE IT IS TAKEN (zip 691 - the owner 2026-12-06 15:04: "I
+   shouldn't be able to type an invalid IP address and have it
+   continue"; uLink.LinkAddressOk - EVERY READER'S BOX, ReaderVega's
+   address panel too): a port after one ':' is 1 - 65535 (no IPv6); a
+   host of numbers and dots only is an IPv4 address - four numbers 0 -
+   255 - and not 0.x.x.x, multicast or broadcast (224 and up); any other
+   host a name - labels of 1 - 63 letters, digits and '-', not starting
+   or ending with '-', at most 253 in all, the first label not numbers
+   alone ("192.1668.1.164" and "192.168.1.164x" are refused). Refused
+   when typed (the box says why and stays open); one kept in the
+   settings that fails is forgotten at the start (logged); the watcher
+   never asks one (TLinkFinder.Watch drops it, its note says why).
 3. Watching (TLinkWatcher): every 2 s, GET http://host:port/info for each
    address (typed + found). With no port given, the port that answered
    last is tried first, then 47821 - 47830; a refused port or an HTTP
@@ -215,7 +227,10 @@ announcements). So:
 - Query values are URL-encoded; paths are BookManager's own (Windows:
   `C:\Users\...\Book.epub`) and only ever sent back as they came.
 - Request headers:
-  - `X-Link-Token: <token>` - every call but /info and the pairing ones.
+  - `X-Link-Token: <token>` - every call but /info and the pairing ones
+    (link 1). A link 2 caller sends instead X-Link-Id, X-Link-Session,
+    X-Link-Nonce and X-Link-Proof (section 12b; the Delphi reader since
+    zip 692) - never the token.
     A player that sets no headers puts it in the query: `&token=`.
   - `X-Link-Client: <URL-encoded name>` - who calls (the reader's device
     name); BookManager's Reader tab names a streaming reader by it.
@@ -236,10 +251,10 @@ announcements). So:
 
 | Call | Token | Answer |
 | --- | --- | --- |
-| GET /info | no | `{"link":2,"app":..,"name":..,"nick":<when given>,"id":..,"paired":..,"ticket":<takes link-site tickets>}`; with `?client=ID&nonce=N` (link 2, section 12a) "paired" is whether it holds a pairing with ID, and then `"proof"` proves it; without them (link 1) "paired" is whether the X-Link-Token sent is good. A link 2 client sends NO token here |
+| GET /info | no | `{"link":2,"app":..,"name":..,"nick":<when given>,"id":..,"paired":..,"ticket":<takes link-site tickets>}`; with `?client=ID&nonce=N` (link 2, section 12a) "paired" is whether it holds a pairing with ID, and then `"proof"` proves it, with `"session"` and `"lasts"` (12b, zip 692); without them (link 1) "paired" is whether the X-Link-Token sent is good. A link 2 client sends NO token here |
 | POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (its wrong codes kept; shown again on the server at most every 10 s - zip 659); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works or an hour has passed since the last wait ended (zip 659) |
 | POST /pair/confirm?client=NAME&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}`; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
-| POST /pair/ticket?client=ID&ticket=T | no | pairing by the link site: EpubBuilder (BookManager its client), BookManager since zip 636 (a reader its client - 6b); 404 when the server is in no account; 403 at once, and not counted, for a ticket that is not 64 characters; 429 after 5 tickets the site refused in a minute from ONE address or 30 from all (zip 659; bookmanagerd 24 - before: 5 from all, anything counted) |
+| POST /pair/ticket?client=ID&ticket=T[&nonce=N] | no | pairing by the link site (with `nonce`, link 2 - 12c, zip 695: answered `{"ok":true,"proof":..}`, no token; 403 "the link site gave no secret" from a site of before): EpubBuilder (BookManager its client), BookManager since zip 636 (a reader its client - 6b); 404 when the server is in no account; 403 at once, and not counted, for a ticket that is not 64 characters; 429 after 5 tickets the site refused in a minute from ONE address or 30 from all (zip 659; bookmanagerd 24 - before: 5 from all, anything counted) |
 | GET /space | yes | `{"books":{"folder":..,"free":<bytes>},"audio":{..},"reserve":<bytes>}` |
 | GET /books | yes | `{"books":[{"path","name","folder","size","modified","downloadable","streamable"}],"offers":[{"path","name","size"}]}`. "books" is up to 15 s old (zip 659; bookmanagerd always): a book put into a folder shows at the latest one call after that. A folder or a file the server cannot read is left out - the others are still listed. "offers" is never kept |
 | GET /book?path=P&offset=N | yes | the book from byte N to its end, `application/epub+zip`, headers `X-Link-Size` (the whole size), `X-Link-Offset` (N; 0 when N was not within the book - then the answer is the whole book). BEFORE ZIP 659 the Delphi servers very probably answered N > 0 with the book's FIRST size - N bytes (section 5a): a client that takes a download up again from such a server must not trust the result |
@@ -375,7 +390,10 @@ The site's calls are web/link's README ("The endpoints").
   (`server` = its id), then `POST /pair/ticket?client=<reader id>&ticket=<T>`
   on that BookManager -> `{"ok":true,"token":"<32 hex>"}`. BookManager
   keeps `readerId=token` as for a code; the reader keeps the token for
-  BookManager's NAME as for a code. Then neither needs the site.
+  BookManager's NAME as for a code. Then neither needs the site. LINK 2
+  (12c, zip 695): ticket.php gives a `secret` too, the call carries
+  `&nonce=N`, and the answer is a PROOF - no token crosses the network;
+  both ends make the token from the secret.
 - FIRST WAY IN (DECIDED): with no BookManager paired, the reader offers
   the link site's code first; the 6-digit code (6, 6a) stays the second
   way - no account, no internet, a guest's device.
@@ -648,7 +666,7 @@ chooser may use the same words.
   a title id, rights, copies free and a loan's due date; a loan taken and
   returned through the link.
 
-## 12. Proof in place of the token (link 2) - DECIDED 2026-12-05; 12a BUILT (Delphi, zip 690)
+## 12. Proof in place of the token (link 2) - DECIDED 2026-12-05; 12a BUILT (Delphi, zip 690, seen); 12b BUILT (Delphi, zip 692, seen); 12c BUILT (Delphi + web/link, zip 695)
 
 The owner, 2026-12-05 10:26, of the cure offered for `notes/book-server.md`
 6.1 (a reader's token goes to whoever announces its BookManager): "nonce
@@ -681,11 +699,18 @@ is heard (uReaderStreams: one question per BookManager in a thread, the
 books faint until proved; asked again when it is heard anew, after 10 s
 when it did not prove the pairing or answer, after 60 s when it speaks
 link 1) and refusing link 1 (12d) - its ticket
-pairing included. Until 12b the reader still sends X-Link-Token on its
-calls - now only to an address that proved the pairing. NOT YET: 12b,
-12c, BookManager asking a reader (12a's last bullet - the reader's server
-keeps token=NAME lines, so it must find K by its linkIds), bookmanagerd,
-ReaderTVOS, ReaderVega.
+pairing included. SEEN 2026-12-06 14:55 (the Mac's BookManager proved,
+the Pi refused). ZIP 692: 12b - every Delphi server
+gives a session with its proof and takes signed calls and /slice
+addresses (link 1's token still taken); the Delphi reader's calls to
+BookManager (uStreamBook: its client, its block reads, the player's
+/slice address) are signed - THE TOKEN IS NO LONGER SENT; SEEN
+2026-12-06 15:43. ZIP 695 (NOT COMPILED): 12c - the link site gives a
+ticket's secret to both ends, /pair/ticket answers a proof and the token
+is made at both ends (the reader -> BookManager, BookManager -> Creator).
+NOT YET: BookManager's calls to a reader (still link 1's token: the reader's
+server keeps token=NAME lines, so its /info must find K by its linkIds
+first - 12a's last bullet), bookmanagerd, ReaderTVOS, ReaderVega.
 
 ### 12a. The server proves itself first (cures book-server.md 6.1)
 
@@ -734,7 +759,13 @@ ReaderTVOS, ReaderVega.
   nonce of the server's for this caller) and `"lasts": <seconds>` (600).
   S stays good while it is used: each call that uses it gives it
   another `lasts`; one unused that long is forgotten. A server keeps at
-  most a few S per caller (the newest 4).
+  most a few S per caller (the newest 4), and at most 100000 nonces per S
+  (then "session gone"). S is the caller's, not an address's: it is good
+  at any of the server's addresses. A caller keeps ONE S per server and
+  this program run (the newest), whatever asked for it (uLink
+  LinkSessionFor / LinkKeepSession - the Delphi reader's proof of 12a,
+  its calls, its player's addresses), so its list calls every 20 s keep
+  the S its player uses alive.
 - Every call that needed X-Link-Token sends instead:
 
       X-Link-Id: <the caller's id>
@@ -746,10 +777,23 @@ ReaderTVOS, ReaderVega.
   proof and that this nonce has not been used with S (it keeps the
   nonces of S until S is forgotten). Refused: 401 with `"error"` "not
   paired", "session gone" (the caller asks /info again and repeats the
-  call once) or "used again".
+  call once) or "used again". A wrong proof uses no nonce up.
+- THE TARGET SIGNED (zip 692 - the design said "exactly as sent"; an
+  HTTP library may write %-escapes differently from what it was given,
+  so both ends sign it un-escaped): the request line's target (path and
+  query) with each %XX made its byte, the bytes read as UTF-8; '+' LEFT
+  AS IT IS (not a space). uLink.LinkUnescape; Swift's
+  removingPercentEncoding and PHP's rawurldecode do the same. The method
+  in capitals.
+- AN UPLOAD (/upload): its body is taken to a .part file before the call
+  is complete, so its headers' session is looked at first (no proof yet)
+  and the proof checked when the call has come - an upload refused then
+  is not kept.
 - THE PLAYER'S /slice (a player sets no headers and asks the same address
   for every range): `&id=<caller id>&session=S&proof=HMAC(K, "link2 slice "
-  + S + " " + path + " " + offset + " " + length)` in place of `&token=`.
+  + S + " " + path + " " + offset + " " + length)` in place of `&token=` -
+  path as the server reads it from the address (un-escaped, as the book's
+  path is), offset and length as written there (decimal).
   Good for that slice only, while S lasts - and a playing book keeps S
   in use. (The reader's own /slice on 127.0.0.1 keeps its run's key.)
 - WHAT THIS DOES NOT DO: nothing is encrypted. Whoever is on the network
@@ -761,14 +805,18 @@ ReaderTVOS, ReaderVega.
   by whoever watches the network at that moment. Left so - the code is
   typed by a person in the same room; noted, not cured.
 
-### 12c. A pairing by ticket sends no token (cures book-server.md 6.2 and 4.1)
+### 12c. A pairing by ticket sends no token (cures book-server.md 6.2 and 4.1) - BUILT (Delphi + web/link, zip 695)
 
 - THE SITE (web/link): `ticket.php` answers, beside `ticket`, `secret`:
   HMAC(<a key in the site's settings file>, ticket) - nothing new kept,
   the same value made again from the ticket. `check.php` answers the same
   `secret` to the server that shows the ticket. Both over HTTPS, each to
   the installation that is meant to have it. A program of before ignores
-  the field.
+  the field. BUILT (zip 695): the key is the settings' `salt` (set once,
+  never changed - nothing new to set): secret = ln_hash('ticket secret',
+  ticket) = HMAC-SHA256 of "ticket secret|<ticket>" with the salt, 64
+  lower-case hex; another kind than the ticket's stored hash, so the
+  database holds neither (tools/test_link.py checks it).
 - `POST /pair/ticket?client=<id>&ticket=T&nonce=N`: the server asks
   check.php, KEEPS THE PAIRING UNDER THE INSTALL ID THE SITE NAMES (never
   `client` - book-server.md 4.1's cure; bookmanagerd does so already) and
@@ -779,6 +827,21 @@ ReaderTVOS, ReaderVega.
   and answers `{"ok":true,"proof":HMAC(K, "link2 paired " + N)}` - NO
   token. The reader makes K the same way from the secret ticket.php gave
   it, checks the proof, and keeps K as a code's token is kept.
+- AS BUILT (zip 695): the ids in K lower case - the server's as it
+  announces it, the client's install id without braces (the site's form);
+  a caller with `nonce` and a site that gave no secret: 403 "the link
+  site gave no secret for the ticket - it needs updating" (a token is
+  never sent to a link 2 caller); without `nonce` (link 1 - ReaderTVOS,
+  ReaderVega) the token is answered as before. The Delphi client
+  (TLinkClient.PairTicket) asks nothing without a secret, and refuses an
+  answer that carries a token instead of a proof ("it needs updating").
+  Both the reader -> BookManager and BookManager -> Creator pairings.
+- TEST VECTOR: secret = `00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff`,
+  server id `6f1d2c3b-aaaa-4bbb-8ccc-0123456789ab`, client id
+  `9e8d7c6b-1111-4222-8333-444455556666` -> K =
+  `d84d1dbd54a5a108ed1afd1f24a88a6e`; with N =
+  `00112233445566778899aabbccddeeff` the proof is
+  `7a3591828e83e390705c261ccb03383deac9cbced6f1044789b8ab12915b8ccf`.
 - So whoever relays the ticket learns no token, and a ticket used by a
   stranger pairs the reader's own id only (its pairing then useless to
   the stranger). Asking before pairing by ticket (book-server.md 6.2's

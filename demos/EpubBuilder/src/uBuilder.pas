@@ -2007,15 +2007,20 @@ end;
   in one of the link's server threads.
   @param(ATicket the ticket)
   @param(AClient what the site calls the program)
+  @param(AClientId its install id, as the site names it (zip 695))
+  @param(ASecret the ticket's secret (link 2, zip 695))
   @param(AWhy why not)
   @returns(True when the program may be paired) }
-function SiteTicketCheck(const ATicket: string; out AClient, AWhy: string): Boolean;
+function SiteTicketCheck(const ATicket: string; out AClient, AClientId, ASecret, AWhy: string): Boolean;
 var
   Id, Key: string;
   Site: TLinkSite;
+  Install: TLinkSiteInstall;
 begin
   Result := False;
   AClient := '';
+  AClientId := '';
+  ASecret := '';
   AWhy := '';
   GSiteGate.Enter;
   try
@@ -2032,7 +2037,10 @@ begin
   Site := TLinkSite.Create('EpubBuilder', Id, Key);
   try
     try
-      AClient := Site.Check(ATicket).Shown;
+      Install := Site.Check(ATicket);
+      AClient := Install.Shown;
+      AClientId := Install.InstallId;
+      ASecret := Install.Secret;
       Result := True;
     except
       on E: Exception do

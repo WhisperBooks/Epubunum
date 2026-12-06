@@ -9937,7 +9937,7 @@ begin
       Client: TLinkClient;
       Site: TLinkSite;
       Info: TJSONObject;
-      Token, Why: string;
+      Token, Why, Ticket, Secret: string;
       Takes: Boolean;
       Version: Integer;
     begin
@@ -9966,7 +9966,10 @@ begin
           else
           begin
             Site := TLinkSite.Create(SITE_APP, ReaderId, Key);
-            Token := Client.PairTicket(Site.Ticket(ServerId));
+            // link 2 (zip 695, Link-protocol 12c): BookManager answers a
+            // proof; the token is made here from the ticket's secret
+            Ticket := Site.Ticket(ServerId, Secret);
+            Token := Client.PairTicket(Ticket, Secret, ReaderId, ServerId);
           end;
         except
           on E: Exception do
@@ -11600,6 +11603,9 @@ begin
   EnsureLinkId;
   FStreams.ReaderId := FLinkId;
   FStreams.OnProved := StreamProved;
+  // link 2's calls (zip 692): signed with this reader's id - the token
+  // never sent to BookManager (uStreamBook, Link-protocol 12b)
+  StreamReaderId := FLinkId;
   FStreams.OnWatchNote := StreamWatchShown;
   // the link panel's (a TV's link hears through this finder)
   FStreams.OnFinderChange := LinkFinderChange;

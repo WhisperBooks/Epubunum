@@ -141,6 +141,14 @@ const
   { The link that first proves a pairing (zip 690, Link-protocol 12a): a
     server below it is sent nothing (12d). }
   LINK_PROOF_VERSION = 2;
+  { How long a link 2 session lasts unused, s (zip 692, Link-protocol 12b):
+    each call that uses it gives it this long again. }
+  LINK_SESSION_LASTS = 600;
+  { The sessions a server keeps per caller (the newest). }
+  LINK_SESSIONS_PER_CLIENT = 4;
+  { The nonces a session takes: then it is gone (the caller proves itself
+    again) - a server's memory is not filled by one caller. }
+  LINK_SESSION_NONCES_MAX = 100000;
 
 type
   { A builder heard (TLinkFinder). }
@@ -191,9 +199,14 @@ type
     TLinkSite.Check). Called in one of the server's threads; it may take
     as long as the site does.
     @param(AClient what the site calls the program, when it is good)
+    @param(AClientId its install id, as the site names it (zip 695: the
+      pairing is kept under it - book-server.md 4.1))
+    @param(ASecret the ticket's secret ('' = a site of before; zip 695 -
+      Link-protocol 12c))
     @param(AWhy why not, when it is not)
     @returns(True when the program may be paired) }
-  TLinkTicketCheck = reference to function(const ATicket: string; out AClient, AWhy: string): Boolean;
+  TLinkTicketCheck = reference to function(const ATicket: string; out AClient, AClientId, ASecret,
+    AWhy: string): Boolean;
   { A call came: what and from where (for the debug log). }
   TLinkRequestEvent = procedure(const AText: string) of object;
   { A paired program called (OnClient, zip 424): AId is its token's line's
@@ -208,6 +221,22 @@ type
   { An upload's progress: the file's name, its place in the sender's batch
     ('2/3'; '' = not said), bytes done of ATotal. }
   TLinkUploadProgressEvent = procedure(const AName, ABatch: string; ADone, ATotal: Int64) of object;
+
+  { A link 2 session a server gave (zip 692, Link-protocol 12b): whose,
+    when last used, the nonces used with it. }
+  TLinkSession = class
+  public
+    { The caller's id (lower case). }
+    Client: string;
+    { When it was last used (TThread.GetTickCount64). }
+    Tick: UInt64;
+    { The nonces used with it. }
+    Nonces: TDictionary<string, Byte>;
+    { An empty one. }
+    constructor Create;
+    { Frees the nonces. }
+    destructor Destroy; override;
+  end;
 
   { The builder's side: says where it is, answers the calls. Its events
     come on the main thread. }
@@ -317,6 +346,8 @@ type
     { Tickets refused since FTicketSince, by the address they came from
       (under FLock). }
     FTicketFrom: TDictionary<string, Integer>;
+    { The link 2 sessions given, by session (under FLock; zip 692). }
+    FSessions: TObjectDictionary<string, TLinkSession>;
     { TakesTickets' getter. }
     function GetTakesTickets: Boolean;
     { Nick's getter. }
@@ -335,9 +366,11 @@ type
     { The token sent is a paired program's. }
     function TokenOk(const AToken: string): Boolean;
     { Checks an upload's headers: the file it goes to ('' and AWhy when it
-      may not), its folder and size. }
-    function UploadTarget(AHeaders: TIdHeaderList; out AFolder: string; out ASize: Int64;
-      out AWhy: string): string;
+      may not), its folder and size.
+      @param(AToken  the caller's token - X-Link-Token, or the pairing's
+        a link 2 session stands for (zip 692)) }
+    function UploadTarget(AHeaders: TIdHeaderList; const AToken: string; out AFolder: string;
+      out ASize: Int64; out AWhy: string): string;
     { The JSON of /books: the books made, and those offered to the caller
       (AToken's; "offers", zip 441). }
     function BooksJson(const AToken: string): string;
@@ -359,6 +392,27 @@ type
       token=id lines, as /pair/confirm and /pair/ticket keep them; zip 690
       - /info's proof); '' when none. Any thread. }
     function TokenOfClient(const AClient: string): string;
+    { A new link 2 session for AClient (zip 692): kept, the oldest of its
+      sessions beyond LINK_SESSIONS_PER_CLIENT and every one unused for
+      LINK_SESSION_LASTS forgotten. Any thread.
+      @returns(the session - a nonce) }
+    function NewSession(const AClient: string): string;
+    { The pairing's token a link 2 session stands for, when ASession is
+      AClient's and still lasts (it lasts LINK_SESSION_LASTS again);
+      ANonce ('' = none - a /slice, or only looked at) taken as used.
+      Any thread.
+      @param(AErr  why not: "session gone", "not paired", "used again")
+      @returns(the token; '' = not) }
+    function SessionToken(const ASession, AClient, ANonce: string; out AErr: string): string;
+    { The token a call's link 2 proof stands for (zip 692, Link-protocol
+      12b): X-Link-Id / -Session / -Nonce / -Proof over the method and the
+      target as sent, or a /slice's id / session / proof in its address.
+      '' when the call carries none, or AErr why it is refused. }
+    function CallToken(ARequestInfo: TIdHTTPRequestInfo; out AErr: string): string;
+    { An upload's headers' link 2 session looked at before its body comes
+      (no proof yet - the call's own is checked when it has come): the
+      token it stands for, '' when none. }
+    function HeaderSessionToken(AHeaders: TIdHeaderList): string;
   public
     { Not started yet (Start).
       @param(AApp  LINK_APP_BUILDER or LINK_APP_READER)
@@ -636,9 +690,25 @@ type
     FBatch: string;
     { Backing field of ReadTimeout. }
     FReadTimeout: Integer;
+    { Link 2 (UseLink2, zip 692): this program's id ('' = link 1: the
+      token is sent). }
+    FMyId: string;
+    { Link 2: the server's id (the session's key). }
+    FPeerId: string;
+    { Link 2: the session the last call was signed with. }
+    FSessionUsed: string;
     { A new HTTP client with the token (AToken False: none - /info, zip
-      690: a token sent there goes to whoever answers). }
+      690: a token sent there goes to whoever answers; link 2: never - the
+      call is signed, Sign). }
     function NewHttp(AToken: Boolean = True): TIdHTTP;
+    { Link 2 (zip 692): AHttp's call AMethod ATarget signed - the session
+      (LinkSessionFor: kept, or the server asked to prove the pairing) and
+      a new nonce. Nothing in link 1.
+      @raises(ELinkError when the server does not prove the pairing) }
+    procedure Sign(AHttp: TIdHTTP; const AMethod, ATarget: string);
+    { Whether E is the server's "session gone" to a link 2 call: then the
+      session is forgotten (the next call proves the pairing again). }
+    function SessionGone(E: Exception): Boolean;
     { The call running is AHttp's (nil: none now) - for Cancel. }
     procedure Running(AHttp: TIdHTTP);
     { Raises ELinkCancelled when Cancel was called. }
@@ -681,6 +751,12 @@ type
       @returns(what it came to)
       @raises(ELinkError when it does not answer) }
     function Prove(const AMyId, AToken, APeerId: string; out AWhy: string): TLinkProof;
+    { Calls with link 2's proofs from now on (zip 692, Link-protocol 12b):
+      the token is never sent, each call is signed with a session the
+      server gave this program (kept for the program's run, by APeerId).
+      @param(AMyId  this program's id)
+      @param(APeerId  the server's id) }
+    procedure UseLink2(const AMyId, APeerId: string);
     { Says this program is closing (POST /bye; paired only) - a phone's link
       panel closes. }
     procedure Bye;
@@ -690,9 +766,17 @@ type
     function PairConfirm(const ACode: string): string;
     { Pairs without a code: hands over ATicket, which the link site gave
       this program for that builder (uLinkSite's TLinkSite.Ticket, asked
-      with the id of the builder's /info).
-      @returns(the token, also kept in Token) }
-    function PairTicket(const ATicket: string): string;
+      with the id of the builder's /info). Link 2 (zip 695, Link-protocol
+      12c): with a nonce; the answer carries no token but a proof - the
+      token is made here from the ticket's secret, as the builder made it.
+      @param(ATicket  the ticket)
+      @param(ASecret  the ticket's secret, as the site gave it)
+      @param(AMyId  this program's install id at the site)
+      @param(APeerId  the builder's id (its /info's))
+      @returns(the token, also kept in Token)
+      @raises(ELinkError when the builder does not prove it made the same
+        token, or answers with a token - it, or the site, needs updating) }
+    function PairTicket(const ATicket, ASecret, AMyId, APeerId: string): string;
     { /space (the caller frees it). }
     function Space: TJSONObject;
     { /books (the caller frees it). }
@@ -830,6 +914,106 @@ function LinkIsNonce(const AText: string): Boolean;
     server's socket has it ("192.168.1.20:47821"))
   @returns(the proof) }
 function LinkServerProof(const AToken, AServerId, AClientId, ANonce, AAddress: string): string;
+
+{ Whether AText is an address the link may ask (zip 691 - the owner
+  2026-12-06 15:04: "I shouldn't be able to type an invalid IP address and
+  have it continue"): 'host' or 'host:port' (port 1 - 65535); a host
+  written in numbers and dots must be an IPv4 address (four numbers 0 -
+  255, not 0.x.x.x, not multicast or broadcast); any other host a name
+  (letters, digits and '-' in labels of 1 - 63, at most 253 in all, its
+  first label not numbers alone). Every address typed, kept or watched
+  goes through it (TLinkFinder.Watch drops the others).
+  @param(AText  the address)
+  @param(AWhy  why not, for the user and the log)
+  @returns(the answer) }
+function LinkAddressOk(const AText: string; out AWhy: string): Boolean;
+
+{ A pairing's token made from a ticket's secret (zip 695, Link-protocol
+  12c): the first 32 hex digits of HMAC(secret, "link2 token " + server id
+  + " " + client id), the ids lower case - both ends make it, it is never
+  sent.
+  @param(ASecret  the ticket's secret)
+  @param(AServerId  the server's id)
+  @param(AClientId  the client's install id)
+  @returns(the token) }
+function LinkTicketToken(const ASecret, AServerId, AClientId: string): string;
+
+{ What a server answers a link 2 /pair/ticket with: HMAC(K, "link2 paired
+  " + nonce) - it made the same token.
+  @param(AToken  K)
+  @param(ANonce  the client's nonce)
+  @returns(the proof) }
+function LinkPairedProof(const AToken, ANonce: string): string;
+
+{ A call's target as both ends sign it (zip 692, Link-protocol 12b): the
+  path and query with each %XX made its byte (UTF-8); '+' left as it is.
+  @param(AText  the path and query as sent)
+  @returns(the text signed) }
+function LinkUnescape(const AText: string): string;
+
+{ A link 2 call's proof: HMAC(K, "link2 call " + session + " " + nonce +
+  " " + method + " " + the target, LinkUnescape'd).
+  @param(AToken  K)
+  @param(ASession  the session)
+  @param(ANonce  the call's nonce)
+  @param(AMethod  GET, POST)
+  @param(ATarget  the path and query as sent)
+  @returns(the proof) }
+function LinkCallProof(const AToken, ASession, ANonce, AMethod, ATarget: string): string;
+
+{ A link 2 /slice's proof: HMAC(K, "link2 slice " + session + " " + path +
+  " " + offset + " " + length) - the path as it is (not escaped), the
+  numbers in decimal.
+  @param(AToken  K)
+  @param(ASession  the session)
+  @param(APath  the book's path)
+  @param(AOffset  the slice's offset, as in the address)
+  @param(ALength  its length, as in the address)
+  @returns(the proof) }
+function LinkSliceProof(const AToken, ASession, APath, AOffset, ALength: string): string;
+
+{ The session this program holds with the server APeerId (zip 692; ''
+  = none). Any thread.
+  @param(APeerId  the server's id)
+  @param(AMyId  this program's id)
+  @returns(the session) }
+function LinkSessionOf(const APeerId, AMyId: string): string;
+
+{ Keeps a session the server APeerId gave (its /info proved the pairing).
+  Any thread.
+  @param(APeerId  the server's id)
+  @param(AMyId  this program's id)
+  @param(ASession  the session) }
+procedure LinkKeepSession(const APeerId, AMyId, ASession: string);
+
+{ Forgets the session ASession with APeerId (a newer one kept is left).
+  Any thread.
+  @param(APeerId  the server's id)
+  @param(AMyId  this program's id)
+  @param(ASession  the session) }
+procedure LinkForgetSession(const APeerId, AMyId, ASession: string);
+
+{ The session to call APeerId at AHost:APort with: the one kept, else the
+  server is asked to prove the pairing (/info, a few seconds at most) and
+  its session kept. Blocks when it asks. Any thread.
+  @param(AHost  its address)
+  @param(APort  its port)
+  @param(AMyId  this program's id)
+  @param(AToken  the pairing's token)
+  @param(APeerId  the server's id)
+  @returns(the session)
+  @raises(ELinkError when it does not prove the pairing or gives none) }
+function LinkSessionFor(const AHost: string; APort: Integer; const AMyId, AToken, APeerId: string): string;
+
+{ Signs a link 2 call (zip 692): X-Link-Id, X-Link-Session, X-Link-Nonce
+  (a new one), X-Link-Proof set in AHeaders, X-Link-Token taken out.
+  @param(AHeaders  the call's headers)
+  @param(AMyId  this program's id)
+  @param(AToken  the pairing's token)
+  @param(ASession  the session)
+  @param(AMethod  GET, POST)
+  @param(ATarget  the path and query as sent) }
+procedure LinkSignHeaders(AHeaders: TIdHeaderList; const AMyId, AToken, ASession, AMethod, ATarget: string);
 
 { A media type a caller or a list names, safe in a header (zip 659; in
   the interface since zip 660 - the reader's own /slice): 'audio/mp4'
@@ -1064,6 +1248,11 @@ var
     server of the program (a queued line counts itself down: it touches
     no server). }
   GLinkQueued: Integer = 0;
+  { The link 2 sessions this program holds (zip 692): "peer id|my id" =
+    session a line, under GLinkSessionsLock. }
+  GLinkSessions: TStringList;
+  { Guards GLinkSessions. }
+  GLinkSessionsLock: TCriticalSection;
 
 function TLinkRefusedStream.Write(const Buffer; Count: Longint): Longint;
 begin
@@ -1599,6 +1788,246 @@ begin
     raise ELinkError.CreateFmt('%s: no IPv4 address', [AHost]);
 end;
 
+function LinkAddressOk(const AText: string; out AWhy: string): Boolean;
+var
+  Host, PortText, LabelText: string;
+  Labels, Parts: TArray<string>;
+  Numeric: Boolean;
+  C: Char;
+  Port, First: Integer;
+begin
+  Result := False;
+  AWhy := '';
+  Host := AText;
+  if Host = '' then
+  begin
+    AWhy := 'no address';
+    Exit;
+  end;
+  if Host.Trim <> Host then
+  begin
+    AWhy := 'spaces around it';
+    Exit;
+  end;
+  // a port after the last ':' (one only: no IPv6 on the link)
+  PortText := '';
+  Parts := Host.Split([':']);
+  if Length(Parts) > 2 then
+  begin
+    AWhy := 'more than one '':'' (IPv6 addresses are not used)';
+    Exit;
+  end;
+  if Length(Parts) = 2 then
+  begin
+    Host := Parts[0];
+    PortText := Parts[1];
+    if (PortText = '') or (Length(PortText) > 5) or not TryStrToInt(PortText, Port) or (Port < 1) or
+      (Port > 65535) or not CharInSet(PortText[1], ['0'..'9']) then
+    begin
+      AWhy := Format('"%s" is not a port (1 - 65535)', [PortText]);
+      Exit;
+    end;
+  end;
+  if Host = '' then
+  begin
+    AWhy := 'no host before the port';
+    Exit;
+  end;
+  // numbers and dots only: an IPv4 address or nothing
+  Numeric := True;
+  for C in Host do
+    if not CharInSet(C, ['0'..'9', '.']) then
+      Numeric := False;
+  if Numeric then
+  begin
+    if not LinkIsIPv4(Host) then
+    begin
+      AWhy := Format('"%s" is not an IP address (four numbers 0 - 255 between dots)', [Host]);
+      Exit;
+    end;
+    First := StrToInt(Host.Split(['.'])[0]);
+    if (First = 0) or (First >= 224) then
+    begin
+      AWhy := Format('"%s" is not a computer''s address', [Host]);
+      Exit;
+    end;
+    Exit(True);
+  end;
+  // a name
+  if Length(Host) > 253 then
+  begin
+    AWhy := 'the name is too long';
+    Exit;
+  end;
+  Labels := Host.Split(['.']);
+  for LabelText in Labels do
+  begin
+    if (LabelText = '') or (Length(LabelText) > 63) or (LabelText[1] = '-') or
+      (LabelText[Length(LabelText)] = '-') then
+    begin
+      AWhy := Format('"%s" is not a computer''s name or address', [Host]);
+      Exit;
+    end;
+    for C in LabelText do
+      if not CharInSet(C, ['0'..'9', 'a'..'z', 'A'..'Z', '-']) then
+      begin
+        AWhy := Format('"%s" is not a computer''s name or address', [Host]);
+        Exit;
+      end;
+  end;
+  // "192.1668.1.164x": a mistyped address, not a name
+  Numeric := True;
+  for C in Labels[0] do
+    if not CharInSet(C, ['0'..'9']) then
+      Numeric := False;
+  if Numeric then
+  begin
+    AWhy := Format('"%s" is not an IP address (four numbers 0 - 255 between dots)', [Host]);
+    Exit;
+  end;
+  Result := True;
+end;
+
+function LinkUnescape(const AText: string): string;
+var
+  Bytes: TBytes;
+  I, N, V: Integer;
+  Raw: TBytes;
+begin
+  // as UTF-8 bytes: %XX is one byte of them
+  Raw := TEncoding.UTF8.GetBytes(AText);
+  SetLength(Bytes, Length(Raw));
+  N := 0;
+  I := 0;
+  while I < Length(Raw) do
+  begin
+    if (Raw[I] = Ord('%')) and (I + 2 < Length(Raw)) and
+      TryStrToInt('$' + Char(Raw[I + 1]) + Char(Raw[I + 2]), V) then
+    begin
+      Bytes[N] := V;
+      Inc(I, 3);
+    end
+    else
+    begin
+      Bytes[N] := Raw[I];
+      Inc(I);
+    end;
+    Inc(N);
+  end;
+  SetLength(Bytes, N);
+  Result := TEncoding.UTF8.GetString(Bytes);
+end;
+
+{ An install id as the link site writes it: lower case, without braces
+  (as uLinkSite's LinkSiteId - uLink does not use uLinkSite). }
+function LinkSiteIdOf(const AId: string): string;
+begin
+  Result := LowerCase(Trim(AId)).Replace('{', '').Replace('}', '');
+end;
+
+function LinkTicketToken(const ASecret, AServerId, AClientId: string): string;
+begin
+  Result := Copy(LinkHmac(LowerCase(ASecret), 'link2 token ' + LowerCase(AServerId) + ' ' + LowerCase(AClientId)),
+    1, 32);
+end;
+
+function LinkPairedProof(const AToken, ANonce: string): string;
+begin
+  Result := LinkHmac(LowerCase(AToken), 'link2 paired ' + LowerCase(ANonce));
+end;
+
+function LinkCallProof(const AToken, ASession, ANonce, AMethod, ATarget: string): string;
+begin
+  Result := LinkHmac(LowerCase(AToken), 'link2 call ' + LowerCase(ASession) + ' ' + LowerCase(ANonce) + ' ' +
+    UpperCase(AMethod) + ' ' + LinkUnescape(ATarget));
+end;
+
+function LinkSliceProof(const AToken, ASession, APath, AOffset, ALength: string): string;
+begin
+  Result := LinkHmac(LowerCase(AToken), 'link2 slice ' + LowerCase(ASession) + ' ' + APath + ' ' + AOffset + ' ' +
+    ALength);
+end;
+
+{ GLinkSessions' key for a server and this program. }
+function LinkSessionKey(const APeerId, AMyId: string): string;
+begin
+  Result := LowerCase(APeerId) + '|' + LowerCase(AMyId);
+end;
+
+function LinkSessionOf(const APeerId, AMyId: string): string;
+begin
+  Result := '';
+  if (APeerId = '') or (AMyId = '') then
+    Exit;
+  GLinkSessionsLock.Enter;
+  try
+    Result := GLinkSessions.Values[LinkSessionKey(APeerId, AMyId)];
+  finally
+    GLinkSessionsLock.Leave;
+  end;
+end;
+
+procedure LinkKeepSession(const APeerId, AMyId, ASession: string);
+begin
+  if (APeerId = '') or (AMyId = '') or (ASession = '') then
+    Exit;
+  GLinkSessionsLock.Enter;
+  try
+    GLinkSessions.Values[LinkSessionKey(APeerId, AMyId)] := ASession;
+  finally
+    GLinkSessionsLock.Leave;
+  end;
+end;
+
+procedure LinkForgetSession(const APeerId, AMyId, ASession: string);
+var
+  Key: string;
+begin
+  Key := LinkSessionKey(APeerId, AMyId);
+  GLinkSessionsLock.Enter;
+  try
+    if (ASession = '') or (GLinkSessions.Values[Key] = ASession) then
+      GLinkSessions.Values[Key] := '';
+  finally
+    GLinkSessionsLock.Leave;
+  end;
+end;
+
+function LinkSessionFor(const AHost: string; APort: Integer; const AMyId, AToken, APeerId: string): string;
+var
+  Client: TLinkClient;
+  Why: string;
+begin
+  Result := LinkSessionOf(APeerId, AMyId);
+  if Result <> '' then
+    Exit;
+  Client := TLinkClient.Create(AHost, APort, '', '');
+  try
+    Client.ConnectTimeout := LINK_CONNECT_MS;
+    Client.ReadTimeout := 10000;
+    if Client.Prove(AMyId, AToken, APeerId, Why) <> lkProved then
+      raise ELinkError.CreateFmt('%s:%d did not prove our pairing - %s', [AHost, APort, Why]);
+  finally
+    Client.Free;
+  end;
+  Result := LinkSessionOf(APeerId, AMyId);
+  if Result = '' then
+    raise ELinkError.CreateFmt('%s:%d proved our pairing but gave no session - it needs updating', [AHost,
+      APort]);
+end;
+
+procedure LinkSignHeaders(AHeaders: TIdHeaderList; const AMyId, AToken, ASession, AMethod, ATarget: string);
+var
+  Nonce: string;
+begin
+  Nonce := LinkNonce;
+  AHeaders.Values['X-Link-Token'] := '';
+  AHeaders.Values['X-Link-Id'] := LowerCase(AMyId);
+  AHeaders.Values['X-Link-Session'] := ASession;
+  AHeaders.Values['X-Link-Nonce'] := Nonce;
+  AHeaders.Values['X-Link-Proof'] := LinkCallProof(AToken, ASession, Nonce, AMethod, ATarget);
+end;
+
 function LinkTidy(const AText: string): string;
 var
   C: Char;
@@ -2012,6 +2441,7 @@ begin
   FOffers := TStringList.Create;
   FBooksScan := TCriticalSection.Create;
   FTicketFrom := TDictionary<string, Integer>.Create;
+  FSessions := TObjectDictionary<string, TLinkSession>.Create([doOwnsValues]);
   FStatus := '{"busy":false}';
 end;
 
@@ -2022,6 +2452,7 @@ begin
   FClientTicks.Free;
   FOffers.Free;
   FTicketFrom.Free;
+  FSessions.Free;
   FBooksScan.Free;
   FLog.Free;
   FLock.Free;
@@ -2288,6 +2719,215 @@ begin
   end;
 end;
 
+{ TLinkSession }
+
+constructor TLinkSession.Create;
+begin
+  inherited Create;
+  Nonces := TDictionary<string, Byte>.Create;
+end;
+
+destructor TLinkSession.Destroy;
+begin
+  Nonces.Free;
+  inherited;
+end;
+
+{ TLinkServer }
+
+function TLinkServer.NewSession(const AClient: string): string;
+var
+  Key, Oldest: string;
+  Pair: TPair<string, TLinkSession>;
+  Gone: TArray<string>;
+  Now, OldestTick: UInt64;
+  Count: Integer;
+begin
+  Result := LinkNonce;
+  Now := TThread.GetTickCount64;
+  FLock.Enter;
+  try
+    // the ones unused too long go; the caller's oldest beyond the newest
+    // LINK_SESSIONS_PER_CLIENT - 1 (this one makes the last)
+    Gone := nil;
+    for Pair in FSessions do
+      if Now - Pair.Value.Tick > UInt64(LINK_SESSION_LASTS) * 1000 then
+        Gone := Gone + [Pair.Key];
+    for Key in Gone do
+      FSessions.Remove(Key);
+    repeat
+      Count := 0;
+      Oldest := '';
+      OldestTick := High(UInt64);
+      for Pair in FSessions do
+        if Pair.Value.Client = AClient then
+        begin
+          Inc(Count);
+          if Pair.Value.Tick < OldestTick then
+          begin
+            OldestTick := Pair.Value.Tick;
+            Oldest := Pair.Key;
+          end;
+        end;
+      if (Count >= LINK_SESSIONS_PER_CLIENT) and (Oldest <> '') then
+        FSessions.Remove(Oldest);
+    until (Count < LINK_SESSIONS_PER_CLIENT) or (Oldest = '');
+    FSessions.Add(Result, TLinkSession.Create);
+    FSessions[Result].Client := AClient;
+    FSessions[Result].Tick := Now;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TLinkServer.SessionToken(const ASession, AClient, ANonce: string; out AErr: string): string;
+var
+  Session: TLinkSession;
+  Now: UInt64;
+begin
+  Result := '';
+  AErr := '';
+  Now := TThread.GetTickCount64;
+  FLock.Enter;
+  try
+    if not FSessions.TryGetValue(LowerCase(ASession), Session) or (Session.Client <> LowerCase(AClient)) then
+    begin
+      AErr := 'session gone';
+      Exit;
+    end;
+    if Now - Session.Tick > UInt64(LINK_SESSION_LASTS) * 1000 then
+    begin
+      FSessions.Remove(LowerCase(ASession));
+      AErr := 'session gone';
+      Exit;
+    end;
+    if ANonce <> '' then
+    begin
+      if Session.Nonces.ContainsKey(LowerCase(ANonce)) then
+      begin
+        AErr := 'used again';
+        Exit;
+      end;
+      // one caller does not fill this program's memory: proved again
+      if Session.Nonces.Count >= LINK_SESSION_NONCES_MAX then
+      begin
+        FSessions.Remove(LowerCase(ASession));
+        AErr := 'session gone';
+        Exit;
+      end;
+    end;
+  finally
+    FLock.Leave;
+  end;
+  // found by the caller's id, never by a name (12b)
+  Result := TokenOfClient(AClient);
+  if Result = '' then
+  begin
+    AErr := 'not paired';
+    Exit;
+  end;
+  FLock.Enter;
+  try
+    if FSessions.TryGetValue(LowerCase(ASession), Session) then
+    begin
+      Session.Tick := Now;
+      if ANonce <> '' then
+        Session.Nonces.AddOrSetValue(LowerCase(ANonce), 0);
+    end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TLinkServer.CallToken(ARequestInfo: TIdHTTPRequestInfo; out AErr: string): string;
+var
+  H: TIdHeaderList;
+  Session, Client, Nonce, Proof, Target, Want, Raw: string;
+  First, Last: Integer;
+begin
+  Result := '';
+  AErr := '';
+  try
+    H := ARequestInfo.RawHeaders;
+    Session := H.Values['X-Link-Session'];
+    if Session <> '' then
+    begin
+      Client := LowerCase(SafeClient(H.Values['X-Link-Id']));
+      Nonce := H.Values['X-Link-Nonce'];
+      Proof := LowerCase(H.Values['X-Link-Proof']);
+      // the target exactly as the request line has it ("GET /books?x
+      // HTTP/1.1")
+      Raw := ARequestInfo.RawHTTPCommand;
+      First := Pos(' ', Raw);
+      Last := Raw.LastIndexOf(' ') + 1;
+      if (First > 0) and (Last > First) then
+        Target := Copy(Raw, First + 1, Last - First - 1)
+      else
+      begin
+        Target := ARequestInfo.Document;
+        if ARequestInfo.QueryParams <> '' then
+          Target := Target + '?' + ARequestInfo.QueryParams;
+      end;
+      if (Client = '') or not LinkIsNonce(Nonce) or (Length(Proof) <> 64) then
+      begin
+        AErr := 'not paired';
+        Exit;
+      end;
+      // the session and the token without the nonce first: a wrong proof
+      // uses no nonce up
+      Result := SessionToken(Session, Client, '', AErr);
+      if Result = '' then
+        Exit;
+      Want := LinkCallProof(Result, Session, Nonce, ARequestInfo.Command, Target);
+      if not SameSecret(Proof, Want) then
+      begin
+        Result := '';
+        AErr := 'not paired';
+        Exit;
+      end;
+      Result := SessionToken(Session, Client, Nonce, AErr);
+      Exit;
+    end;
+    // a player's /slice: in its address (a player sets no headers)
+    Session := QueryValue(ARequestInfo, 'session');
+    if (Session <> '') and SameText(ARequestInfo.Document, '/slice') then
+    begin
+      Client := LowerCase(SafeClient(QueryValue(ARequestInfo, 'id')));
+      Proof := LowerCase(QueryValue(ARequestInfo, 'proof'));
+      if (Client = '') or (Length(Proof) <> 64) then
+      begin
+        AErr := 'not paired';
+        Exit;
+      end;
+      Result := SessionToken(Session, Client, '', AErr);
+      if Result = '' then
+        Exit;
+      Want := LinkSliceProof(Result, Session, QueryValue(ARequestInfo, 'path'), QueryValue(ARequestInfo,
+        'offset'), QueryValue(ARequestInfo, 'length'));
+      if not SameSecret(Proof, Want) then
+      begin
+        Result := '';
+        AErr := 'not paired';
+      end;
+    end;
+  except
+    // (a target that is not text): refused
+    Result := '';
+    AErr := 'not paired';
+  end;
+end;
+
+function TLinkServer.HeaderSessionToken(AHeaders: TIdHeaderList): string;
+var
+  Err: string;
+begin
+  Result := '';
+  if AHeaders.Values['X-Link-Session'] = '' then
+    Exit;
+  Result := SessionToken(AHeaders.Values['X-Link-Session'], LowerCase(SafeClient(AHeaders.Values['X-Link-Id'])),
+    '', Err);
+end;
+
 function TLinkServer.TokenOfClient(const AClient: string): string;
 var
   I: Integer;
@@ -2318,8 +2958,8 @@ begin
   end;
 end;
 
-function TLinkServer.UploadTarget(AHeaders: TIdHeaderList; out AFolder: string; out ASize: Int64;
-  out AWhy: string): string;
+function TLinkServer.UploadTarget(AHeaders: TIdHeaderList; const AToken: string; out AFolder: string;
+  out ASize: Int64; out AWhy: string): string;
 var
   Kind, Name, Dir, Base, Folder: string;
   Free: Int64;
@@ -2329,7 +2969,7 @@ begin
   AFolder := '';
   ASize := StrToInt64Def(AHeaders.Values['X-Link-Size'], -1);
   AWhy := '';
-  if not TokenOk(AHeaders.Values['X-Link-Token']) then
+  if not TokenOk(AToken) then
   begin
     AWhy := 'not paired';
     Exit;
@@ -2399,7 +3039,7 @@ end;
 
 procedure TLinkServer.CreatePostStream(AContext: TIdContext; AHeaders: TIdHeaderList; var VPostStream: TStream);
 var
-  Target, Folder, Why: string;
+  Target, Folder, Why, Token: string;
   Size: Int64;
   S: TLinkPartStream;
   R: TLinkRefusedStream;
@@ -2413,7 +3053,11 @@ begin
     VPostStream := TLinkSmallStream.Create;
     Exit;
   end;
-  Target := UploadTarget(AHeaders, Folder, Size, Why);
+  // (link 2: its session looked at; the proof when the call has come)
+  Token := AHeaders.Values['X-Link-Token'];
+  if Token = '' then
+    Token := HeaderSessionToken(AHeaders);
+  Target := UploadTarget(AHeaders, Token, Folder, Size, Why);
   if Target = '' then
   begin
     R := TLinkRefusedStream.Create;
@@ -2651,6 +3295,8 @@ var
   Folder, Why, BooksDir, AudioDir: string;
   Ended: Boolean;
   Ticket, Named: string;
+  // (zip 695: a link 2 pairing by ticket)
+  NamedId, Secret, PairNonce: string;
   TicketOk: TLinkTicketCheck;
   Good: Boolean;
   Said: string;
@@ -2678,6 +3324,8 @@ var
   Caller: string;
   // (zip 690: /info's proof)
   ProofClient, Nonce, PairToken, Here: string;
+  // (zip 692: why a link 2 call was refused)
+  LinkErr: string;
 begin
   Doc := LowerCase(ARequestInfo.Document);
   Token := ARequestInfo.RawHeaders.Values['X-Link-Token'];
@@ -2685,6 +3333,11 @@ begin
   // 391)
   if Token = '' then
     Token := QueryValue(ARequestInfo, 'token');
+  // link 2 (zip 692, Link-protocol 12b): the call signed with a session -
+  // the pairing's token it stands for (the token itself never sent)
+  LinkErr := '';
+  if Token = '' then
+    Token := CallToken(ARequestInfo, LinkErr);
   // every call, for the debug log (a phone: did it reach us at all?)
   // (the events below are copied before they are queued: the server may
   // be freed before the queue runs - a phone's link ends with Done while
@@ -2758,6 +3411,9 @@ begin
         begin
           Here := Format('%s:%d', [AContext.Binding.IP, AContext.Binding.Port]);
           O.AddPair('proof', LinkServerProof(PairToken, FId, ProofClient, Nonce, Here));
+          // the calls' session (12b, zip 692)
+          O.AddPair('session', NewSession(ProofClient));
+          O.AddPair('lasts', TJSONNumber.Create(LINK_SESSION_LASTS));
         end;
       end
       else
@@ -2953,10 +3609,20 @@ begin
         SendError(AResponseInfo, 429, 'too many tickets refused: wait a minute');
         Exit;
       end;
+      // link 2 (zip 695, Link-protocol 12c): the caller's nonce - it gets
+      // a proof, never the token
+      PairNonce := LowerCase(QueryValue(ARequestInfo, 'nonce'));
+      if (PairNonce <> '') and not LinkIsNonce(PairNonce) then
+      begin
+        SendError(AResponseInfo, 403, 'the nonce is not one');
+        Exit;
+      end;
       Why := '';
       Named := '';
+      NamedId := '';
+      Secret := '';
       try
-        Good := TicketOk(Ticket, Named, Why);
+        Good := TicketOk(Ticket, Named, NamedId, Secret, Why);
       except
         on E: Exception do
         begin
@@ -2983,6 +3649,43 @@ begin
         SendError(AResponseInfo, 403, Why);
         Exit;
       end;
+      if PairNonce <> '' then
+      begin
+        // link 2: kept under the install id the SITE names (never what the
+        // caller says - book-server.md 4.1), the token made from the
+        // ticket's secret here as at the caller
+        NamedId := LowerCase(SafeClient(NamedId));
+        if (NamedId = '') or (Length(Secret) <> 64) then
+        begin
+          SendError(AResponseInfo, 403, 'the link site gave no secret for the ticket - it needs updating');
+          Exit;
+        end;
+        Client := NamedId;
+        Token := LinkTicketToken(Secret, FId, NamedId);
+        FLock.Enter;
+        try
+          FTokens.Add(Token + '=' + Client);
+        finally
+          FLock.Leave;
+        end;
+        if Assigned(FOnPaired) then
+        begin
+          PairedEvent := FOnPaired;
+          if Assigned(PairedEvent) then
+            TThread.Queue(nil,
+              procedure
+              begin
+                PairedEvent(Client, Token);
+              end);
+        end;
+        O := TJSONObject.Create;
+        O.AddPair('ok', TJSONBool.Create(True));
+        O.AddPair('proof', LinkPairedProof(Token, PairNonce));
+        SendJson(AResponseInfo, O);
+        Exit;
+      end;
+      // link 1 (ReaderTVOS, ReaderVega until they are updated): the token
+      // in the answer
       if Client = '' then
         Client := SafeClient(Named);
       if Client = '' then
@@ -3013,7 +3716,12 @@ begin
     // everything else: paired programs only
     if not TokenOk(Token) then
     begin
-      SendError(AResponseInfo, 401, 'not paired - pair with this ' + FApp + ' first');
+      // a link 2 call's own reason: "session gone" is asked for again
+      // (12b)
+      if LinkErr <> '' then
+        SendError(AResponseInfo, 401, LinkErr)
+      else
+        SendError(AResponseInfo, 401, 'not paired - pair with this ' + FApp + ' first');
       Exit;
     end;
     if Doc = '/space' then
@@ -3150,7 +3858,7 @@ begin
     end;
     if Doc = '/upload/check' then
     begin
-      Final := UploadTarget(ARequestInfo.RawHeaders, Folder, Size, Why);
+      Final := UploadTarget(ARequestInfo.RawHeaders, Token, Folder, Size, Why);
       if Final = '' then
       begin
         SendError(AResponseInfo, 507, Why);
@@ -3534,7 +4242,21 @@ end;
 procedure TLinkFinder.Watch(const AHosts: TArray<string>);
 var
   W: TThread;
+  Hosts: TArray<string>;
+  Refused, Why, H: string;
 begin
+  // an address that is not one is never asked (zip 691)
+  Hosts := nil;
+  Refused := '';
+  for H in AHosts do
+    if LinkAddressOk(H, Why) then
+      Hosts := Hosts + [H]
+    else
+    begin
+      if Refused <> '' then
+        Refused := Refused + '; ';
+      Refused := Refused + Format('"%s" not asked - %s', [LinkTidy(H), Why]);
+    end;
   W := FWatcher;
   FWatcher := nil;
   if W <> nil then
@@ -3547,15 +4269,19 @@ begin
   end;
   FLock.Enter;
   try
-    if Length(AHosts) = 0 then
-      FWatchNote := ''
+    if Length(Hosts) = 0 then
+      FWatchNote := Refused
     else
-      FWatchNote := 'asking ' + string.Join(', ', AHosts);
+    begin
+      FWatchNote := 'asking ' + string.Join(', ', Hosts);
+      if Refused <> '' then
+        FWatchNote := FWatchNote + '; ' + Refused;
+    end;
   finally
     FLock.Leave;
   end;
-  if Length(AHosts) > 0 then
-    FWatcher := TLinkWatcher.Create(Self, AHosts);
+  if Length(Hosts) > 0 then
+    FWatcher := TLinkWatcher.Create(Self, Hosts);
 end;
 
 function TLinkFinder.WatchNote: string;
@@ -3837,7 +4563,8 @@ begin
   Result.IOHandler.SendBufferSize := LINK_BUFFER;
   Result.ConnectTimeout := FConnectTimeout;
   Result.ReadTimeout := FReadTimeout;
-  if AToken then
+  // (link 2: never - the call is signed, Sign)
+  if AToken and (FMyId = '') then
     Result.Request.CustomHeaders.Values['X-Link-Token'] := FToken;
   // who calls (zip 436): a streaming reader is named on BookManager's
   // Reader tab by its list calls too, not only by its book blocks
@@ -3911,8 +4638,33 @@ begin
   end;
 end;
 
+procedure TLinkClient.Sign(AHttp: TIdHTTP; const AMethod, ATarget: string);
+begin
+  if FMyId = '' then
+    Exit;
+  FSessionUsed := LinkSessionFor(FHost, FPort, FMyId, FToken, FPeerId);
+  LinkSignHeaders(AHttp.Request.CustomHeaders, FMyId, FToken, FSessionUsed, AMethod, ATarget);
+end;
+
+function TLinkClient.SessionGone(E: Exception): Boolean;
+begin
+  Result := (FMyId <> '') and (E is EIdHTTPProtocolException) and
+    (EIdHTTPProtocolException(E).ErrorCode = 401) and
+    (Pos('session gone', ErrorText(EIdHTTPProtocolException(E))) > 0);
+  if Result then
+    LinkForgetSession(FPeerId, FMyId, FSessionUsed);
+end;
+
+procedure TLinkClient.UseLink2(const AMyId, APeerId: string);
+begin
+  FMyId := AMyId;
+  FPeerId := APeerId;
+end;
+
 function TLinkClient.Failure(E: Exception): Exception;
 begin
+  // a link 2 session the server forgot: proved again at the next call
+  SessionGone(E);
   if FCancel then
     Result := ELinkCancelled.Create('cancelled')
   else if E is EIdHTTPProtocolException then
@@ -3931,30 +4683,44 @@ var
   V: TJSONValue;
   Answer: TStringStream;
   Capped: TLinkGrowStream;
+  Again: Boolean;
 begin
-  CheckCancel;
-  H := NewHttp(AToken);
-  Answer := TStringStream.Create('', TEncoding.UTF8);
-  // (never sized by what the other end says, never more than
-  // LINK_ANSWER_MAX - zip 660; /info LINK_INFO_MAX)
-  Capped := TLinkGrowStream.Create(Answer);
-  Capped.Limit := ALimit;
-  try
-    Running(H);
+  S := '';
+  Again := False;
+  repeat
+    CheckCancel;
+    H := NewHttp(AToken);
+    Answer := TStringStream.Create('', TEncoding.UTF8);
+    // (never sized by what the other end says, never more than
+    // LINK_ANSWER_MAX - zip 660; /info LINK_INFO_MAX)
+    Capped := TLinkGrowStream.Create(Answer);
+    Capped.Limit := ALimit;
     try
-      // into a stream: UTF-8 whatever the answer's header says
-      H.Get(Format('http://%s:%d%s', [FHost, FPort, APath]), Capped);
-      S := Answer.DataString;
-    except
-      on E: Exception do
-        raise Failure(E);
+      Running(H);
+      try
+        // link 2: signed (zip 692)
+        if AToken then
+          Sign(H, 'GET', APath);
+        // into a stream: UTF-8 whatever the answer's header says
+        H.Get(Format('http://%s:%d%s', [FHost, FPort, APath]), Capped);
+        S := Answer.DataString;
+        Again := False;
+      except
+        on E: Exception do
+          // a session the server forgot: proved again, the call once more
+          // (12b)
+          if not Again and SessionGone(E) then
+            Again := True
+          else
+            raise Failure(E);
+      end;
+    finally
+      Running(nil);
+      Capped.Free;
+      Answer.Free;
+      H.Free;
     end;
-  finally
-    Running(nil);
-    Capped.Free;
-    Answer.Free;
-    H.Free;
-  end;
+  until not Again;
   V := TJSONObject.ParseJSONValue(S);
   if not (V is TJSONObject) then
   begin
@@ -3970,30 +4736,42 @@ var
   Body, Answer: TStringStream;
   Capped: TLinkGrowStream;
   V: TJSONValue;
+  Again: Boolean;
 begin
-  CheckCancel;
-  H := NewHttp;
-  Body := TStringStream.Create('');
-  Answer := TStringStream.Create('', TEncoding.UTF8);
-  // (as GetJson's - zip 660)
-  Capped := TLinkGrowStream.Create(Answer);
-  Capped.Limit := LINK_ANSWER_MAX;
-  try
-    Running(H);
+  V := nil;
+  Again := False;
+  repeat
+    CheckCancel;
+    H := NewHttp;
+    Body := TStringStream.Create('');
+    Answer := TStringStream.Create('', TEncoding.UTF8);
+    // (as GetJson's - zip 660)
+    Capped := TLinkGrowStream.Create(Answer);
+    Capped.Limit := LINK_ANSWER_MAX;
     try
-      H.Post(Format('http://%s:%d%s', [FHost, FPort, APath]), Body, Capped);
-    except
-      on E: Exception do
-        raise Failure(E);
+      Running(H);
+      try
+        // link 2: signed (zip 692)
+        Sign(H, 'POST', APath);
+        H.Post(Format('http://%s:%d%s', [FHost, FPort, APath]), Body, Capped);
+        Again := False;
+      except
+        on E: Exception do
+          if not Again and SessionGone(E) then
+            Again := True
+          else
+            raise Failure(E);
+      end;
+      if not Again then
+        V := TJSONObject.ParseJSONValue(Answer.DataString);
+    finally
+      Running(nil);
+      Capped.Free;
+      Answer.Free;
+      Body.Free;
+      H.Free;
     end;
-    V := TJSONObject.ParseJSONValue(Answer.DataString);
-  finally
-    Running(nil);
-    Capped.Free;
-    Answer.Free;
-    Body.Free;
-    H.Free;
-  end;
+  until not Again;
   if not (V is TJSONObject) then
   begin
     V.Free;
@@ -4010,7 +4788,7 @@ end;
 
 function TLinkClient.Prove(const AMyId, AToken, APeerId: string; out AWhy: string): TLinkProof;
 var
-  Nonce, Got, Want, Id, Addr: string;
+  Nonce, Got, Want, Id, Addr, Session: string;
   Version: Integer;
   O: TJSONObject;
 begin
@@ -4028,6 +4806,8 @@ begin
     Got := '';
     if O.GetValue('proof') is TJSONString then
       Got := TJSONString(O.GetValue('proof')).Value;
+    // the calls' session (12b, zip 692) - kept once the proof is good
+    Session := O.GetValue<string>('session', '');
   finally
     O.Free;
   end;
@@ -4046,7 +4826,11 @@ begin
   begin
     Want := LinkServerProof(AToken, Id, AMyId, Nonce, Addr);
     if SameSecret(LowerCase(Got), Want) then
-      Result := lkProved
+    begin
+      Result := lkProved;
+      if LinkIsNonce(Session) then
+        LinkKeepSession(APeerId, AMyId, LowerCase(Session));
+    end
     else
       AWhy := 'its proof is wrong for ' + Addr;
   end;
@@ -4081,22 +4865,33 @@ begin
   FToken := Result;
 end;
 
-function TLinkClient.PairTicket(const ATicket: string): string;
+function TLinkClient.PairTicket(const ATicket, ASecret, AMyId, APeerId: string): string;
 var
   O: TJSONObject;
+  Nonce, Proof, Sent: string;
 begin
+  // the ticket's secret is what makes the token: without it nothing is
+  // asked (a site of before)
+  if Length(ASecret) <> 64 then
+    raise ELinkError.Create('the link site gave no secret with the ticket - it needs updating');
+  Nonce := LinkNonce;
   O := PostJson('/pair/ticket?client=' + TNetEncoding.URL.Encode(FClient) + '&ticket=' +
-    TNetEncoding.URL.Encode(Trim(ATicket)));
+    TNetEncoding.URL.Encode(Trim(ATicket)) + '&nonce=' + Nonce);
   try
-    Result := '';
-    O.TryGetValue<string>('token', Result);
+    Proof := '';
+    Sent := '';
+    if O.GetValue('proof') is TJSONString then
+      Proof := LowerCase(TJSONString(O.GetValue('proof')).Value);
+    O.TryGetValue<string>('token', Sent);
   finally
     O.Free;
   end;
-  // (kept token=name a line: one line, no '=' - zip 660)
-  Result := LinkTidy(Result).Replace('=', '_');
-  if Result = '' then
-    raise ELinkError.Create('no token in the builder''s answer');
+  // a token in the answer: a builder of link 1 (zip 695 - not taken)
+  if (Proof = '') and (Sent <> '') then
+    raise ELinkError.Create('it answered with a token (an older build) - it needs updating');
+  Result := LinkTicketToken(ASecret, APeerId, LinkSiteIdOf(AMyId));
+  if (Proof = '') or not SameSecret(Proof, LinkPairedProof(Result, Nonce)) then
+    raise ELinkError.Create('it did not prove it made the same token');
   FToken := Result;
 end;
 
@@ -4137,7 +4932,7 @@ var
   H: TIdHTTP;
   F: TFileStream;
   Grow: TLinkGrowStream;
-  Part, PartId, Why: string;
+  Part, PartId, Why, Target: string;
   Began: Int64;
 begin
   CheckCancel;
@@ -4173,8 +4968,11 @@ begin
     try
       Running(H);
       try
-        H.Get(Format('http://%s:%d/book?path=%s&offset=%d', [FHost, FPort, TNetEncoding.URL.Encode(APath),
-          FOffset]), Grow);
+        Target := Format('/book?path=%s&offset=%d', [TNetEncoding.URL.Encode(APath), FOffset]);
+        // link 2: signed (zip 692; a session gone is proved again at the
+        // next try - Failure)
+        Sign(H, 'GET', Target);
+        H.Get(Format('http://%s:%d%s', [FHost, FPort, Target]), Grow);
         FTotal := StrToInt64Def(H.Response.RawHeaders.Values['X-Link-Size'], F.Size);
         // where the answer began (zip 660): not where it was asked to -
         // an offset the server did not take answers from 0 - and what
@@ -4258,6 +5056,8 @@ begin
     Running(H);
     Headers(H);
     try
+      // link 2: signed (zip 692)
+      Sign(H, 'POST', '/upload/check');
       H.Post(Base + '/upload/check', Empty, Answer);
     except
       on E: Exception do
@@ -4292,6 +5092,7 @@ begin
     FWorkMode := wmWrite;
     FProgress := AProgress;
     try
+      Sign(H, 'POST', '/upload');
       H.Post(Base + '/upload', F, Answer);
     except
       on E: Exception do
@@ -4316,5 +5117,11 @@ end;
 
 initialization
   Randomize;
+  GLinkSessions := TStringList.Create;
+  GLinkSessionsLock := TCriticalSection.Create;
+
+finalization
+  FreeAndNil(GLinkSessionsLock);
+  FreeAndNil(GLinkSessions);
 
 end.

@@ -535,6 +535,10 @@ Deck on 663 against the Mac's BookManager 663 and the Pi's bookmanagerd 25:
 "Everything works" (book-server.md 1, "Not known"). 12d DECIDED 10:32: a reader of link 2 REFUSES a BookManager of
 link 1 ("<name> needs updating") - the servers go out first.
 
+THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
+15:05): nothing is tried on it until he says it is back - ReaderTVOS's
+zips can be written but not run, and "TO SEE" items on the Apple TV wait.
+
 FIRST, ASK the owner (nothing of this was seen when the session ended):
 - WHAT IS PUSHED. e8ef736 "Start code-only Steam" had 638 - 648 and the
   pads' Deploy entries (he ran deploy_redist.py --media-only, 16:20).
@@ -642,16 +646,28 @@ asks there, then 0 a4 (link 2), then the OWED list, then 0 b, Android.)
    tools/test_link.py run against BOTH servers (book-server.md 4.21).
    STARTED 2026-12-05 14:49 ("Done all that. Link 2" - 687 - 689 built
    and tried), handed to a fresh session at 14:51 (context full). ZIP (1)
-   = 690 (this session): 12a in uLink, the reader's proof before anything is
-   sent, link 1 refused (the owner, of the Pi: "Refuse it now" - not a
-   setting), StreamTokenOf by id first - NOT COMPILED; what it is and what
-   to see: its section below; what is built and not: Link-protocol.md 12's
-   "WHAT IS BUILT". NEXT: (2) 12b - sessions and proofs on calls (uLink
-   both halves; uStreamBook's calls and /slice addresses; BookManager's
-   calls to a reader need 12a's reverse first: the reader's server keeps
-   token=NAME lines, so its /info must find K by linkIds - pass the id ->
-   token map to TLinkServer, or keep token=id lines there); then (3) 12c
-   (web/link's `secret`, tools/test_link.py); then (4) bookmanagerd.
+   = 690: 12a in uLink, the reader's proof before anything is sent, link 1
+   refused (the owner, of the Pi: "Refuse it now" - not a setting),
+   StreamTokenOf by id first - SEEN WORKING 2026-12-06 14:55 (the Mac's
+   BookManager proved the pairing at 192.168.1.70, its 30 books listed;
+   the Pi refused once, its 20 books faint); what is built and not:
+   Link-protocol.md 12's "WHAT IS BUILT". 691: addresses checked (the
+   owner's, between). ZIP (2) = 692: 12b - sessions, signed calls and
+   /slice addresses (uLink both halves; the Delphi reader's calls to
+   BookManager) - NOT COMPILED, its section below. LEFT OF (2):
+   BookManager's calls to a reader (still link 1's token) need 12a's
+   reverse first - the reader's server keeps token=NAME lines, so its
+   /info must find K by linkIds (pass the id -> token map to TLinkServer,
+   or keep token=id lines there). 692 SEEN WORKING 2026-12-06 15:43 (the
+   Steam reader and the Mac's BookManager, both 0.0.692: proved, 30 books
+   listed, the Hitchhiker's Guide opened by blocks, its 320 MB copy kept
+   at 47 MB/s, PLAYED by /slice - no 401 either side). ZIP (3) = 695:
+   12c - the link site's ticket secret, /pair/ticket answers a proof, the
+   token made at both ends (reader -> BookManager, BookManager -> Creator)
+   - NOT COMPILED; web/link's three files FIRST. NEXT: (4) bookmanagerd
+   (fpcBookManager: 12a - 12c, its SHA-256 / HMAC to check, the test
+   vectors in Link-protocol 12a - 12c); then BookManager's calls to a
+   reader (12a's reverse); then ReaderTVOS, ReaderVega.
 
 0. SESSION 29 (the owner, 2026-12-03 20:18): "Assuming no issues next
    time Android, if issues - fix those then Android."
@@ -1267,61 +1283,65 @@ still open there.)
 (Zip 689 - a library with books always has a cover chosen: moved to
 archive/CLAUDE.023 in zip 690 - its "TO SEE" list is still open there.)
 
-## Zip 690 (on top of zip 689): link 2, 1 of N - the BookManager proves the pairing first
+(Zip 690 - link 2, 1 of N: the BookManager proves the pairing first -
+SEEN WORKING 2026-12-06 14:55 (the Mac proved, the Pi refused): moved to
+archive/CLAUDE.023 in zip 691.)
+
+(Zip 691 - an address that is not one is never taken (LinkAddressOk;
+the settings' managerHost / linkHosts checked when read): moved to
+archive/CLAUDE.023 in zip 692 - its "TO SEE" list is still open there.)
+
+(Zip 692 - link 2, 2 of N: calls carry proofs, the token is never sent -
+SEEN WORKING 2026-12-06 15:43 (listed, opened, cached, played; no 401):
+moved to archive/CLAUDE.023 in zip 693.)
+
+(Zips 693 - 694 - the version in BookManager's caption, BookManager's Log
+tab shows its own log (the owner chose "1"): moved to archive/CLAUDE.023
+in zip 695 - their "TO SEE" lists are still open there.)
+
+## Zip 695 (on top of zip 694): link 2, 3 of N - a pairing by ticket sends no token
 NO PACKAGE REBUILD. No .dproj.
 
     =====> STEAM REBUILD NEEDED <=====
 
-BookManager, EpubReader and EpubBuilder (demos/common/uLink.pas). NOT
-COMPILED. Files: demos/common/uLink.pas (LINK_VERSION 2,
-LINK_PROOF_VERSION, TLinkProof; LinkHmac, LinkNonce, LinkIsNonce,
-LinkServerProof, LinkHex / LinkIsIPv4 / LinkIPv4Of; TLinkServer.
-TokenOfClient and /info's proof; TLinkClient.NewHttp / GetJson without the
-token for /info, Info, Prove), demos/EpubReader/src/uReaderStreams.pas
-(TReaderProof: Proved, AskProof, ProofAnswered, ProofNote, ReaderId,
-OnProved; Look sends nothing to a paired BookManager until proved),
-demos/EpubReader/src/uMain.pas (StartStreaming sets ReaderId / OnProved;
-StreamProved; LinkManagerState; the empty library's words; StreamTokenOf
-by id first; PairByTicket refuses link 1), notes/Link-protocol.md (12,
-the /info row, the version, a TEST VECTOR), notes/book-server.md (6.1),
-notes/ui-design.md (5, 4's table, 7, 8), demos/EpubReader/README.md,
-demos/BookManager/README.md, CLAUDE.md (685 - 689 and "Next" 0 a3's
-findings to the archive), archive/CLAUDE.023 + INDEX.md,
-demos/common/uVersion.pas (690).
-- 2026-12-05 14:49 the owner: "Done all that. Link 2"; 14:53 to this
-  session: "Next". ASKED (the Pi's bookmanagerd is link 1 until its own
-  delivery): refuse it now, or a setting until then - "Refuse it now".
-- THE SERVER (every Delphi program's TLinkServer): GET
-  /info?client=ID&nonce=N - "paired" whether it holds a pairing with ID,
-  and "proof" = HMAC(K, "link2 server <its id> <ID> <N> <the address and
-  port the call came in on - AContext.Binding>"); without client: link
-  1's "paired" by the token sent (ReaderTVOS, ReaderVega).
-- THE CLIENT: no X-Link-Token on /info any more (TLinkClient.Info); Prove
-  resolves a name, calls the address, checks "link" >= 2, the id, the
-  proof (SameSecret).
-- THE READER: each paired BookManager heard is asked once (a thread) at
-  the address heard; until it proves, Token '' (books faint, no call, no
-  ticket); not proved / no answer asked again after 10 s, link 1 after
-  60 s, a BookManager no longer heard asked again when it is heard; logged once
-  per BookManager per run. The link panel: "paired - checking / needs
-  updating / could not be checked / not answering"; an empty Private
-  library (desktop): "<name> needs updating ..." / "... could not be
-  checked ...". The token found by the id first (book-server.md 6.1).
-- NOT KNOWN UNTIL IT IS BUILT: System.Hash's THashSHA2.GetHMACAsBytes
-  (TBytes, TBytes) overload - its name and arguments in Delphi 13;
-  AContext.Binding.IP / .Port in Indy's server; GStack.ResolveHost.
-- TO SEE (a desktop reader and the Mac's BookManager, both 690):
-  - the reader's log: "stream: <id> at <host:port> proved our pairing
-    (link 2) - its books are read from there", then the books as before;
-  - the Pi (bookmanagerd 25, link 1): "stream: <id> at <host:port> speaks
-    link 1 - needs updating; nothing is sent to it" ONCE; its books faint;
-    the link panel's row "paired - needs updating"; Private with only the
-    Pi: "No books from BookManager yet: pi5 needs updating ...";
-  - BookManager's log: GET /info from the reader every time it is heard
-    anew, NOT every 2 s; its debug log's "/info?client=" lines;
-  - the Apple TV / ReaderVega against the Mac's BookManager 690: still
-    paired and streaming (link 1's token taken);
-  - a pairing by code anew with the same BookManager: proved at once
-    (the newer token taken, not the id's old one).
+BookManager, EpubReader and EpubBuilder (demos/common/uLink.pas,
+uLinkSite.pas). NOT COMPILED. UPLOAD THE LINK SITE'S web/link/lib.php,
+web/link/api/ticket.php and web/link/api/check.php FIRST (no database
+change, no settings change). Files: web/link/lib.php (ln_ticket_secret),
+web/link/api/ticket.php and check.php ("secret"), web/link/README.md,
+tools/test_link.py (the secret: given, the same at both, not kept - all
+passed here), demos/common/uLinkSite.pas (TLinkSite.Ticket's ASecret,
+TLinkSiteInstall.Secret), demos/common/uLink.pas (TLinkTicketCheck gives
+the install id and the secret; LinkTicketToken, LinkPairedProof,
+LinkSiteIdOf; /pair/ticket with a nonce: kept under the site's install
+id, the token made from the secret, a proof answered - a link 2 caller
+never gets a token; TLinkClient.PairTicket(ticket, secret, my id, peer
+id)), demos/BookManager/src/uManager.pas (ManagerTicketCheck;
+PairWithTicket), demos/EpubBuilder/src/uBuilder.pas (SiteTicketCheck),
+demos/EpubReader/src/uMain.pas (PairByTicket), notes/Link-protocol.md
+(6b, the table, 12, 12c: the salt as the key, as built, a TEST VECTOR),
+notes/book-server.md (4.1, 6.2), CLAUDE.md (693 - 694 to the archive),
+archive/CLAUDE.023 + INDEX.md, demos/common/uVersion.pas (695).
+- 2026-12-06 15:52 the owner: "next" (after 694).
+- THE SITE: secret = HMAC-SHA256("ticket secret|" + ticket, salt) - made
+  again each time, kept nowhere.
+- THE SERVERS (BookManager for readers, Creator for BookManager): a
+  /pair/ticket with &nonce= -> the pairing kept under the install id the
+  site names (book-server.md 4.1's cure, for link 2), K = first 32 hex of
+  HMAC(secret, "link2 token <server id> <client id>"), answer {"ok":true,
+  "proof": HMAC(K, "link2 paired <nonce>")}; no secret from the site ->
+  403 "needs updating"; without &nonce= (link 1) as before.
+- THE CLIENTS (the reader -> BookManager, BookManager -> Creator): no
+  secret, nothing asked; the proof checked, the token made here; a token
+  in the answer refused ("an older build - it needs updating").
+- TO SEE (the site uploaded; BookManager, Creator and the reader 695):
+  - a reader paired by ticket afresh (Sign out of the link site, then the
+    code again; or a BookManager forgotten): the reader's log "link site:
+    paired by ticket with ..." as before, then "proved our pairing (link 2)" and the
+    books - BookManager's [Paired] line under the reader's id;
+  - BookManager -> Creator: Pair... with both in one account - "Paired
+    without a code";
+  - a reader of 695 with the site NOT updated: "the link site gave no
+    secret with the ticket - it needs updating" in its log.
 
-Last number used: 690
+Last number used: 695

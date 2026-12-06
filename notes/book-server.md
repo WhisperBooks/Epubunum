@@ -145,7 +145,11 @@ MoveFileExW).
    check the id against; a pairing made from BookManager's own side
    could at least not be replaced from outside.
    DECIDED 2026-12-05 for a ticket: `notes/Link-protocol.md` 12c keeps
-   the pairing under the id the site names. Not built.
+   the pairing under the id the site names. BUILT IN ZIP 695 for a link 2
+   caller (the Delphi reader, BookManager -> Creator); a link 1 caller
+   (ReaderTVOS, ReaderVega until updated) is still kept under the
+   `client` it names - open until link 1 is turned off. The code's half:
+   open, as said.
 2. PLAIN HTTP ON EVERY ADDRESS: tokens (the one in a /slice address too),
    tickets and books are readable and replayable by whoever is on the
    network - a shared or public Wi-Fi as much as the home. The link's
@@ -153,7 +157,10 @@ MoveFileExW).
    be the small step. DECIDED 2026-12-05, the token's half:
    `notes/Link-protocol.md` 12b - the token is never sent, calls carry
    proofs that cannot be used again. The books themselves stay readable
-   (no encryption). Not built.
+   (no encryption). BUILT IN ZIP 692 for the Delphi servers and the
+   Delphi reader's calls to BookManager (not compiled); still open:
+   BookManager's calls to a reader, bookmanagerd, the TV readers, the
+   6-digit code's /pair/confirm (12b: left so), the list of networks.
 3. NO ROLES: every paired program may call everything of the server it
    paired with - on EpubBuilder and a phone that is /upload, /log and
    /status too. bookmanagerd has reader / admin.
@@ -289,17 +296,21 @@ is this device's only and wants the run's key.
    at, nothing sent to an address that has not proved the pairing; then
    12b, proofs in place of the token. 12a BUILT IN ZIP 690 for the Delphi
    programs (uLink's server and TLinkClient.Prove; the reader asks before
-   anything is sent, refuses link 1) - not compiled; 12b, 12c,
-   bookmanagerd and the TV readers to come. STILL OPEN until 12b: the
-   token itself still goes in the clear on each call (now only to an
-   address that proved the pairing).
+   anything is sent, refuses link 1) - SEEN WORKING 2026-12-06 14:55.
+   12b BUILT IN ZIP 692 (not compiled): the Delphi reader no longer sends
+   its token to BookManager at all - calls and the player's /slice
+   addresses carry proofs. 12c, bookmanagerd and the TV readers to
+   come.
 2. THE TICKET TO AN ANNOUNCER (5.2): a nonce cannot cure it (nothing is
    shared before a ticket pairing). DECIDED with 12 above:
    `notes/Link-protocol.md` 12c - the site gives both ends a secret with
    the ticket, /pair/ticket answers a proof and NO token, both make the
    token from the secret. The stop-gap offered before (ask before pairing
    by ticket with a BookManager at a new address) is then not needed -
-   code-only linking stays one step. Not built.
+   code-only linking stays one step. BUILT IN ZIP 695 (the link site,
+   uLink's /pair/ticket and TLinkClient.PairTicket, the Delphi reader and
+   BookManager; not compiled). The reader already sends no ticket to a
+   BookManager of link 1 (690).
 3. OFFERS ARE TAKEN WITHOUT A QUESTION (5.3): right for the owner's own
    BookManager; with 6.1 open it is how a stranger's book reaches the
    Books folder. A list of what came, or taking them only after the

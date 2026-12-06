@@ -457,6 +457,12 @@ Android 17). What differs from a desktop:
   - its books are faint until then; one of link 1 is sent nothing
   ("paired - needs updating" in the link panel; the log's "stream: ...
   speaks link 1" / "did not prove our pairing" / "proved our pairing").
+  Since zip 692 the reader never sends BookManager its token: every list
+  call, book block and the player's audio address is signed with the
+  session the proof gave (notes/Link-protocol.md 12b).
+  Since zip 691 an address kept in the settings that is not one (a
+  mistyped "192.1668.1.164") is forgotten at the start, with a
+  "settings: ... forgotten" line in the log, and never asked.
   Books copied over USB into
   `Android/data/com.epubunum.reader/files/EpubUnum/Books` are found too. The debug log
   (`EpubReader-debug.log`) is in `EpubUnum` beside `Books`.

@@ -381,3 +381,208 @@ state 1, a row in 7), CLAUDE.md, demos/common/uVersion.pas (689).
         Sign out); (2) the pairing by ticket in Look; then the other
         readers (ReaderTVOS, ReaderVega, Android - the same 6b), each in
         its own repository / session.
+
+## Zip 690 (on top of zip 689): link 2, 1 of N - the BookManager proves the pairing first
+NO PACKAGE REBUILD. No .dproj.
+
+    =====> STEAM REBUILD NEEDED <=====
+
+BookManager, EpubReader and EpubBuilder (demos/common/uLink.pas). NOT
+COMPILED. Files: demos/common/uLink.pas (LINK_VERSION 2,
+LINK_PROOF_VERSION, TLinkProof; LinkHmac, LinkNonce, LinkIsNonce,
+LinkServerProof, LinkHex / LinkIsIPv4 / LinkIPv4Of; TLinkServer.
+TokenOfClient and /info's proof; TLinkClient.NewHttp / GetJson without the
+token for /info, Info, Prove), demos/EpubReader/src/uReaderStreams.pas
+(TReaderProof: Proved, AskProof, ProofAnswered, ProofNote, ReaderId,
+OnProved; Look sends nothing to a paired BookManager until proved),
+demos/EpubReader/src/uMain.pas (StartStreaming sets ReaderId / OnProved;
+StreamProved; LinkManagerState; the empty library's words; StreamTokenOf
+by id first; PairByTicket refuses link 1), notes/Link-protocol.md (12,
+the /info row, the version, a TEST VECTOR), notes/book-server.md (6.1),
+notes/ui-design.md (5, 4's table, 7, 8), demos/EpubReader/README.md,
+demos/BookManager/README.md, CLAUDE.md (685 - 689 and "Next" 0 a3's
+findings to the archive), archive/CLAUDE.023 + INDEX.md,
+demos/common/uVersion.pas (690).
+- 2026-12-05 14:49 the owner: "Done all that. Link 2"; 14:53 to this
+  session: "Next". ASKED (the Pi's bookmanagerd is link 1 until its own
+  delivery): refuse it now, or a setting until then - "Refuse it now".
+- THE SERVER (every Delphi program's TLinkServer): GET
+  /info?client=ID&nonce=N - "paired" whether it holds a pairing with ID,
+  and "proof" = HMAC(K, "link2 server <its id> <ID> <N> <the address and
+  port the call came in on - AContext.Binding>"); without client: link
+  1's "paired" by the token sent (ReaderTVOS, ReaderVega).
+- THE CLIENT: no X-Link-Token on /info any more (TLinkClient.Info); Prove
+  resolves a name, calls the address, checks "link" >= 2, the id, the
+  proof (SameSecret).
+- THE READER: each paired BookManager heard is asked once (a thread) at
+  the address heard; until it proves, Token '' (books faint, no call, no
+  ticket); not proved / no answer asked again after 10 s, link 1 after
+  60 s, a BookManager no longer heard asked again when it is heard; logged once
+  per BookManager per run. The link panel: "paired - checking / needs
+  updating / could not be checked / not answering"; an empty Private
+  library (desktop): "<name> needs updating ..." / "... could not be
+  checked ...". The token found by the id first (book-server.md 6.1).
+- NOT KNOWN UNTIL IT IS BUILT: System.Hash's THashSHA2.GetHMACAsBytes
+  (TBytes, TBytes) overload - its name and arguments in Delphi 13;
+  AContext.Binding.IP / .Port in Indy's server; GStack.ResolveHost.
+- TO SEE (a desktop reader and the Mac's BookManager, both 690):
+  - the reader's log: "stream: <id> at <host:port> proved our pairing
+    (link 2) - its books are read from there", then the books as before;
+  - the Pi (bookmanagerd 25, link 1): "stream: <id> at <host:port> speaks
+    link 1 - needs updating; nothing is sent to it" ONCE; its books faint;
+    the link panel's row "paired - needs updating"; Private with only the
+    Pi: "No books from BookManager yet: pi5 needs updating ...";
+  - (WRONG, said in 690's delivery: BookManager's log does not show the
+    query, and the /info every 2 s in it is the reader's watcher of the
+    address last reached - zip 671, no token - not the proof);
+  - the Apple TV / ReaderVega against the Mac's BookManager 690: still
+    paired and streaming (link 1's token taken);
+  - a pairing by code anew with the same BookManager: proved at once
+    (the newer token taken, not the id's old one).
+- SEEN 2026-12-06 14:55 (the Steam reader on MONSTER, the Mac's BookManager,
+  both 0.0.690, e8bf836): "0af86eb3... at 192.168.1.70:47821 proved our
+  pairing (link 2)" 0.25 s after the start, its 30 books listed; "a60fad02...
+  at 192.168.1.128:47821 speaks link 1 - needs updating; nothing is sent to
+  it" once, the Pi's 20 books faint. The link 1 line gave its reason twice
+  (691 mends it). Not reported: the link panel's words, the empty Private
+  library's words, the Apple TV (unavailable - above), a pairing anew.
+
+## Zip 691 (on top of zip 690): an address that is not one is never taken
+NO PACKAGE REBUILD. No .dproj.
+
+    =====> STEAM REBUILD NEEDED <=====
+
+BookManager, EpubReader and EpubBuilder (demos/common/uLink.pas). NOT
+COMPILED. Files: demos/common/uLink.pas (LinkAddressOk; TLinkFinder.Watch
+drops what fails it, its note says why), demos/EpubReader/src/
+uReaderSettings.pas (DropBadHosts: managerHost / linkHosts checked when
+read), demos/EpubReader/src/uReaderStreams.pas (the link 1 line's reason
+once), notes/Link-protocol.md (4, point 2: the rules), notes/ui-design.md
+(5, a row in 7), demos/EpubReader/README.md, CLAUDE.md (690 to the archive),
+archive/CLAUDE.023 + INDEX.md, demos/common/uVersion.pas (691).
+- 2026-12-06 14:55 the reader's log: 'stream: asking BookManager at
+  "192.1668.1.164" every 2 s too' and every 2 s "Host not found" - a
+  managerHost typed with a 6 too many (the Mac is 192.168.1.164) before
+  zip 673 took the box away. 15:04 the owner: "I shouldn't be able to
+  type an invalid IP address and have it continue". 15:05: the Apple TV
+  is unavailable for several weeks (Where it stands).
+- THE RULES (uLink.LinkAddressOk, Link-protocol 4 point 2): host or
+  host:port (1 - 65535, one ':'); numbers and dots = an IPv4 address (0 -
+  255 four times, not 0.x, not 224 and up); else a name (RFC 1123 labels,
+  the first not numbers alone). No Delphi reader has a box now; one kept
+  that fails is forgotten at the start; the watcher never asks one.
+  OWED: ReaderVega's address panel (its cleanHost takes anything) - its
+  own repository.
+- TO SEE (the Steam reader with the old settings): the log's 'settings:
+  BookManager''s typed address "192.1668.1.164" forgotten - "192.1668.1.164"
+  is not an IP address (four numbers 0 - 255 between dots)' once; no
+  'asking BookManager at' line; no "Host not found"; EpubReader.json
+  without "managerHost" after the next save (any setting changed, a book
+  closed); the Pi's line "speaks link 1 - needs updating; nothing is sent
+  to it" with no reason after it.
+
+## Zip 692 (on top of zip 691): link 2, 2 of N - calls carry proofs, the token is never sent
+NO PACKAGE REBUILD. No .dproj.
+
+    =====> STEAM REBUILD NEEDED <=====
+
+BookManager, EpubReader and EpubBuilder (demos/common/uLink.pas) - THE
+MAC'S BOOKMANAGER MUST BE 692 TOO: a reader of 692 calls a BookManager of
+690 / 691 and is told nothing of a session ("proved our pairing but gave
+no session - it needs updating"). NOT COMPILED. Files:
+demos/common/uLink.pas (LINK_SESSION_LASTS / _PER_CLIENT / _NONCES_MAX;
+TLinkSession; TLinkServer.FSessions, NewSession, SessionToken, CallToken,
+HeaderSessionToken, /info's "session" / "lasts", 401's own reason,
+UploadTarget takes the token; LinkUnescape, LinkCallProof,
+LinkSliceProof, LinkSessionOf / Keep / Forget / For, LinkSignHeaders -
+the program's sessions in GLinkSessions; TLinkClient.UseLink2, Sign,
+SessionGone, GetJson / PostJson once more on "session gone", Download and
+Upload signed, Prove keeps the session), demos/EpubReader/src/
+uStreamBook.pas (StreamReaderId; ServerClient UseLink2;
+TStreamBookStream signs each block, once more on "session gone";
+StreamAudioUrl's link 2 /slice address), demos/EpubReader/src/uMain.pas
+(StartStreaming sets StreamReaderId), notes/Link-protocol.md (5's
+headers, the /info row, 12 / 12b: the target signed un-escaped, the
+upload, the slice's path), notes/book-server.md (4.2, 6.1),
+demos/BookManager/README.md, demos/EpubReader/README.md, CLAUDE.md (691
+to the archive), archive/CLAUDE.023 + INDEX.md,
+demos/common/uVersion.pas (692).
+- 2026-12-06 15:08 the owner: "next" (after 691).
+- THE SERVER (every Delphi program's): /info's proof comes with a session
+  (600 s, renewed by each use; 4 per caller; 100000 nonces each); a call
+  with X-Link-Session is checked (the id's token, the proof of "link2 call
+  S nonce METHOD target", the nonce not used before) and stands for the
+  pairing's token - so every check after it (ClientToTell, BooksJson,
+  MayGet) is as before; a /slice with &session= the same by its address.
+  Refused: 401 "session gone" / "not paired" / "used again". X-Link-Token
+  and &token= still taken (ReaderTVOS, ReaderVega, BookManager's calls to
+  readers).
+- THE READER: StreamReaderId set -> every call to BookManager signed:
+  /books and the rest (TLinkClient), the book's blocks (TStreamBookStream),
+  the player's /slice address; the session is the one the proof gave
+  (uReaderStreams' AskProof), else one is asked for (/info, blocking - a
+  few seconds at most); "session gone" = proved again and the call once
+  more.
+- NOT KNOWN UNTIL IT IS BUILT: Indy's TIdHTTPRequestInfo.RawHTTPCommand
+  (the request line, for the target); EIdHTTPProtocolException's
+  ErrorMessage holding the JSON; whether Indy's client changes a target's
+  %-escapes (un-escaped on both sides - it should not matter).
+- KNOWN, LEFT: the player's address holds the session it was made with;
+  a book paused for more than 10 minutes while that BookManager was
+  proved anew in between (heard anew - a new session kept) may find it
+  gone at Play - the player fails as when BookManager is away; Play again
+  makes a new address. The reader's /books every 20 s keeps the session
+  kept alive.
+- TO SEE (the Steam reader and the Mac's BookManager, both 692):
+  - the reader: "proved our pairing (link 2)", the 30 books listed, a book
+    opened (blocks) and PLAYED (the /slice address) - as before;
+  - BookManager's log: its "paired: <id> (MONSTER) calls from ..." line
+    as before (the caller known by the session); no 401s;
+  - after 10 minutes with the reader closed and opened again: a new proof,
+    no 401 seen by the user;
+  - the Apple TV (unavailable) / ReaderVega: still paired by the token.
+- SEEN 2026-12-06 15:43 (EpubReader 0.0.692 on MONSTER, the Mac's
+  BookManager 0.0.692, e8bf836): "proved our pairing (link 2)" 0.2 s after
+  the start; /books signed every 20 s ("paired: 9200204f... (MONSTER)
+  calls from 192.168.1.63" - the caller known by its session); the book's
+  blocks and the 320 MB cache copy (6.5 s); eight GET /slice while it
+  played; no 401. ALSO 691's: 'settings: BookManager's typed address
+  "192.1668.1.164" forgotten - ...' once, no failed calls after it. Not
+  reported: the 10-minute case.
+
+## Zip 693 (on top of zip 692): the version in BookManager's caption
+NO PACKAGE REBUILD. No .dproj. BookManager only. NOT COMPILED. Files:
+demos/BookManager/src/uManager.pas (FormCreate: Caption := 'BookManager '
++ VersionText), notes/ui-design.md (9.6; 8 - the Log tab offered),
+CLAUDE.md (692 to the archive), archive/CLAUDE.023 + INDEX.md,
+demos/common/uVersion.pas (693).
+- 2026-12-06 15:47 the owner, with 692's logs: "Can you stick the version
+  number in the caption of BookManager - the Log tab doesn't log
+  anything". The Log tab is Creator's log (TLinkPoller's lines from a
+  connected EpubBuilder - AddLogLines): empty with no Creator. OFFERED
+  (ui-design 8): BookManager's own lines there / the tab named "Creator's
+  log" with a line while none is connected / both.
+- TO SEE: the Mac's window title "BookManager 0.0.693".
+- 15:50 the owner, of the three offered for the Log tab: "1" - 694.
+
+## Zip 694 (on top of zip 693): BookManager's Log tab shows its own log
+NO PACKAGE REBUILD. No .dproj.
+
+    =====> STEAM REBUILD NEEDED <=====
+
+BookManager, EpubReader and EpubBuilder (demos/common/uDebugLog.pas). NOT
+COMPILED. Files: demos/common/uDebugLog.pas (DebugLogRecent: the last
+1000 lines kept in memory, a ring under the log's lock), demos/BookManager/
+src/uManager.pas (tmLog every second: DebugLogRecent into the Log tab;
+AddLogLines puts "Creator: " before Creator's lines; AddLogText; the tab
+no longer emptied when a Creator is chosen), demos/BookManager/README.md,
+notes/ui-design.md (9.7; the offer taken out of 8), CLAUDE.md,
+demos/common/uVersion.pas (694).
+- 2026-12-06 15:50 the owner: "1" - BookManager's own lines in the Log
+  tab, Creator's beside them when connected.
+- KNOWN: the tab goes to its end at each second that brings lines - one
+  scrolled up to read is taken down again while BookManager is busy.
+- TO SEE: the Mac's BookManager 694 - the Log tab from the start ("machine:
+  ...", "serve: ...", "link: ..."), a reader's calls appearing each
+  second ("serve: GET /books from ...", "paired: ... calls from ...");
+  with a Creator connected, its lines with "Creator: " before them.

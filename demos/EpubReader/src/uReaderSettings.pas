@@ -232,6 +232,43 @@ uses
   // LinkPrivateFile (zip 660)
   uLink;
 
+{ The addresses kept checked (zip 691 - the owner 2026-12-06 15:04: "I
+  shouldn't be able to type an invalid IP address and have it continue"):
+  a typed address (ManagerHost) or a line of LinkHosts that is not an
+  address (uLink.LinkAddressOk) is logged and forgotten - written without
+  it at the next save. }
+procedure DropBadHosts(var S: TReaderSettings);
+var
+  Lines: TStringList;
+  I: Integer;
+  Why: string;
+begin
+  if (S.ManagerHost <> '') and not LinkAddressOk(S.ManagerHost, Why) then
+  begin
+    DebugLog(Format('settings: BookManager''s typed address "%s" forgotten - %s', [LinkTidy(S.ManagerHost),
+      Why]));
+    S.ManagerHost := '';
+  end;
+  if S.LinkHosts = '' then
+    Exit;
+  Lines := TStringList.Create;
+  try
+    Lines.Text := S.LinkHosts;
+    for I := Lines.Count - 1 downto 0 do
+      if Trim(Lines[I]) = '' then
+        Lines.Delete(I)
+      else if (Lines.Names[I] = '') or not LinkAddressOk(Lines.ValueFromIndex[I], Why) then
+      begin
+        DebugLog(Format('settings: where a BookManager was reached, "%s", forgotten - %s', [LinkTidy(Lines[I]),
+          Why]));
+        Lines.Delete(I);
+      end;
+    S.LinkHosts := Lines.Text;
+  finally
+    Lines.Free;
+  end;
+end;
+
 procedure SetBookMeta(var R: TRecentBook; ABook: TEpubBook);
 var
   I: Integer;
@@ -370,6 +407,7 @@ begin
       O.TryGetValue<Boolean>('siteClaimed', S.SiteClaimed);
       O.TryGetValue<string>('siteTokens', S.SiteTokens);
       O.TryGetValue<string>('managerHost', S.ManagerHost);
+      DropBadHosts(S);
       O.TryGetValue<string>('library', S.ChosenLibrary);
       O.TryGetValue<string>('downloadTo', S.DownloadTo);
       S.StoreMB := 0;

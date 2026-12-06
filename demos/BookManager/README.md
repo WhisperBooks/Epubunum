@@ -147,7 +147,11 @@ they gave it, the Reader tab's pairing) are answered. Since zip 690
 (link 2) its `/info` also PROVES a pairing to a reader that asks with
 its id and a nonce (notes/Link-protocol.md 12a): a reader of link 2 sends
 this BookManager nothing until it has - and sends nothing at all to one
-of link 1 ("needs updating"). Its UDP
+of link 1 ("needs updating"). Since zip 692 the proof
+comes with a session, and a reader of link 2 signs every call with it
+(X-Link-Id / -Session / -Nonce / -Proof; a player's /slice address the
+same) - its token is never sent; a token is still taken from the readers
+of before (the Apple TV, Vega). Its UDP
 announcement now says the port of that server (EpubBuilder on the same
 computer has 47821: BookManager takes the next free one, 47822); when no
 port is free it says where it is as before, without serving.
@@ -306,8 +310,12 @@ sent; **Refresh** asks now.
 
 **Progress** shows what EpubBuilder's progress panel shows: the book, the
 job and the queue, the percentage, the time, what it does now and its
-speed. **Log** is its log, as it is written (its last 5000 lines when
-BookManager connects).
+speed. **Log** is BookManager's own log as its debug log file has it
+(since zip 694: the lines since the start, then each second's - what it
+serves, who is paired and calls, the link), and EpubBuilder's log while
+one is connected, each of its lines with "Creator: " before it (its last
+5000 lines when BookManager connects). The tab keeps the last 5000 lines.
+The window's caption says the version (zip 693).
 
 ## Remembered between runs
 

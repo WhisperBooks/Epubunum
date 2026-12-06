@@ -7,7 +7,10 @@
 // Request (JSON):  install_id, key   the client and its secret
 //                  server            the server's install id (the id it
 //                                    announces on the local network)
-// Answer (JSON):   ok true, ticket "...", expires_in (s) - once only
+// Answer (JSON):   ok true, ticket "...", expires_in (s) - once only;
+//                  secret "..." (link 2, Link-protocol 12c): the ticket's
+//                  secret, which check.php gives the server too - the
+//                  pairing's token is made from it at both ends, never sent
 //                  ok false, error "..." (403: not one of this account's
 //                  installations - also said when the client has no
 //                  account; 429: too many tickets asked for).
@@ -41,7 +44,8 @@ try {
     $ticket = bin2hex(random_bytes(32));
     $db->prepare('INSERT INTO tickets (token_hash, client, server, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
        ->execute([ln_hash('ticket', $ticket), $client['id'], $server['id'], ln_now(), ln_now(LN_TICKET_SECONDS)]);
-    ln_answer(200, ['ok' => true, 'ticket' => $ticket, 'expires_in' => LN_TICKET_SECONDS]);
+    ln_answer(200, ['ok' => true, 'ticket' => $ticket, 'expires_in' => LN_TICKET_SECONDS,
+                    'secret' => ln_ticket_secret($ticket)]);
 } catch (Throwable $e) {
     error_log('link ticket: ' . $e->getMessage());
     ln_refuse(500, 'The link site could not do that.');

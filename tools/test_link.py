@@ -307,6 +307,9 @@ def main():
         st, a = call(base, "/api/ticket.php", {"install_id": tv, "key": tv_key, "server": srv})
         ticket = a.get("ticket", "")
         check("a client gets a ticket for a server of its account", st == 200 and len(ticket) == 64, (st, a))
+        secret = a.get("secret", "")
+        check("... and its secret (link 2), not the ticket itself", re.fullmatch(r"[0-9a-f]{64}", secret) is not None
+              and secret != ticket, (st, a))
         st, a = call(base, "/api/check.php", {"install_id": spare, "key": spare_key, "ticket": ticket})
         check("another installation cannot use it (403)", st == 403, (st, a))
         st, a = call(base, "/api/check.php", {"install_id": tv, "key": tv_key, "ticket": ticket})
@@ -314,6 +317,11 @@ def main():
         st, a = call(base, "/api/check.php", {"install_id": srv, "key": srv_key, "ticket": ticket})
         check("the server it was made for is told who the client is", st == 200 and
               a.get("client", {}).get("install_id") == tv and a["client"]["app"] == "BookManager", (st, a))
+        check("... and the same secret the client got (link 2)", a.get("secret") == secret, (secret, a))
+        con = sqlite3.connect(dbfile)
+        kept = "\n".join(str(r) for r in con.execute("SELECT * FROM tickets").fetchall())
+        con.close()
+        check("the secret is not kept in the database", secret not in kept and ticket not in kept)
         st, a = call(base, "/api/check.php", {"install_id": srv, "key": srv_key, "ticket": ticket})
         check("a ticket works once (403)", st == 403, (st, a))
         st, a = call(base, "/api/ticket.php", {"install_id": spare, "key": spare_key, "server": srv})

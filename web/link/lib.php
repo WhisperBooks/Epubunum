@@ -108,6 +108,18 @@ function ln_hash(string $kind, string $value): string
 }
 
 /**
+ * A ticket's secret (link 2, Link-protocol 12c): given to the client with
+ * the ticket and to the server that shows it, both over HTTPS - each makes
+ * the pairing's token from it, so no token crosses the local network.
+ * Nothing new is kept: it is made again from the ticket and the settings'
+ * salt (another kind than the ticket's stored hash).
+ */
+function ln_ticket_secret(string $ticket): string
+{
+    return ln_hash('ticket secret', $ticket);
+}
+
+/**
  * The address a request came from. REMOTE_ADDR, unless that is one of
  * the settings' 'trusted_proxies' (the addresses of the site's own proxy
  * or CDN, when it has one): then the last address in X-Forwarded-For

@@ -75,6 +75,10 @@ type
     Title: string;
     { Its system ('' = not said). }
     Os: string;
+    { Check's answer only (link 2, zip 695 - Link-protocol 12c): the
+      ticket's secret, the pairing's token is made from ('' = a site of
+      before). }
+    Secret: string;
     { Title and the program, for a list: 'Attic server (BookServer)'. }
     function Shown: string;
   end;
@@ -138,8 +142,10 @@ type
     function Status(out AOthers: TArray<TLinkSiteInstall>): Boolean;
     { A ticket to pair with the installation AServerId of the same
       account (the id of its /info), good for two minutes, once. Status
-      403: it is not one of the account's, or this one has no account. }
-    function Ticket(const AServerId: string): string;
+      403: it is not one of the account's, or this one has no account.
+      @param(ASecret  the ticket's secret (link 2, zip 695 - Link-protocol
+        12c): the pairing's token is made from it; '' = a site of before) }
+    function Ticket(const AServerId: string; out ASecret: string): string;
     { Whether a ticket a client handed over is good: the client it was
       given to. Status 403: it is not (not for this installation, used,
       too old). }
@@ -419,7 +425,7 @@ begin
   end;
 end;
 
-function TLinkSite.Ticket(const AServerId: string): string;
+function TLinkSite.Ticket(const AServerId: string; out ASecret: string): string;
 var
   Body, Answer: TJSONObject;
 begin
@@ -428,6 +434,7 @@ begin
   Answer := Post('/api/ticket.php', Body);
   try
     Result := Answer.GetValue<string>('ticket', '');
+    ASecret := LowerCase(Answer.GetValue<string>('secret', ''));
   finally
     Answer.Free;
   end;
@@ -446,6 +453,7 @@ begin
     Client := nil;
     Answer.TryGetValue<TJSONObject>('client', Client);
     Result := InstallOf(Client);
+    Result.Secret := LowerCase(Answer.GetValue<string>('secret', ''));
   finally
     Answer.Free;
   end;

@@ -149,10 +149,18 @@ with the code in it), `site` (the address to show), `expires_in` and
 installations of the account (`install_id`, `app`, `label`, `os`).
 
 `POST /api/ticket.php` - body: `server` (its install id). Answer:
-`ticket`, `expires_in`.
+`ticket`, `expires_in`, and since EpubUnum zip 695 `secret` (link 2,
+notes/Link-protocol.md 12c: the ticket's secret, which the pairing's
+token is made from at both ends - no token crosses the local network).
 
 `POST /api/check.php` - body: `ticket`. Answer: `client` (`install_id`,
-`app`, `label`, `os`).
+`app`, `label`, `os`), and since zip 695 the same `secret`.
+
+The secret is made again from the ticket and the settings' `salt` each
+time (lib.php's `ln_ticket_secret`): nothing new is kept, no setting is
+added. UPLOAD lib.php, api/ticket.php and api/check.php BEFORE the
+programs of zip 695 are used: their pairings by ticket need the secret
+("the link site gave no secret with the ticket - it needs updating").
 
 `POST /api/release.php` - Answer: `claimed` false.
 

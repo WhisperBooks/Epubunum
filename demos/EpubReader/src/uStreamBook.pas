@@ -114,6 +114,10 @@ var
     and here while it streams (zip 424). Set once at the start, before any
     book is streamed. }
   StreamClientName: string;
+  { This reader's id (its linkId; zip 692): '' = link 1 (the token sent);
+    else every call to BookManager carries link 2's proofs and never the
+    token (Link-protocol 12b). Set once at the start, before any call. }
+  StreamReaderId: string;
   { Where books BookManager offers this reader go (zip 442: Send on
     BookManager's Reader tab while the reader only streams - its own link
     off): the reader's own books folder; '' = offers are not taken. Set
@@ -500,6 +504,8 @@ type
     FPort: Integer;
     { The token. }
     FToken: string;
+    { The BookManager's id (link 2's session is kept by it; zip 692). }
+    FPeerId: string;
     { The book's path there. }
     FPath: string;
     { Its size. }
@@ -533,9 +539,10 @@ type
       @param(AHost  its address)
       @param(APort  its port)
       @param(AToken  the token)
+      @param(APeerId  the BookManager's id (link 2))
       @param(APath  the book's path there)
       @param(ASize  its size, or -1) }
-    constructor Create(const AHost: string; APort: Integer; const AToken, APath: string; ASize: Int64);
+    constructor Create(const AHost: string; APort: Integer; const AToken, APeerId, APath: string; ASize: Int64);
     { For a web library's book (zip 471): read by Range requests.
       @param(AUrl  its https:// address)
       @param(ASize  its size (known: the list gave it, or it was asked)) }
@@ -1132,6 +1139,9 @@ begin
   if Name = '' then
     Name := 'EpubReader';
   Result := TLinkClient.Create(AServer.Host, AServer.Port, Name, AServer.Token);
+  // link 2 (zip 692): its calls signed, the token never sent
+  if StreamReaderId <> '' then
+    Result.UseLink2(StreamReaderId, AServer.Id);
 end;
 
 { A fetch's state, not listed yet (the caller adds it to DownloadParts).
@@ -2582,7 +2592,7 @@ begin
   end;
   if not FindServer(AName, S, Path, Size) then
     raise EStreamError.Create(StreamBookFileName(AName) + ': its BookManager is not on the network now');
-  Result := TStreamBookStream.Create(S.Host, S.Port, S.Token, Path, Size);
+  Result := TStreamBookStream.Create(S.Host, S.Port, S.Token, S.Id, Path, Size);
 end;
 
 { The reader's own /slice answers a connection now (iOS may take a
@@ -2644,7 +2654,7 @@ end;
 function StreamAudioUrl(const AName: string; AOffset, ASize: Int64): string;
 var
   S: TStreamServer;
-  Path, Url: string;
+  Path, Url, Session: string;
   Size: Int64;
   Slice: TWebSliceServer;
 begin
@@ -2664,13 +2674,32 @@ begin
   end;
   if not FindServer(AName, S, Path, Size) then
     Exit;
-  Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=audio/mp4&token=%s', [S.Host, S.Port,
-    TNetEncoding.URL.Encode(Path), AOffset, ASize, TNetEncoding.URL.Encode(S.Token)]);
+  if StreamReaderId = '' then
+  begin
+    Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=audio/mp4&token=%s', [S.Host, S.Port,
+      TNetEncoding.URL.Encode(Path), AOffset, ASize, TNetEncoding.URL.Encode(S.Token)]);
+    Exit;
+  end;
+  // link 2 (zip 692, Link-protocol 12b): the player's address carries the
+  // session and this slice's proof - never the token (the session kept
+  // from the BookManager's proof; asked for when there is none)
+  try
+    Session := LinkSessionFor(S.Host, S.Port, StreamReaderId, S.Token, S.Id);
+  except
+    on E: Exception do
+    begin
+      DebugLog('stream: no address to play ' + Path + ' from - ' + E.Message);
+      Exit;
+    end;
+  end;
+  Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=audio/mp4&id=%s&session=%s&proof=%s',
+    [S.Host, S.Port, TNetEncoding.URL.Encode(Path), AOffset, ASize, TNetEncoding.URL.Encode(LowerCase(
+    StreamReaderId)), Session, LinkSliceProof(S.Token, Session, Path, IntToStr(AOffset), IntToStr(ASize))]);
 end;
 
 { TStreamBookStream }
 
-constructor TStreamBookStream.Create(const AHost: string; APort: Integer; const AToken, APath: string;
+constructor TStreamBookStream.Create(const AHost: string; APort: Integer; const AToken, APeerId, APath: string;
   ASize: Int64);
 var
   Size: Int64;
@@ -2679,13 +2708,17 @@ begin
   FHost := AHost;
   FPort := APort;
   FToken := AToken;
+  FPeerId := APeerId;
   FPath := APath;
   FBlocks := TList<TStreamBlock>.Create;
   FHttp := TIdHTTP.Create(nil);
   FHttp.IOHandler := TIdIOHandlerStack.Create(FHttp);
   FHttp.ConnectTimeout := LINK_CONNECT_MS;
   FHttp.ReadTimeout := 30000;
-  FHttp.Request.CustomHeaders.Values['X-Link-Token'] := FToken;
+  // link 2 (zip 692): each block's call signed in Fetch - the token never
+  // sent
+  if StreamReaderId = '' then
+    FHttp.Request.CustomHeaders.Values['X-Link-Token'] := FToken;
   // who is reading: BookManager lists it as paired and here (zip 424)
   if StreamClientName <> '' then
     FHttp.Request.CustomHeaders.Values['X-Link-Client'] := TNetEncoding.URL.Encode(StreamClientName);
@@ -2726,7 +2759,10 @@ var
   Mem: TMemoryStream;
   Capped: TLinkGrowStream;
   Resp: IHTTPResponse;
+  Target, Session: string;
+  Again: Boolean;
 begin
+  Session := '';
   Mem := TMemoryStream.Create;
   try
     // a web library's book: a Range - 206 and exactly those bytes (zip 471)
@@ -2751,20 +2787,41 @@ begin
     end;
     // never sized by what the answer says, never more than was asked for
     // (zip 660)
-    Capped := TLinkGrowStream.Create(Mem);
-    try
-      Capped.Limit := Max(ALength, Int64(1));
+    Target := Format('/book?path=%s&offset=%d&length=%d', [TNetEncoding.URL.Encode(FPath), AOffset, ALength]);
+    Again := False;
+    repeat
+      Mem.Clear;
+      Capped := TLinkGrowStream.Create(Mem);
       try
-        FHttp.Get(Format('http://%s:%d/book?path=%s&offset=%d&length=%d', [FHost, FPort,
-          TNetEncoding.URL.Encode(FPath), AOffset, ALength]), Capped);
-      except
-        on E: Exception do
-          raise EStreamError.CreateFmt('BookManager did not give the book''s bytes at %d: %s', [AOffset,
-            E.Message]);
+        Capped.Limit := Max(ALength, Int64(1));
+        try
+          // link 2 (zip 692): this call signed
+          if StreamReaderId <> '' then
+          begin
+            Session := LinkSessionFor(FHost, FPort, StreamReaderId, FToken, FPeerId);
+            LinkSignHeaders(FHttp.Request.CustomHeaders, StreamReaderId, FToken, Session, 'GET', Target);
+          end;
+          FHttp.Get(Format('http://%s:%d%s', [FHost, FPort, Target]), Capped);
+          Again := False;
+        except
+          on E: Exception do
+            // a session BookManager forgot: proved again, the block once
+            // more (12b)
+            if not Again and (StreamReaderId <> '') and (E is EIdHTTPProtocolException) and
+              (EIdHTTPProtocolException(E).ErrorCode = 401) and
+              (Pos('session gone', EIdHTTPProtocolException(E).ErrorMessage) > 0) then
+            begin
+              LinkForgetSession(FPeerId, StreamReaderId, Session);
+              Again := True;
+            end
+            else
+              raise EStreamError.CreateFmt('BookManager did not give the book''s bytes at %d: %s', [AOffset,
+                E.Message]);
+        end;
+      finally
+        Capped.Free;
       end;
-    finally
-      Capped.Free;
-    end;
+    until not Again;
     ASize := StrToInt64Def(FHttp.Response.RawHeaders.Values['X-Link-Size'], -1);
     SetLength(Result, Mem.Size);
     if Mem.Size > 0 then

@@ -173,7 +173,8 @@ type
     lblPNow: TLabel;
     { Progress: the speed. }
     lblPSpeed: TLabel;
-    { The builder's log. }
+    { The Log tab: BookManager's own log, and Creator's lines (with
+      "Creator: " before them) while one is connected (zip 694). }
     mmLog: TMemo;
     { The status line. }
     lblStatus: TLabel;
@@ -399,6 +400,10 @@ type
     { The box with a pairing code is open (zip 659): a device that asks
       again opens no second one on top of it. }
     FPairBoxOpen: Boolean;
+    { Takes BookManager's own log lines into the Log tab (zip 694). }
+    tmLog: TTimer;
+    { The number of the last own log line shown (DebugLogRecent). }
+    FLogSeen: Int64;
     { The settings file: BookManager.ini in the EpubUnum settings folder. }
     function SettingsFile: string;
     { Reads the settings. }
@@ -610,8 +615,14 @@ type
     procedure ShowProgress(const AJson: string);
     { The Progress tab: nothing known. }
     procedure ClearProgress(const ATitle: string);
-    { Lines added to the Log tab. }
+    { Creator's lines added to the Log tab ("Creator: " before each). }
     procedure AddLogLines(const ALines: TArray<string>);
+    { Lines added to the Log tab as they are; the oldest beyond LOG_KEEP
+      dropped. }
+    procedure AddLogText(const ALines: TArray<string>);
+    { tmLog: BookManager's own log lines since the last into the Log tab
+      (zip 694 - the owner 2026-12-06 15:50, of the three offered: "1"). }
+    procedure tmLogTimer(Sender: TObject);
     { The free space from /space' JSON. }
     procedure ShowSpace(const AJson: string);
     { The finder heard a program for the first time (the log). }
@@ -849,9 +860,11 @@ end;
   server's threads. As EpubBuilder's SiteTicketCheck.
   @param(ATicket  the ticket)
   @param(AClient  what the site calls the reader)
+  @param(AClientId  its install id, as the site names it (zip 695))
+  @param(ASecret  the ticket's secret (link 2, zip 695))
   @param(AWhy  why not)
   @returns(True when the reader may be paired) }
-function ManagerTicketCheck(const ATicket: string; out AClient, AWhy: string): Boolean;
+function ManagerTicketCheck(const ATicket: string; out AClient, AClientId, ASecret, AWhy: string): Boolean;
 var
   Id, Key: string;
   Site: TLinkSite;
@@ -859,6 +872,8 @@ var
 begin
   Result := False;
   AClient := '';
+  AClientId := '';
+  ASecret := '';
   AWhy := '';
   GSiteGate.Enter;
   try
@@ -877,6 +892,8 @@ begin
     try
       Install := Site.Check(ATicket);
       AClient := Install.Shown;
+      AClientId := Install.InstallId;
+      ASecret := Install.Secret;
       Result := True;
       DebugLog('pair: a ticket of the link site is good - ' + Install.Shown + ' (' + Install.InstallId + ')');
     except
@@ -1545,6 +1562,11 @@ begin
   tmPeers := TTimer.Create(Self);
   tmPeers.Interval := 2000;
   tmPeers.OnTimer := tmPeersTimer;
+  // BookManager's own log in the Log tab (zip 694): the lines since the
+  // start first, then each second's
+  tmLog := TTimer.Create(Self);
+  tmLog.Interval := 1000;
+  tmLog.OnTimer := tmLogTimer;
   tmDark := TTimer.Create(Self);
   tmDark.Interval := 500;
   tmDark.OnTimer := tmDarkTimer;
@@ -1848,6 +1870,9 @@ begin
   FOfferNotes := TStringList.Create;
   FTargets := TLinkTargets.Create(FClientName);
   BuildWindow;
+  // which build runs, at a glance (zip 693 - the owner 2026-12-06 15:47:
+  // "Can you stick the version number in the caption of BookManager")
+  Caption := 'BookManager ' + VersionText;
   LoadSettings;
   // the name readers show it by (zip 650)
   edName.Text := LinkShownName;
@@ -1940,6 +1965,7 @@ begin
   FClosing := True;
   GManagerGone := True;
   tmPeers.Enabled := False;
+  tmLog.Enabled := False;
   tmDark.Enabled := False;
   tmSite.Enabled := False;
   tmPhone.Enabled := False;
@@ -2259,7 +2285,8 @@ begin
   FillBooks;
   lblSpace.Text := '';
   ClearProgress('Connecting...');
-  mmLog.Lines.Clear;
+  // (the Log tab keeps BookManager's own lines - zip 694; Creator's come
+  // with "Creator: " before them)
   layPair.Visible := False;
   FreeAndNil(FPairClient);
   FGeneration := FPoller.Follow(AId);
@@ -2333,7 +2360,7 @@ begin
       Client: TLinkClient;
       Site: TLinkSite;
       Info: TJSONObject;
-      Token, Why: string;
+      Token, Why, Ticket, Secret: string;
       Takes: Boolean;
     begin
       Token := '';
@@ -2354,7 +2381,10 @@ begin
           else
           begin
             Site := TLinkSite.Create('BookManager', SiteId, SiteKey);
-            Token := Client.PairTicket(Site.Ticket(BuilderId));
+            // link 2 (zip 695, Link-protocol 12c): the token made here
+            // from the ticket's secret - it never crosses the network
+            Ticket := Site.Ticket(BuilderId, Secret);
+            Token := Client.PairTicket(Ticket, Secret, SiteId, BuilderId);
           end;
         except
           on E: Exception do
@@ -3786,8 +3816,30 @@ end;
 
 procedure TfrmManager.AddLogLines(const ALines: TArray<string>);
 var
+  Lines: TArray<string>;
+  I: Integer;
+begin
+  SetLength(Lines, Length(ALines));
+  for I := 0 to High(ALines) do
+    Lines[I] := 'Creator: ' + ALines[I];
+  AddLogText(Lines);
+end;
+
+procedure TfrmManager.tmLogTimer(Sender: TObject);
+var
+  Lines: TArray<string>;
+begin
+  Lines := DebugLogRecent(FLogSeen);
+  if Length(Lines) > 0 then
+    AddLogText(Lines);
+end;
+
+procedure TfrmManager.AddLogText(const ALines: TArray<string>);
+var
   S: string;
 begin
+  if mmLog = nil then
+    Exit;
   mmLog.Lines.BeginUpdate;
   try
     for S in ALines do
