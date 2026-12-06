@@ -664,10 +664,16 @@ asks there, then 0 a4 (link 2), then the OWED list, then 0 b, Android.)
    at 47 MB/s, PLAYED by /slice - no 401 either side). ZIP (3) = 695:
    12c - the link site's ticket secret, /pair/ticket answers a proof, the
    token made at both ends (reader -> BookManager, BookManager -> Creator)
-   - NOT COMPILED; web/link's three files FIRST. NEXT: (4) bookmanagerd
-   (fpcBookManager: 12a - 12c, its SHA-256 / HMAC to check, the test
-   vectors in Link-protocol 12a - 12c); then BookManager's calls to a
-   reader (12a's reverse); then ReaderTVOS, ReaderVega.
+   - SEEN WORKING 2026-12-06 16:24 (signed out, the code claimed, the
+   Mac's BookManager paired by ticket and proved). (4) bookmanagerd =
+   fpcBookManager 26 (its own SHA-256, a self-test at each start) - SEEN
+   WORKING 16:54 on the Pi ("Everything works"). LINK 2 IS ON EVERY SERVER.
+   BookManager's calls to a reader (12a's reverse): 697 keeps the
+   reader's pairings by BookManager's id (SEEN 17:12), 698 BookManager's
+   clients prove and sign - NO DELPHI PROGRAM SENDS A TOKEN NOW. NEXT:
+   ReaderVega (the Apple TV is
+   away), ReaderTVOS - each its link 2 and its code-only linking (6b)
+   written once.
 
 0. SESSION 29 (the owner, 2026-12-03 20:18): "Assuming no issues next
    time Android, if issues - fix those then Android."
@@ -1299,49 +1305,43 @@ moved to archive/CLAUDE.023 in zip 693.)
 tab shows its own log (the owner chose "1"): moved to archive/CLAUDE.023
 in zip 695 - their "TO SEE" lists are still open there.)
 
-## Zip 695 (on top of zip 694): link 2, 3 of N - a pairing by ticket sends no token
-NO PACKAGE REBUILD. No .dproj.
+(Zip 695 - link 2, 3 of N: a pairing by ticket sends no token (the link
+site's ticket secret) - SEEN WORKING 2026-12-06 16:24: moved to
+archive/CLAUDE.023 in zip 696.)
 
-    =====> STEAM REBUILD NEEDED <=====
+(Zip 696 - link 2 on every server, notes only (bookmanagerd = fpcBookManager
+26, SEEN WORKING 16:54): moved to archive/CLAUDE.023 in zip 697.)
 
-BookManager, EpubReader and EpubBuilder (demos/common/uLink.pas,
-uLinkSite.pas). NOT COMPILED. UPLOAD THE LINK SITE'S web/link/lib.php,
-web/link/api/ticket.php and web/link/api/check.php FIRST (no database
-change, no settings change). Files: web/link/lib.php (ln_ticket_secret),
-web/link/api/ticket.php and check.php ("secret"), web/link/README.md,
-tools/test_link.py (the secret: given, the same at both, not kept - all
-passed here), demos/common/uLinkSite.pas (TLinkSite.Ticket's ASecret,
-TLinkSiteInstall.Secret), demos/common/uLink.pas (TLinkTicketCheck gives
-the install id and the secret; LinkTicketToken, LinkPairedProof,
-LinkSiteIdOf; /pair/ticket with a nonce: kept under the site's install
-id, the token made from the secret, a proof answered - a link 2 caller
-never gets a token; TLinkClient.PairTicket(ticket, secret, my id, peer
-id)), demos/BookManager/src/uManager.pas (ManagerTicketCheck;
-PairWithTicket), demos/EpubBuilder/src/uBuilder.pas (SiteTicketCheck),
-demos/EpubReader/src/uMain.pas (PairByTicket), notes/Link-protocol.md
-(6b, the table, 12, 12c: the salt as the key, as built, a TEST VECTOR),
-notes/book-server.md (4.1, 6.2), CLAUDE.md (693 - 694 to the archive),
-archive/CLAUDE.023 + INDEX.md, demos/common/uVersion.pas (695).
-- 2026-12-06 15:52 the owner: "next" (after 694).
-- THE SITE: secret = HMAC-SHA256("ticket secret|" + ticket, salt) - made
-  again each time, kept nowhere.
-- THE SERVERS (BookManager for readers, Creator for BookManager): a
-  /pair/ticket with &nonce= -> the pairing kept under the install id the
-  site names (book-server.md 4.1's cure, for link 2), K = first 32 hex of
-  HMAC(secret, "link2 token <server id> <client id>"), answer {"ok":true,
-  "proof": HMAC(K, "link2 paired <nonce>")}; no secret from the site ->
-  403 "needs updating"; without &nonce= (link 1) as before.
-- THE CLIENTS (the reader -> BookManager, BookManager -> Creator): no
-  secret, nothing asked; the proof checked, the token made here; a token
-  in the answer refused ("an older build - it needs updating").
-- TO SEE (the site uploaded; BookManager, Creator and the reader 695):
-  - a reader paired by ticket afresh (Sign out of the link site, then the
-    code again; or a BookManager forgotten): the reader's log "link site:
-    paired by ticket with ..." as before, then "proved our pairing (link 2)" and the
-    books - BookManager's [Paired] line under the reader's id;
-  - BookManager -> Creator: Pair... with both in one account - "Paired
-    without a code";
-  - a reader of 695 with the site NOT updated: "the link site gave no
-    secret with the ticket - it needs updating" in its log.
+(Zip 697 - pairings kept by the BookManager's id; /pair takes the caller's
+id - SEEN 2026-12-06 17:12 (MONSTER's reader proved to the Mac's
+BookManager, both 697): moved to archive/CLAUDE.023 in zip 698 - its "TO
+SEE" list is still open there.)
 
-Last number used: 695
+(Zip 698 - BookManager's calls to a reader and to Creator prove and sign
+(no Delphi program sends a token now): moved to archive/CLAUDE.023 in zip
+699 - NOT SEEN YET: its first try (17:27) met macOS's Local Network block
+(699); its "TO SEE" list is still open there.)
+
+(Zip 699 - BookManager says when macOS keeps it off the network: moved to
+archive/CLAUDE.023 in zip 700 - its "TO SEE" list is still open there;
+0.0.699 ran 17:34 - "Asking the device for its books...".)
+
+## Zip 700 (on top of zip 699): the Reader tab offers every library folder's books
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. BookManager only. Files:
+demos/BookManager/src/uManager.pas, notes/ui-design.md (9.1), CLAUDE.md
+(699 to the archive), archive/CLAUDE.023, demos/common/uVersion.pas (700).
+- 2026-12-06 17:35 the owner, BookManager 0.0.699 (Library tab:
+  Transcribed 0 books, /Volumes/SN770/Books 30 books; status "Asking the
+  device for its books..."): "Still no books listed / They're not in the
+  standard place as a book library folder has been added". The Reader
+  tab listed the fetch folder only (ui-design 9.1 said so).
+- FillPhoneBooks lists every LibraryFolders folder (the fetch folder and
+  those added), newest first; one that cannot be read is logged and left
+  out; filled again when a folder is added or removed.
+- STILL OFFERED (ui-design 8): the READER lists all its books to
+  BookManager (every storage place) - today its own Books folder only.
+- TO SEE: the Reader tab with MONSTER chosen lists the SN770's 30 books,
+  "(N new)" in its tab's name; a book sent - 698's TO SEE (the reader's
+  log: BookManager's /info?client=... first, /books, /upload, no 401).
+
+Last number used: 700

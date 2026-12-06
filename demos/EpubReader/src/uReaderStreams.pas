@@ -40,7 +40,7 @@ const
 type
   { Something changed that the form shows. }
   TReaderStreamsEvent = procedure of object;
-  { The tokens this reader holds, token=name a line (the form's
+  { The tokens this reader holds, token=id a line (the form's
     linkTokens). }
   TReaderTokensEvent = function: string of object;
   { The token for the BookManager AId called AName ('' = not paired) -
@@ -228,11 +228,11 @@ type
       silent goes) and OnLooked (a change kept while a menu was open is
       shown), every STREAM_LOOK_MS Look asking again. }
     procedure TimerTick(Sender: TObject);
-    { The token this reader gave the BookManager AName when they paired
-      ('' = not paired).
-      @param(AName  "BookManager on PC")
+    { The token this reader holds for the BookManager AId ('' = not
+      paired; by its id since zip 697).
+      @param(AId  its id)
       @returns(the token) }
-    function TokenFor(const AName: string): string;
+    function TokenFor(const AId: string): string;
     { The watch note: logged when it changes, OnWatchNote then. }
     procedure WatchNoted;
     { A BookManager's list came: OnListChanged. }
@@ -331,7 +331,7 @@ type
       paired by a ticket of the link site). }
     property OnUnpaired: TReaderPeerEvent read FOnUnpaired write FOnUnpaired;
     { The token for a BookManager heard (zip 649: by its id too - a
-      BookManager renamed stays paired); unassigned, TokenFor its name. }
+      BookManager renamed stays paired); unassigned, TokenFor its id. }
     property OnTokenOf: TReaderTokenOfEvent read FOnTokenOf write FOnTokenOf;
     { A BookManager's list of books came. }
     property OnListChanged: TReaderStreamsEvent read FOnListChanged write FOnListChanged;
@@ -834,7 +834,7 @@ begin
     FOnWatchNote;
 end;
 
-function TReaderStreams.TokenFor(const AName: string): string;
+function TReaderStreams.TokenFor(const AId: string): string;
 var
   Lines: TStringList;
   I: Integer;
@@ -844,14 +844,15 @@ begin
   Tokens := '';
   if Assigned(FOnTokens) then
     Tokens := FOnTokens();
-  if (AName = '') or (Tokens = '') then
+  if (AId = '') or (Tokens = '') then
     Exit;
-  // token=name a line; the last pairing's is the one BookManager keeps
+  // token=id a line (zip 697); the last pairing's is the one BookManager
+  // keeps
   Lines := TStringList.Create;
   try
     Lines.Text := Tokens;
     for I := Lines.Count - 1 downto 0 do
-      if (Lines.Names[I] <> '') and SameText(Lines.ValueFromIndex[I], AName) then
+      if (Lines.Names[I] <> '') and SameText(Trim(Lines.ValueFromIndex[I]), AId) then
         Exit(Lines.Names[I]);
   finally
     Lines.Free;
@@ -885,7 +886,7 @@ begin
     if Assigned(FOnTokenOf) then
       Token := FOnTokenOf(P.Id, P.Name)
     else
-      Token := TokenFor(P.Name);
+      Token := TokenFor(P.Id);
     // link 2 (zip 690, Link-protocol 12a): a paired BookManager proves the
     // pairing at this address before it is sent anything - the token, a
     // call, a ticket; until then (and when it does not, or speaks link 1)

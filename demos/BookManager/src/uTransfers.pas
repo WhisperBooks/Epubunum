@@ -40,6 +40,13 @@ type
     FItems: TDictionary<string, TLinkTarget>;
     { This program's name, sent when pairing. }
     FClientName: string;
+    { This program's id (zip 698; '' = not set yet): the clients call with
+      link 2's proofs as it. }
+    FMyId: string;
+    { Backing getter of MyId. }
+    function GetMyId: string;
+    { Backing setter of MyId. }
+    procedure SetMyId(const AValue: string);
   public
     { No builders yet.
       @param(AClientName  this program's name, e.g. 'BookManager on PC') }
@@ -60,6 +67,10 @@ type
     function NewClient(const AId: string): TLinkClient;
     { This program's name, sent when pairing. }
     property ClientName: string read FClientName;
+    { This program's id (zip 698): NewClient's clients prove the pairing
+      first and sign every call (link 2) - the token is never sent. Set
+      once BookManager's id is known. Any thread. }
+    property MyId: string read GetMyId write SetMyId;
   end;
 
   { Which way a transfer goes. }
@@ -340,6 +351,7 @@ end;
 function TLinkTargets.NewClient(const AId: string): TLinkClient;
 var
   T: TLinkTarget;
+  Me: string;
 begin
   Result := nil;
   if (AId = '') or not Get(AId, T) or (T.Host = '') or (T.Port = 0) or (T.Token = '') then
@@ -347,6 +359,33 @@ begin
   Result := TLinkClient.Create(T.Host, T.Port, FClientName, T.Token);
   if T.ConnectTimeout > 0 then
     Result.ConnectTimeout := T.ConnectTimeout;
+  // link 2 (zip 698, Link-protocol 12): the device proves the pairing
+  // before anything is sent, every call is signed - the token never goes
+  // out. One that does not prove it gets nothing ("not paired - ..." when
+  // it holds no pairing with this BookManager: paired again)
+  Me := MyId;
+  if Me <> '' then
+    Result.UseLink2(Me, AId);
+end;
+
+function TLinkTargets.GetMyId: string;
+begin
+  FLock.Enter;
+  try
+    Result := FMyId;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TLinkTargets.SetMyId(const AValue: string);
+begin
+  FLock.Enter;
+  try
+    FMyId := AValue;
+  finally
+    FLock.Leave;
+  end;
 end;
 
 { TTransferWorker }

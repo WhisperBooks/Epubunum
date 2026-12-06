@@ -35,6 +35,10 @@ type
   TReaderLinkEvent = procedure of object;
   { Something for the form, with a text (the tokens, a client, a file). }
   TReaderLinkTextEvent = procedure(const AText: string) of object;
+  { A BookManager was paired: its id (what its token is kept under - zip
+    697; its name when it gave no id, a BookManager from before) and its
+    name. }
+  TReaderLinkPairedEvent = procedure(const AId, AName: string) of object;
 
   { The link: from Get books from BookManager to Done, Cancel,
     BookManager's goodbye or the app left, again and again (Start / Stop);
@@ -76,7 +80,7 @@ type
     { Backing field of OnTokens. }
     FOnTokens: TReaderLinkTextEvent;
     { Backing field of OnPaired. }
-    FOnPaired: TReaderLinkTextEvent;
+    FOnPaired: TReaderLinkPairedEvent;
     { Backing field of OnReceived. }
     FOnReceived: TReaderLinkTextEvent;
     { Backing field of OnBye. }
@@ -94,8 +98,11 @@ type
     procedure ServerUploadProgress(const AName, ABatch: string; ADone, ATotal: Int64);
     { A BookManager asks to pair: the code in the panel, with Refuse. }
     procedure ServerPairCode(const AClient, ACode: string);
-    { A BookManager was paired: its token kept. }
-    procedure ServerPaired(const AClient, AToken: string);
+    { A BookManager was paired: its token kept (token=id; zip 697).
+      @param(AClient  what the token is kept under: its id)
+      @param(AName  its name)
+      @param(AToken  the token) }
+    procedure ServerPaired(const AClient, AName, AToken: string);
     { The code shown no longer works (five wrong codes). }
     procedure ServerPairEnded(const AClient, AWhy: string);
     { A book arrived: in the library. }
@@ -117,7 +124,7 @@ type
       @param(AName  this reader's name on the link ("iPad"))
       @param(AId  this reader's id (kept: BookManager knows it by it))
       @param(ABooksFolder  where books come (FBooksFolder))
-      @param(ATokens  the BookManagers paired, token=name a line)
+      @param(ATokens  the BookManagers paired, token=id a line - zip 697)
       @param(ADeviceWord  'TV', 'iPad', 'phone' - for the panel)
       @param(AStreamFinder  the streaming finder (a TV, an iPhone / iPad),
         nil = a finder of the link's own)
@@ -152,11 +159,12 @@ type
     property OnShow: TReaderLinkEvent read FOnShow write FOnShow;
     { The panel shown again if it is showing. }
     property OnRefresh: TReaderLinkEvent read FOnRefresh write FOnRefresh;
-    { A pairing: the tokens to keep (token=name a line). }
+    { A pairing: the tokens to keep (token=id a line; zip 697). }
     property OnTokens: TReaderLinkTextEvent read FOnTokens write FOnTokens;
-    { A BookManager was paired (its name), after the tokens and the status
-      (a TV streams it from now on: the form may say so in Status). }
-    property OnPaired: TReaderLinkTextEvent read FOnPaired write FOnPaired;
+    { A BookManager was paired (its id and name), after the tokens and the
+      status (a TV streams it from now on: the form may say so in
+      Status). }
+    property OnPaired: TReaderLinkPairedEvent read FOnPaired write FOnPaired;
     { A book arrived (its file), before the panel is shown again. }
     property OnReceived: TReaderLinkTextEvent read FOnReceived write FOnReceived;
     { BookManager said goodbye (a call, or on the network: set before
@@ -390,20 +398,20 @@ begin
   DoShow;
 end;
 
-procedure TReaderLink.ServerPaired(const AClient, AToken: string);
+procedure TReaderLink.ServerPaired(const AClient, AName, AToken: string);
 begin
   if FServer = nil then
     Exit;
   if Assigned(FOnTokens) then
     FOnTokens(FServer.TokensText);
-  DebugLog('link: paired with ' + AClient);
+  DebugLog(Format('link: paired with %s (kept under %s)', [AName, AClient]));
   FCode := '';
   FActive := True;
-  FStatus := 'Paired with ' + AClient + ': drop books on its Reader tab, or Send all new. They ' +
+  FStatus := 'Paired with ' + AName + ': drop books on its Reader tab, or Send all new. They ' +
     'come into the library as they arrive.';
   // a TV: the BookManager's books streamed from now on (the form's)
   if Assigned(FOnPaired) then
-    FOnPaired(AClient);
+    FOnPaired(AClient, AName);
   DoShow;
 end;
 

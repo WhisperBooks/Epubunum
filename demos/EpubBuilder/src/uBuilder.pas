@@ -1254,8 +1254,12 @@ type
     { FLink: a program asks to pair - the code shown (told in Big
       Picture). }
     procedure LinkPairCode(const AClient, ACode: string);
-    { FLink: a program was paired - the tokens kept in the settings. }
-    procedure LinkPaired(const AClient, AToken: string);
+    { FLink: a program was paired - the tokens kept in the settings.
+      @param(AClient  what its token is kept under (its id when it gave
+        one - zip 697))
+      @param(AName  its name)
+      @param(AToken  its token) }
+    procedure LinkPaired(const AClient, AName, AToken: string);
     { FLink: a file arrived - logged. }
     procedure LinkReceived(const AKind, AFileName: string);
     { The books transcribed already, by BookKey (sorted; the caller frees
@@ -9729,12 +9733,12 @@ begin
   HidePairing(Format('Pairing with %s ended: %s.', [AClient, AWhy]));
 end;
 
-procedure TfrmBuilder.LinkPaired(const AClient, AToken: string);
+procedure TfrmBuilder.LinkPaired(const AClient, AName, AToken: string);
 var
   Ini: TMemIniFile;
 begin
   HidePairing('');
-  LogLine(Format('Paired: %s can now send books and audio and get the books made.', [AClient]));
+  LogLine(Format('Paired: %s can now send books and audio and get the books made.', [AName]));
   try
     Ini := TMemIniFile.Create(SettingsFile, TEncoding.UTF8);
     try

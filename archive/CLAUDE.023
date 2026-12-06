@@ -586,3 +586,178 @@ demos/common/uVersion.pas (694).
   ...", "serve: ...", "link: ..."), a reader's calls appearing each
   second ("serve: GET /books from ...", "paired: ... calls from ...");
   with a Creator connected, its lines with "Creator: " before them.
+
+## Zip 695 (on top of zip 694): link 2, 3 of N - a pairing by ticket sends no token
+NO PACKAGE REBUILD. No .dproj.
+
+    =====> STEAM REBUILD NEEDED <=====
+
+BookManager, EpubReader and EpubBuilder (demos/common/uLink.pas,
+uLinkSite.pas). NOT COMPILED. UPLOAD THE LINK SITE'S web/link/lib.php,
+web/link/api/ticket.php and web/link/api/check.php FIRST (no database
+change, no settings change). Files: web/link/lib.php (ln_ticket_secret),
+web/link/api/ticket.php and check.php ("secret"), web/link/README.md,
+tools/test_link.py (the secret: given, the same at both, not kept - all
+passed here), demos/common/uLinkSite.pas (TLinkSite.Ticket's ASecret,
+TLinkSiteInstall.Secret), demos/common/uLink.pas (TLinkTicketCheck gives
+the install id and the secret; LinkTicketToken, LinkPairedProof,
+LinkSiteIdOf; /pair/ticket with a nonce: kept under the site's install
+id, the token made from the secret, a proof answered - a link 2 caller
+never gets a token; TLinkClient.PairTicket(ticket, secret, my id, peer
+id)), demos/BookManager/src/uManager.pas (ManagerTicketCheck;
+PairWithTicket), demos/EpubBuilder/src/uBuilder.pas (SiteTicketCheck),
+demos/EpubReader/src/uMain.pas (PairByTicket), notes/Link-protocol.md
+(6b, the table, 12, 12c: the salt as the key, as built, a TEST VECTOR),
+notes/book-server.md (4.1, 6.2), CLAUDE.md (693 - 694 to the archive),
+archive/CLAUDE.023 + INDEX.md, demos/common/uVersion.pas (695).
+- 2026-12-06 15:52 the owner: "next" (after 694).
+- THE SITE: secret = HMAC-SHA256("ticket secret|" + ticket, salt) - made
+  again each time, kept nowhere.
+- THE SERVERS (BookManager for readers, Creator for BookManager): a
+  /pair/ticket with &nonce= -> the pairing kept under the install id the
+  site names (book-server.md 4.1's cure, for link 2), K = first 32 hex of
+  HMAC(secret, "link2 token <server id> <client id>"), answer {"ok":true,
+  "proof": HMAC(K, "link2 paired <nonce>")}; no secret from the site ->
+  403 "needs updating"; without &nonce= (link 1) as before.
+- THE CLIENTS (the reader -> BookManager, BookManager -> Creator): no
+  secret, nothing asked; the proof checked, the token made here; a token
+  in the answer refused ("an older build - it needs updating").
+- TO SEE (the site uploaded; BookManager, Creator and the reader 695):
+  - a reader paired by ticket afresh (Sign out of the link site, then the
+    code again; or a BookManager forgotten): the reader's log "link site:
+    paired by ticket with ..." as before, then "proved our pairing (link 2)" and the
+    books - BookManager's [Paired] line under the reader's id;
+  - BookManager -> Creator: Pair... with both in one account - "Paired
+    without a code";
+  - a reader of 695 with the site NOT updated: "the link site gave no
+    secret with the ticket - it needs updating" in its log.
+
+- SEEN 2026-12-06 16:24 (EpubReader and BookManager 0.0.695): Sign out of
+  the link site ("2 pairing(s) made by its tickets forgotten"), the code
+  claimed 16:24:22, the Pi refused before a ticket ("it speaks link 1"),
+  the Mac "paired by ticket ... - no code typed" 16:24:23.668 and "proved
+  our pairing (link 2)" 0.25 s later, its 30 books; BookManager: "POST
+  /pair/ticket ... a ticket of the link site is good ... paired itself".
+  The site's three files were up (no secret, no pairing). Not reported:
+  BookManager -> Creator.
+
+## Zip 696 (on top of zip 695): link 2 on every server - notes only
+NO PACKAGE REBUILD. No .dproj. No code but the build number. Files:
+notes/Link-protocol.md (12: built and seen everywhere - the Delphi
+programs, web/link, bookmanagerd), CLAUDE.md (695 to the archive),
+archive/CLAUDE.023 + INDEX.md, demos/common/uVersion.pas (696).
+- 2026-12-06 16:31 - 16:54 the work was in fpcBookManager (deliveries 26:
+  link 2 in bookmanagerd, its own SHA-256 / HMAC; 27: notes) - 16:54 the
+  owner: "Everything works". These are the notes it owed here.
+- 16:39 the owner asked whether the server would run on a Raspberry Pi
+  Zero 2 W: yes as far as can be said untried (fpcBookManager's CLAUDE.md
+  delivery 27 has the answer and its limits: 2.4 GHz Wi-Fi only, one
+  USB 2.0 port).
+
+## Zip 697 (on top of zip 696): pairings kept by the BookManager's id - BookManager's calls to a reader, 1 of 2
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED.
+
+    =====> STEAM REBUILD NEEDED <=====
+
+BookManager, EpubReader AND EpubBuilder (demos/common/uLink.pas: the
+pairing event and /pair's id). Files: demos/common/uLink.pas,
+demos/BookManager/src/uManager.pas, demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubReader/src/uMain.pas, uReaderLink.pas, uReaderStreams.pas,
+uReaderSettings.pas, notes/Link-protocol.md (5's /pair rows, 6, 12's
+WHAT IS BUILT), notes/book-server.md (6.1), notes/ui-design.md (3.11: the
+tooltip - not seen), CLAUDE.md (696 to the archive), archive/CLAUDE.023,
+demos/common/uVersion.pas (697).
+- 2026-12-06 17:00 the owner: "Devices can start from scratch when we
+  update them in a bit". So the reader keeps its pairings by the
+  BookManager's ID ONLY and nothing by name is carried over beyond what the
+  old "linkIds" knew.
+- uLink: LinkIsId (a UUID, with or without its '-'). /pair takes `id=` (the
+  caller's id; bookmanagerd sends it already) and /pair/confirm keeps the
+  token under it (token=name still for a caller that gives none).
+  OnPaired is (AClient = what the token is kept under, AName, AToken) -
+  the three handlers changed. TLinkClient.PairAsk / PairConfirm take the
+  caller's id.
+- BookManager gives FManagerId when it pairs by code, with a reader and
+  with EpubBuilder (EpubBuilder logs the name, keeps token=id).
+- The reader: FLinkTokens is token=<BookManager id> lines; FLinkIds is gone
+  (the old "linkIds" is read once, never written); FLinkNames (id=name,
+  "linkNames") only for the name of one paired and away. At the start
+  PairingsById changes a token=name line over by the old linkIds, or
+  forgets it ("link: the pairing with "X" is forgotten - its id was never
+  learnt ... pair with it again"; then "link: pairings kept by the
+  BookManager's id now - N moved over, M forgotten"). StreamTokenOf /
+  TokenFor by id only. A pairing by code: "link: paired with <name> (kept
+  under <id>)"; one from a BookManager that gave no id: "... gave no id
+  when it paired - it needs updating".
+- THE READER'S /info CAN NOW PROVE A PAIRING TO BOOKMANAGER (its server
+  finds K by BookManager's id) - nothing asks yet: 698 makes BookManager's
+  calls to a reader proved and signed (TLinkClient.Prove + UseLink2 in
+  uManager's and uTransfers' clients; a reader that does not prove is not
+  sent the token).
+- TO SEE: the first start of 697's reader logs the change-over line (a
+  pairing moved over, or forgotten); a pairing kept by ticket still lists
+  the Mac's books after it; a NEW pairing by code from BookManager 697
+  (Reader tab, Pair...) - "link: paired with BookManager on ... (kept
+  under <id>)" and its books in Private; Sign out of the link site still
+  forgets the ticket pairings; the link panel's rows show a paired
+  BookManager away by its name (not "BookManager <id>"). BookManager ->
+  EpubBuilder by code: EpubBuilder's log "Paired: BookManager on ...".
+- KNOWN: a reader 697 and a BookManager before it: a pairing by code is
+  kept by name and streams nothing - both are built together.
+
+## Zip 698 (on top of zip 697): BookManager's calls prove and sign - link 2, BookManager's calls to a reader, 2 of 2
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED.
+
+    =====> STEAM REBUILD NEEDED <=====
+
+BookManager, EpubReader AND EpubBuilder (demos/common/uLink.pas). Files:
+demos/common/uLink.pas, demos/BookManager/src/uTransfers.pas,
+demos/BookManager/src/uManager.pas, notes/Link-protocol.md (12's WHAT IS
+BUILT), CLAUDE.md (697 to the archive), archive/CLAUDE.023,
+demos/common/uVersion.pas (698).
+- 2026-12-06 17:14 the owner, BookManager's log on the Mac (17:10 - 17:12):
+  MONSTER's reader /info then /books - "Reader + Manager = 697" (17:15).
+- TLinkTargets.MyId (set to FManagerId at the start): NewClient's clients
+  - every call BookManager makes to a reader or to EpubBuilder (the
+  poller, the transfers) - UseLink2: proved first (LinkSessionFor), signed,
+  the token never sent. SayGoodbye's /bye the same.
+- LinkSessionFor: a server that holds no pairing with the caller (its
+  /info has no proof) raises "not paired - <host:port> holds no pairing
+  with this program" - BookManager's poll handlers forget the pairing and
+  say "... no longer knows this BookManager: Pair... again", as after link
+  1's 401. Any other failure: "<host:port> did not prove our pairing -
+  <why>", nothing sent.
+- TO SEE: a book sent to a reader with its link panel open (Reader tab):
+  the reader's log shows BookManager's /info?client=<its id>&nonce=...
+  first, then its /books and /upload; no 401 either side; the book
+  whole in the library. EpubBuilder: a
+  pairing made before 697 (kept under BookManager's name) - "EpubBuilder on
+  X no longer knows this BookManager: press Pair... again", then Pair...
+  (697 keeps it under the id) and a book sent / fetched. A reader whose
+  pairing was forgotten at 697's start: BookManager says the device no
+  longer knows it, pairs again.
+
+## Zip 699 (on top of zip 698): BookManager says when macOS keeps it off the network
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. BookManager only (no Steam
+rebuild of the others). Files: demos/BookManager/src/uManager.pas,
+notes/ui-design.md (5's Local Network bullet, 8, 9.8), CLAUDE.md (698 to
+the archive), archive/CLAUDE.023, demos/common/uVersion.pas (699).
+- 2026-12-06 17:28 the owner, BookManager 0.0.698 on the Mac (built 17:23),
+  Reader tab, MONSTER: "No answer: 192.168.1.63:47821: Socket Error #...
+  No route to host" - "No route to host, no books listed - they're in a
+  folder on an external drive". MONSTER's reader (17:26 - 17:28): its link
+  panel open, BookManager heard, NO call from BookManager came. The same as
+  2026-12-05 13:31: macOS's Local Network permission, lost with the new
+  build. Told: System Settings > Privacy & Security > Local Network >
+  BookManager (off and on again), restart. 17:29: "OK, fix manager".
+- NetBlocked(AError) (a Mac only): "No route to host" / "Socket Error #
+  65" from a device that announces itself. The device's row (Reader tab,
+  Creator's) says "Blocked by macOS: Local Network permission (see
+  below)"; the status line says where to turn it on.
+- OFFERED, NOT ANSWERED (ui-design 8): the reader lists all its books
+  (every storage place, the folders chosen) to BookManager - today its
+  own Books folder only.
+- TO SEE: with the permission off, the row and the status line; with it
+  on (off and on again, BookManager restarted), MONSTER's link panel
+  open: 698's TO SEE (BookManager's /info?client=... then /books in the
+  reader's log, no 401).

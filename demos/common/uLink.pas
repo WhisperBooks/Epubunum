@@ -29,7 +29,7 @@
   Calls (JSON unless a file):
   @unorderedList(
     @item(GET /info - who it is (no token needed);)
-    @item(POST /pair?client=NAME, POST /pair/confirm?client=NAME&code=N;)
+    @item(POST /pair?client=NAME&id=ID, POST /pair/confirm?client=NAME&id=ID&code=N;)
     @item(POST /pair/ticket?client=NAME&ticket=T - pairing without the
       code, for two installations of one account of the link site
       (uLinkSite): the token at once, when @link(TLinkServer.TicketCheck)
@@ -187,8 +187,10 @@ type
 
   { The builder shows a pairing code: AClient asked, ACode is the code. }
   TLinkPairCodeEvent = procedure(const AClient, ACode: string) of object;
-  { A program was paired: its name and token (to keep). }
-  TLinkPairedEvent = procedure(const AClient, AToken: string) of object;
+  { A program was paired: what its token is kept under (AClient - its id
+    when it gave one, zip 697; else its name), the name it gave (AName, to
+    show) and the token (to keep). }
+  TLinkPairedEvent = procedure(const AClient, AName, AToken: string) of object;
   { The code offered to AClient no longer works, without a pairing:
     AWhy (five wrong codes). }
   TLinkPairEndedEvent = procedure(const AClient, AWhy: string) of object;
@@ -272,12 +274,16 @@ type
     FLog: TStringList;
     { The number of the first line in FLog. }
     FLogBase: Integer;
-    { The paired programs: token=name. }
+    { The paired programs: token=id (token=name: a program that gave no
+      id when it paired - zip 697). }
     FTokens: TStringList;
     { The pairing code offered now ('' = none). }
     FPairCode: string;
     { The program it was offered to. }
     FPairClient: string;
+    { Its id when it gave one (zip 697; '' = none): its token is kept
+      under it. }
+    FPairClientId: string;
     { Until when the code is good. }
     FPairUntil: TDateTime;
     { Wrong codes sent for FPairCode. }
@@ -439,9 +445,11 @@ type
     procedure SetStatus(const AJson: string);
     { A log line (sent by /log). }
     procedure AddLog(const ALine: string);
-    { The paired programs, token=name a line (from the settings). }
+    { The paired programs, token=id a line (token=name: one from before
+      zip 697; from the settings). }
     procedure SetTokens(const AText: string);
-    { The paired programs, token=name a line (to keep). }
+    { The paired programs, token=id a line (token=name: one from before
+      zip 697; to keep). }
     function TokensText: string;
     { The code offered is refused (the builder's Refuse connection): the
       program asking is told so; it may ask again. }
@@ -760,10 +768,15 @@ type
     { Says this program is closing (POST /bye; paired only) - a phone's link
       panel closes. }
     procedure Bye;
-    { Asks to pair: the builder shows a code. }
-    procedure PairAsk;
-    { Sends the code shown: the token (also kept in Token). }
-    function PairConfirm(const ACode: string): string;
+    { Asks to pair: the builder shows a code.
+      @param(AMyId  this program's id (zip 697): the builder keeps the
+        token under it - what link 2 proves the pairing by; '' = none
+        given, kept under the name) }
+    procedure PairAsk(const AMyId: string = '');
+    { Sends the code shown: the token (also kept in Token).
+      @param(ACode  the code)
+      @param(AMyId  this program's id, as given to PairAsk) }
+    function PairConfirm(const ACode: string; const AMyId: string = ''): string;
     { Pairs without a code: hands over ATicket, which the link site gave
       this program for that builder (uLinkSite's TLinkSite.Ticket, asked
       with the id of the builder's /info). Link 2 (zip 695, Link-protocol
@@ -902,6 +915,12 @@ function LinkNonce: string;
   @param(AText  what a caller sent)
   @returns(the answer) }
 function LinkIsNonce(const AText: string): Boolean;
+
+{ Whether AText is a program's id as the link uses them (zip 697): a
+  UUID - 32 hex digits, with or without its four '-' (no braces).
+  @param(AText  the text)
+  @returns(the answer) }
+function LinkIsId(const AText: string): Boolean;
 
 { The proof a server of link 2 gives in /info (Link-protocol 12a):
   HMAC(token, "link2 server <server id> <caller id> <nonce> <address>"),
@@ -1074,6 +1093,10 @@ uses
   System.Hash;
 
 const
+  { What Prove says of a server that holds no pairing with the caller -
+    LinkSessionFor raises "not paired - ..." for it (zip 698): the caller
+    forgets the pairing and pairs again, as after link 1's 401. }
+  LINK_WHY_NO_PAIRING = 'holds no pairing with this program';
   { Book files. }
   BOOK_EXTS: array[0..4] of string = ('.epub', '.mobi', '.prc', '.azw', '.azw3');
   { Audio files. }
@@ -1744,6 +1767,22 @@ begin
   Result := True;
 end;
 
+function LinkIsId(const AText: string): Boolean;
+var
+  S: string;
+begin
+  // 32 hex digits, or a UUID's 36 with '-' at 9, 14, 19 and 24
+  if Length(AText) = 36 then
+  begin
+    if (AText[9] <> '-') or (AText[14] <> '-') or (AText[19] <> '-') or (AText[24] <> '-') then
+      Exit(False);
+    S := AText.Replace('-', '');
+  end
+  else
+    S := AText;
+  Result := LinkIsNonce(S);
+end;
+
 function LinkServerProof(const AToken, AServerId, AClientId, ANonce, AAddress: string): string;
 begin
   Result := LinkHmac(LowerCase(AToken), 'link2 server ' + LowerCase(AServerId) + ' ' + LowerCase(AClientId) + ' ' +
@@ -2006,7 +2045,13 @@ begin
     Client.ConnectTimeout := LINK_CONNECT_MS;
     Client.ReadTimeout := 10000;
     if Client.Prove(AMyId, AToken, APeerId, Why) <> lkProved then
+    begin
+      // it forgot the pairing (its settings reset, paired again elsewhere):
+      // said as link 1's 401 says it, so the caller pairs again (zip 698)
+      if Why = LINK_WHY_NO_PAIRING then
+        raise ELinkError.CreateFmt('not paired - %s:%d %s', [AHost, APort, Why]);
       raise ELinkError.CreateFmt('%s:%d did not prove our pairing - %s', [AHost, APort, Why]);
+    end;
   finally
     Client.Free;
   end;
@@ -3326,6 +3371,9 @@ var
   ProofClient, Nonce, PairToken, Here: string;
   // (zip 692: why a link 2 call was refused)
   LinkErr: string;
+  // (zip 697: the id a program pairing by code gave; not ClientId - a
+  // closure queued above may hold that one)
+  PairId, PairName: string;
 begin
   Doc := LowerCase(ARequestInfo.Document);
   Token := ARequestInfo.RawHeaders.Values['X-Link-Token'];
@@ -3431,6 +3479,11 @@ begin
       Client := SafeClient(QueryValue(ARequestInfo, 'client'));
       if Client = '' then
         Client := ARequestInfo.RemoteIP;
+      // its id (zip 697): its token is kept under it - a program's name is
+      // anybody's, and the id is what link 2 proves a pairing by
+      PairId := LowerCase(Trim(QueryValue(ARequestInfo, 'id')));
+      if not LinkIsId(PairId) then
+        PairId := '';
       Shown := False;
       Tick := TThread.GetTickCount64;
       // /pair needs no token, so anyone on the network can call it: a new
@@ -3459,6 +3512,7 @@ begin
         begin
           FPairCode := NewPairCode;
           FPairClient := Client;
+          FPairClientId := PairId;
           FPairUntil := IncMinute(Now, LINK_PAIR_MINUTES);
           FPairWrong := 0;
           FPairRefused := False;
@@ -3494,6 +3548,7 @@ begin
     begin
       Client := SafeClient(QueryValue(ARequestInfo, 'client'));
       Code := Trim(QueryValue(ARequestInfo, 'code'));
+      PairId := '';
       Ended := False;
       FLock.Enter;
       try
@@ -3530,7 +3585,13 @@ begin
           Token := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').Replace('-', '').ToLower;
           if Client = '' then
             Client := FPairClient;
-          FTokens.Add(Token + '=' + Client);
+          // kept under the id the program gave when it asked (zip 697),
+          // else - a program from before - under its name
+          PairId := FPairClientId;
+          if PairId <> '' then
+            FTokens.Add(Token + '=' + PairId)
+          else
+            FTokens.Add(Token + '=' + Client);
         end;
       finally
         FLock.Leave;
@@ -3550,6 +3611,10 @@ begin
         SendError(AResponseInfo, 403, Why);
         Exit;
       end;
+      // what the token is kept under, and the name to show
+      PairName := Client;
+      if PairId = '' then
+        PairId := Client;
       if Assigned(FOnPaired) then
       begin
         PairedEvent := FOnPaired;
@@ -3557,7 +3622,7 @@ begin
           TThread.Queue(nil,
             procedure
             begin
-              PairedEvent(Client, Token);
+              PairedEvent(PairId, PairName, Token);
             end);
       end;
       O := TJSONObject.Create;
@@ -3661,6 +3726,9 @@ begin
           Exit;
         end;
         Client := NamedId;
+        PairName := SafeClient(Named);
+        if PairName = '' then
+          PairName := Client;
         Token := LinkTicketToken(Secret, FId, NamedId);
         FLock.Enter;
         try
@@ -3675,7 +3743,7 @@ begin
             TThread.Queue(nil,
               procedure
               begin
-                PairedEvent(Client, Token);
+                PairedEvent(Client, PairName, Token);
               end);
         end;
         O := TJSONObject.Create;
@@ -3704,7 +3772,7 @@ begin
           TThread.Queue(nil,
             procedure
             begin
-              PairedEvent(Client, Token);
+              PairedEvent(Client, Client, Token);
             end);
       end;
       O := TJSONObject.Create;
@@ -4821,7 +4889,7 @@ begin
   if not SameText(Id, APeerId) then
     AWhy := Format('answers at %s as another id (%s)', [Addr, LinkTidy(Id)])
   else if Got = '' then
-    AWhy := 'holds no pairing with this program'
+    AWhy := LINK_WHY_NO_PAIRING
   else
   begin
     Want := LinkServerProof(AToken, Id, AMyId, Nonce, Addr);
@@ -4841,16 +4909,25 @@ begin
   PostJson('/bye').Free;
 end;
 
-procedure TLinkClient.PairAsk;
+procedure TLinkClient.PairAsk(const AMyId: string);
+var
+  Id: string;
 begin
-  PostJson('/pair?client=' + TNetEncoding.URL.Encode(FClient)).Free;
+  Id := '';
+  if AMyId <> '' then
+    Id := '&id=' + TNetEncoding.URL.Encode(LowerCase(AMyId));
+  PostJson('/pair?client=' + TNetEncoding.URL.Encode(FClient) + Id).Free;
 end;
 
-function TLinkClient.PairConfirm(const ACode: string): string;
+function TLinkClient.PairConfirm(const ACode: string; const AMyId: string): string;
 var
   O: TJSONObject;
+  Id: string;
 begin
-  O := PostJson('/pair/confirm?client=' + TNetEncoding.URL.Encode(FClient) + '&code=' +
+  Id := '';
+  if AMyId <> '' then
+    Id := '&id=' + TNetEncoding.URL.Encode(LowerCase(AMyId));
+  O := PostJson('/pair/confirm?client=' + TNetEncoding.URL.Encode(FClient) + Id + '&code=' +
     TNetEncoding.URL.Encode(Trim(ACode)));
   try
     Result := '';

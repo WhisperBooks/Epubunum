@@ -357,7 +357,9 @@ in front, when a library is chosen, when a list arrives:
    2026-12-05 12:14 on the Deck (0.0.666: the tooltip of Ender's Shadow,
    over the About box too - FMX showed the hint with ShowHint off).
    0.0.667: a cover has NO hint text at all in Big Picture, on the Deck
-   (in Game Mode or not) and in a touch build; not seen. SEEN WORKING
+   (in Game Mode or not) and in a touch build; not seen (the owner
+   2026-12-06 17:04, asked: "I think the tooltip only affected windows" -
+   his Steam deploy of 0.0.696 next; TO SEE there: none on the Deck). SEEN WORKING
    the same day: a downloaded open book marked "Downloaded" (3.6, 664).
 12. **A swipe up / down scrolls the library on every touch screen**
    (DECIDED 2026-12-05 11:18, the owner: "It would also be nice if touch
@@ -1124,8 +1126,8 @@ and typed on the other.
   reader and its books are unavailable everywhere; given (13:46), it
   paired at once. A BookManager built on the Mac through PAServer may
   lose the permission at each build. What the readers show meanwhile:
-  "paired - not answering". OFFERED, not answered (8): BookManager saying
-  so in its own window (9) rather than only in its log.
+  "paired - not answering". BookManager says so in its own window (9.8):
+  BUILT 0.0.699.
 - **"In touch with BookManager" only for a paired one** (zip 660, the
   code review of 2026-12-05 - not the owner's words): the link panel
   said so, and let Done be chosen, after ANY call that reached the
@@ -1335,7 +1337,7 @@ Already DECIDED and BUILT, whatever the menus become:
 | This book: Download / Remove (6) | 0.0.648 + 651 (not seen) | 0.0.648 + 651 (648 seen: no mark - mended in 651) | since 0.0.588 | n/a (keeps no files) | n/a (keeps no files) |
 | Choice waits for a pairing (1.5) | 0.0.560 | 0.0.560 | 0.0.560, not run | not checked | not checked |
 | Downloaded never Cached (3.6) | 0.0.664 | 0.0.664 (seen) | 0.0.664, not run | n/a (keeps no files) | n/a (keeps no files) |
-| No tooltips but a window's mouse (3.11) | a window keeps them | 0.0.667 (seen) | 0.0.667 | not checked | not checked |
+| No tooltips but a window's mouse (3.11) | a window keeps them | 0.0.667 (not seen - 3.11) | 0.0.667 | not checked | not checked |
 | A swipe / drag scrolls the library (3.12) | 0.0.665 (the mouse drags) | 0.0.665 | yes (touch builds) | no touch screen | no touch screen |
 | A cover always chosen: the book just read, a new library's first (3.5) | 0.0.689 | 0.0.689 | 0.0.689 | TO CHECK | TO CHECK |
 | No book open behind the library (3.13) | 0.0.687 | 0.0.687 | 0.0.687 | TO CHECK | TO CHECK |
@@ -1413,8 +1415,11 @@ where they were the only record - the owner's to take up or drop):
   loaded when the library is drawn; not measured.
 - THE SYSTEM DRIVE AS A PLACE (Windows' C:) - asked 2026-12-05 14:34 (3,
   Storage 2).
-- BOOKMANAGER ON A MAC WITHOUT ITS LOCAL NETWORK PERMISSION saying so in
-  its own window (5; seen only in its log, 13:31).
+- THE READER LISTS ALL ITS BOOKS TO BOOKMANAGER (offered 2026-12-06
+  17:28, after "no books listed - they're in a folder on an external
+  drive"): the reader's link serves its own Books folder only, so
+  BookManager's Reader tab misses the books in the other storage places
+  and the folders chosen, and Send all new could send them again.
 - AN UNAVAILABLE BOOK'S THIS BOOK naming its server ("On Mac mini - not
   on the network now") (5).
 
@@ -1434,8 +1439,12 @@ UI changes belong in notes/ui-design.md").
    again. A folder in the library already, or inside one, is not added.
    BUILT 0.0.640, SEEN on the Mac mini (/Volumes/SN770/Books, 30 books,
    streamed to MONSTER). bookmanagerd (the Pi) has the same in its admin
-   program's Library tab. Send to phone (the Reader tab) still offers
-   the fetch folder's books only.
+   program's Library tab. The Reader tab (sending books to a device)
+   offers the books of EVERY library folder since 0.0.700 (the owner
+   2026-12-06 17:35: "Still no books listed ... They're not in the
+   standard place as a book library folder has been added" - it offered
+   the fetch folder's only), newest first; a folder that cannot be read
+   now is left out. BUILT 0.0.700, not compiled.
 2. **Account...** (the link site) is on the EpubBuilder row of the
    Creator tab - since 0.0.636 it is also what lets READERS pair by
    ticket, so its place there misleads (the owner asked "The account
@@ -1498,3 +1507,15 @@ UI changes belong in notes/ui-design.md").
    each second's - and, while a Creator is connected, its lines with
    "Creator: " before each, in one list; the last 5000 kept; the tab's
    name stays "Log". BUILT 0.0.694, not compiled.
+8. **macOS keeping BookManager off the network is said in its window**
+   (offered 2026-12-05 after 13:31; DECIDED 2026-12-06 17:29 - the owner,
+   after the second time ("No route to host, no books listed"): "OK, fix
+   manager"): a call to a device that announces itself failing with
+   "No route to host" (Socket Error # 65) on a Mac - the Local Network
+   permission missing, often after a new build - shows "Blocked by macOS:
+   Local Network permission (see below)" in the device's row (Reader tab;
+   Creator's the same) and in the status line "macOS is keeping
+   BookManager off your network: System Settings > Privacy & Security >
+   Local Network > BookManager on (after a new build: off, then on
+   again), then start BookManager again." Only on a Mac. BUILT 0.0.699,
+   not compiled.

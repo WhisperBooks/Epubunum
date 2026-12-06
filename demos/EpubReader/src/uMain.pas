@@ -417,13 +417,13 @@ type
     FLinkFrom: Integer;
     { This reader's id on the link (made once; saved as "linkId"). }
     FLinkId: string;
-    { The BookManagers paired, token=name a line (saved as
-      "linkTokens"). }
+    { The BookManagers paired, token=id a line (saved as "linkTokens";
+      zip 697 - before it token=name, changed over at the start by
+      PairingsById). }
     FLinkTokens: string;
-    { Each paired BookManager's id with its token, id=token a line (saved
-      as "linkIds"; zip 649): learnt when it is heard by its name, used
-      when it is renamed. }
-    FLinkIds: string;
+    { The name each paired BookManager was last heard by, id=name a line
+      (saved as "linkNames"; zip 697): shown for one not on the network. }
+    FLinkNames: string;
     { The link site (link.epubunum.com; zip 638): this reader's key there
       ('' = not made known yet; saved as "siteKey"). A SECRET: never
       logged. }
@@ -1056,10 +1056,6 @@ type
     FMoveFrame: TProgressFrame;
     { Cancel asked (read by the copy's thread). }
     FMoveCancel: Boolean;
-    { The BookManager ids whose token by name was not taken because the
-      token is another id's (zip 690, StreamTokenOf): logged once a run,
-      one a line. }
-    FTokenOtherSaid: string;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1178,7 +1174,7 @@ type
     procedure ShowLinkPanel;
     { This reader's id on the link (FLinkId) made, once, and saved. }
     procedure EnsureLinkId;
-    { A BookManager is paired: FLinkTokens has a token=name line.
+    { A BookManager is paired: FLinkTokens has a token line.
       @returns(the answer) }
     function LinkPaired: Boolean;
     { Select library > BookManager with nothing of a BookManager to show
@@ -1245,7 +1241,7 @@ type
       @param(AHost  its address)
       @param(APort  its port) }
     procedure PairByTicket(const AId, AName, AHost: string; APort: Integer);
-    { PairByTicket's answer: the token kept for AName (FLinkTokens, and
+    { PairByTicket's answer: the token kept for AId (FLinkTokens, and
       FSiteTokens - Sign out forgets it), its books streamed; the link
       site's panel, if shown, closes and BookManager is the library shown.
       @param(AId  its id)
@@ -1264,11 +1260,13 @@ type
     { FReaderLink's OnTokens: a pairing - the tokens kept (FLinkTokens,
       saved). }
     procedure LinkTokensChanged(const AText: string);
-    { FReaderLink's OnPaired: a TV streams the BookManager AText from now
+    { FReaderLink's OnPaired: a TV streams the BookManager AId from now
       on - all its books in the library (one taken off by hand comes back
       on pairing), and the panel says so; it closes by itself a moment
-      later (tmLinkClose, zip 432). }
-    procedure LinkPairedHere(const AText: string);
+      later (tmLinkClose, zip 432).
+      @param(AId  its id (its name: a BookManager from before zip 697))
+      @param(AName  its name) }
+    procedure LinkPairedHere(const AId, AName: string);
     { FReaderLink's OnReceived: a book arrived - the library shows it now
       (behind the panel; with a book open, the next time it shows). }
     procedure LinkBookReceived(const AText: string);
@@ -1327,18 +1325,24 @@ type
       @param(AName  a book)
       @returns(the folder's name) }
     function BookFolderOf(const AName: string): string;
-    { FStreams' OnTokens: the BookManagers paired, token=name a line.
+    { FStreams' OnTokens: the BookManagers paired, token=id a line.
       @returns(FLinkTokens) }
     function StreamTokens: string;
-    { FStreams' OnTokenOf (zip 649): the token of the BookManager AId
-      called AName - by its id first (FLinkIds; zip 690), its line in
-      FLinkTokens given the new name when it was renamed; else by its name,
-      unless that token is another id's (a BookManager set up anew under
-      the old name pairs again). A token found by the name teaches its id.
+    { FStreams' OnTokenOf (zip 649): the token of the BookManager AId - by
+      its id only since zip 697 (a name is anybody's: book-server.md 6.1);
+      the last pairing's when there are several. AName is kept as the name
+      it is shown by (FLinkNames) when it is not that already.
       @param(AId  its id)
       @param(AName  its name now)
       @returns(the token, '' = not paired) }
     function StreamTokenOf(const AId, AName: string): string;
+    { At the start (zip 697): FLinkTokens made token=id lines - a
+      token=name line of a build before becomes token=id where the old
+      "linkIds" knew its id; one whose id was never learnt is dropped (the
+      owner 2026-12-06 17:00: "Devices can start from scratch when we
+      update them" - that BookManager pairs again).
+      @param(AOldIds  the old "linkIds", id=token a line) }
+    procedure PairingsById(const AOldIds: string);
     { FStreams' OnAdopt: the paired BookManager AId is on the network - its
       books folder ATree into the library when it is not there.
       @returns(@false when it was taken off the books folders by hand) }
@@ -6457,7 +6461,7 @@ begin
   Result.RemotePressesOff := not FRemotePresses;
   Result.LinkId := FLinkId;
   Result.LinkTokens := FLinkTokens;
-  Result.LinkIds := FLinkIds;
+  Result.LinkNames := FLinkNames;
   Result.LinkHosts := FLinkHosts;
   Result.SiteKey := FSiteKey;
   Result.SiteClaimed := FSiteClaimed;
@@ -6517,7 +6521,9 @@ begin
   FBooksTrees := S.BooksTrees;
   FLinkId := S.LinkId;
   FLinkTokens := S.LinkTokens;
-  FLinkIds := S.LinkIds;
+  FLinkNames := S.LinkNames;
+  // token=name lines of a build before: token=id (zip 697)
+  PairingsById(S.LinkIds);
   FLinkHosts := S.LinkHosts;
   FSiteKey := S.SiteKey;
   FSiteClaimed := S.SiteClaimed;
@@ -10005,25 +10011,20 @@ begin
       ShowSitePanel;
     Exit;
   end;
-  // kept as a code's pairing is (token=name: TReaderStreams.TokenFor), and
-  // as one by ticket (Sign out of the link site forgets it)
+  // kept as a code's pairing is (token=id - zip 697), and as one by
+  // ticket (Sign out of the link site forgets it); its name, to be shown
+  // while it is away
   Lines := TStringList.Create;
   try
     Lines.Text := FLinkTokens;
-    Lines.Add(AToken + '=' + AName);
+    Lines.Add(AToken + '=' + LowerCase(AId));
     FLinkTokens := Lines.Text;
     Lines.Text := FSiteTokens;
     Lines.Add(AToken);
     FSiteTokens := Lines.Text;
-  finally
-    Lines.Free;
-  end;
-  // its id, for when it is renamed (zip 649)
-  Lines := TStringList.Create;
-  try
-    Lines.Text := FLinkIds;
-    Lines.Values[LowerCase(AId)] := AToken;
-    FLinkIds := Lines.Text;
+    Lines.Text := FLinkNames;
+    Lines.Values[LowerCase(AId)] := AName;
+    FLinkNames := Lines.Text;
   finally
     Lines.Free;
   end;
@@ -10400,21 +10401,42 @@ begin
   SaveSettings;
 end;
 
-procedure TfrmMain.LinkPairedHere(const AText: string);
+procedure TfrmMain.LinkPairedHere(const AId, AName: string);
 var
   P: TLinkPeer;
   I: Integer;
+  Names: TStringList;
 begin
+  // its name kept, to be shown while it is away (zip 697)
+  if LinkIsId(AId) and (AName <> '') then
+  begin
+    Names := TStringList.Create;
+    try
+      Names.Text := FLinkNames;
+      if Names.Values[LowerCase(AId)] <> AName then
+      begin
+        Names.Values[LowerCase(AId)] := AName;
+        FLinkNames := Names.Text;
+        SaveSettings;
+      end;
+    finally
+      Names.Free;
+    end;
+  end
+  else
+    // a BookManager from before zip 697 gave no id: its token is kept
+    // under its name, which nothing streams by now
+    DebugLog(Format('link: %s gave no id when it paired - it needs updating to stream its books here', [AName]));
   // a TV: the BookManager's books streamed from now on - all of them in
   // the library (zip 392; one taken off by hand comes back on pairing)
   if FStreams <> nil then
   begin
     for P in FStreams.Finder.Peers do
-      if SameText(P.Name, AText) then
+      if SameText(P.Id, AId) then
         for I := High(FStreamSeen) downto 0 do
           if SameText(FStreamSeen[I], P.Id) then
             Delete(FStreamSeen, I, 1);
-    FReaderLink.Status := 'Paired with ' + AText + ': its books are in the library while it runs, read from ' +
+    FReaderLink.Status := 'Paired with ' + AName + ': its books are in the library while it runs, read from ' +
       'the computer - nothing is copied to this ' + DeviceWord + '.';
     FStreams.Look(True);
     // BookManager was what Select library asked for (zip 560): shown now
@@ -11671,7 +11693,7 @@ procedure TfrmMain.LinkManagers(out AIds, ANames: TArray<string>; out AHeard, AP
   out AHosts: TArray<string>; out APorts: TArray<Integer>);
 var
   P: TLinkPeer;
-  Ids, Tokens: TStringList;
+  Names, Tokens: TStringList;
   I, J: Integer;
   Id, Token, Name: string;
   Seen: Boolean;
@@ -11702,17 +11724,17 @@ begin
       AHosts := AHosts + [P.Host];
       APorts := APorts + [P.Port];
     end;
-  // paired and not heard (their tokens still held)
-  Ids := TStringList.Create;
+  // paired and not heard (their tokens still held, token=id a line)
+  Names := TStringList.Create;
   Tokens := TStringList.Create;
   try
-    Ids.Text := FLinkIds;
+    Names.Text := FLinkNames;
     Tokens.Text := FLinkTokens;
-    for I := 0 to Ids.Count - 1 do
+    for I := 0 to Tokens.Count - 1 do
     begin
-      Id := LowerCase(Trim(Ids.Names[I]));
-      Token := Ids.ValueFromIndex[I];
-      if (Id = '') or (Token = '') or (Tokens.IndexOfName(Token) < 0) then
+      Token := Tokens.Names[I];
+      Id := LowerCase(Trim(Tokens.ValueFromIndex[I]));
+      if (Token = '') or not LinkIsId(Id) then
         Continue;
       Seen := False;
       for J := 0 to High(AIds) do
@@ -11720,10 +11742,10 @@ begin
           Seen := True;
       if Seen then
         Continue;
-      // its name as heard this run, else as paired
+      // its name as heard this run, else as last heard (or paired)
       Name := StreamFolderName(StreamTree(Id));
-      if SameText(Name, 'BookManager ' + Id) then
-        Name := Tokens.Values[Token];
+      if SameText(Name, 'BookManager ' + Id) and (Names.Values[Id] <> '') then
+        Name := Names.Values[Id];
       AIds := AIds + [Id];
       ANames := ANames + [ServerShortName(Name)];
       AHeard := AHeard + [False];
@@ -11733,7 +11755,7 @@ begin
     end;
   finally
     Tokens.Free;
-    Ids.Free;
+    Names.Free;
   end;
 end;
 
@@ -11780,86 +11802,105 @@ end;
 
 function TfrmMain.StreamTokenOf(const AId, AName: string): string;
 var
-  Lines, Ids: TStringList;
-  I, AtId, AtName: Integer;
-  Old, Key, ByName, ById, Other: string;
+  Lines: TStringList;
+  I: Integer;
+  Key: string;
 begin
   Result := '';
-  if FLinkTokens = '' then
+  if (FLinkTokens = '') or (AId = '') then
     Exit;
   Key := LowerCase(AId);
   Lines := TStringList.Create;
-  Ids := TStringList.Create;
   try
+    // token=id a line; the last pairing's is the one BookManager keeps
     Lines.Text := FLinkTokens;
-    Ids.Text := FLinkIds;
-    // by its name (token=name a line; the last pairing's is the one
-    // BookManager keeps)
-    ByName := '';
-    AtName := -1;
-    if AName <> '' then
-      for I := Lines.Count - 1 downto 0 do
-        if (Lines.Names[I] <> '') and SameText(Lines.ValueFromIndex[I], AName) then
-        begin
-          ByName := Lines.Names[I];
-          AtName := I;
-          Break;
-        end;
-    if Key = '' then
-      Exit(ByName);
-    // by its id (zip 649; FIRST since zip 690 - book-server.md 6.1: a name
-    // is anybody's); a pairing forgotten (Sign out, paired again) is none
-    ById := Ids.Values[Key];
-    AtId := -1;
-    if ById <> '' then
-      AtId := Lines.IndexOfName(ById);
-    if AtId < 0 then
-      ById := '';
-    // the name's token is another id's: not this one's - a BookManager set
-    // up anew (another id, the old name), or one that only says the name,
-    // pairs again (zip 690)
-    Other := '';
-    if ByName <> '' then
-      for I := 0 to Ids.Count - 1 do
-        if (Ids.ValueFromIndex[I] = ByName) and (LowerCase(Trim(Ids.Names[I])) <> Key) then
-          Other := Trim(Ids.Names[I]);
-    if Other <> '' then
-    begin
-      if Pos(sLineBreak + Key + sLineBreak, sLineBreak + FTokenOtherSaid) = 0 then
+    for I := Lines.Count - 1 downto 0 do
+      if (Lines.Names[I] <> '') and (LowerCase(Trim(Lines.ValueFromIndex[I])) = Key) then
       begin
-        FTokenOtherSaid := FTokenOtherSaid + Key + sLineBreak;
-        DebugLog(Format('link: "%s" heard with the id %s - our pairing with "%s" is %s''s, not this one''s',
-          [AName, AId, AName, Other]));
+        Result := Lines.Names[I];
+        Break;
       end;
-      ByName := '';
-    end;
-    // a pairing by the name made after the id's (paired again by its
-    // code: the token BookManager keeps now) - its id learnt
-    if (ByName <> '') and (AtName > AtId) then
-    begin
-      Result := ByName;
-      if Ids.Values[Key] <> Result then
-      begin
-        Ids.Values[Key] := Result;
-        FLinkIds := Ids.Text;
-        SaveSettings;
-      end;
+    if (Result = '') or (AName = '') then
       Exit;
-    end;
-    Result := ById;
-    if Result = '' then
-      Exit;
-    // renamed (a machine renamed, bookmanagerd's admin Rename): its line
-    // given the new name
-    if (AName <> '') and not SameText(Lines.ValueFromIndex[AtId], AName) then
+    // the name it is heard by now kept (renamed - a machine renamed,
+    // bookmanagerd's admin Rename - or never kept): shown while it is away
+    Lines.Text := FLinkNames;
+    if Lines.Values[Key] <> AName then
     begin
-      Old := Lines.ValueFromIndex[AtId];
-      Lines.ValueFromIndex[AtId] := AName;
-      FLinkTokens := Lines.Text;
+      if Lines.Values[Key] <> '' then
+        DebugLog(Format('link: BookManager "%s" is called "%s" now (its id %s) - still paired',
+          [Lines.Values[Key], AName, AId]));
+      Lines.Values[Key] := AName;
+      FLinkNames := Lines.Text;
       SaveSettings;
-      DebugLog(Format('link: BookManager "%s" is called "%s" now (its id %s) - still paired', [Old, AName, AId]));
     end;
   finally
+    Lines.Free;
+  end;
+end;
+
+procedure TfrmMain.PairingsById(const AOldIds: string);
+var
+  Lines, Ids, Names, Kept: TStringList;
+  I, J, Moved, Dropped: Integer;
+  Token, Value, Id: string;
+begin
+  if FLinkTokens = '' then
+    Exit;
+  Lines := TStringList.Create;
+  Ids := TStringList.Create;
+  Names := TStringList.Create;
+  Kept := TStringList.Create;
+  try
+    Lines.Text := FLinkTokens;
+    Ids.Text := AOldIds;
+    Names.Text := FLinkNames;
+    Moved := 0;
+    Dropped := 0;
+    for I := 0 to Lines.Count - 1 do
+    begin
+      Token := Trim(Lines.Names[I]);
+      Value := Trim(Lines.ValueFromIndex[I]);
+      if (Token = '') or (Value = '') then
+        Continue;
+      if LinkIsId(Value) then
+      begin
+        Kept.Add(Token + '=' + LowerCase(Value));
+        Continue;
+      end;
+      // a name: its id, if the old list learnt it (id=token)
+      Id := '';
+      for J := Ids.Count - 1 downto 0 do
+        if (Ids.ValueFromIndex[J] = Token) and LinkIsId(Trim(Ids.Names[J])) then
+        begin
+          Id := LowerCase(Trim(Ids.Names[J]));
+          Break;
+        end;
+      if Id = '' then
+      begin
+        Inc(Dropped);
+        DebugLog(Format('link: the pairing with "%s" is forgotten - its id was never learnt (zip 697 keeps ' +
+          'pairings by id): pair with it again', [Value]));
+        Continue;
+      end;
+      Kept.Add(Token + '=' + Id);
+      if Names.Values[Id] = '' then
+        Names.Values[Id] := Value;
+      Inc(Moved);
+    end;
+    if (Moved = 0) and (Dropped = 0) then
+      Exit;
+    if Kept.Count = 0 then
+      FLinkTokens := ''
+    else
+      FLinkTokens := Kept.Text;
+    FLinkNames := Names.Text;
+    // (written with the next SaveSettings - the old "linkIds" is not)
+    DebugLog(Format('link: pairings kept by the BookManager''s id now - %d moved over, %d forgotten', [Moved,
+      Dropped]));
+  finally
+    Kept.Free;
+    Names.Free;
     Ids.Free;
     Lines.Free;
   end;

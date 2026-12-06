@@ -301,6 +301,13 @@ is this device's only and wants the run's key.
    its token to BookManager at all - calls and the player's /slice
    addresses carry proofs. 12c, bookmanagerd and the TV readers to
    come.
+   ZIP 697 (not compiled): the token found BY ID ONLY - the Delphi
+   reader keeps token=id lines (a pairing by code is kept under the id
+   BookManager gives in /pair, as bookmanagerd gave it already); the
+   name-or-id logic of 690 above is gone with the name lines. LEFT OPEN,
+   as 4.1 is for a code: the id in /pair is the caller's word - a program
+   the user pairs by its code can give another BookManager's id (only a
+   pairing the user makes, so only the owner's own devices).
 2. THE TICKET TO AN ANNOUNCER (5.2): a nonce cannot cure it (nothing is
    shared before a ticket pairing). DECIDED with 12 above:
    `notes/Link-protocol.md` 12c - the site gives both ends a secret with

@@ -743,8 +743,11 @@ type
       to be typed on the device AId (zip 539). }
     procedure ServerPairCode(const AId, ACode: string);
     { The server's OnPaired: the reader AId typed the code - its token is
-      kept as a pairing made from here is (zip 539). }
-    procedure ServerPaired(const AId, AToken: string);
+      kept as a pairing made from here is (zip 539).
+      @param(AId  what the server keeps its token under: its id)
+      @param(AName  the name it gave (zip 697))
+      @param(AToken  its token) }
+    procedure ServerPaired(const AId, AName, AToken: string);
     { The server's OnPairEnded: the code offered to AId ended without a
       pairing (AWhy). }
     procedure ServerPairEnded(const AId, AWhy: string);
@@ -825,6 +828,30 @@ begin
   Result := ContainsText(AError, '10061') or ContainsText(AError, 'Connection refused') or
     ContainsText(AError, '10054') or ContainsText(AError, 'Connection reset') or
     ContainsText(AError, 'Closed Gracefully');
+end;
+
+const
+  { What the device's row says when macOS keeps BookManager off the
+    network (zip 699). }
+  NET_BLOCKED_LABEL = 'Blocked by macOS: Local Network permission (see below)';
+  { The status line for it (zip 699). }
+  NET_BLOCKED_TEXT = 'macOS is keeping BookManager off your network: System Settings > Privacy & Security > ' +
+    'Local Network > BookManager on (after a new build: off, then on again), then start BookManager again.';
+
+{ A call's error, to a device HEARD on the network, says macOS keeps this
+  program off the local network (zip 699 - the owner 2026-12-05 13:31 and
+  2026-12-06 17:28: "Socket Error # 65 No route to host" to MONSTER, which
+  was announcing itself; a new build loses the Local Network permission).
+  Never on another system.
+  @param(AError  the call's error)
+  @returns(the answer) }
+function NetBlocked(const AError: string): Boolean;
+begin
+  {$IF Defined(MACOS) and not Defined(IOS)}
+  Result := ContainsText(AError, 'No route to host') or ContainsText(AError, 'Socket Error # 65');
+  {$ELSE}
+  Result := False;
+  {$ENDIF}
 end;
 
 var
@@ -1900,6 +1927,9 @@ begin
     FManagerId := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').ToLower;
     SaveSettings;
   end;
+  // the calls to builders and devices prove the pairing and are signed as
+  // this BookManager (zip 698, link 2)
+  FTargets.MyId := FManagerId;
   // the link site knows this BookManager by the id it announces (zip 636:
   // a reader of the account matches the id it hears with the account's
   // list). Made known under another id before: made known again, and the
@@ -2317,6 +2347,8 @@ begin
     lblLink.Text := 'Connection inactive (closed or asleep)'
   else if FConnected then
     lblLink.Text := 'Connected'
+  else if NetBlocked(FLastError) then
+    lblLink.Text := NET_BLOCKED_LABEL
   else if FLastError <> '' then
     lblLink.Text := 'No answer: ' + FLastError
   else
@@ -2451,7 +2483,9 @@ begin
   FreeAndNil(FPairClient);
   FPairClient := TLinkClient.Create(T.Host, T.Port, FClientName, '');
   try
-    FPairClient.PairAsk;
+    // this BookManager's id given (zip 697): EpubBuilder keeps the token
+    // under it, as link 2 proves a pairing by it
+    FPairClient.PairAsk(FManagerId);
   except
     on E: Exception do
     begin
@@ -2482,7 +2516,7 @@ begin
     Exit;
   end;
   try
-    Token := FPairClient.PairConfirm(Code);
+    Token := FPairClient.PairConfirm(Code, FManagerId);
   except
     on E: Exception do
     begin
@@ -3523,6 +3557,8 @@ begin
   DebugLog('library: ' + Folder + ' added - its books are served to the paired readers');
   SetStatus(Folder + ' is in the library: the paired readers list its books at their next look (20 s).');
   CountLibrary;
+  // its books can be sent to a device too (zip 700)
+  FillPhoneBooks;
 end;
 
 procedure TfrmManager.btnLibRemoveClick(Sender: TObject);
@@ -3551,6 +3587,7 @@ begin
   DebugLog('library: ' + Folder + ' removed - its books are no longer served (its files stay)');
   SetStatus(Folder + ' left the library (its files stay where they are).');
   CountLibrary;
+  FillPhoneBooks;
 end;
 
 procedure TfrmManager.btnLibRefreshClick(Sender: TObject);
@@ -3719,6 +3756,10 @@ begin
     end;
     FConnected := False;
     FLastError := AResult.Error;
+    // macOS keeps BookManager off the network (zip 699): said in the
+    // window, not only in the log
+    if FHeard and NetBlocked(AResult.Error) then
+      SetStatus(NET_BLOCKED_TEXT);
     UpdateLink;
     Exit;
   end;
@@ -3900,6 +3941,8 @@ begin
     try
       C.ConnectTimeout := 2000;
       C.ReadTimeout := 2000;
+      // signed (zip 698, link 2): the session the poller proved
+      C.UseLink2(FManagerId, FPhoneId);
       try
         C.Bye;
         DebugLog(Format('closing: the phone %s was told', [FPhone.Name]));
@@ -4162,6 +4205,8 @@ begin
     lblPhoneLink.Text := 'Connection inactive (not linking on the device)'
   else if FPhoneConnected then
     lblPhoneLink.Text := 'Connected'
+  else if NetBlocked(FPhoneError) then
+    lblPhoneLink.Text := NET_BLOCKED_LABEL
   else if FPhoneError <> '' then
     lblPhoneLink.Text := 'No answer: ' + FPhoneError
   else
@@ -4173,6 +4218,8 @@ var
   T: TLinkTarget;
   Client: TLinkClient;
   Gen: Integer;
+  // (the thread's own copy of FManagerId)
+  Id: string;
 begin
   if FPhonePairBusy then
     Exit;
@@ -4198,6 +4245,7 @@ begin
   FPhonePairBusy := True;
   btnPhonePair.Enabled := False;
   Gen := FPhoneGen;
+  Id := FManagerId;
   SetStatus(Format('Asking the device %s to pair (keep EpubReader open in front; the first answer can take ' +
     'up to %d seconds)...', [FPhone.Name, LINK_CONNECT_PHONE_MS div 1000]));
   TThread.CreateAnonymousThread(
@@ -4207,7 +4255,9 @@ begin
     begin
       Err := '';
       try
-        Client.PairAsk;
+        // this BookManager's id given (zip 697): the reader keeps the
+        // token under it - what link 2 proves the pairing by
+        Client.PairAsk(Id);
       except
         on E: Exception do
           Err := E.Message;
@@ -4259,6 +4309,8 @@ var
   Code: string;
   Client: TLinkClient;
   Gen: Integer;
+  // (the thread's own copy of FManagerId)
+  Id: string;
 begin
   if (FPhonePairClient = nil) or FPhonePairBusy then
     Exit;
@@ -4272,6 +4324,7 @@ begin
   FPhonePairBusy := True;
   btnPhonePair.Enabled := False;
   Gen := FPhoneGen;
+  Id := FManagerId;
   SetStatus('Sending the code to the device...');
   TThread.CreateAnonymousThread(
     procedure
@@ -4281,7 +4334,7 @@ begin
       Token := '';
       Err := '';
       try
-        Token := Client.PairConfirm(Code);
+        Token := Client.PairConfirm(Code, Id);
       except
         on E: Exception do
           Err := E.Message;
@@ -4437,6 +4490,11 @@ begin
   begin
     FPhoneConnected := False;
     FPhoneError := AError;
+    // macOS keeps BookManager off the network (zip 699): said in the
+    // window, not only in the log (the device announces itself - it is
+    // there)
+    if FPhoneHeard and NetBlocked(AError) then
+      SetStatus(NET_BLOCKED_TEXT);
     // refused: the phone's link is off (Done on the phone) - said once,
     // not asked again for a while
     if IsLinkOff(AError) then
@@ -4527,17 +4585,24 @@ var
   Checked: TStringList;
   Files: TArray<string>;
   I, New: Integer;
+  Folder: string;
 begin
   if lbPhoneBooks = nil then
     Exit;
+  // every folder of the library (zip 700 - the owner 2026-12-06 17:35:
+  // "Still no books listed ... They're not in the standard place as a book
+  // library folder has been added"): the fetch folder and those added on
+  // the Library tab; a folder that cannot be read now (a drive gone) is
+  // left out
   Files := nil;
-  try
-    if TDirectory.Exists(FFetchFolder) then
-      Files := TDirectory.GetFiles(FFetchFolder, '*.epub', TSearchOption.soAllDirectories);
-  except
-    on E: Exception do
-      DebugLog('phone: the books here could not be listed - ' + E.Message);
-  end;
+  for Folder in LibraryFolders do
+    try
+      if (Folder <> '') and TDirectory.Exists(Folder) then
+        Files := Files + TDirectory.GetFiles(Folder, '*.epub', TSearchOption.soAllDirectories);
+    except
+      on E: Exception do
+        DebugLog('phone: the books in ' + Folder + ' could not be listed - ' + E.Message);
+    end;
   // newest first
   TArray.Sort<string>(Files, TComparer<string>.Construct(
     function(const X, Y: string): Integer
@@ -5038,7 +5103,7 @@ begin
   end;
 end;
 
-procedure TfrmManager.ServerPaired(const AId, AToken: string);
+procedure TfrmManager.ServerPaired(const AId, AName, AToken: string);
 begin
   if FClosing or GManagerGone or (AId = '') or (AToken = '') then
     Exit;

@@ -252,8 +252,8 @@ announcements). So:
 | Call | Token | Answer |
 | --- | --- | --- |
 | GET /info | no | `{"link":2,"app":..,"name":..,"nick":<when given>,"id":..,"paired":..,"ticket":<takes link-site tickets>}`; with `?client=ID&nonce=N` (link 2, section 12a) "paired" is whether it holds a pairing with ID, and then `"proof"` proves it, with `"session"` and `"lasts"` (12b, zip 692); without them (link 1) "paired" is whether the X-Link-Token sent is good. A link 2 client sends NO token here |
-| POST /pair?client=NAME | no | the server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (its wrong codes kept; shown again on the server at most every 10 s - zip 659); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works or an hour has passed since the last wait ended (zip 659) |
-| POST /pair/confirm?client=NAME&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}`; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
+| POST /pair?client=NAME&id=ID | no | `id` (zip 697; bookmanagerd sends it already): the caller's id - the token is kept under it (a UUID; anything else is taken as no id, and the token is kept under NAME as before). The server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (its wrong codes kept; shown again on the server at most every 10 s - zip 659); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works or an hour has passed since the last wait ended (zip 659) |
+| POST /pair/confirm?client=NAME&id=ID&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}` - kept as token=ID when /pair gave the id (zip 697), else token=NAME; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
 | POST /pair/ticket?client=ID&ticket=T[&nonce=N] | no | pairing by the link site (with `nonce`, link 2 - 12c, zip 695: answered `{"ok":true,"proof":..}`, no token; 403 "the link site gave no secret" from a site of before): EpubBuilder (BookManager its client), BookManager since zip 636 (a reader its client - 6b); 404 when the server is in no account; 403 at once, and not counted, for a ticket that is not 64 characters; 429 after 5 tickets the site refused in a minute from ONE address or 30 from all (zip 659; bookmanagerd 24 - before: 5 from all, anything counted) |
 | GET /space | yes | `{"books":{"folder":..,"free":<bytes>},"audio":{..},"reserve":<bytes>}` |
 | GET /books | yes | `{"books":[{"path","name","folder","size","modified","downloadable","streamable"}],"offers":[{"path","name","size"}]}`. "books" is up to 15 s old (zip 659; bookmanagerd always): a book put into a folder shows at the latest one call after that. A folder or a file the server cannot read is left out - the others are still listed. "offers" is never kept |
@@ -308,14 +308,18 @@ BookManagers heard, on iOS). Then:
 1. BookManager hears the device announcing. The device chosen on its
    Reader tab (the one of last time, else the only one heard), heard and
    not paired, is asked at once: BookManager POSTs
-   `/pair?client=BookManager%20on%20MONSTER` to the reader.
+   `/pair?client=BookManager%20on%20MONSTER&id=<its id>` to the reader
+   (the id since zip 697 - bookmanagerd sent it before).
 2. The reader shows a 6-digit code (5 minutes). Refuse on the reader =
    RefusePair: the next confirm gets 403 "refused".
 3. The user types the code into BookManager; BookManager POSTs
-   `/pair/confirm?client=...&code=...`.
+   `/pair/confirm?client=...&id=...&code=...`.
 4. The reader makes the token (a GUID's 32 hex digits), keeps
-   `token=client` (its `linkTokens`: token=BookManager's NAME, a line a
-   pairing) and answers it.
+   `token=<BookManager's id>` (its `linkTokens`, a line a pairing; zip
+   697 - token=NAME before, which a name made anybody's: book-server.md
+   6.1) and the name to show apart ("linkNames", id=name), and answers
+   the token. A BookManager that gave no id is kept under its name, and
+   nothing streams by such a line: it pairs again once updated.
 5. BookManager keeps `readerId=token` ([Paired]) and the reader's name,
    and its own server takes that token from then on.
 
@@ -534,7 +538,8 @@ TV can do that, and take books through offers only.
   uploads), the unicast announcement to each BookManager heard every 2 s,
   the code shown, Refuse, the panel closing itself after a pairing.
 - Kept between runs (tvOS keeps ~500 KB that is not purgeable): linkId,
-  linkTokens (token=name lines), managerHost, the library (addresses,
+  linkTokens (token=id lines; the Delphi reader since zip 697 - and its
+  linkNames, id=name, only to show one away), managerHost, the library (addresses,
   places). Books and covers only in the cache (purgeable) - streamed, the
   copies and the books taken from offers there.
 - /books every 20 s per paired BookManager up; faint when not reachable;
@@ -666,7 +671,7 @@ chooser may use the same words.
   a title id, rights, copies free and a loan's due date; a loan taken and
   returned through the link.
 
-## 12. Proof in place of the token (link 2) - DECIDED 2026-12-05; 12a BUILT (Delphi, zip 690, seen); 12b BUILT (Delphi, zip 692, seen); 12c BUILT (Delphi + web/link, zip 695)
+## 12. Proof in place of the token (link 2) - DECIDED 2026-12-05; BUILT AND SEEN: the Delphi programs (zips 690, 692, 695), web/link (695), bookmanagerd (fpcBookManager 26)
 
 The owner, 2026-12-05 10:26, of the cure offered for `notes/book-server.md`
 6.1 (a reader's token goes to whoever announces its BookManager): "nonce
@@ -708,9 +713,29 @@ BookManager (uStreamBook: its client, its block reads, the player's
 2026-12-06 15:43. ZIP 695 (NOT COMPILED): 12c - the link site gives a
 ticket's secret to both ends, /pair/ticket answers a proof and the token
 is made at both ends (the reader -> BookManager, BookManager -> Creator).
-NOT YET: BookManager's calls to a reader (still link 1's token: the reader's
-server keeps token=NAME lines, so its /info must find K by its linkIds
-first - 12a's last bullet), bookmanagerd, ReaderTVOS, ReaderVega.
+SEEN 2026-12-06 16:24 (the Steam reader signed out of the link
+site, its code claimed, the Mac's BookManager paired by ticket in 0.16 s
+and proved). BOOKMANAGERD (fpcBookManager delivery 26): 12a - 12c with
+its own SHA-256 / HMAC (common/uSha256.pas, a self-test against the test
+vectors above at each start) - SEEN WORKING 2026-12-06 16:54 on the Pi
+("Everything works": the reader paired again by ticket, the Pi's books
+read). ZIP 697 (NOT COMPILED), THE FIRST HALF OF BOOKMANAGER'S CALLS TO A
+READER: the Delphi BookManager gives its id when it pairs by code (to a
+reader and to EpubBuilder - bookmanagerd did already), every Delphi server
+keeps such a token under the id, and the Delphi reader keeps its pairings
+as token=id only - a token=name line of before changed over at the start
+by the old linkIds, or forgotten when its id was never learnt (the owner
+17:00: "Devices can start from scratch when we update them"). So the
+reader's /info can prove a pairing to BookManager - SEEN 2026-12-06
+17:12 (MONSTER's reader 697 proved, then listed, against the Mac's
+BookManager 697). ZIP 698 (NOT COMPILED): BOOKMANAGER'S CALLS TO A READER
+AND TO EPUBBUILDER prove the pairing first and are signed - the token is
+never sent by any Delphi program now. A device that holds no pairing with
+it answers no proof: BookManager says "not paired - ..." and pairs again,
+as after link 1's 401; one that does not prove it otherwise (another id
+at the address, a wrong proof, link 1) gets nothing. A pairing EpubBuilder
+kept under BookManager's NAME (made before 697) proves nothing: paired
+again once. NOT YET: ReaderTVOS, ReaderVega.
 
 ### 12a. The server proves itself first (cures book-server.md 6.1)
 

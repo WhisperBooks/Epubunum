@@ -121,12 +121,17 @@ type
     RemotePressesOff: Boolean;
     { The link: who this reader is. }
     LinkId: string;
-    { The link: the BookManagers paired. }
+    { The link: the BookManagers paired, token=id a line (zip 697; before
+      it token=name). Settings key "linkTokens". }
     LinkTokens: string;
     { The link: each paired BookManager's id with its token, id=token a
-      line (zip 649) - a BookManager renamed is found by its id. Settings
-      key "linkIds". }
+      line (zip 649 - 696). Settings key "linkIds": READ ONLY since zip
+      697, for the change-over to token=id lines; never written. }
     LinkIds: string;
+    { The link: the name each paired BookManager was last heard by, id=name
+      a line (zip 697) - shown for one paired and not on the network.
+      Settings key "linkNames". }
+    LinkNames: string;
     { The link: where each paired BookManager was last reached, id=host:port
       a line (zip 671) - asked there for /info, whether its announcements
       reach this device or not. Settings key "linkHosts". }
@@ -402,6 +407,7 @@ begin
       O.TryGetValue<string>('linkId', S.LinkId);
       O.TryGetValue<string>('linkTokens', S.LinkTokens);
       O.TryGetValue<string>('linkIds', S.LinkIds);
+      O.TryGetValue<string>('linkNames', S.LinkNames);
       O.TryGetValue<string>('linkHosts', S.LinkHosts);
       O.TryGetValue<string>('siteKey', S.SiteKey);
       O.TryGetValue<Boolean>('siteClaimed', S.SiteClaimed);
@@ -555,8 +561,8 @@ begin
       O.AddPair('linkId', S.LinkId);
     if S.LinkTokens <> '' then
       O.AddPair('linkTokens', S.LinkTokens);
-    if S.LinkIds <> '' then
-      O.AddPair('linkIds', S.LinkIds);
+    if S.LinkNames <> '' then
+      O.AddPair('linkNames', S.LinkNames);
     if S.LinkHosts <> '' then
       O.AddPair('linkHosts', S.LinkHosts);
     // the link site (zip 638): the key, whether an account has this
