@@ -522,27 +522,49 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-12-07 13:10, END OF SESSION 32 - Bedtime tuned; Themes; Screen preview; developer mode) - READ THIS FIRST
+## Where it stands (2026-12-07 15:35, END OF SESSION 33 - the menus one set for every reader; Closing book; covers in place; the Mac's discovery port; BookManager's log) - READ THIS FIRST
 
-SESSION 32 (2026-12-07 10:04 - 13:10, one context): zips 708 - 727 here;
-nothing in the other repositories. PUSHED by the owner at 13:06 as
-47bddf6 "Themes" (0.0.726) and CHECKED against the zips: every file as
-delivered, his .dproj / .deployproj lines his own (Platform Win64, the
-Shield at 192.168.1.158:5555); pasdoc_check 0, both generators --check
-unchanged. (Session 31's "Where it stands": archive/CLAUDE.024.)
+SESSION 33 (2026-12-07 13:10 - 15:35, two contexts): zips 728 - 741 here;
+nothing in the other repositories. PUSHED by the owner as 144554a (0.0.737;
+checked against 728 - 737). 738 - 741 NOT PUSHED YET (the clone here was
+reset to origin/main after the check, then 738 - 741 made on it).
+(Session 32's "Where it stands": archive/CLAUDE.025.)
+- THE MENUS (728 - 734; ui-design 6; notes/reader-menu.md, MENU REVISION
+  30): one set of tables for EVERY reader, Steam too ("This applies to
+  Steam too..."). A TV's page menu as Steam's (728: Library and Download
+  book a finger's only); Back from a row's page goes to its caller -
+  About, Books folders, Download to, Remove; a tap beside a box = Back
+  (729); Settings > Look and Feel - one level of submenu in a submenu
+  (730, 733); Books folders into Settings (731); no Back rows anywhere,
+  Reading = Speed, Text size, Reading mode (732, 734) - "nearly all menus
+  non-scrolling".
+- "CLOSING BOOK" (735): Back to the library shows the "Opening book" box
+  saying Closing book while the library is drawn (1.7 s on the Fire TV
+  Stick).
+- THE LIBRARY'S COVERS (736 - 737): the covers known shown one by one in
+  the library's order (no "stall"), the library title clear of the clock;
+  a list that comes later updates the covers WHERE THEY ARE (one drawing
+  at a start; SEEN 14:10 "Far nicer").
+- THE MAC'S DISCOVERY PORT (738 - 739): a reader and BookManager on one
+  Mac share UDP 47820 (SO_REUSEPORT by TIdUDPServer.OnBeforeBind; macOS /
+  iOS code only) - SEEN 15:20 "fixed".
+- BOOKMANAGER'S LOG (740): a new file every 1 MB, the first lines again -
+  SEEN 15:20 "manager has reasonable log".
 
-SESSION 33 (2026-12-07 13:10 - ): the menus (728 - 734: the tables for
-every reader, Steam too - ui-design 6), "Closing book" (735), the library's
-covers (736 - 737); PUSHED 144554a (737). THE TEST ORDER (the owner 14:12):
-the Fire TV Stick - PASSED 14:21 - 14:35 (pairing, listing, opening,
-closing); then Steam (Windows, Linux / Deck fine on 737; the Mac's reader
-did not hear a BookManager on the same Mac - 738 / 739); then iOS. THE FIRE
-OS TEST DEVICE is now the FIRE TV STICK (AFTSS, Fire OS 7, the Android
-32-bit build; the logcat command under FIRE TV with its IP); the Ember
-waits ("it involved climbing stairs"). OWED, notes only: ui-design.md 6's
-two stale lines (its "last row is Back", "a desktop's book menu is
-Contents, Speed ..."), section 7's rows for 728 - 739; ui-design.md is
-126.5 KB - split when it passes 128 KB.
+THE DEVICES (2026-12-07 15:35): the FIRE TV STICK (AFTSS, Fire OS 7, the
+Android 32-bit build) 0.0.737 PASSED (pairing, listing, opening, closing)
+and is the FIRE OS TEST DEVICE now (the logcat command under FIRE TV with
+its IP; the Ember waits - "it involved climbing stairs"); the Shield
+0.0.737; Steam: Windows and Linux / the Deck 0.0.737 (fine), the Mac's
+reader and BookManager 0.0.740 (fine); the Pi's bookmanagerd 26; THE iPAD
+NOT CHECKED YET - session 34.
+
+OWED, NOTES ONLY (ui-design.md is 126.5 KB - THIS WORK PASSES 128 KB: the
+split into 64 KB blocks goes in the same zip, the owner told at the top of
+the reply): section 6's two stale lines (its "last row is Back"; "a
+desktop's book menu is Contents, Speed ..."), section 7's rows for 728 -
+740 (the menus, Closing book, covers one by one / in place, the Mac's
+port, the Fire TV Stick's basic check).
 
 THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
 15:05): nothing is tried on it until he says it is back.
@@ -555,96 +577,51 @@ will be issues with refresh"). When it comes: Themes part 3 (it found,
 E-ink light at the first start), the moving highlight's ghosting / lag in
 Boox's refresh modes, the library's redraws.
 
-WHAT SESSION 32 DID (each zip's section, the owner's words and TO SEE:
-archive/CLAUDE.024 - zips 708 - 726; the decisions:
-notes/ui-design.md 3b2, 6 About, 6b):
-- BEDTIME, after the owner's night on the Shield (its log read: the sound
-  never stopped; Recall found his place): 708 - 20 bookmarks; a press
-  within 2 minutes MOVES the current bookmark (2 minutes from its
-  beginning); OK held is the menu and no bookmark; OK held's timer made
-  at first use (Bedtime had no way out after a book opened from the
-  menu). Darkening the page offered: "No, don't darken".
-- THEMES (3b2; DONE but part 3): designed 709 - 712 with the owner; 714
-  the table (tools/gen_reader_themes.py -> uReaderThemes.pas,
-  notes/reader-themes.md / .json), Settings' Theme (was Dark mode), System
-  (IFMXSystemAppearanceService, TSystemAppearanceChangedMessage), the
-  word's / sentence's marks (TEpubView.WordMark / UnitMark); 719 / 721
-  Colour e-ink and Colour e-ink dark; 720 part 2 - Modify Theme Colours
-  (each role, the two marks, "Dark - changed", Back to the built-in),
-  User-Defined, the HSL pop-up (steps of 8; Keep / Cancel); 722 - 725 the
-  pop-up's preview (sample text with the marks, the swatch; nothing put in
-  until Keep), 80 % wide, "Hex #RRGGBB" at its title's right - SEEN 12:58
-  "Finally - a nice dialog". Themes are kept by NAME ("theme") and the
-  user's colours as lines ("themeColours").
-- SCREEN PREVIEW (a testing aid): 713 the page (a Skia colour filter in
-  TEpubView: Mono e-ink 16 greys, Colour e-ink rough Kaleido); 716 the
-  library too (TEpubPreviewEffect, an FMX effect, CPU); 718 mended 716's
-  mistake (a routine declared between types - a standing rule now).
-- DEVELOPER (DEBUG) MODE BY ABOUT (717, 726): About's rows Build / Licences
-  / Back; Build chosen 7 times in a row turns "debug" on - and off (726);
-  Screen preview shows only with it.
-- Side work, NOT in the repository: 512 x 512 reference images of every
-  button of the SHIELD remote and the Siri Remote (2nd gen and later), for
-  the owner's 3D modeller - the D-pads 1024, the Siri volume 512 x 1280 at
-  the round buttons' scale (two buttons and their gap: 27.1 mm), sizes and
-  places in mm (the Siri Remote's from Apple's 136 x 35 x 9.25 mm; the
-  SHIELD's rough). The models will come for tools/render_remote.py as the
-  Fire TV's did (art/remotes/README.md).
-
-NOTES' SIZE: notes/ui-design.md is 122 KB - AT 128 KB IT IS SPLIT into
-64 KB blocks (the rule at the top; project_check warns now). The menu
-work below adds to section 6: the split is likely early in it.
-
-THE DEVICES: as session 31 left them (archive/CLAUDE.024's "Where it
-stands", THE DEVICES) - the Shield on 0.0.725 / 726 today; the Steam
-builds 0.0.700; the iPad NOT CHECKED YET.
-
 OPEN (the owner's): as session 31 left them (Account...'s place in
 BookManager; the link site's pages; Windows / macOS auto-start of
 bookmanagerd; the reader listing all its books to BookManager; which
-devices keep Bedtime besides the TVs; "Normal" or "Reading"); and the TO
-SEE lists of 708 and 713 - 726 (archive/CLAUDE.024).
+devices keep Bedtime besides the TVs; "Normal" or "Reading"); "Modify
+Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
+713 - 726 (archive/CLAUDE.024) and 729 - 736 (archive/CLAUDE.024).
 
 ## Next, in this order
 
-0 a. ANDROID'S MENUS IN LINE WITH THE STEAM MENUS - SESSION 33 BEGINS HERE
-   (the owner 2026-12-07 13:10: "The menus were rationalised making them
-   more context-aware and shorter. All details are in ui-design.md. We
-   want to bring Android menus in line with Steam menus as far as
-   possible."). The Steam menus = Big Picture and the Steam Deck: the pad's
-   menu (uPadMenu) as tools/gen_reader_menu.py's tables give it there.
-   1. READ FIRST: notes/ui-design.md 6 (the menus - the decisions) and
-      notes/reader-menu.md (what is BUILT, revision 24), 3c (the page with
-      a pad or a remote), 3d (the control method), 7's "Android, iOS"
-      column; uMain's MainMenuIds / RowShown / MenuRowOff / ShowPadMenu.
-   2. LIST every difference, per Android device - a phone / tablet (a
-      finger: TouchStyle, the system's Back), the Shield / a Fire TV (a
-      remote: OK held = the menu, Back, no Menu key), a pad on Android if
-      any: the tables' conditions that are Android's - "touch" (LIBRARY
-      and DOWNLOAD in a book's menu, BACKGROUND in Settings), "finger"
-      (RESUME), "tv" (PLAY), "folders" (OPEN = Books folders); the rows
-      uMain renames (Books folders, Remote for Controls, Pause); and the
-      boxes outside the tables (ShowStartMenu - the empty library's; the
-      link panel; the Books folders' list; Select library; the Storage
-      page - Android's own Download to and the TVs' storage rows are
-      OWED, ui-design 7).
-   3. FOR EACH: the same as the Steam menu, or a real need of the control
-      method (a finger has no Back key in the menu; a TV no Menu key) -
-      the owner's to choose where it is a choice: ONE PRECISE QUESTION at
-      a time, his answer into ui-design 6 (DECIDED, then BUILT), then
-      small zips (the tables, uMain).
-   4. Session 29's open menu items (0 b below) are part of it: Library
-      and Back to the book still in a touch build's book menu; Books
-      folders in the library's own list - into Settings?; omit_off on the
-      page's Download book (the Shield); an emptied library on a touch
-      build saying nothing of the hidden books; Columns' Auto on a phone /
-      TV; the system's Back in the submenus.
-   (Bedtime's test DONE - 708; Themes DONE but part 3 - 3b2.)
-0 b0. Then the iPad's basic check (link 2), then notes/ui-design.md
-   section 7's "Android, iOS" column made a checklist per device (phone,
-   TV, iPad), the "not run" rows first, every difference mended (the
-   owner 2026-12-06 19:18: "We do need to apply ui-design after devices
-   have passed basic functionality checks"). BEFORE ReaderVega.
+0 a. iOS - SESSION 34, BY ITSELF (the owner 2026-12-07 15:35: "ios can be
+   by itself") - the iPad (the iPhone too if he has it at hand: ASK). The
+   last of the test order of 14:12 (the Fire TV Stick, Steam, iOS). Build:
+   the packages EpubUnum and EpubUnumFMX for iOS, then EpubReader; RUN
+   WITHOUT DEBUGGING (PAServer); the log copied off by the devicectl
+   command under iOS (before the app is started again).
+   1. THE BASIC CHECK (ui-design 7's ORDER): link 2 has NEVER RUN on iOS
+      (690 - 698: proofs, signed calls, pairings by id, tickets): the
+      Local Network question; BookManager found by Bonjour (the Mac's) or
+      a typed address (the Pi's: Look on this network / Address...);
+      paired - by the link site's ticket (the reader in the account) and
+      by the 6-digit code; both BookManagers' books listed; a book
+      opened, played (/slice), closed; Public too. The 738 code is under
+      MACOS, so it is in the iOS build - harmless (iOS takes no UDP in,
+      zip 438), but the finder's log line says whether it bound.
+   2. THEN SESSION 33's UI ON A TOUCH BUILD (ui-design 6, 3, 3a): the
+      menus as the tables give them with "touch" / "finger" (Resume,
+      Library, Download book on the page's menu; no Exit - not_ios); NO
+      SYSTEM BACK on iOS: every submenu, Look and Feel inside Settings,
+      About, Download to, Remove (Books folders is Android's only -
+      "folders") left by a TAP BESIDE THE BOX (729)
+      - the one way out, so it must work everywhere; Closing book; the
+      covers one by one and updated in place; Themes and Reading modes
+      (never run on iOS); the library title's own clock rule (none on
+      iOS - the system's).
+   3. THEN ui-design 7's "Android, iOS" column for the iPad as a
+      checklist, the "not run" rows first; every difference mended, small
+      zips. (The Android devices' own run of the column - the phone, the
+      Shield, the Fire TV Stick - after iOS, before ReaderVega.)
+   (0 a of session 33 - ANDROID'S MENUS IN LINE WITH STEAM'S - DONE in
+   728 - 734 as far as the owner asked; its text as it stood:
+   archive/CLAUDE.025. Of 0 b's touch-build items below, Library / Download
+   book (728) and Books folders into Settings (731) are DONE; the emptied
+   library's words on a touch build, Columns' Auto on a phone / TV and
+   the submenus' Back on Android (729 routes it - not run there) are
+   still to see.)
 0 b1. THEMES - DONE but PART 3 (an e-ink device found, E-ink light at its
    first start): WAITS FOR THE BOOX (b2). Their item as it stood:
    archive/CLAUDE.024.
@@ -1083,24 +1060,8 @@ Android's own Download to and the TVs' storage rows (ui-design 7).)
 - TWhisper's aligner front / back edges (a lone match at the book's
   edges; archive Later tests 6).
 
-## Session 28 (2026-12-03 04:00 - ) - the readers to one UI; first the desktops' own library
-- THE OWNER'S AIM (04:15): "epubunum's readers all need a standardised UI
-  and functionality. Android / TVOS have the closest to required layout.
-  The Win / Mac / Linux readers currently only work with local book
-  folders. They need to also be able to use remote book libraries
-  provided by BookManager / fpcBookManager and the remote R2 public
-  library" - then (04:16) "To start with the local library on Windows /
-  Mac / Linux needs attention" and (04:17) "Only 10 out of a larger
-  number of titles are currently visible. There should be no limit to
-  the number of books in a library."
-- TOLD: uMain already has File > Select library..., Public, pairing and
-  BookManager's streaming on a desktop (zips 484 - 489, run on Win64 as
-  far as pairing; never against a BookManager on another machine) - not
-  answered yet whether his build shows otherwise. HIS STEAM INSTALL IS
-  OLD: the log's "Build: 2026-11-24 13:45, bf53bf2" (no Version line) -
-  before zip 325 and before 484 - 489, so it has neither.
-- This session cloned all four repositories (Epubunum, fpcBookManager,
-  ReaderVega, ReaderTVOS) read-only; no Delphi, no FPC, nothing built.
+(Session 28's heading - the owner's aim of 04:15, the readers to one UI:
+moved to archive/CLAUDE.025 in zip 741.)
 
 (Zips 558 - 563 - this session's first six: no limit, the scrolling grid,
 the BookManager choice, a library's whole view, the library bar, the
@@ -1339,20 +1300,17 @@ archive/CLAUDE.025 in zip 739 - it did not compile (739).)
 0.0.739 at 15:07 still "NOT listening on UDP 47820" (BookManager's build
 then not known): moved to archive/CLAUDE.025 in zip 740.)
 
-## Zip 740 (on top of zip 739): BookManager's log a new file every 1 MB
-NO PACKAGE REBUILD. No .dproj. Rebuild BookManager (the Mac's for now);
-uDebugLog's other callers are unchanged (a default parameter). Files:
-demos/common/uDebugLog.pas, demos/BookManager/src/uManager.pas,
-demos/common/uVersion.pas (740), CLAUDE.md, archive/CLAUDE.025,
-archive/INDEX.md.
-- The owner 15:10: "Bookmanager needs log rotation - it's > 1Mb" (it runs
-  for days). DebugLogOpen(AFileName, AMaxBytes = 0 = 8 MB as before);
-  BookManager passes MANAGER_LOG_MAX (1 MB). The file went to .old at 8 MB
-  already (zip 397); now the new file begins with the first lines again
-  (program, Version, Build, OS), then "(the log went on from ... .old: it
-  had reached 1024 KB)".
-- OPEN: the reader 0.0.739 at 15:07 still could not bind 47820 - asked
-  which BookManager build held it (its log's Version line, its "link: the
-  finder is" line) and whether it was started after 739 was built.
+(Zip 740 - BookManager's log a new file every 1 MB - SEEN 15:20
+"manager has reasonable log"; 739's port SEEN 15:20 "fixed": moved to
+archive/CLAUDE.025 in zip 741.)
 
-Last number used: 740
+## Zip 741 (on top of zip 740): the session 33 handover
+NO PACKAGE REBUILD. No .dproj. Nothing to build (notes only; uVersion 741).
+Files: CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 15:35: "write session handover - ios can be by itself".
+  "Where it stands" = session 33; "Next" 0 a = iOS (session 34, by
+  itself); session 32's status, session 33's 0 a / 0 b0, session 28's
+  heading and zip 740's section moved to archive/CLAUDE.025.
+
+Last number used: 741
