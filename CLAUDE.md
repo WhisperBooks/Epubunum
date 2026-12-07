@@ -373,6 +373,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   too. A CHANGE TO A READER'S UI OR LIBRARY RULES CHANGES IT IN THE
   SAME ZIP). OWED (owner 21:34 "I really should
   have a TVOS one too"): notes/tvOS.md - the Apple TV reader's notes.
+  `notes/book-details.md` (zip 742): the book page - narrator, genres,
+  synopsis - DECIDED, nothing built; "Next" 0 a2.
 - `art/remotes/` - the TV remotes' 3D models (the owner's, CC0; its
   README has each model's buttons and coordinates).
 - `art/pads/` - the game pads' 3D models (zip 622; the owner's, CC0 -
@@ -622,6 +624,13 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
    library's words on a touch build, Columns' Auto on a phone / TV and
    the submenus' Back on Android (729 routes it - not run there) are
    still to see.)
+0 a2. BOOK DETAILS - ITS OWN SESSION (the owner 2026-12-07 19:01 "All that
+   including synopsis", 19:02 "We'll do this in a new session"): the
+   narrator, genres and synopsis from the EPUB and the .m4b, written by
+   Creator, read by lib/, shown on a book page in every reader, sent by
+   BookManager for streamed books. EVERYTHING IS IN notes/book-details.md
+   (what exists, the four steps, the zips, what to ask) - read it first.
+   Before or after iOS (0 a): ASK.
 0 b1. THEMES - DONE but PART 3 (an e-ink device found, E-ink light at its
    first start): WAITS FOR THE BOOX (b2). Their item as it stood:
    archive/CLAUDE.024.
@@ -1304,13 +1313,21 @@ then not known): moved to archive/CLAUDE.025 in zip 740.)
 "manager has reasonable log"; 739's port SEEN 15:20 "fixed": moved to
 archive/CLAUDE.025 in zip 741.)
 
-## Zip 741 (on top of zip 740): the session 33 handover
-NO PACKAGE REBUILD. No .dproj. Nothing to build (notes only; uVersion 741).
-Files: CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
-demos/common/uVersion.pas.
-- The owner 15:35: "write session handover - ios can be by itself".
-  "Where it stands" = session 33; "Next" 0 a = iOS (session 34, by
-  itself); session 32's status, session 33's 0 a / 0 b0, session 28's
-  heading and zip 740's section moved to archive/CLAUDE.025.
+(Zip 741 - the session 33 handover: moved to archive/CLAUDE.025 in zip
+742.)
 
-Last number used: 741
+## Zip 742 (on top of zip 741): notes/book-details.md - for its own session
+NO PACKAGE REBUILD. No .dproj. Nothing to build (notes only; uVersion 742).
+Files: notes/book-details.md (new), CLAUDE.md, archive/CLAUDE.025,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 18:58 (Storyteller tried on the IdeaPad - Armada's page:
+  covers, narrator, genres, synopsis): "How can we do that?"; 19:01 "All
+  that including synopsis"; 19:02 "We'll do this in a new session - just
+  write up a notes/book-details.md". "Next" 0 a2 points to it.
+- Side work this evening, NOT in the repository: Storyteller's compose
+  file on the IdeaPad (the CUDA 13.1 image; its whisper-cli needed a
+  driver newer than 580 - "the provided PTX was compiled with an
+  unsupported toolchain"; nvidia-driver-595 advised, Secure Boot's MOK
+  enrolment).
+
+Last number used: 742

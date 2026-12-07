@@ -198,3 +198,12 @@ archive/INDEX.md.
 - OPEN: the reader 0.0.739 at 15:07 still could not bind 47820 - asked
   which BookManager build held it (its log's Version line, its "link: the
   finder is" line) and whether it was started after 739 was built.
+
+## Zip 741 (on top of zip 740): the session 33 handover
+NO PACKAGE REBUILD. No .dproj. Nothing to build (notes only; uVersion 741).
+Files: CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 15:35: "write session handover - ios can be by itself".
+  "Where it stands" = session 33; "Next" 0 a = iOS (session 34, by
+  itself); session 32's status, session 33's 0 a / 0 b0, session 28's
+  heading and zip 740's section moved to archive/CLAUDE.025.
