@@ -402,7 +402,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 - iOS: books anywhere in the app's Documents (Files / Finder); the log
   in Library/Application Support/EpubUnum.
 - Debug logs: <program>-debug.log beside the settings, the run before as
-  .old; capped at 8 MB.
+  .old; past 8 MB (BookManager 1 MB, zip 740) it goes to .old and a new
+  one starts with the version and build again.
 
 ### Platform notes
 - LINUX / STEAM RUNTIME 3: the .sh launchers (ICU, FreeType 2.11 beside
@@ -529,6 +530,19 @@ nothing in the other repositories. PUSHED by the owner at 13:06 as
 delivered, his .dproj / .deployproj lines his own (Platform Win64, the
 Shield at 192.168.1.158:5555); pasdoc_check 0, both generators --check
 unchanged. (Session 31's "Where it stands": archive/CLAUDE.024.)
+
+SESSION 33 (2026-12-07 13:10 - ): the menus (728 - 734: the tables for
+every reader, Steam too - ui-design 6), "Closing book" (735), the library's
+covers (736 - 737); PUSHED 144554a (737). THE TEST ORDER (the owner 14:12):
+the Fire TV Stick - PASSED 14:21 - 14:35 (pairing, listing, opening,
+closing); then Steam (Windows, Linux / Deck fine on 737; the Mac's reader
+did not hear a BookManager on the same Mac - 738 / 739); then iOS. THE FIRE
+OS TEST DEVICE is now the FIRE TV STICK (AFTSS, Fire OS 7, the Android
+32-bit build; the logcat command under FIRE TV with its IP); the Ember
+waits ("it involved climbing stairs"). OWED, notes only: ui-design.md 6's
+two stale lines (its "last row is Back", "a desktop's book menu is
+Contents, Speed ..."), section 7's rows for 728 - 739; ui-design.md is
+126.5 KB - split when it passes 128 KB.
 
 THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
 15:05): nothing is tried on it until he says it is back.
@@ -1313,41 +1327,32 @@ there.)
 (lblLibTitleText): moved to archive/CLAUDE.024 in zip 737 - its "TO SEE"
 list is still open there.)
 
-## Zip 737 (on top of zip 736): a list that comes updates the covers where they are
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-notes/ui-design.md (3, "Checking, cover by cover"),
-demos/common/uVersion.pas (737), CLAUDE.md, archive/CLAUDE.024 and
-archive/INDEX.md (zips 735 - 736).
-- The owner 2026-12-07 14:00 - 14:02: "There is still a delay on opening.
-  It's better with the one-by-one books but still notable" - "about 7
-  seconds". HIS SHIELD LOG (0.0.736, started 13:59:14.8): the library was
-  DRAWN 7 TIMES in ~10 s (15.1 the start; 17.3 the Pi's proof - its list
-  came 134 ms later; 19.2 the Mac's proof; 20.9, 22.6, 24.4 nothing new -
-  "44 cover(s) known now" each time, so 736's reveal began again at every
-  one); each drawing held the window's thread ~1.45 s (the memory card's
-  folder listed 340 ms, the 60 covers made and their pictures loaded 1.06
-  s); both BookManagers were heard at 16.7 (after the first drawing) and
-  the Mac's proof was handled only at 18.95, behind a drawing.
-- StreamListChanged (lists, proofs, a BookManager up) starts tmStreamDraw
-  (STREAM_DRAW_MS 250, not put back by the next): tmStreamDrawTimer -
-  StreamListChanged's old rules (nothing over the library, else pending),
-  RefreshBooks, then UpdateCoversInPlace: the same books in the same order
-  with the same marks (FCoverNames / FCoverMarks, CoverMarkOf, OwnBooksList
-  - DrawLibrary's rule factored) - each cover brought up to date where it
-  is (FCoverShown: COVER_HERE / AWAY / VEILED; veiled and known: queued for
-  the reveal - FSweepIdx, places now not images; "Unavailable" put on or
-  taken off - ClearAway, MarkUnavailable's shade tagged 'away'), the
-  title's counts; else DrawLibrary as before. HideLibrary clears the
-  records and stops the reveal. Log: "library: a list or a BookManager
-  came", "the same N covers - brought up to date where they are, not drawn
-  again (...)" or "its books changed - drawn again", "brought up to date
-  in N ms".
-- LEFT, offered: the start's own drawing (1.5 s) still holds the window
-  before the BookManagers are heard; every update lists the memory card's
-  folder again (340 ms - "Next" 5c's left half); a full drawing decodes
-  every cover's picture (1.06 s for 60) - kept in memory, or the covers
-  kept, would cut it.
-- TO SEE (the Shield, its log): from the start to the last cover settled
-  (was ~7 s); "drawn again" only at the start; the reveal running once.
+(Zip 737 - a list that comes updates the covers where they are
+(UpdateCoversInPlace, tmStreamDraw 250 ms) - SEEN 14:10 "Far nicer"; the
+Fire TV Stick 0.0.737 (14:21 - 14:27): one drawing at a start, the update in
+place 210 ms, "Closing book" 1.7 s: moved to archive/CLAUDE.024 in zip 738.)
 
-Last number used: 737
+(Zip 738 - the discovery port shared on a Mac (SO_REUSEPORT): moved to
+archive/CLAUDE.025 in zip 739 - it did not compile (739).)
+
+(Zip 739 - 738 mended: TIdUDPServer.OnBeforeBind - COMPILED; the reader
+0.0.739 at 15:07 still "NOT listening on UDP 47820" (BookManager's build
+then not known): moved to archive/CLAUDE.025 in zip 740.)
+
+## Zip 740 (on top of zip 739): BookManager's log a new file every 1 MB
+NO PACKAGE REBUILD. No .dproj. Rebuild BookManager (the Mac's for now);
+uDebugLog's other callers are unchanged (a default parameter). Files:
+demos/common/uDebugLog.pas, demos/BookManager/src/uManager.pas,
+demos/common/uVersion.pas (740), CLAUDE.md, archive/CLAUDE.025,
+archive/INDEX.md.
+- The owner 15:10: "Bookmanager needs log rotation - it's > 1Mb" (it runs
+  for days). DebugLogOpen(AFileName, AMaxBytes = 0 = 8 MB as before);
+  BookManager passes MANAGER_LOG_MAX (1 MB). The file went to .old at 8 MB
+  already (zip 397); now the new file begins with the first lines again
+  (program, Version, Build, OS), then "(the log went on from ... .old: it
+  had reached 1024 KB)".
+- OPEN: the reader 0.0.739 at 15:07 still could not bind 47820 - asked
+  which BookManager build held it (its log's Version line, its "link: the
+  finder is" line) and whether it was started after 739 was built.
+
+Last number used: 740

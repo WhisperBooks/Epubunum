@@ -92,6 +92,13 @@ Constants (uLink.pas unless said):
 
 ## 3. Announcements (UDP 47820)
 
+The port is SHARED: a reader and a BookManager on one machine both listen
+on 47820, each binding it with SO_REUSEADDR - and on macOS / iOS with
+SO_REUSEPORT too, which BSD asks of every program on the port (zip 738:
+the Mac's Steam reader beside BookManager could not bind it - "Could not
+bind socket" - and heard nobody; Windows and Linux were fine). Another
+program that listens on 47820 must do the same.
+
 One UTF-8 JSON object a datagram, every 2 s:
 
     {"link":2,"app":"BookManager","name":"BookManager on MONSTER","nick":"Bedroom server","id":"<id>","port":47821}

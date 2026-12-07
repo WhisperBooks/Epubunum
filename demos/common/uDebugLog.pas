@@ -19,8 +19,12 @@ uses
 { Starts the log in AFileName: the previous file (if any) becomes
   AFileName + '.old', and the new one begins with the program, the
   platform and the time. Safe to call once; later calls are ignored.
-  @param(AFileName  the log file, with its folder (made when missing)) }
-procedure DebugLogOpen(const AFileName: string);
+  A log that grows past AMaxBytes goes to .old and a new one starts with
+  the same first lines (the version, the build) - for a program left
+  running for days (BookManager, zip 740).
+  @param(AFileName  the log file, with its folder (made when missing))
+  @param(AMaxBytes  the size at which it goes to .old; 0 = 8 MB) }
+procedure DebugLogOpen(const AFileName: string; AMaxBytes: Int64 = 0);
 
 { Adds a line (or several, split at line breaks) to the log, with the time
   and the thread's id. Does nothing before DebugLogOpen or when the file
@@ -88,6 +92,12 @@ var
   Lock: TCriticalSection;
   { The log file, '' when not started. }
   LogName: string;
+  { Its size limit (DebugLogOpen's AMaxBytes, zip 740): past it the file
+    goes to .old. }
+  LogMax: Int64;
+  { The log's first lines (the program, the version, the build ...):
+    written again at the top of a log that went on from .old. }
+  LogHead: string;
 
 {$IFDEF ANDROID}
 { Android's own log (logcat): bionic's liblog.
@@ -163,13 +173,13 @@ begin
   end;
   // full: the lines so far become .old (the last run's .old goes), and a
   // new log starts saying so
-  if Size > LOG_MAX then
+  if Size > LogMax then
   begin
     System.SysUtils.DeleteFile(LogName + '.old');
     if System.SysUtils.RenameFile(LogName, LogName + '.old') then
     begin
-      B := TEncoding.UTF8.GetBytes(FormatDateTime('hh:nn:ss.zzz', Now) + ' (the log went on from ' +
-        ExtractFileName(LogName) + '.old: it had reached ' + IntToStr(LOG_MAX div (1024 * 1024)) + ' MB)' +
+      B := TEncoding.UTF8.GetBytes(LogHead + FormatDateTime('hh:nn:ss.zzz', Now) + ' (the log went on from ' +
+        ExtractFileName(LogName) + '.old: it had reached ' + IntToStr(LogMax div 1024) + ' KB)' +
         sLineBreak);
       S := TFileStream.Create(LogName, fmCreate);
       try
@@ -181,7 +191,7 @@ begin
   end;
 end;
 
-procedure DebugLogOpen(const AFileName: string);
+procedure DebugLogOpen(const AFileName: string; AMaxBytes: Int64);
 var
   Plat: string;
 begin
@@ -198,6 +208,9 @@ begin
         System.SysUtils.RenameFile(AFileName, AFileName + '.old');
       end;
       LogName := AFileName;
+      LogMax := AMaxBytes;
+      if LogMax <= 0 then
+        LogMax := LOG_MAX;
       {$IF Defined(MSWINDOWS)}
       Plat := 'Windows';
       {$ELSEIF Defined(ANDROID)}
@@ -215,10 +228,11 @@ begin
       {$IFDEF CPU64BITS}
       Plat := Plat + ' 64-bit';
       {$ENDIF}
-      WriteRaw(Format('%s - debug log, %s, started %s' + sLineBreak + 'Version: %s' + sLineBreak +
+      LogHead := Format('%s - debug log, %s, started %s' + sLineBreak + 'Version: %s' + sLineBreak +
         'Build: %s' + sLineBreak + 'Program: %s' + sLineBreak + 'OS: %s' + sLineBreak,
         [ChangeFileExt(ExtractFileName(ParamStr(0)), ''), Plat, FormatDateTime('yyyy-mm-dd hh:nn:ss', Now),
-        VersionText, BUILD_STAMP, ParamStr(0), TOSVersion.ToString]));
+        VersionText, BUILD_STAMP, ParamStr(0), TOSVersion.ToString]);
+      WriteRaw(LogHead);
     except
       LogName := '';
     end;

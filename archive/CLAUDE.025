@@ -1,0 +1,50 @@
+# archive/CLAUDE.025 - sections moved out of CLAUDE.md
+
+Begun in zip 739 (2026-12-07 15:10, session 33): CLAUDE.024 had passed
+~60 KB. Holds zip 738's section (the discovery port shared on a Mac) and
+those moved after it.
+
+## Zip 738 (on top of zip 737): the discovery port shared on a Mac too
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD NEEDED (demos/common/uLink:
+EpubReader and BookManager). Files: demos/common/uLink.pas,
+notes/Link-protocol.md (3), demos/common/uVersion.pas (738), CLAUDE.md,
+archive/CLAUDE.024 and archive/INDEX.md (zip 737).
+- The owner 2026-12-07 14:58 (the Steam reader 0.0.737 on the Mac mini,
+  BookManager 0.0.700 running there since 12-06): "There's an issue if the
+  machine the reader is on is also running Manager"; 14:59 "Windows and
+  Linux/Deck were fine". The reader's log: "stream: listening for
+  BookManager - NOT listening on UDP 47820: Could not bind socket." - no
+  BookManager heard (the Pi's neither); in the link site's account, but
+  nobody to pair with by ticket (the Pi's old pairing forgotten by 697's
+  move to ids, as on the Fire TV).
+- CAUSE: TLinkFinder binds 47820 with ReuseSocket rsTrue = SO_REUSEADDR -
+  enough on Windows and Linux; BSD (macOS, iOS) shares a UDP port only when
+  EVERY socket on it set SO_REUSEPORT. FIX: the binding's OnBeforeBind
+  (SharePort) sets SO_REUSEPORT ($0200, Darwin's) under MACOS. BOTH
+  programs need it - the BookManager already running holds the port
+  unshared until it is rebuilt and started again.
+- NOT KNOWN UNTIL IT COMPILES: Indy's TIdSocketHandle.OnBeforeBind and
+  SetSockOpt(Id_SOL_SOCKET, ..., Id_SO_True) as used (written from Indy 10's
+  API, not checked against his Delphi 13's source).
+- TO SEE (the Mac): BookManager rebuilt and started, then the Steam reader:
+  "stream: listening for BookManager - listening on UDP 47820"; both
+  BookManagers heard and paired by ticket (the account is there); BookManager
+  still hears the readers (its log's "paired: ... calls from").
+
+## Zip 739 (on top of zip 738): 738 mended - the server's OnBeforeBind
+NO PACKAGE REBUILD. No .dproj. Rebuild on THE MAC ONLY (EpubReader's Steam
+build and BookManager; the code is under MACOS - Windows, Linux and the
+Deck keep 737, the owner 15:03). Files: demos/common/uLink.pas,
+demos/common/uVersion.pas (739), CLAUDE.md, archive/CLAUDE.025 (new),
+archive/INDEX.md.
+- 738 on the Mac (15:04): "E2003 Undeclared identifier: 'OnBeforeBind'" -
+  the event is TIdUDPServer's (TIdSocketHandleEvent, called between
+  AllocateSocket and Bind), not TIdSocketHandle's; the Queue E2250s after
+  it were the cascade. SharePort(AHandle: TIdSocketHandle) on
+  FUdp.OnBeforeBind.
+- NOT KNOWN UNTIL IT COMPILES: TIdUDPServer.OnBeforeBind written from
+  Indy 10.6's source as remembered. If it is missing in his Indy too: a
+  socket of our own (Posix.SysSocket) in place of TIdUDPServer on the Mac.
+- TO SEE: as 738's (archive/CLAUDE.025) - BookManager rebuilt and started
+  first, then the reader: "listening on UDP 47820", both BookManagers
+  heard, the pairing by ticket.

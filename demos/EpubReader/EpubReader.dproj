@@ -6,7 +6,7 @@
         <AppType>Application</AppType>
         <MainSource>EpubReader.dpr</MainSource>
         <Base>True</Base>
-        <Config Condition="'$(Config)'==''">Release</Config>
+        <Config Condition="'$(Config)'==''">Steam</Config>
         <Platform Condition="'$(Platform)'==''">Win64</Platform>
         <TargetedPlatforms>169106</TargetedPlatforms>
         <ProjectName Condition="'$(ProjectName)'==''">EpubReader</ProjectName>

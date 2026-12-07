@@ -943,3 +943,40 @@ archive/INDEX.md (zips 733 - 734).
   "Unavailable") one by one, left to right, row by row, "checking N"
   counting down; the title never under "Hold OK for the menu" or the
   clock ("..." when long).
+
+## Zip 737 (on top of zip 736): a list that comes updates the covers where they are
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/ui-design.md (3, "Checking, cover by cover"),
+demos/common/uVersion.pas (737), CLAUDE.md, archive/CLAUDE.024 and
+archive/INDEX.md (zips 735 - 736).
+- The owner 2026-12-07 14:00 - 14:02: "There is still a delay on opening.
+  It's better with the one-by-one books but still notable" - "about 7
+  seconds". HIS SHIELD LOG (0.0.736, started 13:59:14.8): the library was
+  DRAWN 7 TIMES in ~10 s (15.1 the start; 17.3 the Pi's proof - its list
+  came 134 ms later; 19.2 the Mac's proof; 20.9, 22.6, 24.4 nothing new -
+  "44 cover(s) known now" each time, so 736's reveal began again at every
+  one); each drawing held the window's thread ~1.45 s (the memory card's
+  folder listed 340 ms, the 60 covers made and their pictures loaded 1.06
+  s); both BookManagers were heard at 16.7 (after the first drawing) and
+  the Mac's proof was handled only at 18.95, behind a drawing.
+- StreamListChanged (lists, proofs, a BookManager up) starts tmStreamDraw
+  (STREAM_DRAW_MS 250, not put back by the next): tmStreamDrawTimer -
+  StreamListChanged's old rules (nothing over the library, else pending),
+  RefreshBooks, then UpdateCoversInPlace: the same books in the same order
+  with the same marks (FCoverNames / FCoverMarks, CoverMarkOf, OwnBooksList
+  - DrawLibrary's rule factored) - each cover brought up to date where it
+  is (FCoverShown: COVER_HERE / AWAY / VEILED; veiled and known: queued for
+  the reveal - FSweepIdx, places now not images; "Unavailable" put on or
+  taken off - ClearAway, MarkUnavailable's shade tagged 'away'), the
+  title's counts; else DrawLibrary as before. HideLibrary clears the
+  records and stops the reveal. Log: "library: a list or a BookManager
+  came", "the same N covers - brought up to date where they are, not drawn
+  again (...)" or "its books changed - drawn again", "brought up to date
+  in N ms".
+- LEFT, offered: the start's own drawing (1.5 s) still holds the window
+  before the BookManagers are heard; every update lists the memory card's
+  folder again (340 ms - "Next" 5c's left half); a full drawing decodes
+  every cover's picture (1.06 s for 60) - kept in memory, or the covers
+  kept, would cut it.
+- TO SEE (the Shield, its log): from the start to the last cover settled
+  (was ~7 s); "drawn again" only at the start; the reveal running once.

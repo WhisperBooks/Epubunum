@@ -771,6 +771,9 @@ const
   ROW_HEIGHT = 32;
   { Log lines kept in the Log tab. }
   LOG_KEEP = 5000;
+  { The debug log goes to .old past this (zip 740): 1 MB - a file small
+    enough to send, the version and build at its top again. }
+  MANAGER_LOG_MAX = Int64(1024) * 1024;
   { Dark mode's colours, EpubBuilder's (its PAD_DARK_...): the window. }
   DARK_WINDOW = $FF1A1C22;
   { Dark mode: text. }
@@ -1884,7 +1887,10 @@ begin
   FReserve := LINK_RESERVE;
   FPhoneFree := -1;
   FPhoneReserve := LINK_RESERVE_PHONE;
-  DebugLogOpen(ChangeFileExt(SettingsFile, '-debug.log'));
+  // it runs for days: a new log every MANAGER_LOG_MAX, the last one as .old
+  // (zip 740 - the owner 2026-12-07 15:10: "Bookmanager needs log rotation
+  // - it's > 1Mb")
+  DebugLogOpen(ChangeFileExt(SettingsFile, '-debug.log'), MANAGER_LOG_MAX);
   DebugLog('machine: ' + MachineText);
   FClientName := 'BookManager on ' + MachineName;
   if MachineName = '' then

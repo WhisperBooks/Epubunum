@@ -570,6 +570,14 @@ type
     procedure Heard(const APeer: TLinkPeer; const AHow: string);
     { The watcher's finding (any thread): kept, OnChange when it is new. }
     procedure SetWatchNote(const ANote: string);
+    { The discovery socket, made and not bound yet: shared on macOS / iOS
+      too (zip 738) - SO_REUSEPORT, which BSD asks of EVERY program on the
+      port (SO_REUSEADDR, ReuseSocket's, is enough on Windows and Linux).
+      TIdUDPServer.OnBeforeBind's handler (the server's event, not the
+      binding's - zip 739), called after the socket is made and before it
+      is bound.
+      @param(AHandle  the binding) }
+    procedure SharePort(AHandle: TIdSocketHandle);
   public
     { Listens at once. }
     constructor Create;
@@ -4127,6 +4135,10 @@ begin
   B.IPVersion := Id_IPv4;
   // the reader and BookManager on one machine both listen
   B.ReuseSocket := rsTrue;
+  // ... on a Mac too (zip 738 - the owner 2026-12-07 14:58, the Steam
+  // reader beside BookManager on the Mac mini: "NOT listening on UDP
+  // 47820: Could not bind socket.", nothing heard)
+  FUdp.OnBeforeBind := SharePort;
   try
     FUdp.Active := True;
     FState := Format('listening on UDP %d', [LINK_DISCOVERY_PORT]);
@@ -4136,6 +4148,22 @@ begin
     on E: Exception do
       FState := Format('NOT listening on UDP %d: %s', [LINK_DISCOVERY_PORT, E.Message]);
   end;
+end;
+
+procedure TLinkFinder.SharePort(AHandle: TIdSocketHandle);
+{$IFDEF MACOS}
+const
+  // <sys/socket.h> on Darwin (macOS and iOS)
+  SO_REUSEPORT_DARWIN = $0200;
+{$ENDIF}
+begin
+  {$IFDEF MACOS}
+  try
+    AHandle.SetSockOpt(Id_SOL_SOCKET, SO_REUSEPORT_DARWIN, Id_SO_True);
+  except
+    // not shared: the bind says so when the port is taken
+  end;
+  {$ENDIF}
 end;
 
 destructor TLinkFinder.Destroy;
