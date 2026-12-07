@@ -26,7 +26,11 @@ here (MENUS["library"]) and its book rows carry the condition "book".
 
 SUBMENUS (zip 587; the owner: "Some will be moved to submenus"): a row
 that opens a list of rows of its own, in whichever menu it is put. Each
-ends with BACK (a finger has no Back button). A submenu holds no submenu.
+ended with BACK (a finger has no Back button) until zips 731 - 734: none
+has one now (Back, B, Esc and a tap beside close them - zip 729); BACK is
+kept in ITEMS for one that wants it again, and is then its last row.
+A submenu may hold ONE level of submenu (zip 730: Settings > Look and
+Feel), no deeper.
 
 WHAT A ROW DOES is uMain's (PadMenuChoose, PadMenuStep, PadMenuValue,
 MenuRowOff, by the row's MENU_ number); this file says only where it is.
@@ -131,7 +135,29 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #  24 - 2026-12-07 (zip 722): THEME_EDIT's words "Modify Theme Colours" (the
 #       owner 12:35: "rather than labelling it Theme Colours - Modify Theme
 #       Colours")
-MENU_REVISION = 24
+#  25 - 2026-12-07 (zip 728), the owner 13:23: "make Android TV like Steam
+#       to start" (notes/ui-design.md 6, "Android in line with Steam") -
+#       the page's LIBRARY and DOWNLOAD "finger" (were "touch"): a TV's
+#       page menu is Steam's with its Play row; its Back is the library
+#       and its library's This book downloads
+#  26 - 2026-12-07 (zip 730), the owner 13:32: "New submenu Settings ->
+#       Look & Feel: Library Order, Columns, Current Book Larger, Show
+#       Unavailable Books, Theme, Modify Theme, Screen Preview (if in Debug
+#       Mode)"; 13:32 "This applies to Steam too" - LOOK in SETTINGS, a
+#       submenu in a submenu (one level more, no deeper)
+#  27 - 2026-12-07 (zip 731), the owner 13:37: "Move Book Folders into
+#       Settings, replacing Back (no longer needed)" - OPEN ("folders",
+#       "library") Settings' last row; Settings without BACK
+#  28 - 2026-12-07 (zip 732), the owner 13:38: "Remove back from Look&Feel
+#       submenu" - LOOK without BACK
+#  29 - 2026-12-07 (zip 733), the owner 13:39: "Look Feel => Look and
+#       Feel" - LOOK's words (the "&" was a risk in a Windows build too)
+#  30 - 2026-12-07 (zip 734), the owner 13:46: "Remove Back from Storage,
+#       Select Library, This Book, Highlighting, Combin reading menu
+#       options Speed, Text Size, Reading Mode into a new menu option
+#       called Reading (no Back). These changes make nearly all menus
+#       non-scrolling" - READING in the page's menu; no submenu has BACK
+MENU_REVISION = 30
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -178,6 +204,8 @@ ITEMS = [
     ("MOVE", "Move to...", True, "A downloaded book to another storage place: copied, checked, then deleted where it was."),
     ("THEME_EDIT", "Modify Theme Colours", False, "A page: the theme in use's colours by role and its two marks - a colour chosen in a pop-up of Hue, Saturation and Lightness (Left / Right, steps of 8); a built-in theme changed says so and goes back to the built-in; User-Defined is the user's own (notes/ui-design.md 3b2)."),
     ("PREVIEW", "Screen preview", False, "A testing aid: the page as it is, as a monochrome e-ink screen shows it (16 greys) or roughly as a colour one does (notes/ui-design.md 3b2). Never kept."),
+    ("LOOK", "Look and Feel", False, "A submenu of Settings: the library's order and layout, which books it shows, the theme and its colours (zip 730)."),
+    ("READING", "Reading", False, "A submenu of a book's menu: Speed, Text size, Reading mode (zip 734)."),
 ]
 
 # The conditions a row of a menu may carry. (name, Pascal, what it means)
@@ -202,12 +230,16 @@ MENUS = {
         ("PLAY", ["tv"]),
         ("RESUME", ["finger"]),
         ("CONTENTS", []),
-        ("SPEED", []),
-        ("SIZE", []),
-        ("LEARN", []),
+        # (zip 734, the owner 13:46: "Combin reading menu options Speed, Text
+        # Size, Reading Mode into a new menu option called Reading (no
+        # Back)")
+        ("READING", []),
         ("HIGHLIGHTING", []),
-        ("LIBRARY", ["touch"]),
-        ("DOWNLOAD", ["touch"]),
+        # (zip 728, the owner 2026-12-07 13:23: "make Android TV like Steam
+        # to start" - a TV's Back is the library (3c) and its library's
+        # This book downloads, as Steam's: both a phone's / tablet's only)
+        ("LIBRARY", ["finger"]),
+        ("DOWNLOAD", ["finger"]),
         ("SETTINGS", []),
         ("ABOUT", []),
         ("EXIT", ["not_ios"]),
@@ -216,7 +248,6 @@ MENUS = {
         ("OPEN_BOOK", ["book", "omit_off"]),
         ("THIS_BOOK", ["book"]),
         ("LINK", []),
-        ("OPEN", ["folders"]),
         ("SETTINGS", []),
         ("ABOUT", []),
         ("EXIT", ["not_ios"]),
@@ -230,15 +261,41 @@ SUBMENUS = {
         ("REMOVE", ["omit_off"]),
         ("MOVE", ["omit_off"]),
         ("COVER", ["omit_off"]),
-        ("BACK", []),
+        # (no BACK since zip 734 - the owner 13:46: "Remove Back from
+        # Storage, Select Library, This Book, Highlighting")
     ],
     "HIGHLIGHTING": [
         ("HIGHLIGHT", []),
         ("HIGH_TYPE", []),
         ("HIGH_WORD", []),
-        ("BACK", []),
+        # (no BACK since zip 734)
     ],
     "SETTINGS": [
+        # (zip 730, the owner 13:32: "New submenu Settings -> Look & Feel")
+        ("LOOK", []),
+        ("FONT", ["page"]),
+        ("STORE", ["library"]),
+        ("BACKGROUND", ["touch"]),
+        ("SIGN_OUT", ["omit_off"]),
+        ("CONTROLS", []),
+        # (zip 731, the owner 13:37: "Move Book Folders into Settings,
+        # replacing Back (no longer needed)" - out of the library's menu;
+        # the library's only, as it was; Settings has no Back row: Back, B,
+        # Esc, Menu and a tap beside the box close it - zip 729)
+        ("OPEN", ["folders", "library"]),
+    ],
+    # (zip 734) - in the owner's order; no BACK
+    "READING": [
+        ("SPEED", []),
+        ("SIZE", []),
+        ("LEARN", []),
+    ],
+    # (zip 730) - in the owner's order; in a book only the theme's rows
+    "LOOK": [
+        ("SORT", ["library"]),
+        ("COLUMNS", ["library"]),
+        ("BIG_BOOK", ["library"]),
+        ("UNAVAILABLE", ["library"]),
         ("THEME", []),
         ("THEME_EDIT", []),
         # (zip 715, the owner 2026-12-07 11:50: "I can't connect to the
@@ -248,18 +305,12 @@ SUBMENUS = {
         # "page" either. Zip 717: "debug" again - About's build pressed 7
         # times turns it on, as an Android phone's Build number)
         ("PREVIEW", ["debug"]),
-        ("FONT", ["page"]),
-        ("SORT", ["library"]),
-        ("COLUMNS", ["library"]),
-        ("BIG_BOOK", ["library"]),
-        ("UNAVAILABLE", ["library"]),
-        ("STORE", ["library"]),
-        ("BACKGROUND", ["touch"]),
-        ("SIGN_OUT", ["omit_off"]),
-        ("CONTROLS", []),
-        ("BACK", []),
+        # (zip 732, the owner 13:38: "Remove back from Look&Feel submenu")
     ],
 }
+# A submenu held by another submenu -> that submenu (zip 730)
+HOLDER = {name: parent for parent, rows in SUBMENUS.items() for name, _ in rows if name in SUBMENUS}
+
 # What each menu is, for the unit's comments and the note
 MENU_DOCS = {
     "page": "In a book (state 3).",
@@ -289,26 +340,35 @@ def check_tables():
                 assert c in conds, f"{menu}.{name}: no condition {c} in CONDS"
             used.add(name)
     assert SUBMENUS, "SUBMENUS: none (the unit's table cannot be empty)"
+    for parent in SUBMENUS:
+        if parent in HOLDER:
+            assert HOLDER[parent] not in HOLDER, f"submenu {parent}: in {HOLDER[parent]}, itself in a submenu - one level of submenu in a submenu at most"
     for parent, rows in SUBMENUS.items():
         assert parent in names, f"submenu {parent}: no such row in ITEMS"
-        assert parent in used, f"submenu {parent}: its row is in no menu"
+        assert parent in used or parent in HOLDER, f"submenu {parent}: its row is in no menu"
         seen = [r[0] for r in rows]
         assert len(seen) == len(set(seen)), f"submenu {parent}: a row twice"
-        assert seen and seen[-1] == "BACK", f"submenu {parent}: its last row must be BACK"
+        # BACK, where a submenu has it, is its last row (zip 731: Settings has
+        # none - the owner: "no longer needed")
+        assert seen and ("BACK" not in seen or seen[-1] == "BACK"), f"submenu {parent}: BACK must be its last row"
         for name, cs in rows:
             assert name in names, f"submenu {parent}: no row {name} in ITEMS"
-            assert name not in SUBMENUS, f"submenu {parent}: {name} is a submenu - a submenu holds none"
             for c in cs:
                 assert c in conds, f"submenu {parent}.{name}: no condition {c} in CONDS"
             # not in a menu's own list as well as in a submenu of that menu
             for menu, top in MENUS.items():
                 tops = [r[0] for r in top]
                 assert not (parent in tops and name in tops), f"{name}: in {menu} and in its submenu {parent}"
+            # nor in a submenu and in the submenu it holds
+            if parent in HOLDER and name != "BACK":
+                assert name not in [r[0] for r in SUBMENUS[HOLDER[parent]]], f"{name}: in {HOLDER[parent]} and in its submenu {parent}"
             used.add(name)
     for menu, rows in MENUS.items():
         assert "BACK" not in [r[0] for r in rows], f"{menu}: BACK is a submenu's row"
     for name in names:
-        assert name in used, f"{name}: in no menu"
+        # (BACK: no submenu has one since zip 734 - kept for a submenu that
+        # wants one again)
+        assert name in used or name == "BACK", f"{name}: in no menu"
     # state 1 has nothing of a book: in the library every book row is
     # state 2's
     for name, cs in MENUS["library"]:
@@ -453,11 +513,17 @@ def note_text(warnings):
         if direct:
             return direct
         for parent, rows in SUBMENUS.items():
+            # the submenu's way from the menu: "Settings" or "Settings > Look and Feel"
             if parent in menu:
-                for sub, cs in rows:
-                    if sub == name and not (menu is page and "library" in cs):
-                        extra = [c for c in cs if c != "library"]
-                        return "in " + words[parent] + (" (" + ", ".join(extra) + ")" if extra else "")
+                path = words[parent]
+            elif parent in HOLDER and HOLDER[parent] in menu:
+                path = words[HOLDER[parent]] + " > " + words[parent]
+            else:
+                continue
+            for sub, cs in rows:
+                if sub == name and not (menu is page and "library" in cs):
+                    extra = [c for c in cs if c != "library"]
+                    return "in " + path + (" (" + ", ".join(extra) + ")" if extra else "")
         return ""
 
     for name, w, book, _ in ITEMS:
@@ -477,7 +543,10 @@ def note_text(warnings):
     for parent, rows in SUBMENUS.items():
         a(f"## Submenu: {words[parent]} - in order")
         a("")
-        a("Opened by its row in: " + ", ".join(m for m, top in MENUS.items() if parent in [r[0] for r in top]) + ".")
+        if parent in HOLDER:
+            a(f"Opened by its row in the submenu {words[HOLDER[parent]]}.")
+        else:
+            a("Opened by its row in: " + ", ".join(m for m, top in MENUS.items() if parent in [r[0] for r in top]) + ".")
         a("")
         for n, (name, cs) in enumerate(rows, 1):
             a(f"{n}. {words[name]}" + (f" ({', '.join(cs)})" if cs else ""))

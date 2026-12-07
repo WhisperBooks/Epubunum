@@ -1,5 +1,5 @@
 {
-  "revision": 24,
+  "revision": 30,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -215,6 +215,18 @@
       "text": "Screen preview",
       "book": false,
       "about": "A testing aid: the page as it is, as a monochrome e-ink screen shows it (16 greys) or roughly as a colour one does (notes/ui-design.md 3b2). Never kept."
+    },
+    {
+      "id": "LOOK",
+      "text": "Look and Feel",
+      "book": false,
+      "about": "A submenu of Settings: the library's order and layout, which books it shows, the theme and its colours (zip 730)."
+    },
+    {
+      "id": "READING",
+      "text": "Reading",
+      "book": false,
+      "about": "A submenu of a book's menu: Speed, Text size, Reading mode (zip 734)."
     }
   ],
   "conditions": {
@@ -248,15 +260,7 @@
         "when": []
       },
       {
-        "row": "SPEED",
-        "when": []
-      },
-      {
-        "row": "SIZE",
-        "when": []
-      },
-      {
-        "row": "LEARN",
+        "row": "READING",
         "when": []
       },
       {
@@ -266,13 +270,13 @@
       {
         "row": "LIBRARY",
         "when": [
-          "touch"
+          "finger"
         ]
       },
       {
         "row": "DOWNLOAD",
         "when": [
-          "touch"
+          "finger"
         ]
       },
       {
@@ -307,12 +311,6 @@
       {
         "row": "LINK",
         "when": []
-      },
-      {
-        "row": "OPEN",
-        "when": [
-          "folders"
-        ]
       },
       {
         "row": "SETTINGS",
@@ -355,10 +353,6 @@
         "when": [
           "omit_off"
         ]
-      },
-      {
-        "row": "BACK",
-        "when": []
       }
     ],
     "HIGHLIGHTING": [
@@ -373,55 +367,17 @@
       {
         "row": "HIGH_WORD",
         "when": []
-      },
-      {
-        "row": "BACK",
-        "when": []
       }
     ],
     "SETTINGS": [
       {
-        "row": "THEME",
+        "row": "LOOK",
         "when": []
-      },
-      {
-        "row": "THEME_EDIT",
-        "when": []
-      },
-      {
-        "row": "PREVIEW",
-        "when": [
-          "debug"
-        ]
       },
       {
         "row": "FONT",
         "when": [
           "page"
-        ]
-      },
-      {
-        "row": "SORT",
-        "when": [
-          "library"
-        ]
-      },
-      {
-        "row": "COLUMNS",
-        "when": [
-          "library"
-        ]
-      },
-      {
-        "row": "BIG_BOOK",
-        "when": [
-          "library"
-        ]
-      },
-      {
-        "row": "UNAVAILABLE",
-        "when": [
-          "library"
         ]
       },
       {
@@ -447,8 +403,65 @@
         "when": []
       },
       {
-        "row": "BACK",
+        "row": "OPEN",
+        "when": [
+          "folders",
+          "library"
+        ]
+      }
+    ],
+    "READING": [
+      {
+        "row": "SPEED",
         "when": []
+      },
+      {
+        "row": "SIZE",
+        "when": []
+      },
+      {
+        "row": "LEARN",
+        "when": []
+      }
+    ],
+    "LOOK": [
+      {
+        "row": "SORT",
+        "when": [
+          "library"
+        ]
+      },
+      {
+        "row": "COLUMNS",
+        "when": [
+          "library"
+        ]
+      },
+      {
+        "row": "BIG_BOOK",
+        "when": [
+          "library"
+        ]
+      },
+      {
+        "row": "UNAVAILABLE",
+        "when": [
+          "library"
+        ]
+      },
+      {
+        "row": "THEME",
+        "when": []
+      },
+      {
+        "row": "THEME_EDIT",
+        "when": []
+      },
+      {
+        "row": "PREVIEW",
+        "when": [
+          "debug"
+        ]
       }
     ]
   }

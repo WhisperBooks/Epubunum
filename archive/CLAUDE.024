@@ -773,3 +773,173 @@ demos/EpubReader/README.md, CLAUDE.md, demos/common/uVersion.pas (726).
 - TO SEE: About > Build x 7 with it on - "Developer mode is now off",
   Settings without Screen preview, a preview that was on gone; x 7 again -
   on.
+
+## Zip 727 (on top of zip 726): the session 32 handover
+NO PACKAGE REBUILD. No .dproj. Notes only (and the version). Files:
+CLAUDE.md ("Where it stands" and "Next" rewritten; session 31's "Where it
+stands" and the Themes item to the archive), archive/CLAUDE.024,
+archive/INDEX.md, demos/common/uVersion.pas (727).
+- The owner 2026-12-07 13:10: "If we're finished with themes... The menus
+  were rationalised making them more context-aware and shorter. All
+  details are in ui-design.md. We want to bring Android menus in line with
+  Steam menus as far as possible. Would you like to do this in a new
+  session? If so write up the current state and next steps." - "Next" 0 a.
+
+## Zip 728 (on top of zip 727): a TV's page menu as Steam's
+NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py (revision
+25), demos/EpubReader/src/uReaderMenu.pas, notes/reader-menu.md /
+.json (generated), notes/ui-design.md (6, "Android in line with Steam"),
+demos/common/uVersion.pas (728), CLAUDE.md.
+- The owner 2026-12-07 13:23: "make Android TV like Steam to start" -
+  "Next" 0 a begun. The differences listed in ui-design 6 (the TV's
+  table). The page menu's Library and Download book are "finger" (were
+  "touch"): on a TV Back is the library and This book downloads.
+- TO SEE (the Shield): a book's menu is Play / Pause, Contents, Speed,
+  Text size, Reading mode, Highlighting, Settings, About, Exit; a phone's
+  page menu unchanged (Back to the book, Library, Download book).
+- ASKED: where a TV's Books folders goes (the library's menu, Settings).
+
+## Zip 729 (on top of zip 728): Back from a row's page goes to its caller
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/ui-design.md (6, "Submenus are a stack" - a row's page too),
+demos/common/uVersion.pas (729), CLAUDE.md.
+- The owner 2026-12-07 13:28: "Back from About should return to the
+  calling menu (this is a general rule, submenus should return to their
+  caller)". About (FAboutFromMenu, AboutBack - the menu bar's About still
+  closes), Books folders, Download to and Remove the copy closed
+  everything: their Back rows and PadPress' Back now show the menu on
+  their row. PadMenuClose (a tap beside): any page or submenu takes
+  PadPress(PAD_BACK) - it closed every page.
+- TO SEE (the Shield, a phone): About > Back / the remote's Back - the
+  menu, About's row lit; the same from Licences > Back > Back; This book >
+  Remove > Back - This book on Remove; a phone: a tap beside Contents or
+  About - the menu, not the page.
+
+## Zip 730 (on top of zip 729): Settings > Look & Feel
+NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py (revision
+26), demos/EpubReader/src/uReaderMenu.pas, notes/reader-menu.md / .json
+(generated), demos/EpubReader/src/uMain.pas, notes/ui-design.md (6),
+demos/common/uVersion.pas (730), CLAUDE.md, archive/CLAUDE.024 and
+archive/INDEX.md (zip 727's section moved - CLAUDE.md past 80 KB).
+- The owner 2026-12-07 13:32: "New submenu Settings -> Look & Feel" (Library
+  Order, Columns, Current Book Larger, Show Unavailable Books, Theme, Modify
+  Theme, Screen Preview if debug); "This applies to Steam too" - the tables
+  are every reader's. MENU_LOOK (a new row, at the end); the generator
+  takes ONE level of submenu in a submenu (HOLDER). uMain: SubMenuBack goes
+  to the submenu holding it, on its row; an empty submenu in a submenu is
+  left out (HasRows). The texts naming Show unavailable books and Screen
+  preview say Settings > Look & Feel. "Modify Theme Colours" kept as it is
+  (the owner wrote "Modify Theme" - asked).
+- TO SEE (the Shield and a Steam build): Settings - 7 rows at most; Look &
+  Feel's rows in the library and in a book (3 there); Back / B / Esc from
+  Look & Feel - Settings on Look & Feel; Modify Theme Colours' page and
+  Theme stepped - back to Look & Feel on their row; the "&" shown as "&" in
+  a Windows build (FMX may take "&" as an accelerator there).
+
+## Zip 731 (on top of zip 730): Books folders in Settings, no Back there
+NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py (revision
+27), demos/EpubReader/src/uReaderMenu.pas, notes/reader-menu.md / .json
+(generated), notes/ui-design.md (6), demos/common/uVersion.pas (731),
+CLAUDE.md, archive/CLAUDE.024 and archive/INDEX.md (zip 728's section).
+- The owner 2026-12-07 13:37: "Move Book Folders into Settings, replacing
+  Back (no longer needed)" - the answer to 728's question. OPEN ("folders",
+  "library") is Settings' last row; Settings has no BACK row (the generator
+  takes a submenu without one; where one has BACK it is last). The other
+  submenus keep their Back rows - ASKED whether they go too.
+- TO SEE (the Shield): the library's menu = Open book, This book, Select
+  library, Settings, About, Exit; Settings ends with Books folders (none in
+  a book's Settings); Books folders' Back - Settings on its row; Settings
+  closed by Back - the menu on Settings. A Steam build: Settings ends with
+  Controls.
+
+## Zip 732 (on top of zip 731): no Back row in Look & Feel
+NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py (revision
+28), demos/EpubReader/src/uReaderMenu.pas, notes/reader-menu.md / .json
+(generated), notes/ui-design.md (6), demos/common/uVersion.pas (732),
+CLAUDE.md.
+- The owner 2026-12-07 13:38: "Remove back from Look&Feel submenu". This
+  book and Highlighting keep their Back rows (not asked for).
+- TO SEE: Look & Feel's last row is Screen preview (debug) or Modify Theme
+  Colours; Back / B / Esc / a tap beside - Settings on Look & Feel.
+
+## Zip 733 (on top of zip 732): "Look and Feel"
+NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py (revision
+29), demos/EpubReader/src/uReaderMenu.pas, notes/reader-menu.md / .json
+(generated), demos/EpubReader/src/uMain.pas (the three texts that name
+it), notes/ui-design.md (6), demos/common/uVersion.pas (733), CLAUDE.md.
+- The owner 2026-12-07 13:39: "Look Feel => Look and Feel" - the row's
+  words and the texts; his quotes kept as written. (730's "&" risk on
+  Windows goes with it.)
+
+## Zip 734 (on top of zip 733): Reading; no Back rows
+NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py (revision
+30), demos/EpubReader/src/uReaderMenu.pas, notes/reader-menu.md / .json
+(generated), demos/EpubReader/src/uMain.pas, notes/ui-design.md (6),
+demos/common/uVersion.pas (734), CLAUDE.md, archive/CLAUDE.024 and
+archive/INDEX.md (zips 729 - 730's sections).
+- The owner 2026-12-07 13:46: "Remove Back from Storage, Select Library,
+  This Book, Highlighting, Combin reading menu options Speed, Text Size,
+  Reading Mode into a new menu option called Reading (no Back). These
+  changes make nearly all menus non-scrolling".
+- Tables: READING (a new row, at the end) in the page's menu after
+  Contents - Speed, Text size, Reading mode; This book and Highlighting
+  without BACK (BACK is in no menu now - the check lets it be). uMain: the
+  Storage page and Select library (LibraryRows(..., False, ...)) without
+  their Back rows; Bedtime's menu puts Reading mode first itself (the table
+  has it in Reading - it is Bedtime's only way out).
+- TO SEE (the Shield, a phone, a Steam build): a book's menu - Contents,
+  Reading, Highlighting, Settings, About, Exit (+ Play on a TV; + Back to
+  the book, Library, Download book on a phone); Reading's Speed / Text size
+  stepped Left / Right; Reading mode's list - Back - Reading on its row;
+  Bedtime: Reading mode, About, Exit; This book, Highlighting, Storage,
+  Select library without Back rows, Back / B / tap beside - their caller.
+
+## Zip 735 (on top of zip 734): "Closing book"
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/ui-design.md (3a, Closing a book), demos/common/uVersion.pas (735),
+CLAUDE.md, archive/CLAUDE.024 and archive/INDEX.md (zips 731 - 732).
+- The owner 2026-12-07 13:49: "When pressing Back to exit a book there is a
+  brief but notable pause - Show a pop-up dialog like the Opening book one
+  simply saying "Closing Book"".
+- uMain: CloseToLibrary (miLibraryClick - the pad's / keys' Back and the
+  menu bar -, the menu's Library, the system's Back): StopPlaying at once,
+  ProgressStart(FBookFile, 'Closing book') ("Keeping your place", creeping
+  to 90 %), then tmClose after CLOSE_DRAW_MS (60) - so the box is drawn
+  first - runs ShowLibrary (RememberBook, CloseOpenBook, RefreshBooks,
+  DrawLibrary) and Finish. FClosingBook: a second Back waits. The log:
+  'library: the book closed and the library shown in N ms' - where the
+  pause goes is not known yet (RefreshBooks' SAF queries on Android are
+  the first suspect - "Next" 5c's left half).
+- TO SEE (the Shield, a phone): Back on a page - "Closing book" with the
+  title at once, the sound stopped, then the library; that log line's N.
+
+## Zip 736 (on top of zip 735): covers shown as they are one by one; the clock clear
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/ui-design.md (3, "Checking, cover by cover"),
+demos/common/uVersion.pas (736), CLAUDE.md, archive/CLAUDE.024 and
+archive/INDEX.md (zips 733 - 734).
+- The owner 2026-12-07 13:54 (a Shield screenshot: "Library : Private - 3
+  Books - checking 50..13:51:14", 50 covers veiled): "On opening the
+  library numerous books are faint. If they were checked in horizontal
+  library order with each changing its status when know the illusory
+  "stall" would go away"; "Note the clock is overwritten by checking X".
+- A book's state is known per LIBRARY (a BookManager's /books, a web
+  library's list) and ShowLibrary drew every cover again when one came.
+  Now DrawLibrary keeps FVeiled (the books veiled); a book veiled at the
+  last drawing and known now is veiled again and queued (FSweepImgs /
+  States / Names, in FCoverImages' order = the grid's); tmSweep (SWEEP_MS
+  30) shows one a tick (ClearChecking; MarkUnavailable when not here) and
+  ShowLibTitles counts "checking N" down (FLibChecking + the queue). The
+  counts (Here / Away) are the true ones at once. A new drawing stops the
+  sweep first (its images are freed); the library hidden stops it too.
+- The title's words: lblLibTitleText (Align Client inside lblLibTitle,
+  Trimming Character) - lblLibTitle's own Text is '' now; the hint and the
+  clock keep their Align Right places.
+- NOT KNOWN UNTIL IT RUNS: whether the lists come early enough that the
+  wait before them is short (LIB_LOOK_MS 5000 is the longest) - the log's
+  "library: N cover(s) known now - shown one by one" line and its time
+  after the start; 30 ms a cover is a guess to tune.
+- TO SEE (the Shield): at a start, covers turning from veiled to clear (or
+  "Unavailable") one by one, left to right, row by row, "checking N"
+  counting down; the title never under "Hold OK for the menu" or the
+  clock ("..." when long).

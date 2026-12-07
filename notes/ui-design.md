@@ -452,6 +452,19 @@ The Delphi reader had this on phones, tablets and TVs (0.0.327 - 0.0.390);
 BUILT 0.0.600 on the desktops and Big Picture too - the same path - not
 seen there.
 
+**Checking, cover by cover** (DECIDED, the owner 2026-12-07 13:54, a Shield
+screenshot - 50 covers under spinners: "If they were checked in horizontal
+library order with each changing its status when know the illusory
+"stall" would go away"; "Note the clock is overwritten by checking X"):
+a book's state comes with its library's list, so a list that comes shows
+its books' covers one by one, every 30 ms, in the library's order (left to
+right, row by row) - the veil off, or "Unavailable" - with "checking N"
+counting down. The title's words have the room left of the hint and the
+clock, cut with "..." - never under them. BUILT 0.0.736, not run. Since
+0.0.737 a list that comes leaves the covers where they are (no drawing
+again unless the books themselves change); lists and proofs within 250 ms
+are one update (the Shield had drawn its library 7 times in 10 s).
+
 ## 3b. The look is the user's to choose
 
 **DECIDED** (the owner, 2026-12-03): the grid and other look-and-feel
@@ -1023,6 +1036,13 @@ box. THEMES DONE but PART 3.
    waited). Every reader that keeps a copy. BUILT 0.0.702; SEEN on the
    Shield 19:13: "OK, that's better". Link-protocol.md has the rule.
 
+**Closing a book** (DECIDED, the owner 2026-12-07 13:49: "When pressing
+Back to exit a book there is a brief but notable pause - Show a pop-up
+dialog like the Opening book one simply saying "Closing Book""): Back,
+the system's Back and the menu's Library stop the sound at once and show
+"Closing book" (the title, "Keeping your place") while the place is kept,
+the book closed and the library listed. BUILT 0.0.735, not run.
+
 ## 3c0. The page's foot
 
 **DECIDED** (the owner, 2026-12-04 16:04: "The time could also show in
@@ -1474,14 +1494,40 @@ words; its last row is Back (a finger has no Back button); the pad's B
 / Esc goes back to the menu on the row that opened it; the Menu button
 closes everything; a menu opened anew always starts at its own rows; a
 row's own page (Controls, say) comes back to the submenu it is in. A
-submenu holds no submenu.
+submenu holds no submenu - but for ONE level since 0.0.730 (below).
 
 **Submenus are a stack** (DECIDED, the owner 2026-12-03 09:10: "Submenus
 should be stack-like - i.e. close one and the calling menu is visible"):
 whatever closes a submenu - Back, B, Esc, the Menu button, a tap beside
 the box, its Back row - shows the menu it was opened from, on the row
 that opened it; closing THAT closes the menu. BUILT 0.0.588 (587 had the
-Menu button and a tap beside close everything). One level deep today.
+Menu button and a tap beside close everything). Two levels deep since
+0.0.730: **Settings > Look and Feel** (DECIDED, the owner 2026-12-07 13:32:
+"New submenu Settings -> Look & Feel: Library Order, Columns, Current
+Book Larger, Show Unavailable Books, Theme, Modify Theme, Screen Preview
+(if in Debug Mode)"; "This applies to Steam too" - the one table, every
+reader; named "Look and Feel" since 0.0.733 - the owner 13:39). BUILT
+0.0.730, not run: Settings is Look and Feel, Font (a book),
+Storage (the library), Play in the background (touch), Sign out, Controls,
+Books folders (0.0.731); in a book Look and Feel has only Theme, Modify Theme Colours and
+Screen preview. Its Back is Settings, on its row. No deeper.
+**No Back rows; Reading** (DECIDED, the owner 13:37 - 13:46: Settings,
+Look and Feel, then "Remove Back from Storage, Select Library, This Book,
+Highlighting, Combin reading menu options Speed, Text Size, Reading Mode
+into a new menu option called Reading (no Back). These changes make nearly
+all menus non-scrolling"): BUILT 0.0.731 - 734, not run. No submenu, nor
+Storage or Select library, has a Back row (Back, B, Esc, a tap beside).
+A book's menu: (Play - a TV), (Back to the book - a phone), Contents,
+**Reading >** (Speed, Text size, Reading mode), Highlighting >, (Library,
+Download book - a phone), Settings, About, Exit - 6 rows on Steam, 7 on
+a TV, 9 on a phone. Bedtime's menu keeps Reading mode at its top.
+**A row's page too** (DECIDED, the owner 2026-12-07 13:28: "Back from
+About should return to the calling menu (this is a general rule,
+submenus should return to their caller)"): About, Books folders, Download
+to and Remove the copy closed everything; BUILT 0.0.729, not run - their
+Back (row, B, Esc, the system's) shows the menu again on their row, and a
+tap beside any page does what its Back does. About from a desktop's menu
+bar still closes.
 
 **The library with a book selected** (DECIDED 09:10): Open book, then
 "This book" - a submenu of Download book, Remove the copy on this
@@ -1613,6 +1659,23 @@ Already DECIDED and BUILT, whatever the menus become:
 - Exit is not shown on iOS; on a TV the menu's Exit is the only way out.
 - Every button is shown as its glyph with a pad and as its key with a
   keyboard; a Steam build defines every button through Steam Input.
+
+**Android in line with Steam** (the owner 2026-12-07 13:10: "bring
+Android menus in line with Steam menus as far as possible"; 13:23: "make
+Android TV like Steam to start"): the Steam menus (Big Picture, the Deck)
+are the model; a row differs only for a real need of the control method.
+THE TV (the Shield, a Fire TV) against Steam's:
+
+| Menu | Steam | A TV |
+|---|---|---|
+| Page | Contents, Speed, Text size, Reading mode, Highlighting, Settings, About, Exit (since 0.0.734 Speed, Text size, Reading mode are in Reading >) | Play / Pause first (DECIDED 2026-12-03: not every remote has the key); Library and Download book OUT - BUILT 0.0.728, not run (Back is the library, 3c; the library's This book downloads) |
+| Library | Open book, This book, Select library, Settings, About, Exit | the same since 0.0.731: Books folders is Settings' last row (DECIDED, the owner 13:37: "Move Book Folders into Settings, replacing Back (no longer needed)" - Settings has no Back row; Back, B, Esc, a tap beside close it) |
+| Settings | Theme ... Controls, Back | + Play in the background (a TV's need, 3c); Controls is "Remote" (its page) |
+
+The same as Steam's already: the empty library's box (Select library's
+rows), This book, Highlighting, About, Contents; the foot names the
+remote's OK and Back. Next: a phone / tablet (Back to the book, Library
+and Download book on its page - "finger").
 
 ## 6b. Reading modes - Normal, Learning, Bedtime, Recall (DECIDED 2026-12-06 20:30; FIRST CUT BUILT 0.0.705; BOOKMARKS CHANGED 0.0.708)
 

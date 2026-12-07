@@ -239,8 +239,9 @@ type
       @param(ABook  FBookFile of the open that queued it) }
     procedure AutoPlay(const ABook: string);
     { "Opening book" shown, at 0 %, in the reader's colours.
-      @param(AFileName  the book) }
-    procedure ProgressStart(const AFileName: string);
+      @param(AFileName  the book)
+      @param(AWhat  the box's title: "Closing book" too since zip 735) }
+    procedure ProgressStart(const AFileName: string; const AWhat: string = 'Opening book');
     { The frame gone (done, or the open failed); the background
       preparation goes on (after its quiet time). }
     procedure ProgressFinish;
@@ -1109,6 +1110,49 @@ type
       they were applied"): drawn in the menu's picture area; nil until the
       first pop-up. }
     FColourPreview: TPaintBox;
+    { About was opened from the menu (its row), so its Back is that menu
+      again on the row (zip 729 - the owner 2026-12-07 13:28: "Back from
+      About should return to the calling menu"); False: a desktop's menu
+      bar opened it, and Back closes it. }
+    FAboutFromMenu: Boolean;
+    { "Closing book" is up and the book is being closed behind it (zip
+      735): a second Back waits for it. }
+    FClosingBook: Boolean;
+    { Lets "Closing book" be drawn before the work that closes the book
+      (made at first use). }
+    tmClose: TTimer;
+    { The library's title words (zip 736): a label of their own inside
+      lblLibTitle, beside the hint and the clock - drawn in lblLibTitle
+      itself they ran under the clock ("Note the clock is overwritten by
+      checking X"). }
+    lblLibTitleText: TLabel;
+    { The books whose covers are veiled (checking) in the library shown -
+      a cover veiled at one drawing stays veiled at the next and is shown
+      as it is in turn (zip 736). nil until the first. }
+    FVeiled: TStringList;
+    { The covers to show as they are, in the library's order (left to
+      right, row by row): their places in FCoverImages (zip 736; places,
+      not the images, since zip 737) and their states. }
+    FSweepIdx: TArray<Integer>;
+    { ... their states. }
+    FSweepStates: TArray<TBookState>;
+    { One veiled cover shown as it is each tick (made at first use). }
+    tmSweep: TTimer;
+    { The library's title without its "checking N", and the desktop
+      library bar's (zip 736). }
+    FLibTitleBase, FLibBarTitleBase: string;
+    { Each cover's book, its mark ('', 'Downloaded', 'Cached') and how it is
+      shown (COVER_HERE, COVER_AWAY, COVER_VEILED) - FCoverImages' order
+      (zip 737: a list that comes updates the covers where they are). }
+    FCoverNames, FCoverMarks: TArray<string>;
+    { ... how each is shown. }
+    FCoverShown: TArray<Integer>;
+    { The books left out as unavailable at the last drawing. }
+    FLibHidden: Integer;
+    { A BookManager's list or proof come: the library brought up to date
+      this long after the first of them - one update for several (zip 737;
+      made at first use). }
+    tmStreamDraw: TTimer;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -2646,6 +2690,58 @@ type
       @param(ADelta  1 up, -1 down)
       @returns(the value) }
     function StepByte(AValue, ADelta: Integer): Integer;
+    { About's Back (its row, Back, B, Esc, Menu, a tap beside it): the menu
+      it was opened from, on About's row - or closed when the menu bar
+      opened it (zip 729). }
+    procedure AboutBack;
+    { From a page to the library (Back, the system's Back, the menu's
+      Library): the sound stopped at once, "Closing book" shown, then the
+      book closed and the library listed behind it - tmCloseTimer (zip 735,
+      the owner: "When pressing Back to exit a book there is a brief but
+      notable pause"). With no book open, or the library showing: at once. }
+    procedure CloseToLibrary;
+    { "Closing book" drawn: the book closed, the library shown, the box
+      gone.
+      @param(Sender  tmClose) }
+    procedure tmCloseTimer(Sender: TObject);
+    { The library's title (and a desktop's bar) with "checking N" when N >
+      0; the words in lblLibTitleText, in lblLibTitle's font (zip 736).
+      @param(AChecking  covers still veiled) }
+    procedure ShowLibTitles(AChecking: Integer);
+    { The next veiled cover in the library's order shown as it is: its
+      veil gone, "Unavailable" if it cannot be read (zip 736, the owner:
+      "If they were checked in horizontal library order with each changing
+      its status when know the illusory "stall" would go away").
+      @param(Sender  tmSweep) }
+    procedure tmSweepTimer(Sender: TObject);
+    { The veil MarkChecking put on a cover taken off.
+      @param(AImg  the cover) }
+    procedure ClearChecking(AImg: TImage);
+    { The shade MarkUnavailable put on a cover taken off (zip 737).
+      @param(AImg  the cover) }
+    procedure ClearAway(AImg: TImage);
+    { The reader's own Books folders, as DrawLibrary compares paths with
+      them (Android, iOS; empty elsewhere).
+      @returns(the folders, each with a trailing delimiter) }
+    function OwnBooksList: TArray<string>;
+    { A cover's mark: '' , 'Downloaded' or 'Cached' (DrawLibrary's rule).
+      @param(AIndex  the book, in FRecent)
+      @param(AOwnList  OwnBooksList)
+      @returns(the mark) }
+    function CoverMarkOf(AIndex: Integer; const AOwnList: TArray<string>): string;
+    { The covers drawn are the library's still - the same books, in the
+      same order, with the same marks: each brought up to date where it is
+      (a veiled one known now shown in turn, another's "Unavailable" put
+      on or taken off) and nothing drawn again (zip 737 - the Shield drew
+      its 60 covers 7 times in 10 s at a start, 1.45 s each).
+      @returns(done; False: DrawLibrary is needed) }
+    function UpdateCoversInPlace: Boolean;
+    { The reveal of the veiled covers known now, one a tick (tmSweep). }
+    procedure StartSweep;
+    { A BookManager's list or proof come (StreamListChanged), the first of
+      them STREAM_DRAW_MS ago: the library brought up to date (zip 737).
+      @param(Sender  tmStreamDraw) }
+    procedure tmStreamDrawTimer(Sender: TObject);
   end;
 
 var
@@ -2957,6 +3053,23 @@ const
   ABOUT_LICENCES = 1;
   { ... }
   ABOUT_BACK = 2;
+  { "Closing book" is on the screen this long before the book is closed
+    behind it - a few frames, so that it is drawn first (zip 735). }
+  CLOSE_DRAW_MS = 60;
+  { One veiled cover shown as it is every this many ms, in the library's
+    order (zip 736): 50 covers in 1.5 s. }
+  SWEEP_MS = 30;
+  { How a cover is shown (FCoverShown, zip 737): readable, "Unavailable",
+    veiled (not sure yet, or known and waiting for its turn). }
+  COVER_HERE = 0;
+  { ... }
+  COVER_AWAY = 1;
+  { ... }
+  COVER_VEILED = 2;
+  { A list or a proof come: the library brought up to date this long
+    after the first - the Pi's proof and its list came 134 ms apart, and
+    each drew the library (zip 737). }
+  STREAM_DRAW_MS = 250;
   { OK on About's build this many times in a row: debug (developer) mode
     on (zip 717, the owner: "if you press it 7 times in a row while on
     About enable debug mode"). }
@@ -3270,6 +3383,8 @@ begin
   // be seen through it, and the style's dark spinner shows on it
   Shade := TRectangle.Create(AImg);
   Shade.Parent := AImg;
+  // found again by ClearChecking (zip 736)
+  Shade.TagString := 'checking';
   Shade.Align := TAlignLayout.Client;
   Shade.Fill.Color := $A0FFFFFF;
   Shade.Stroke.Kind := TBrushKind.None;
@@ -4271,6 +4386,17 @@ begin
     lblLibClock.TextSettings.WordWrap := False;
     lblLibClock.HitTest := False;
     lblLibClock.Visible := False;
+    // the words: the room left of the hint and the clock, cut with "..."
+    // (zip 736 - drawn by lblLibTitle itself they ran under the clock)
+    lblLibTitleText := TLabel.Create(Self);
+    lblLibTitleText.Parent := lblLibTitle;
+    lblLibTitleText.Align := TAlignLayout.Client;
+    lblLibTitleText.StyledSettings := lblLibTitleText.StyledSettings - [TStyledSetting.FontColor,
+      TStyledSetting.Size, TStyledSetting.Style];
+    lblLibTitleText.TextSettings.Font.Style := [TFontStyle.fsBold];
+    lblLibTitleText.TextSettings.WordWrap := False;
+    lblLibTitleText.TextSettings.Trimming := TTextTrimming.Character;
+    lblLibTitleText.HitTest := False;
   end;
   // the clock, and the book's name at the page's foot (zip 647)
   tmClock := TTimer.Create(Self);
@@ -4501,10 +4627,10 @@ var
   Hidden: Integer;
   State: TBookState;
   AwayNames: string;
-  {$IF Defined(ANDROID) or Defined(IOS)}
-  OwnF: string;
-  {$ENDIF}
   OwnList: TArray<string>;
+  { How the cover is shown and its mark (zip 737). }
+  CovShown: Integer;
+  CovMark: string;
   { another edition of a book shown already: left out (zip 643) }
   Editions: TArray<Boolean>;
   {$IF not (Defined(ANDROID) or Defined(IOS))}
@@ -4516,11 +4642,25 @@ var
     the pairing) }
   OldName, UncheckedName, Proof: string;
   {$ENDIF}
+  { The books veiled at the last drawing (zip 736). }
+  OldVeiled: TStringList;
 begin
   AwayNames := '';
+  // the reveal of the last drawing's covers stops with them (zip 736); the
+  // books veiled then are veiled now until their turn comes
+  if tmSweep <> nil then
+    tmSweep.Enabled := False;
+  FSweepIdx := nil;
+  FSweepStates := nil;
+  OldVeiled := FVeiled;
+  FVeiled := TStringList.Create;
+  FVeiled.CaseSensitive := False;
   for I := 0 to High(FCoverImages) do
     FCoverImages[I].Free;
   FCoverImages := nil;
+  FCoverNames := nil;
+  FCoverMarks := nil;
+  FCoverShown := nil;
   // in the chosen order (the book read last first); the covers' Tag is
   // still the index in FRecent (the details an order needs: RefreshBooks)
   Order := LibraryOrder;
@@ -4534,12 +4674,7 @@ begin
   // iOS Documents/EpubUnum/Books
   // all of them since zip 501 (a memory card's, a USB drive's - Download
   // to)
-  OwnList := nil;
-  {$IF Defined(ANDROID) or Defined(IOS)}
-  for OwnF in OwnBooksFolders do
-    if OwnF <> '' then
-      OwnList := OwnList + [IncludeTrailingPathDelimiter(ExpandFileName(OwnF))];
-  {$ENDIF}
+  OwnList := OwnBooksList;
   // one cover per book across editions too (zip 643): the same title by
   // the same author from two BookManagers, each its own file - the best
   // copy shown (EditionsShown)
@@ -4629,10 +4764,32 @@ begin
     // BookManager not heard yet may list it - a spinner for LIB_LOOK_MS,
     // not "Unavailable" (21 covers said so for 0.8 s before the Pi was
     // heard). A card or drive that is out IS known: unavailable at once
+    CovShown := COVER_HERE;
     if (State in [bsUnreachable, bsGone]) and (TThread.GetTickCount64 - FStartedAt < LIB_LOOK_MS) then
     begin
       MarkChecking(Img);
       Inc(Checking);
+      FVeiled.Add(FRecent[I].FileName);
+      CovShown := COVER_VEILED;
+    end
+    // known now, veiled at the last drawing: veiled still, shown as it is
+    // in its turn - one by one in the library's order, not all at once
+    // (zip 736)
+    else if (OldVeiled <> nil) and (OldVeiled.IndexOf(FRecent[I].FileName) >= 0) then
+    begin
+      MarkChecking(Img);
+      FVeiled.Add(FRecent[I].FileName);
+      CovShown := COVER_VEILED;
+      // (its place: the cover is added below, at the end of FCoverImages)
+      FSweepIdx := FSweepIdx + [Length(FCoverImages)];
+      FSweepStates := FSweepStates + [State];
+      if State <> bsHere then
+      begin
+        Inc(Away);
+        AwayNames := AwayNames + ', ' + ChangeFileExt(BookFileName(FRecent[I].FileName), '');
+      end
+      else
+        Inc(Here);
     end
     else if State <> bsHere then
     begin
@@ -4640,6 +4797,7 @@ begin
       // books are unavailable but none are a different colour indicating
       // unavailable"; zip 401): a dark shade over the cover and the word
       MarkUnavailable(Img);
+      CovShown := COVER_AWAY;
       Inc(Away);
       AwayNames := AwayNames + ', ' + ChangeFileExt(BookFileName(FRecent[I].FileName), '');
     end
@@ -4657,16 +4815,16 @@ begin
     // its library - the system may empty the cache).
     // And in BookManager's or a web library's view every book read from a
     // copy here (zip 561: they are shown there now).
-    if not IsStreamName(FRecent[I].FileName) and ((FRecent[I].Stream <> '') or
-      not SameText(ShownLibrary, LIBRARY_DOWNLOADED) or
-      (not IsBookAddress(FRecent[I].FileName) and InOwnFolder(FRecent[I].FileName, OwnList))) then
+    // (the rule: CoverMarkOf since zip 737)
+    CovMark := CoverMarkOf(I, OwnList);
+    if CovMark = 'Downloaded' then
       MarkDownloaded(Img)
-    // a streamed book kept whole in the cache (zip 586, the owner's
-    // screenshot with the Pi off: three cached books readable and not
-    // marked, "like Ender's Shadow is") - in every library
-    else if IsStreamName(FRecent[I].FileName) and StreamHasCopy(FRecent[I].FileName) then
+    else if CovMark = 'Cached' then
       MarkDownloaded(Img, 'Cached');
     FCoverImages := FCoverImages + [Img];
+    FCoverNames := FCoverNames + [FRecent[I].FileName];
+    FCoverMarks := FCoverMarks + [CovMark];
+    FCoverShown := FCoverShown + [CovShown];
   end;
   // which ones, when that changes
   if AwayNames <> FAwayWas then
@@ -4680,11 +4838,11 @@ begin
   begin
     // its name first on an iPhone / iPad (zip 471: "Public - 2 books
     // available"), on Android (zip 480) and the desktops (zip 484)
-    lblLibTitle.Text := LibraryTitle(LibraryName(ShownLibrary), Here, Away);
+    // (the words in lblLibTitleText since zip 736 - ShowLibTitles, below)
+    FLibTitleBase := LibraryTitle(LibraryName(ShownLibrary), Here, Away);
     if Hidden > 0 then
-      lblLibTitle.Text := lblLibTitle.Text + Format(' (%d unavailable, not shown)', [Hidden]);
-    if Checking > 0 then
-      lblLibTitle.Text := lblLibTitle.Text + Format(' - checking %d...', [Checking]);
+      FLibTitleBase := FLibTitleBase + Format(' (%d unavailable, not shown)', [Hidden]);
+    lblLibTitle.Text := '';
     lblLibTitle.TextSettings.FontColor := View1.TextColor;
     lblLibHint.TextSettings.FontColor := View1.TextColor;
     if FTV then
@@ -4708,15 +4866,24 @@ begin
   // a desktop's library bar (zip 562): the same words, and the order
   if lblLibBarTitle <> nil then
   begin
-    lblLibBarTitle.Text := LibraryTitle(LibraryName(ShownLibrary), Here, Away);
+    FLibBarTitleBase := LibraryTitle(LibraryName(ShownLibrary), Here, Away);
     if Hidden > 0 then
-      lblLibBarTitle.Text := lblLibBarTitle.Text + Format(' (%d unavailable, not shown)', [Hidden]);
-    if Checking > 0 then
-      lblLibBarTitle.Text := lblLibBarTitle.Text + Format(' - checking %d...', [Checking]);
+      FLibBarTitleBase := FLibBarTitleBase + Format(' (%d unavailable, not shown)', [Hidden]);
     if cbLibSort.ItemIndex <> Ord(FLibrarySort) then
       cbLibSort.ItemIndex := Ord(FLibrarySort);
   end;
   FLibChecking := Checking;
+  // "checking N": the books not known yet and the ones still to be shown
+  // as they are (zip 736)
+  FLibHidden := Hidden;
+  ShowLibTitles(Checking + Length(FSweepIdx));
+  OldVeiled.Free;
+  if Length(FSweepIdx) > 0 then
+  begin
+    StartSweep;
+    DebugLog(Format('library: %d cover(s) known now - shown one by one in the library''s order',
+      [Length(FSweepIdx)]));
+  end;
   if Checking > 0 then
     DebugLog(Format('library: %d book(s) not sure yet (a spinner) - known within %d ms of the start', [Checking,
       LIB_LOOK_MS]));
@@ -4760,8 +4927,8 @@ begin
         end;
     if Hidden > 0 then
       // every book it has is left out (zip 583)
-      Empty := Format('None of %s''s %d book(s) can be read now, and unavailable books are not shown (the ' +
-        'menu''s Show unavailable books).', [LibraryName(Shown), Hidden])
+      Empty := Format('None of %s''s %d book(s) can be read now, and unavailable books are not shown (Settings > ' +
+        'Look and Feel > Show unavailable books).', [LibraryName(Shown), Hidden])
     else if Shown = LIBRARY_CACHED then
       Empty := Format('Nothing cached: a streamed book is kept here once it has been read, while there is ' +
         'room (%s for the other libraries).', [Where])
@@ -4944,9 +5111,17 @@ begin
   if not LibraryShowing then
     Exit;
   recLibrary.Visible := False;
+  // (the reveal stops with the covers - zip 737)
+  if tmSweep <> nil then
+    tmSweep.Enabled := False;
+  FSweepIdx := nil;
+  FSweepStates := nil;
   for I := 0 to High(FCoverImages) do
     FCoverImages[I].Free;
   FCoverImages := nil;
+  FCoverNames := nil;
+  FCoverMarks := nil;
+  FCoverShown := nil;
   FCoverSel := -1;
   if recCoverSel <> nil then
     recCoverSel.Visible := False;
@@ -5366,8 +5541,8 @@ begin
   end;
   Items := Items + [TPadMenu.Item('Book indexes', StoreIndexesValue)];
   FStoreRows := FStoreRows + [STORE_ROW_INDEXES];
-  Items := Items + [TPadMenu.Item('Back')];
-  FStoreRows := FStoreRows + [STORE_ROW_BACK];
+  // (no Back row since zip 734 - the owner: "Remove Back from Storage, Select
+  // Library ..."; Back, B, Esc and a tap beside go back)
   Sel := 0;
   for I := 0 to High(FStoreRows) do
     if FStoreRows[I] = ASel then
@@ -6092,7 +6267,8 @@ begin
   if LibraryShowing then
     HideLibrary
   else
-    ShowLibrary;
+    // "Closing book" while it closes (zip 735)
+    CloseToLibrary;
 end;
 
 procedure TfrmMain.miSelectLibraryClick(Sender: TObject);
@@ -6372,8 +6548,10 @@ begin
   FDownloadBook := '';
   if (AIndex < 0) or (AIndex > High(FDownloadPlaces)) or (Book = '') then
   begin
-    // Back
-    FPadMenu.Hide;
+    // Back: the menu it was opened from, on Download book (zip 729 - it
+    // closed everything)
+    ShowPadMenu;
+    SelectMain(MENU_DOWNLOAD);
     Exit;
   end;
   {$IF not Defined(ANDROID)}
@@ -7864,6 +8042,26 @@ begin
         // debug's note (zip 717): About
         else if FMenuMode = MODE_DEBUG_ON then
           ShowAbout
+        // About: the menu it was opened from, on its row (zip 729 - the
+        // owner: "Back from About should return to the calling menu (this
+        // is a general rule, submenus should return to their caller)")
+        else if FMenuMode = MODE_ABOUT then
+          AboutBack
+        // Remove the copy: Keep - This book, on its row (zip 729)
+        else if FMenuMode = MODE_REMOVE then
+        begin
+          ShowPadMenu;
+          SelectMain(MENU_REMOVE);
+        end
+        // Download to: its Back row - the menu, on Download book (zip 729)
+        else if FMenuMode = MODE_DOWNLOAD_TO then
+          DownloadToChosen(-1)
+        // the Books folders' list: the menu, on its row (zip 729)
+        else if FMenuMode = MODE_FOLDERS then
+        begin
+          ShowPadMenu;
+          SelectMain(MENU_OPEN);
+        end
         // a colour's pop-up (zip 720): Cancel; Theme colours: Settings
         else if FMenuMode = MODE_COLOUR then
           ColourCancel
@@ -9367,6 +9565,8 @@ var
 begin
   Shade := TRectangle.Create(AImg);
   Shade.Parent := AImg;
+  // found again by ClearAway (zip 737)
+  Shade.TagString := 'away';
   Shade.Align := TAlignLayout.Client;
   Shade.Fill.Color := $B0000000;
   Shade.Stroke.Kind := TBrushKind.None;
@@ -9696,6 +9896,8 @@ end;
 procedure TfrmMain.miAboutClick(Sender: TObject);
 begin
   FAboutPresses := 0;
+  // the menu bar's: no menu to go back to (zip 729)
+  FAboutFromMenu := False;
   ShowAbout;
 end;
 
@@ -11257,8 +11459,9 @@ begin
   if FSubRow > 0 then
   begin
     for K := Low(READER_MENU_SUB) to High(READER_MENU_SUB) do
+      // (a submenu in it with nothing to show is left out - zip 730)
       if (READER_MENU_SUB[K].Parent = FSubRow - 1) and RowShown(READER_MENU_SUB[K].Id,
-        READER_MENU_SUB[K].Conds) then
+        READER_MENU_SUB[K].Conds) and HasRows(READER_MENU_SUB[K].Id) then
         L := L + [READER_MENU_SUB[K].Id];
   end
   else if LibraryShowing then
@@ -11267,12 +11470,14 @@ begin
     AddRows(READER_MENU_PAGE);
   // Bedtime (zip 705, the owner: "You could actually exit or About I guess
   // but not much else"): the mode, About, Exit
+  // - Reading mode at the top though the table has it in Reading since zip
+  // 734 (the only way out of Bedtime)
   if FBedtime and not LibraryShowing and (FSubRow = 0) then
   begin
     Rows := L;
-    L := nil;
+    L := [MENU_LEARN];
     for K := 0 to High(Rows) do
-      if (Rows[K] = MENU_LEARN) or (Rows[K] = MENU_ABOUT) or (Rows[K] = MENU_EXIT) then
+      if (Rows[K] = MENU_ABOUT) or (Rows[K] = MENU_EXIT) then
         L := L + [Rows[K]];
   end;
   Result := L;
@@ -11590,7 +11795,8 @@ begin
     FLibraryFrom := MODE_START;
   FMenuMode := MODE_LIBRARIES;
   Shown := ShownLibrary;
-  Items := LibraryRows(Shown, True, Sel);
+  // (no Back row since zip 734 - Back, B, Esc and a tap beside go back)
+  Items := LibraryRows(Shown, False, Sel);
   PadMenuColors;
   FPadMenu.Show('Select library', Items, Sel, '');
   DebugLog('library: Select library - ' + LibraryName(Shown) + ' shown');
@@ -12342,32 +12548,23 @@ begin
 end;
 
 procedure TfrmMain.StreamListChanged;
-var
-  Sel: Integer;
 begin
   // the link panel waiting for a paired BookManager: it is here (zip 477)
   LinkCloseWhenUp;
   FStreamPending := True;
-  // the books come in with the library's next showing: now when it shows
-  // with nothing over it (the start menu of an empty library goes)
-  if not LibraryShowing or ((FProgress <> nil) and FProgress.Active) or ScanFrameShowing then
-    Exit;
-  if (FPadMenu <> nil) and FPadMenu.Showing then
+  // the library brought up to date STREAM_DRAW_MS after the first of
+  // several (zip 737: a proof and its list came 134 ms apart, each drew
+  // the whole library - 1.45 s on the Shield); the timer is not put back
+  // by the next, so a stream of them cannot hold it off
+  if tmStreamDraw = nil then
   begin
-    if FMenuMode <> MODE_START then
-      Exit;
-    FPadMenu.Hide;
+    tmStreamDraw := TTimer.Create(Self);
+    tmStreamDraw.Enabled := False;
+    tmStreamDraw.Interval := STREAM_DRAW_MS;
+    tmStreamDraw.OnTimer := tmStreamDrawTimer;
   end;
-  FStreamPending := False;
-  Sel := FCoverSel;
-  ShowLibrary;
-  // the remote's place kept
-  if (Sel >= 0) and (Sel <= High(FCoverImages)) then
-  begin
-    FCoverSel := Sel;
-    ShowCoverSelection;
-  end;
-  PrepList;
+  if not tmStreamDraw.Enabled then
+    tmStreamDraw.Enabled := True;
 end;
 
 procedure TfrmMain.ChooseBooksFolder;
@@ -12730,8 +12927,9 @@ begin
       ShowLibraryChooser
     else
     begin
-      FPadMenu.Hide;
-      OfferBooksIfEmpty;
+      // Back: the menu, on Books folders (zip 729 - it closed everything)
+      ShowPadMenu;
+      SelectMain(MENU_OPEN);
     end;
     Exit;
   end;
@@ -12758,11 +12956,7 @@ begin
       ShowLicencesMenu(0);
     end
     else
-    begin
-      FAboutPresses := 0;
-      FPadMenu.Hide;
-      OfferBooksIfEmpty;
-    end;
+      AboutBack;
     Exit;
   end;
   // debug's note (zip 717): About again
@@ -12943,7 +13137,7 @@ begin
       begin
         FPadMenu.Hide;
         if not LibraryShowing then
-          ShowLibrary;
+          CloseToLibrary;
       end;
     MENU_SORT:
       // a tap on the value's arrow back: a step back (zip 421)
@@ -13078,6 +13272,8 @@ begin
     MENU_ABOUT:
       begin
         FAboutPresses := 0;
+        // its Back comes back here, on this row (zip 729)
+        FAboutFromMenu := True;
         ShowAbout;
       end;
     MENU_EXIT:
@@ -13103,10 +13299,13 @@ begin
   // the link panel too (Done ends the link)
   if FMenuMode in [MODE_START, MODE_LINK, MODE_SITE] then
     Exit;
-  // a submenu: the menu it was opened from (zip 588 - stack-like)
-  if (FMenuMode = MODE_MAIN) and (FSubRow > 0) then
+  // a submenu: the menu it was opened from (zip 588 - stack-like); a
+  // row's page (About, Contents, Controls, Storage ...): what Back does
+  // there - its caller, on its row (zip 729, the owner: "submenus should
+  // return to their caller"; a tap beside closed everything)
+  if (FMenuMode <> MODE_MAIN) or (FSubRow > 0) then
   begin
-    SubMenuBack;
+    PadPress(PAD_BACK);
     Exit;
   end;
   FPadMenu.Hide;
@@ -13333,6 +13532,10 @@ begin
   // and its two keys)
   FreeAndNil(FFolderBookSet);
   FreeAndNil(FTicketTried);
+  // (zip 736)
+  if tmSweep <> nil then
+    tmSweep.Enabled := False;
+  FreeAndNil(FVeiled);
   FreeAndNil(FPlayer);
   DebugLog('closing: sound player freed');
   try
@@ -13518,7 +13721,8 @@ begin
       Key := vkEscape
     else if (EpubUnum1.Book <> nil) and not LibraryShowing then
     begin
-      ShowLibrary;
+      // "Closing book" while it closes (zip 735)
+      CloseToLibrary;
       Key := 0;
       Exit;
     end
@@ -14358,7 +14562,7 @@ begin
   ProgressFinish;
 end;
 
-procedure TfrmMain.ProgressStart(const AFileName: string);
+procedure TfrmMain.ProgressStart(const AFileName: string; const AWhat: string);
 var
   K: Integer;
   Title: string;
@@ -14379,7 +14583,7 @@ begin
     Title := FRecent[K].Title;
   if Title = '' then
     Title := ChangeFileExt(BookFileName(AFileName), '');
-  FProgress.Start('Opening book', Title);
+  FProgress.Start(AWhat, Title);
 end;
 
 procedure TfrmMain.ProgressColours(AFrame: TProgressFrame);
@@ -17062,13 +17266,373 @@ begin
       Exit(True);
 end;
 
+procedure TfrmMain.AboutBack;
+begin
+  FAboutPresses := 0;
+  if FAboutFromMenu then
+  begin
+    ShowPadMenu;
+    SelectMain(MENU_ABOUT);
+  end
+  else
+  begin
+    FPadMenu.Hide;
+    OfferBooksIfEmpty;
+  end;
+end;
+
+procedure TfrmMain.CloseToLibrary;
+begin
+  if FClosingBook then
+    Exit;
+  if LibraryShowing or (EpubUnum1.Book = nil) or (FBookFile = '') then
+  begin
+    ShowLibrary;
+    Exit;
+  end;
+  // the sound stops now - the box says why nothing else happens yet
+  StopPlaying;
+  FClosingBook := True;
+  ProgressStart(FBookFile, 'Closing book');
+  FProgress.Step(10, 'Keeping your place');
+  FProgress.Creep(90, 4);
+  DebugLog('library: ' + ExtractFileName(FBookFile) + ' - "Closing book" shown');
+  if tmClose = nil then
+  begin
+    tmClose := TTimer.Create(Self);
+    tmClose.Enabled := False;
+    tmClose.OnTimer := tmCloseTimer;
+  end;
+  // long enough for the box to be drawn first (a few frames)
+  tmClose.Interval := CLOSE_DRAW_MS;
+  tmClose.Enabled := True;
+end;
+
+procedure TfrmMain.tmCloseTimer(Sender: TObject);
+var
+  T0: Cardinal;
+begin
+  tmClose.Enabled := False;
+  T0 := TThread.GetTickCount;
+  try
+    ShowLibrary;
+  finally
+    FClosingBook := False;
+    if FProgress <> nil then
+      FProgress.Finish;
+  end;
+  DebugLog(Format('library: the book closed and the library shown in %d ms', [TThread.GetTickCount - T0]));
+end;
+
+procedure TfrmMain.ShowLibTitles(AChecking: Integer);
+var
+  More: string;
+begin
+  More := '';
+  if AChecking > 0 then
+    More := Format(' - checking %d...', [AChecking]);
+  if lblLibTitleText <> nil then
+  begin
+    lblLibTitleText.TextSettings.Font.Size := lblLibTitle.TextSettings.Font.Size;
+    lblLibTitleText.TextSettings.FontColor := lblLibTitle.TextSettings.FontColor;
+    lblLibTitleText.Text := FLibTitleBase + More;
+  end;
+  if lblLibBarTitle <> nil then
+    lblLibBarTitle.Text := FLibBarTitleBase + More;
+end;
+
+procedure TfrmMain.ClearChecking(AImg: TImage);
+var
+  I: Integer;
+begin
+  for I := AImg.ChildrenCount - 1 downto 0 do
+    if (AImg.Children[I] is TRectangle) and (TRectangle(AImg.Children[I]).TagString = 'checking') then
+      AImg.Children[I].Free;
+end;
+
+procedure TfrmMain.tmSweepTimer(Sender: TObject);
+var
+  K, J: Integer;
+  State: TBookState;
+begin
+  // the library gone (a book opened) or nothing left: done - the books
+  // still veiled are shown in turn at the next drawing
+  if not LibraryShowing or (Length(FSweepIdx) = 0) then
+  begin
+    tmSweep.Enabled := False;
+    FSweepIdx := nil;
+    FSweepStates := nil;
+    Exit;
+  end;
+  K := FSweepIdx[0];
+  State := FSweepStates[0];
+  Delete(FSweepIdx, 0, 1);
+  Delete(FSweepStates, 0, 1);
+  if (K >= 0) and (K <= High(FCoverImages)) then
+  begin
+    ClearChecking(FCoverImages[K]);
+    if State <> bsHere then
+      MarkUnavailable(FCoverImages[K]);
+    if K <= High(FCoverShown) then
+    begin
+      if State <> bsHere then
+        FCoverShown[K] := COVER_AWAY
+      else
+        FCoverShown[K] := COVER_HERE;
+    end;
+    if (FVeiled <> nil) and (K <= High(FCoverNames)) then
+    begin
+      J := FVeiled.IndexOf(FCoverNames[K]);
+      if J >= 0 then
+        FVeiled.Delete(J);
+    end;
+  end;
+  ShowLibTitles(FLibChecking + Length(FSweepIdx));
+  if Length(FSweepIdx) = 0 then
+    tmSweep.Enabled := False;
+end;
+
+procedure TfrmMain.StartSweep;
+begin
+  if tmSweep = nil then
+  begin
+    tmSweep := TTimer.Create(Self);
+    tmSweep.Enabled := False;
+    tmSweep.Interval := SWEEP_MS;
+    tmSweep.OnTimer := tmSweepTimer;
+  end;
+  tmSweep.Enabled := Length(FSweepIdx) > 0;
+end;
+
+procedure TfrmMain.ClearAway(AImg: TImage);
+var
+  I: Integer;
+begin
+  for I := AImg.ChildrenCount - 1 downto 0 do
+    if (AImg.Children[I] is TRectangle) and (TRectangle(AImg.Children[I]).TagString = 'away') then
+      AImg.Children[I].Free;
+end;
+
+function TfrmMain.OwnBooksList: TArray<string>;
+{$IF Defined(ANDROID) or Defined(IOS)}
+var
+  OwnF: string;
+{$ENDIF}
+begin
+  // Android (zip 481) and iOS (zip 482, owner 05:04 "This definition also
+  // needs applying to ios"): the reader's own Books folder holds the copies
+  // BookManager sent (the link panel, an offer) and Download book's - on
+  // iOS Documents/EpubUnum/Books; all of them since zip 501 (a memory
+  // card's, a USB drive's - Download to)
+  Result := nil;
+  {$IF Defined(ANDROID) or Defined(IOS)}
+  for OwnF in OwnBooksFolders do
+    if OwnF <> '' then
+      Result := Result + [IncludeTrailingPathDelimiter(ExpandFileName(OwnF))];
+  {$ENDIF}
+end;
+
+function TfrmMain.CoverMarkOf(AIndex: Integer; const AOwnList: TArray<string>): string;
+var
+  F: string;
+begin
+  Result := '';
+  if (AIndex < 0) or (AIndex > High(FRecent)) then
+    Exit;
+  F := FRecent[AIndex].FileName;
+  // A LOCAL COPY = DOWNLOADED (owner 2026-11-30 04:59: "If a book has a
+  // local copy it is deemed downloaded"): a book downloaded here from
+  // BookManager or a web library (zip 475: the device's own file now,
+  // where it came from kept in TRecentBook.Stream), and on Android / iOS
+  // (zips 481 - 482) a book in the reader's own Books folder. A book of a
+  // folder the user chose, or elsewhere in the iPad's Documents, is the
+  // device's own - not marked. A streamed book with a copy in the cache is
+  // NOT (zip 483). And in BookManager's or a web library's view every book
+  // read from a copy here (zip 561)
+  if not IsStreamName(F) and ((FRecent[AIndex].Stream <> '') or not SameText(ShownLibrary, LIBRARY_DOWNLOADED) or
+    (not IsBookAddress(F) and InOwnFolder(F, AOwnList))) then
+    Result := 'Downloaded'
+  // a streamed book kept whole in the cache (zip 586) - in every library
+  else if IsStreamName(F) and StreamHasCopy(F) then
+    Result := 'Cached';
+end;
+
+function TfrmMain.UpdateCoversInPlace: Boolean;
+var
+  Order, Idx: TArray<Integer>;
+  Editions, Unknown: TArray<Boolean>;
+  States: TArray<TBookState>;
+  OwnList: TArray<string>;
+  K, I, J, Hidden, Here, Away, Checking, Changed: Integer;
+begin
+  Result := False;
+  if not LibraryShowing or (Length(FCoverImages) = 0) or (Length(FCoverNames) <> Length(FCoverImages)) or
+    (Length(FCoverMarks) <> Length(FCoverImages)) or (Length(FCoverShown) <> Length(FCoverImages)) then
+    Exit;
+  // the books the library would show, as DrawLibrary chooses them
+  Order := LibraryOrder;
+  Editions := EditionsShown(Order);
+  OwnList := OwnBooksList;
+  Idx := nil;
+  Hidden := 0;
+  for K := 0 to High(Order) do
+  begin
+    I := Order[K];
+    if LibraryHides(FRecent[I].FileName) then
+      Continue;
+    if (I <= High(Editions)) and not Editions[I] then
+      Continue;
+    if UnavailableHidden(FRecent[I].FileName) then
+    begin
+      Inc(Hidden);
+      Continue;
+    end;
+    Idx := Idx + [I];
+  end;
+  // the same books in the same order with the same marks, or drawn again
+  if (Length(Idx) <> Length(FCoverImages)) or (Hidden <> FLibHidden) then
+    Exit;
+  for J := 0 to High(Idx) do
+    if not SameText(FRecent[Idx[J]].FileName, FCoverNames[J]) or
+      (CoverMarkOf(Idx[J], OwnList) <> FCoverMarks[J]) then
+      Exit;
+  // their states; one shown that is not sure now (never at a start): drawn
+  // again
+  SetLength(States, Length(Idx));
+  SetLength(Unknown, Length(Idx));
+  for J := 0 to High(Idx) do
+  begin
+    States[J] := BookState(FCoverNames[J]);
+    Unknown[J] := (States[J] in [bsUnreachable, bsGone]) and (TThread.GetTickCount64 - FStartedAt < LIB_LOOK_MS);
+    if Unknown[J] and (FCoverShown[J] <> COVER_VEILED) then
+      Exit;
+  end;
+  // brought up to date where they are
+  if tmSweep <> nil then
+    tmSweep.Enabled := False;
+  FSweepIdx := nil;
+  FSweepStates := nil;
+  Here := 0;
+  Away := 0;
+  Checking := 0;
+  Changed := 0;
+  for J := 0 to High(Idx) do
+  begin
+    // (its place in FRecent may have moved: a cover's click finds it)
+    FCoverImages[J].Tag := Idx[J];
+    if Unknown[J] then
+    begin
+      Inc(Checking);
+      Continue;
+    end;
+    if States[J] = bsHere then
+      Inc(Here)
+    else
+      Inc(Away);
+    case FCoverShown[J] of
+      // known now: shown in its turn, in the library's order
+      COVER_VEILED:
+        begin
+          FSweepIdx := FSweepIdx + [J];
+          FSweepStates := FSweepStates + [States[J]];
+        end;
+      COVER_HERE:
+        if States[J] <> bsHere then
+        begin
+          MarkUnavailable(FCoverImages[J]);
+          FCoverShown[J] := COVER_AWAY;
+          Inc(Changed);
+        end;
+      COVER_AWAY:
+        if States[J] = bsHere then
+        begin
+          ClearAway(FCoverImages[J]);
+          FCoverShown[J] := COVER_HERE;
+          Inc(Changed);
+        end;
+    end;
+  end;
+  FLibChecking := Checking;
+  FLibTitleBase := LibraryTitle(LibraryName(ShownLibrary), Here, Away);
+  FLibBarTitleBase := FLibTitleBase;
+  if FLibHidden > 0 then
+  begin
+    FLibTitleBase := FLibTitleBase + Format(' (%d unavailable, not shown)', [FLibHidden]);
+    FLibBarTitleBase := FLibTitleBase;
+  end;
+  ShowLibTitles(Checking + Length(FSweepIdx));
+  StartSweep;
+  DebugLog(Format('library: the same %d covers - brought up to date where they are, not drawn again (%d to show ' +
+    'in turn, %d changed, %d not sure yet)', [Length(Idx), Length(FSweepIdx), Changed, Checking]));
+  Result := True;
+end;
+
+procedure TfrmMain.tmStreamDrawTimer(Sender: TObject);
+var
+  Sel, WasSel: Integer;
+  WasName: string;
+  Tick: Cardinal;
+begin
+  tmStreamDraw.Enabled := False;
+  // (StreamListChanged's rules until zip 737) the books come in with the
+  // library's next showing: now when it shows with nothing over it (the
+  // start menu of an empty library goes); else FStreamPending stays and
+  // StreamLooked tries again
+  if not LibraryShowing or ((FProgress <> nil) and FProgress.Active) or ScanFrameShowing then
+    Exit;
+  if (FPadMenu <> nil) and FPadMenu.Showing then
+  begin
+    if FMenuMode <> MODE_START then
+      Exit;
+    FPadMenu.Hide;
+  end;
+  FStreamPending := False;
+  Tick := TThread.GetTickCount;
+  Sel := FCoverSel;
+  // the cover chosen, by its book, before the books are listed again
+  WasSel := -1;
+  WasName := '';
+  if (FCoverSel >= 0) and (FCoverSel <= High(FCoverImages)) then
+  begin
+    WasSel := FCoverSel;
+    if (FCoverImages[FCoverSel].Tag >= 0) and (FCoverImages[FCoverSel].Tag <= High(FRecent)) then
+      WasName := BookFileName(FRecent[FCoverImages[FCoverSel].Tag].FileName);
+  end;
+  DebugLog('library: a list or a BookManager came - brought up to date');
+  RefreshBooks;
+  if not UpdateCoversInPlace then
+  begin
+    DebugLog('library: its books changed - drawn again');
+    DrawLibrary(WasSel, WasName);
+    // the remote's place kept
+    if (Sel >= 0) and (Sel <= High(FCoverImages)) then
+    begin
+      FCoverSel := Sel;
+      ShowCoverSelection;
+    end;
+  end;
+  DebugLog(Format('library: brought up to date in %d ms', [TThread.GetTickCount - Tick]));
+  PrepList;
+end;
+
 procedure TfrmMain.SubMenuBack;
 var
-  Was: Integer;
+  Was, K: Integer;
 begin
   Was := FSubRow - 1;
   FSubRow := 0;
-  ShowPadMenu;
+  // a submenu in a submenu (zip 730: Settings > Look and Feel): the one
+  // that holds it, on its row - a submenu's row is in READER_MENU_SUB only
+  // when a submenu holds it
+  for K := Low(READER_MENU_SUB) to High(READER_MENU_SUB) do
+    if (Was >= 0) and (READER_MENU_SUB[K].Id = Was) then
+      FSubRow := READER_MENU_SUB[K].Parent + 1;
+  FSubKeep := True;
+  try
+    ShowPadMenu;
+  finally
+    FSubKeep := False;
+  end;
   if Was >= 0 then
     SelectMain(Was);
 end;
@@ -17469,8 +18033,8 @@ begin
   miNotes.Visible := FDebug;
   if FDebug then
     Text := 'Developer mode is now on.' + sLineBreak + sLineBreak +
-      'Settings has Screen preview: the page and the library as a monochrome or a colour e-ink screen ' +
-      'shows them.' + sLineBreak + sLineBreak + 'It stays on (the settings file''s "debug"); Build chosen 7 ' +
+      'Settings > Look and Feel has Screen preview: the page and the library as a monochrome or a colour ' +
+      'e-ink screen shows them.' + sLineBreak + sLineBreak + 'It stays on (the settings file''s "debug"); Build chosen 7 ' +
       'times again turns it off.'
   else
   begin
@@ -17479,7 +18043,7 @@ begin
     if FLibPreview <> nil then
       FLibPreview.Preview := spNormal;
     Text := 'Developer mode is now off.' + sLineBreak + sLineBreak +
-      'Screen preview is off and no longer in Settings.';
+      'Screen preview is off and no longer in Settings > Look and Feel.';
   end;
   SaveSettings;
   DebugLog(Format('about: Build chosen %d times in a row - developer (debug) mode %s', [ABOUT_DEBUG_PRESSES,

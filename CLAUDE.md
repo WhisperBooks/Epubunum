@@ -1284,15 +1284,70 @@ all for a first try - I like it", to try it in bed tonight ON THE SHIELD.)
 (Zip 706 - ui-design.md caught up with the session (Bedtime, the sound
 first, the devices' checks): moved to archive/CLAUDE.024 in zip 707.)
 
-## Zip 727 (on top of zip 726): the session 32 handover
-NO PACKAGE REBUILD. No .dproj. Notes only (and the version). Files:
-CLAUDE.md ("Where it stands" and "Next" rewritten; session 31's "Where it
-stands" and the Themes item to the archive), archive/CLAUDE.024,
-archive/INDEX.md, demos/common/uVersion.pas (727).
-- The owner 2026-12-07 13:10: "If we're finished with themes... The menus
-  were rationalised making them more context-aware and shorter. All
-  details are in ui-design.md. We want to bring Android menus in line with
-  Steam menus as far as possible. Would you like to do this in a new
-  session? If so write up the current state and next steps." - "Next" 0 a.
+(Zip 727 - the session 32 handover ("Next" 0 a: Android's menus in line
+with Steam's): moved to archive/CLAUDE.024 in zip 730.)
 
-Last number used: 727
+(Zip 728 - a TV's page menu as Steam's (Library and Download book a
+phone's only): moved to archive/CLAUDE.024 in zip 731.)
+
+(Zips 729 - 730 - Back from a row's page to its caller (About, Books
+folders, Download to, Remove; a tap beside = Back), Settings > Look and
+Feel (one level of submenu in a submenu): moved to archive/CLAUDE.024 in
+zip 734 - their "TO SEE" lists are still open there.)
+
+(Zips 731 - 732 - Books folders into Settings, no Back rows in Settings
+and Look and Feel: moved to archive/CLAUDE.024 in zip 735 - their "TO
+SEE" lists are still open there.)
+
+(Zips 733 - 734 - "Look and Feel"; Reading (Speed, Text size, Reading
+mode) and no Back rows anywhere, Bedtime's Reading mode first: moved to
+archive/CLAUDE.024 in zip 736 - their "TO SEE" lists are still open
+there.)
+
+(Zip 735 - "Closing book" (CloseToLibrary, tmClose, CLOSE_DRAW_MS 60):
+moved to archive/CLAUDE.024 in zip 737 - its "TO SEE" list is still open
+there.)
+
+(Zip 736 - the covers known shown one by one in the library's order
+(FVeiled, tmSweep, SWEEP_MS 30), the title's words clear of the clock
+(lblLibTitleText): moved to archive/CLAUDE.024 in zip 737 - its "TO SEE"
+list is still open there.)
+
+## Zip 737 (on top of zip 736): a list that comes updates the covers where they are
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/ui-design.md (3, "Checking, cover by cover"),
+demos/common/uVersion.pas (737), CLAUDE.md, archive/CLAUDE.024 and
+archive/INDEX.md (zips 735 - 736).
+- The owner 2026-12-07 14:00 - 14:02: "There is still a delay on opening.
+  It's better with the one-by-one books but still notable" - "about 7
+  seconds". HIS SHIELD LOG (0.0.736, started 13:59:14.8): the library was
+  DRAWN 7 TIMES in ~10 s (15.1 the start; 17.3 the Pi's proof - its list
+  came 134 ms later; 19.2 the Mac's proof; 20.9, 22.6, 24.4 nothing new -
+  "44 cover(s) known now" each time, so 736's reveal began again at every
+  one); each drawing held the window's thread ~1.45 s (the memory card's
+  folder listed 340 ms, the 60 covers made and their pictures loaded 1.06
+  s); both BookManagers were heard at 16.7 (after the first drawing) and
+  the Mac's proof was handled only at 18.95, behind a drawing.
+- StreamListChanged (lists, proofs, a BookManager up) starts tmStreamDraw
+  (STREAM_DRAW_MS 250, not put back by the next): tmStreamDrawTimer -
+  StreamListChanged's old rules (nothing over the library, else pending),
+  RefreshBooks, then UpdateCoversInPlace: the same books in the same order
+  with the same marks (FCoverNames / FCoverMarks, CoverMarkOf, OwnBooksList
+  - DrawLibrary's rule factored) - each cover brought up to date where it
+  is (FCoverShown: COVER_HERE / AWAY / VEILED; veiled and known: queued for
+  the reveal - FSweepIdx, places now not images; "Unavailable" put on or
+  taken off - ClearAway, MarkUnavailable's shade tagged 'away'), the
+  title's counts; else DrawLibrary as before. HideLibrary clears the
+  records and stops the reveal. Log: "library: a list or a BookManager
+  came", "the same N covers - brought up to date where they are, not drawn
+  again (...)" or "its books changed - drawn again", "brought up to date
+  in N ms".
+- LEFT, offered: the start's own drawing (1.5 s) still holds the window
+  before the BookManagers are heard; every update lists the memory card's
+  folder again (340 ms - "Next" 5c's left half); a full drawing decodes
+  every cover's picture (1.06 s for 60) - kept in memory, or the covers
+  kept, would cut it.
+- TO SEE (the Shield, its log): from the start to the last cover settled
+  (was ~7 s); "drawn again" only at the start; the reveal running once.
+
+Last number used: 737
