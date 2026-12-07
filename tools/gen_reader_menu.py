@@ -107,7 +107,31 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #       is "Reading mode" (Normal, Learning - Learn to read -, Bedtime,
 #       Recall: a list), a row of the PAGE's menu ("The book has to be
 #       open for this to make any sense"), out of Settings
-MENU_REVISION = 15
+#  16 - 2026-12-07 (zip 713), the owner: "an optional monochrome screen
+#       shader for testing" - PREVIEW ("Screen preview": Normal, Mono
+#       e-ink, Colour e-ink) in SETTINGS after DARK, in a book only
+#       ("page") and only with "debug": true in the settings file (the new
+#       condition "debug")
+#  17 - 2026-12-07 (zip 714): DARK ("Dark mode", On / Off) is THEME
+#       ("Theme": the themes of tools/gen_reader_themes.py and System,
+#       stepped) - notes/ui-design.md 3b2
+#  18 - 2026-12-07 (zip 715): PREVIEW without "debug" for now - the owner
+#       could not set "debug" on the Shield ("Just default to on for now")
+#  19 - 2026-12-07 (zip 716): PREVIEW in the library's Settings too (not
+#       "page") - the owner: "The preview should be available on library
+#       too"
+#  20 - 2026-12-07 (zip 717): PREVIEW with "debug" again (both menus'
+#       Settings) - the owner: "the Screen Preview can be only when debug
+#       enabled"; debug is turned on by About's build pressed 7 times
+#  21 - 2026-12-07 (zip 719): THEME's words name Colour e-ink
+#  22 - 2026-12-07 (zip 720): THEME_EDIT ("Theme colours") in SETTINGS after
+#       THEME - Themes part 2 (3b2)
+#  23 - 2026-12-07 (zip 721): THEME's words name Colour e-ink dark and
+#       User-Defined
+#  24 - 2026-12-07 (zip 722): THEME_EDIT's words "Modify Theme Colours" (the
+#       owner 12:35: "rather than labelling it Theme Colours - Modify Theme
+#       Colours")
+MENU_REVISION = 24
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -127,7 +151,7 @@ ITEMS = [
     ("CONTENTS", "Contents", True, "The open book's chapters."),
     ("SIZE", "Text size", False, "Left / right."),
     ("SPEED", "Speed", False, "Left / right."),
-    ("DARK", "Dark mode", False, "On / Off."),
+    ("THEME", "Theme", False, "Light, Dark, Sepia, Black, High contrast, E-ink light, E-ink dark, Colour e-ink, Colour e-ink dark, User-Defined or System - stepped (notes/ui-design.md 3b2; Dark mode's On / Off until zip 714)."),
     ("HIGHLIGHT", "Highlight", False, "Word, Phrase or Sentence."),
     ("HIGH_TYPE", "Highlight type", False, "All, or Trailing (only up to the word)."),
     ("HIGH_WORD", "Highlight word", False, "On: the word in its own colour."),
@@ -152,6 +176,8 @@ ITEMS = [
     ("BACK", "Back", False, "A submenu's last row: the menu it was opened from."),
     ("SIGN_OUT", "Sign out of the link site", False, "Leaves the account at link.epubunum.com; the BookManagers paired through it are forgotten here."),
     ("MOVE", "Move to...", True, "A downloaded book to another storage place: copied, checked, then deleted where it was."),
+    ("THEME_EDIT", "Modify Theme Colours", False, "A page: the theme in use's colours by role and its two marks - a colour chosen in a pop-up of Hue, Saturation and Lightness (Left / Right, steps of 8); a built-in theme changed says so and goes back to the built-in; User-Defined is the user's own (notes/ui-design.md 3b2)."),
+    ("PREVIEW", "Screen preview", False, "A testing aid: the page as it is, as a monochrome e-ink screen shows it (16 greys) or roughly as a colour one does (notes/ui-design.md 3b2). Never kept."),
 ]
 
 # The conditions a row of a menu may carry. (name, Pascal, what it means)
@@ -165,6 +191,7 @@ CONDS = [
     ("tv", "mcTV", "only on a TV (its remote has no key for it everywhere)"),
     ("finger", "mcFinger", "only on a phone or tablet (a touch build that is not a TV)"),
     ("library", "mcLibrary", "only in the library (states 1 and 2) - for a submenu's row, which both menus show"),
+    ("debug", "mcDebug", "only with \"debug\": true in the settings file (a testing aid)"),
 ]
 
 # The menus: (row, conditions) in the order shown.
@@ -212,7 +239,15 @@ SUBMENUS = {
         ("BACK", []),
     ],
     "SETTINGS": [
-        ("DARK", []),
+        ("THEME", []),
+        ("THEME_EDIT", []),
+        # (zip 715, the owner 2026-12-07 11:50: "I can't connect to the
+        # shield over USB to set debug. Just default to on for now" - shown
+        # without "debug" until he says; put "debug" back then. Zip 716,
+        # 11:56: "The preview should be available on library too" - not
+        # "page" either. Zip 717: "debug" again - About's build pressed 7
+        # times turns it on, as an Android phone's Build number)
+        ("PREVIEW", ["debug"]),
         ("FONT", ["page"]),
         ("SORT", ["library"]),
         ("COLUMNS", ["library"]),

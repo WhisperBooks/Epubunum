@@ -2,7 +2,9 @@
 
 Begun in zip 707 (2026-12-06 21:11, the session 31 handover): session
 30's "Where it stands", the "Next" items 0 a5 (STORAGE) and 0 a4 (LINK 2)
-as they stood when done, and zip 706's section. Earlier sections:
+as they stood when done, and zip 706's section. Zip 708 added the short
+sections of sessions 19 - 23 (pointers into the older archive files);
+zip 710, zip 707's section; zip 711, zip 708's; zip 713, zips 709 - 711's; zip 714, 712 - 713's; zip 715, 714's; zip 716, 715's; zip 717, 716's; zip 718, 717's; zip 720, 718 - 719's; zip 721, 720's; zip 723, 721 - 722's; zip 725, 723 - 724's. Earlier sections:
 archive/CLAUDE.023 and before (archive/INDEX.md).
 
 ## Where it stands (2026-12-05 00:25, END OF SESSION 30 - code-only linking works; the UI round of the evening) - READ THIS FIRST
@@ -183,3 +185,448 @@ archive/INDEX.md, demos/common/uVersion.pas (706).
 - AFTER 706 (the owner 21:09): "Deck and all SteamOS builds are currently
   700 (bedtime not being important there)" - written into ui-design 7 in
   the working copy; GOES IN THE NEXT ZIP (707).
+
+## Session 19 (2026-11-28 09:58 - 16:17)
+- Zips 409 - 457 (the typed address, uMain's split stages 1 - 3b,
+  Bonjour, the lock screen, streaming copies and offers, Remove the copy,
+  the touch library and its menu, BookManager's "device"): their sections
+  are in the archive (412 - 430 moved in zip 448, 431 - 457 in
+  zip 464; `grep -n "## Zip 443" archive/CLAUDE.*`).
+
+## Session 21 (2026-11-29 10:58 - 13:55)
+- The Apple TV's session (ReaderTVOS zips 35 - 42). Here: 467 - 468
+  (the library's domain, r2.dev off), 469 (what the TVOS work owed).
+  The Gutenberg <div id> question (owner 13:45): the Delphi readers are
+  not affected - TEpubView lights the unit's text range from its first
+  word to its last (Skia's GetRectsForRange), not by element ids.
+
+## Session 20 (2026-11-28 16:20 - 21:33) and zips 458 - 470
+- The link protocol note for the Apple TV (458), BookManager chooses the
+  device linking (459), autoplay (460 - 461), the sentence default (462),
+  Play in the background (463), the handovers (464 - 465), the public
+  library's bucket and domain (466 - 468), the Apple TV's notes (469),
+  the iOS handover (470): their sections are in the archive
+  (moved in zip 479; `grep -n "## Zip 460" archive/CLAUDE.*`).
+
+## Session 22 (2026-11-29 18:11 - 21:46) - the iOS reader to the Apple TV's
+- Select library and the Public library (471), its audio by the reader's
+  own /slice (472), "downloadable" / "streamable" (473), Download book
+  (474), the "Downloaded" label (475), tap / hold in the library (476),
+  the link panel closing itself (477), the App Store build (478), the
+  handover (479): their sections are in the archive (moved in
+  zip 492; `grep -n "## Zip 474" archive/CLAUDE.*`).
+
+## Session 23 (2026-11-29 21:50 - 2026-11-30 19:15) - Android to the iPad's, then the fixups
+- 21:50 the owner: "Android Phone + TV need the new stuff on iOS now";
+  "Reader". The repository at 228b2fa "iOS Store Submitted" (version
+  479: zips to 479 in). Asked, answered: (1) a phone STREAMS BookManager's
+  books as the iPad does; (2) Select library replaces only Get books from
+  BookManager (Books folders stays); (3) the Pixel / Shield not built
+  with 459 - 479 yet - write the zip anyway.
+
+(Zips 480 - 557 - sessions 23's zips, 24 - 27, the handovers 528 and 556,
+the code review's zip 557: moved to the archive in zip 562;
+`grep -n "## Zip 557" the archive`.)
+
+## Zip 707 (on top of zip 706): the session 31 handover
+NO PACKAGE REBUILD. No .dproj. Notes only (and the version). Files:
+CLAUDE.md ("Where it stands" and "Next" rewritten; session 30's and the
+done items 0 a5 / 0 a4 to the archive), archive/CLAUDE.024 (new),
+archive/INDEX.md, notes/ui-design.md, demos/EpubReader/README.md (Reading
+modes), demos/common/uVersion.pas (707).
+- The owner 2026-12-06 21:09: "Deck and all SteamOS builds are currently
+  700 (bedtime not being important there)"; 21:11: "Bedtime is more
+  suitable for TV-based builds as the remote makes for a good "I'm still
+  awake" button. Write up the session handover and we'll see what my
+  bedtime test shows in next session".
+- ui-design.md: 6b (the TV readers first), 7 (the Steam builds 0.0.700),
+  8 (which devices keep Bedtime besides the TVs).
+- The reader's README: "Reading modes" after Learn to read.
+
+## Zip 708 (on top of zip 707): Bedtime's bookmarks after the Shield's night
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. EpubReader only. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/README.md (Reading
+modes), notes/ui-design.md (6b SEEN / DECIDED / BUILT 0.0.708, 7's row),
+CLAUDE.md (sessions 19 - 23's short sections to the archive),
+archive/CLAUDE.024, archive/INDEX.md, demos/common/uVersion.pas (708).
+- The night (the Shield, 0.0.705, 2026-12-07 01:49 - 04:22): ui-design 6b
+  "SEEN". The owner 10:20: "1 - 3 = Yes" (Recall found the place; the TV
+  stayed lit; write the zip); "Lets make it 20 bookmarks to be safe";
+  "When a button press is detected within 2 mins update the current
+  bookmark. After 2 mins that bookmark is no longer "current" and a new
+  bookmark is created that is the new "current"". 10:22, darkening the
+  page: "No, don't darken - just leave alone" (not built).
+- uMain: BED_MARKS_KEPT 20; FBedLastAt is FBedCurAt (when the current
+  bookmark was BEGUN - 2 minutes from then, not from its last move);
+  BedMark calls BedMarkAt (new: moves the newest line or adds one;
+  "a new bookmark at clip N" / "the current bookmark (begun N s ago)
+  moved to clip N"); BedClipNow (new). A TV's OK in Bedtime: OkHoldStart
+  (new - tmOkHold made at first use: before, Bedtime's OK held opened no
+  menu unless OK had been pressed in the library first), FOkBed /
+  FOkBedClip / FOkBedAt (new) - the bookmark on OK's coming up
+  (FormKeyUp), none when held (tmOkHoldTimer: "... the menu, no
+  bookmark").
+- TO SEE (the Shield): Bedtime; two presses within 2 minutes - Recall one
+  row, the second's time; a press after 2 minutes - a second row; OK held
+  - the menu, no new row, no "bookmark" line; Recall's newest = the last
+  short press; a book opened from the library's menu (not OK on a cover)
+  then Bedtime - OK held still opens the menu.
+
+## Zip 709 (on top of zip 708): Themes - the design
+NO PACKAGE REBUILD. No .dproj. Notes only (and the version). Files:
+notes/ui-design.md (3b2 new; 3b's table, 7's row, 8), CLAUDE.md ("Next"
+0 b1), demos/common/uVersion.pas (709).
+- The owner 2026-12-07 10:26 asked how Light and Dark look on an Onyx Boox
+  Go Color 7 Gen II (Kaleido 3, his to come, second-hand) and on the
+  monochrome Go 7 - answered from today's colours as greys (3b2 "WHY").
+  10:33: "I think that a table-driven "Themes" settings option would be a
+  good addition ... This will need adding to notes/ui-design.md".
+- ui-design.md is 108 KB now (project_check counts 1024: it warns from
+  112, fails at 128 - the rule at the top).
+
+## Zip 710 (on top of zip 709): Themes - the owner's answers
+NO PACKAGE REBUILD. No .dproj. Notes only (and the version). Files:
+notes/ui-design.md (3b2 ANSWERED; 3b's OPEN; 8), CLAUDE.md ("Next" 0 b1),
+demos/common/uVersion.pas (710).
+- The owner 2026-12-07 10:43: "If the user wanted to change one of the
+  colours we could show a HSV Colour definition box"; "(1) The Theme
+  options look OK for now but I think there should be one "User-Defined"
+  Theme (2) Pick colour = left/right HSV rows - pop-up (3) Not testable
+  until I get one but if we can identify e-ink then yes (4) A good
+  addition (5) A good addition".
+- The writer's reading, to confirm: Change this theme on a built-in theme
+  makes User-Defined a copy of it with the change (keeps 10:33's "alter
+  the defined default light + dark themes").
+
+## Zip 711 (on top of zip 710): Themes' User-Defined; ui-design's split at 128 KB
+NO PACKAGE REBUILD. No .dproj. Notes and a tool only (and the version).
+Files: notes/ui-design.md (3b2, 8, its size at the top), CLAUDE.md (the
+rule at the top, Deliveries, "Next" 0 b1), tools/project_check.py,
+demos/common/uVersion.pas (711).
+- The owner 2026-12-07 10:49: "User defined is an extra theme option - it
+  can be a basic one. It is always considered to be in a changed state
+  even if unused" - 710's reading (User-Defined a copy of a built-in one
+  changed) set aside: the built-in themes keep their own changes ("Dark -
+  changed", Back to the built-in) and User-Defined is one more, basic,
+  always changed. "At 128k split ui-design into 64k or smaller blocks" -
+  the rule at the top; project_check.py's words and a 64 KB check on
+  notes/ui-design-N.md.
+
+## Zip 712 (on top of zip 711): Themes - the colour pop-up is HSL, steps of 8
+NO PACKAGE REBUILD. No .dproj. Notes only (and the version). Files:
+notes/ui-design.md (3b2, 8), CLAUDE.md ("Next" 0 b1),
+demos/common/uVersion.pas (712).
+- The owner 2026-12-07 10:52: "Hue can be 0-359 while Saturation and
+  Lighness can be 0-255 so steps of 8 (may double later)"; asked HSL or
+  HSV and Hue's step, 10:54: "Lightness - i think will be more
+  understandable to users"; "The User starting colours can be either
+  those for light or dark - makes no difference" (Light's taken). Hue's
+  step not answered: 8 taken.
+
+## Zip 713 (on top of zip 712): Screen preview - the page as an e-ink screen (a testing aid)
+
+=====> PACKAGE REBUILD NEEDED <=====
+
+EpubUnumFMX -> dclEpubUnumFMX (fmx/Epub.FMX.View.pas changed; EpubUnum
+not), for every target the reader is built for (Android too), then
+EpubReader. No .dproj. NOT COMPILED. No other program compiles
+Epub.FMX.View (no Steam rebuild beyond the reader). Files:
+fmx/Epub.FMX.View.pas, demos/EpubReader/src/uMain.pas, uReaderMenu.pas
+(GENERATED, revision 16), tools/gen_reader_menu.py, notes/reader-menu.md
++ .json (generated), notes/ui-design.md (3b2 SCREEN PREVIEW, 7's row),
+demos/EpubReader/README.md, CLAUDE.md ("Next" 0 b1; zip 709's section to
+the archive), archive/CLAUDE.024, archive/INDEX.md,
+demos/common/uVersion.pas (713).
+- The owner 2026-12-07 10:57: "Is it possible to add an optional
+  monochrome screen shader for testing. This would allow easy simulation
+  of a mono device without purchase"; 10:58: "As this is only for testing
+  there is no need for it on non-Skia platforms"; 11:00: "OK, build it".
+- Epub.FMX.View: TEpubScreenPreview (spNormal, spMonoEInk, spColourEInk),
+  ScreenPreview (public); Draw is now a layer (SaveLayer with a paint
+  carrying FPreviewFilter) round DrawPage (the old Draw, renamed); the
+  filter: TSkColorFilter.MakeCompose(MakeTable(alpha as is, 16 levels x
+  3), MakeMatrix(Rec. 601 brightness / CreateScale(0.88) *
+  CreateSaturation(0.45))). API names checked against skia4delphi's
+  System.Skia.pas (TSkColorMatrix.Create / CreateScale / CreateSaturation
+  / Multiply, TSkTableFilter, MakeTable's 4-table overload, MakeCompose,
+  SaveLayer(ABounds, APaint)); ISkPaint.ColorFilter not seen there -
+  believed.
+- Menus (gen_reader_menu.py 16): PREVIEW "Screen preview" in SETTINGS after
+  DARK, conditions "page" and the new "debug" (mcDebug: FDebug, the
+  settings file's "debug": true - RowShown). uMain: SCREEN_PREVIEW_NAMES,
+  StepScreenPreview (Left / Right, a tap a step), PadMenuValue /
+  PadMenuChoose / PadMenuStep rows; log "screen preview: Mono e-ink - 16
+  greys (E Ink Carta) (the page only)".
+- TO SEE: "debug": true, a book, Settings > Screen preview: Mono e-ink -
+  the page grey (Light: the sentence highlight and notes nearly gone);
+  Colour e-ink - washed out, a greyer white; Normal - as before; the
+  menus and library stay in colour; a restart is Normal; the page's
+  speed while playing in either preview (one layer more each redraw).
+
+## Zip 714 (on top of zip 713): Themes, part 1 - the table, the Theme row, System
+
+=====> PACKAGE REBUILD NEEDED <=====
+
+EpubUnumFMX -> dclEpubUnumFMX (fmx/Epub.FMX.View.pas changed again:
+TEpubWordMark, TEpubUnitMark, WordMark, UnitMark), for every target, then
+EpubReader. A .dproj IN THE ZIP: demos/EpubReader/EpubReader.dproj (one
+DCCReference added - src\uReaderThemes.pas - after uReaderMenu's; made on
+the repository's file at 0d1069f, fetched 11:15; nothing else touched).
+NOT COMPILED. Files: fmx/Epub.FMX.View.pas, demos/EpubReader/EpubReader.dpr
++ .dproj, src/uMain.pas, src/uReaderSettings.pas ("theme"),
+src/uReaderThemes.pas (NEW, GENERATED), src/uReaderMenu.pas (GENERATED,
+revision 17), tools/gen_reader_themes.py (NEW), tools/gen_reader_menu.py,
+notes/reader-themes.md + .json (NEW, generated), notes/reader-menu.md +
+.json (generated), notes/ui-design.md (3b2 BUILT part 1, 7's row),
+demos/EpubReader/README.md (Themes), CLAUDE.md, demos/common/uVersion.pas
+(714).
+- The owner 2026-12-07 11:14: "I see no settings option for theme" (709 -
+  712 were the design only); the three parts offered; "next".
+- uMain: FTheme (THEME_ number or THEME_SYSTEM = THEME_LAST + 1),
+  FAppearanceSub; ThemeNow, SystemDark, ThemeName, ThemeByName, StepTheme,
+  SystemAppearanceChanged (all new); ApplyTheme from ThemeNow (FDark set
+  from it - the pad's glyphs, the contents' style and the panels still ask
+  FDark); PadMenuColors, ProgressColours, TocApplyStyle and the cover's
+  frame from the theme; the DARK_* / LEARN_HIGHLIGHT* / UNIT_HIGHLIGHT /
+  COVER_SEL_COLOR constants gone (they are the table's Light and Dark
+  rows); btnDarkClick: Light / Dark; LoadSettings: "theme" by name, else
+  "dark" (S.Theme emptied before the read). uReaderThemes and
+  System.Messaging in the INTERFACE uses (the class names TReaderTheme and
+  TMessage - written System.Messaging.TMessage).
+- TO SEE: Settings > Theme steps through the eight, the page, library and
+  menu changing at each; a restart keeps it; an old settings file
+  (dark false) comes up Light; E-ink light / dark - the word grey with a
+  black / white frame, the sentence underlined (with Screen preview Mono
+  e-ink: both still seen); System - Light or Dark as the device, and
+  changing the device's setting while the reader runs (Windows, macOS,
+  Android); a desktop's View > Dark mode and its button: Light / Dark;
+  Learning's green word and band in each theme.
+
+## Zip 715 (on top of zip 714): Screen preview without "debug" for now
+NO PACKAGE REBUILD (EpubUnumFMX as 714 left it). No .dproj. NOT COMPILED.
+Files: demos/EpubReader/src/uReaderMenu.pas (GENERATED, revision 18),
+tools/gen_reader_menu.py, notes/reader-menu.md + .json (generated),
+notes/ui-design.md (3b2, 7's row), demos/EpubReader/README.md (Screen
+preview; the settings file's folder), CLAUDE.md, demos/common/uVersion.pas
+(715).
+- The owner 2026-12-07 11:49: "where's screen preview so I can test mono?";
+  told: "debug": true in EpubReader.json, a book, Settings. 11:50: "I can't
+  connect to the shield over USB to set debug. Just default to on for now".
+  His settings file has "debug": false already (SaveSettings writes it), so
+  a default would not reach it: the row's "debug" condition is dropped
+  instead (gen_reader_menu.py's comment says to put it back). mcDebug and
+  RowShown's test stay for that.
+- README: the settings file is in %APPDATA%\EpubUnum (and the others'
+  EpubUnum folders), not ...\EpubReader - written wrong since EpubBuilder's
+  folder was shared (2026-11-20).
+- TO SEE: the Shield, a book, Menu > Settings > Screen preview (after
+  Theme) > Mono e-ink.
+
+## Zip 716 (on top of zip 715): Screen preview over the library too
+
+=====> PACKAGE REBUILD NEEDED <=====
+
+EpubUnumFMX -> dclEpubUnumFMX (fmx/Epub.FMX.View.pas: TEpubPreviewEffect,
+EpubPreviewColor; FMX.Graphics and FMX.Effects in its uses), for every
+target, then EpubReader. No .dproj. NOT COMPILED. Files:
+fmx/Epub.FMX.View.pas, demos/EpubReader/src/uMain.pas, uReaderMenu.pas
+(GENERATED, revision 19), tools/gen_reader_menu.py, notes/reader-menu.md +
+.json (generated), notes/ui-design.md (3b2, 7), demos/EpubReader/README.md,
+CLAUDE.md, demos/common/uVersion.pas (716).
+- The owner 2026-12-07 11:56: "The preview should be available on library
+  too".
+- TEpubPreviewEffect = class(TEffect): FEffectStyle := [DisablePaint] (as
+  TBlurEffect - docwiki: "renders results instead of control rendering"),
+  ProcessEffect maps Visual (TBitmapData.GetPixel / SetPixel, a one-colour
+  cache for runs) through EpubPreviewColor (Mono: Rec. 601, 16 greys;
+  Colour: Skia's saturation weights 0.213 / 0.715 / 0.072 at 0.45, white
+  0.88, 16 levels - the page's Skia filter's sums); a part-transparent
+  pixel clamped to its alpha (premultiplied). SetPreview: Enabled unless
+  spNormal, UpdateParentEffects. uMain: FLibPreview, made at the first
+  StepScreenPreview with Parent recLibrary (never freed with the covers -
+  they are freed one by one). PREVIEW's row: no condition now (both
+  menus' Settings).
+- NOT KNOWN UNTIL IT RUNS: FEffectStyle / UpdateParentEffects as named
+  (docwiki: FEffectStyle protected; UpdateParentEffects believed); that the
+  effect is redone when a CHILD changes (the selection frame moving, a
+  spinner) - if the library stays as it was until something else redraws,
+  say; its speed on the Shield (every pixel at each drawing).
+- TO SEE: the library, Menu > Settings > Screen preview > Mono e-ink - the
+  covers and words grey; the D-pad's selection frame moving; Colour e-ink;
+  Normal; a book opened - the page grey, back to the library - grey.
+
+## Zip 717 (on top of zip 716): About's Build x 7 = developer (debug) mode; Screen preview behind it
+NO PACKAGE REBUILD (EpubUnumFMX as 716 left it). No .dproj. NOT COMPILED.
+Files: demos/EpubReader/src/uMain.pas, uReaderMenu.pas (GENERATED,
+revision 20), tools/gen_reader_menu.py, notes/reader-menu.md + .json
+(generated), notes/ui-design.md (6 About; 3b2; 7), demos/EpubReader/README.md,
+CLAUDE.md, demos/common/uVersion.pas (717).
+- The owner 2026-12-07 12:01: "When you open about let the OK key do
+  nothing. Then, like in Android phones, if you press it 7 times in a row
+  while on About enable debug mode. This gets around not being able to
+  alter the json easily and the Screen Preview can be only when debug
+  enabled"; "Show a message after 7 OKs that dev mode is enabled".
+- uMain: About's rows Build (VersionText, selected first) / Licences /
+  Back (ABOUT_BUILD / ABOUT_LICENCES / ABOUT_BACK; ABOUT_OK gone);
+  ShowAbout(AFoot = ''); FAboutPresses (0 at MENU_ABOUT / miAboutClick /
+  another row); AboutBuildPress (new): counts, foot from the 3rd
+  (ABOUT_DEBUG_COUNT_FROM), the 7th (ABOUT_DEBUG_PRESSES): FDebug,
+  miNotes.Visible, SaveSettings, log "about: Build chosen 7 times in a row -
+  developer (debug) mode on", the box MODE_DEBUG_ON (new, 24) - OK / Back:
+  About. PREVIEW's row: "debug" again (menu revision 20).
+- The writer's choices: the OK row became Build (OK on it does nothing
+  else) and a Back row was added (a finger has no Back key in the menu);
+  the count is not reset by Up / Down; off only in the settings file
+  (offered: the same 7 presses to turn it off).
+- TO SEE: the Shield, Menu > About: OK x 2 - nothing; x 3 - "4 more
+  presses"; x 7 - the box; OK - About; Settings (a book, the library) -
+  Screen preview there; a restart - still there; About's Back and the
+  remote's Back close About; Licences as before.
+
+## Zip 718 (on top of zip 717): Epub.FMX.View compiles again (716's mistake)
+
+=====> PACKAGE REBUILD NEEDED <=====
+
+EpubUnumFMX -> dclEpubUnumFMX (fmx/Epub.FMX.View.pas), for every target,
+then EpubReader. No .dproj. NOT COMPILED. Files: fmx/Epub.FMX.View.pas,
+CLAUDE.md, demos/common/uVersion.pas (718).
+- The owner 2026-12-07 12:05, building 717: "E2003 Undeclared identifier:
+  'TEpubPreviewEffect'" at uMain's FLibPreview, the E2250 Queue /
+  ForceQueue cascade, E2015 / E2066 at StepScreenPreview's uses of it, H2219
+  FDownloadTargets (a cascade - it is used); then "Oh - rebnuild" (the
+  packages not rebuilt since 714). THE MISTAKE WAS MINE, 716: EpubPreviewColor's
+  declaration put INSIDE the interface's type section (after
+  TEpubPreviewEffect) ended it - TEpubViewItem then had no "type" - so
+  Epub.FMX.View could not compile and a rebuild of EpubUnumFMX would
+  have failed there. The declaration moved below the types (before
+  implementation). A ROUTINE'S DECLARATION NEVER GOES BETWEEN TYPES.
+- Also, ahead of the compiler: EpubPreviewColor's Level without EnsureRange
+  (Single and integer literals - an ambiguous overload risk) and
+  ProcessEffect's clamp without Min on Bytes (the same).
+  UpdateParentEffects checked (docwiki: TEffect, public).
+
+## Zip 719 (on top of zip 718): the Colour e-ink theme
+NO PACKAGE REBUILD (EpubUnumFMX as 718 left it). No .dproj. NOT COMPILED.
+Files: demos/EpubReader/src/uReaderThemes.pas (GENERATED, theme revision 2),
+tools/gen_reader_themes.py, notes/reader-themes.md + .json (generated),
+demos/EpubReader/src/uReaderMenu.pas (GENERATED, menu revision 21 - the
+THEME row's words), tools/gen_reader_menu.py, notes/reader-menu.md + .json,
+notes/ui-design.md (3b2 SEEN 12:12, COLOUR E-INK), demos/EpubReader/README.md,
+CLAUDE.md, demos/common/uVersion.pas (719).
+- The owner 2026-12-07 12:12: "The Screen Previews are really effective at
+  simulating the difference ..." (0.0.718 built and seen); 12:14: "Add a
+  Colour e-Ink theme what would show the highlights better and continue"
+  (continue = Themes part 2 - zip 720).
+- THEME_COLOUR_EINK = 7 (THEME_LAST 7; uMain's THEME_SYSTEM follows it).
+  gen_reader_themes.py: kaleido() (EpubPreviewColor's sums) and a check -
+  the colour row's word, sentence and notes 3 or more Kaleido levels from
+  the page; the grey check now on every row with "EINK" in its id.
+- TO SEE: Theme > Colour e-ink, with Screen preview Colour e-ink and Mono
+  e-ink - the word and the sentence both still told apart.
+
+## Zip 720 (on top of zip 719): Themes, part 2 - Theme colours, the colour pop-up, User-Defined
+NO PACKAGE REBUILD (EpubUnumFMX as 718 left it). No .dproj. NOT COMPILED.
+Files: demos/EpubReader/src/uMain.pas, uReaderSettings.pas
+("themeColours"), uReaderThemes.pas (GENERATED, theme revision 3),
+tools/gen_reader_themes.py, notes/reader-themes.md + .json, uReaderMenu.pas
+(GENERATED, menu revision 22 - THEME_EDIT; MENU_PREVIEW is 34 now),
+tools/gen_reader_menu.py, notes/reader-menu.md + .json, notes/ui-design.md
+(3b2 BUILT part 2, 7), demos/EpubReader/README.md, CLAUDE.md,
+demos/common/uVersion.pas (720).
+- The owner 2026-12-07 12:14: "... and continue" (part 2 as 3b2 has it).
+- gen_reader_themes.py 3: ROLES with words, THEME_ROLE_NAMES / TITLES,
+  WORD_MARK_ / UNIT_MARK_NAMES / TITLES, ThemeRoleColor, SetThemeRoleColor;
+  pas_str doubles a quote ("Menu''s chosen row").
+- uMain: THEME_USER = THEME_LAST + 1, THEME_SYSTEM = THEME_LAST + 2 (was
+  + 1), THEME_USER_NAME; THEME_ROW_* / COLOUR_ROW_* / COLOUR_STEP;
+  MODE_THEME_EDIT 25, MODE_COLOUR 26; FThemeColours, FThemeRows,
+  FEditRole, FEditH / S / L, FEditWas; ThemeNow puts the user's colours
+  over the row (ApplyThemeColours) - User-Defined is Light's row renamed,
+  dark when its page is; new: ApplyThemeColours, ThemeChanged,
+  SetThemeLine, ClearTheme, EnsureUserTheme (LoadSettings, both ways),
+  ThemeApplied, ShowThemeEdit, StepThemeMark, ShowColourPicker,
+  ShowColourRows, StepColour, ColourKeep, ColourCancel, ColourHex,
+  ColorToHsl, HslToColor (a channel clamped - 255.x would wrap), StepHue,
+  StepByte; PadMenuValue (THEME "- changed", THEME_EDIT the theme's
+  name), PadMenuChoose / PadMenuStep / Back for the two modes.
+- HSL checked in Python (the same sums): every theme colour back within 1
+  of 255; the steps 0, 8 .. 248, 255, round again.
+- TO SEE: Settings > Theme colours (a book and the library): the rows'
+  RRGGBB; Word read > Hue Left / Right - the word's colour changes behind
+  the pop-up; Cancel - back; Keep - kept, Theme says "Dark - changed";
+  Back to the built-in Dark; Word mark / Sentence mark stepped; Theme >
+  User-Defined (Light's colours) - changed and restarted, still there;
+  with Screen preview Mono e-ink while choosing.
+
+## Zip 721 (on top of zip 720): the Colour e-ink dark theme
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uReaderThemes.pas (GENERATED, theme revision 4),
+tools/gen_reader_themes.py, notes/reader-themes.md + .json,
+uReaderMenu.pas (GENERATED, menu revision 23 - THEME's words only),
+tools/gen_reader_menu.py, notes/reader-menu.md + .json, notes/ui-design.md
+(3b2), demos/EpubReader/README.md, CLAUDE.md, demos/common/uVersion.pas
+(721).
+- The owner 2026-12-07 12:20: "Do a dark colour e-ink theme as well".
+- THEME_COLOUR_EINK_DARK = 8 (THEME_LAST 8: User-Defined 9, System 10 -
+  kept by name, so nothing moves for a settings file).
+- TO SEE: Theme > Colour e-ink dark with Screen preview Colour e-ink and
+  Mono e-ink - the word, the sentence and white text on both.
+
+## Zip 722 (on top of zip 721): the colour pop-up's preview; "Modify Theme Colours"
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, uReaderMenu.pas (GENERATED, menu revision
+24), tools/gen_reader_menu.py, notes/reader-menu.md + .json,
+notes/ui-design.md (3b2), demos/EpubReader/README.md, CLAUDE.md,
+demos/common/uVersion.pas (722).
+- The owner 2026-12-07 12:34: "It would be better if the HSL has a small
+  abount of preview text with highlights that would reflect the current
+  settings before they were applied"; 12:35: "Also rather than labelling
+  it Theme Colours - Modify Theme Colours".
+- uMain: FEditWas gone; FColourPreview (TPaintBox in FPadMenu.PictureArea,
+  made at the first pop-up, hidden by ShowThemeEdit and PadMenuClose);
+  ShowColourRows: NextWidthShare / MinWidth (0 again after Show - it
+  stays, as the Controls page's) / NextPictureHeight (a third of the
+  width); StepColour changes only FEditH / S / L and the preview;
+  ColourKeep puts the colour in (SetThemeLine, SaveSettings, ThemeApplied);
+  ColourCancel only goes back; ColourPending, ColourPreviewPaint (new):
+  14 words of the writer's own, words 5 - 12 the sentence read, "page"
+  the word read, "note." a link; marks drawn as TEpubView draws them;
+  a note strip; the swatch, framed.
+- TO SEE: Modify Theme Colours > Word read: Left / Right on Hue - the
+  preview's word changes, the page behind does not; Keep - the page
+  changes; Cancel - nothing; Sentence read with E-ink light (underline) -
+  the preview's line; Menu - the swatch; the box on the Shield (its width,
+  the preview's text size).
+
+## Zip 723 (on top of zip 722): the colour pop-up 80 % wide, its preview 20 % high
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b2), CLAUDE.md,
+demos/common/uVersion.pas (723).
+- The owner 2026-12-07 12:41, a Shield screenshot of 0.0.722 (Page - Black:
+  the preview right, Saturation / Lightness / Keep shown - Hue and Cancel
+  off the box): "Making this slightly wider will allow more lines to be
+  visible - maybe 80%?".
+- ShowColourRows: COLOUR_BOX_SHARE 0.8 (NextWidthShare, MinWidth) and
+  COLOUR_PREVIEW_HIGH 0.2 of ClientHeight (it was 0.3 of the box's width -
+  so a wider box was a taller one).
+- TO SEE: all five rows in the box on the Shield; the preview's text on
+  two lines and the note.
+
+## Zip 724 (on top of zip 723): the colour preview as high as its lines; "#RRGGBB"
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b2), CLAUDE.md,
+demos/common/uVersion.pas (724).
+- The owner 2026-12-07 12:46, a Shield screenshot of 0.0.723 (the text on
+  one line, the note's strip filling the rest, Cancel off the box): "1 - A
+  note at the foot can now be 1 row which will give us 2 more if the image
+  to the right is not as high"; "Keep 0000000 - that's the Hex Colour...".
+- uMain: COLOUR_PREVIEW_HIGH gone; COLOUR_PREVIEW_FONT 0.85 (of
+  FPadMenu.FontSize) and COLOUR_SAMPLE (the words, a typed const);
+  ColourSampleRects (new) lays the words out - ShowColourRows measures
+  with TCanvasManager.MeasureCanvas across the box (W less two font sizes
+  and the swatch) for the lines, NextPictureHeight = Fs / 2 + (lines + 1)
+  line heights; ColourPreviewPaint lays out the same way, the note one
+  line. "#" before the RRGGBB shown (Keep, ShowThemeEdit's rows) - not
+  in the settings file.
+- TO SEE: all five rows (Cancel too) on the Shield; the preview two lines
+  high (text, note); the swatch square.

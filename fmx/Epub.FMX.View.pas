@@ -22,7 +22,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, System.Types, System.UITypes, System.Math,
-  System.Skia, FMX.Types, FMX.Controls, FMX.Skia,
+  System.Skia, FMX.Types, FMX.Controls, FMX.Skia, FMX.Graphics, FMX.Effects,
   Epub.Css, Epub.Layout, Epub.Book, Epub.Components;
 
 type
@@ -32,6 +32,49 @@ type
     the end when AForward, past the start otherwise. The handler shows
     the next or the previous document, or nothing. }
   TEpubEdgeEvent = procedure(Sender: TObject; AForward: Boolean) of object;
+
+  { How the page is shown (zip 713, a testing aid - the owner 2026-12-07:
+    "an optional monochrome screen shader for testing. This would allow
+    easy simulation of a mono device without purchase"): as it is
+    (@code(spNormal)); as a monochrome e-ink screen shows it - 16 greys,
+    E Ink Carta (@code(spMonoEInk)); roughly as a colour e-ink screen
+    does - E Ink Kaleido 3: weak colour, 16 levels a channel, a greyer
+    white (@code(spColourEInk)). }
+  TEpubScreenPreview = (spNormal, spMonoEInk, spColourEInk);
+
+  { How the word being read is marked (zip 714, a theme's - notes/ui-design.md
+    3b2: e-ink wants marks, not tints): its colour behind it
+    (@code(ewmFill)), a frame round it in the text's colour
+    (@code(ewmBox)), or both (@code(ewmFillBox)). }
+  TEpubWordMark = (ewmFill, ewmBox, ewmFillBox);
+  { How the phrase or sentence being read is marked (zip 714): its colour
+    behind it (@code(eumFill)), a line under it in the text's colour
+    (@code(eumUnderline)), or not at all (@code(eumNone)). }
+  TEpubUnitMark = (eumFill, eumUnderline, eumNone);
+
+  { The screen preview for what is NOT the page (zip 716 - the owner
+    2026-12-07: "The preview should be available on library too"): an
+    effect put on a control (the reader's library) that turns the control's
+    picture, its children too, into @link(TEpubView.ScreenPreview)'s colours
+    - the same sums as the page's Skia filter, done on the CPU over the
+    control's bitmap each time it is drawn (a testing aid; slower than the
+    page's). Off (spNormal): not enabled. }
+  TEpubPreviewEffect = class(TEffect)
+  private
+    { Backing field of @link(Preview). }
+    FPreview: TEpubScreenPreview;
+    { Sets @link(Preview); enabled unless spNormal. }
+    procedure SetPreview(const AValue: TEpubScreenPreview);
+  public
+    { Drawn instead of the control (TEffectStyle.DisablePaint), off. }
+    constructor Create(AOwner: TComponent); override;
+    { The control's picture, Visual, turned into the preview's colours in
+      place. }
+    procedure ProcessEffect(const Canvas: TCanvas; const Visual: TBitmap; const Data: Single); override;
+    { As TEpubView.ScreenPreview. }
+    property Preview: TEpubScreenPreview read FPreview write SetPreview;
+  end;
+
 
   { One block of the shown document, laid out or (until it comes near the
     view) estimated. }
@@ -197,6 +240,14 @@ type
     FOnDocumentChange: TNotifyEvent;
     { Backing field of @link(OnEdge). }
     FOnEdge: TEpubEdgeEvent;
+    { Backing field of @link(ScreenPreview). }
+    FScreenPreview: TEpubScreenPreview;
+    { The colour filter of FScreenPreview (nil for spNormal). }
+    FPreviewFilter: ISkColorFilter;
+    { Backing field of @link(WordMark). }
+    FWordMark: TEpubWordMark;
+    { Backing field of @link(UnitMark). }
+    FUnitMark: TEpubUnitMark;
     { Links to a book component. }
     procedure SetEpub(const AValue: TCustomEpub);
     { Font size; lays out again. }
@@ -303,6 +354,14 @@ type
     function BreakBefore(ABlock: Integer): Boolean;
     { Draws the progress strip in ARect. }
     procedure DrawFooter(const ACanvas: ISkCanvas; const ARect: TRectF);
+    { Draws the page (Draw, less the screen preview - zip 713). }
+    procedure DrawPage(const ACanvas: ISkCanvas; const ADest: TRectF; const AOpacity: Single);
+    { Sets @link(ScreenPreview): its filter made, the page drawn again. }
+    procedure SetScreenPreview(const AValue: TEpubScreenPreview);
+    { Sets @link(WordMark); the page drawn again. }
+    procedure SetWordMark(const AValue: TEpubWordMark);
+    { Sets @link(UnitMark); the page drawn again. }
+    procedure SetUnitMark(const AValue: TEpubUnitMark);
   protected
     { Draws the visible blocks and the highlight. }
     procedure Draw(const ACanvas: ISkCanvas; const ADest: TRectF; const AOpacity: Single); override;
@@ -404,6 +463,17 @@ type
       a short centred rule above it, with room around it (none at the very
       top of a document). Empty = none. }
     property ChapterBreaks: TArray<Integer> read FChapterBreaks write SetChapterBreaks;
+    { The page as an e-ink screen would show it (zip 713, a testing aid):
+      everything the view draws - text, highlights, notes, pictures - goes
+      through a colour filter. Only the page: what lies over it (the
+      reader's library, menus) is not filtered. }
+    property ScreenPreview: TEpubScreenPreview read FScreenPreview write SetScreenPreview;
+    { How the word being read is marked (zip 714; a theme's): ewmFill
+      (as before), ewmBox or ewmFillBox. }
+    property WordMark: TEpubWordMark read FWordMark write SetWordMark;
+    { How the phrase or sentence being read is marked (zip 714; a theme's):
+      eumFill (as before), eumUnderline or eumNone. }
+    property UnitMark: TEpubUnitMark read FUnitMark write SetUnitMark;
   published
     { The book component whose book is shown. }
     property Epub: TCustomEpub read FEpub write SetEpub;
@@ -468,6 +538,15 @@ type
     property TabStop;
   end;
 
+{ One colour as the preview shows it (zip 716): spMonoEInk - its brightness
+  (Rec. 601) as one of 16 greys; spColourEInk - saturation 0.45 (Skia's
+  weights), white at 0.88, 16 levels a channel; spNormal - as it is. The
+  page's Skia filter does the same sums.
+  @param(AColor  the colour, straight (not premultiplied) alpha)
+  @param(APreview  the preview)
+  @returns(the colour, its alpha as it was) }
+function EpubPreviewColor(AColor: TAlphaColor; APreview: TEpubScreenPreview): TAlphaColor;
+
 implementation
 
 const
@@ -476,6 +555,9 @@ const
   EM_SPACE = #$2003;
   { Default base font size, px. }
   DEFAULT_FONT_SIZE = 20;
+  { The word's frame and the sentence's line (TEpubWordMark,
+    TEpubUnitMark), px. }
+  MARK_LINE = 2;
   { The family name the view registers its text typefaces under. }
   TEXT_FAMILY = 'EpubView Text';
   { The family name the view registers its monospaced typefaces under. }
@@ -1436,6 +1518,27 @@ end;
 procedure TEpubView.Draw(const ACanvas: ISkCanvas; const ADest: TRectF; const AOpacity: Single);
 var
   Paint: ISkPaint;
+begin
+  if FPreviewFilter = nil then
+  begin
+    DrawPage(ACanvas, ADest, AOpacity);
+    Exit;
+  end;
+  // the screen preview (zip 713): the page drawn into a layer whose
+  // colours go through the filter as it is put down
+  Paint := TSkPaint.Create;
+  Paint.ColorFilter := FPreviewFilter;
+  ACanvas.SaveLayer(ADest, Paint);
+  try
+    DrawPage(ACanvas, ADest, AOpacity);
+  finally
+    ACanvas.Restore;
+  end;
+end;
+
+procedure TEpubView.DrawPage(const ACanvas: ISkCanvas; const ADest: TRectF; const AOpacity: Single);
+var
+  Paint: ISkPaint;
   I, K, Local, F, L, S, E, CoreFirst, Pass, RangeFirst, RangeLast: Integer;
   RangeColor: TAlphaColor;
   Item: TEpubViewItem;
@@ -1551,13 +1654,32 @@ begin
               EpubWordCore(Blk.Text, CoreFirst, E);
               E := E + Item.Offset;
               Boxes := Item.Paragraph.GetRectsForRange(S, E, TSkRectHeightStyle.Max, TSkRectWidthStyle.Tight);
-              Paint.Color := RangeColor;
               for K := 0 to High(Boxes) do
               begin
                 R := Boxes[K].Rect;
                 R.Offset(ADest.Left + Item.X, Top);
                 R.Inflate(2, 0);
-                ACanvas.DrawRect(R, Paint);
+                // the theme's marks (zip 714): a fill; the word's frame and
+                // the sentence's line in the text's colour (pass 0 is the
+                // sentence, pass 1 the word)
+                if ((Pass = 0) and (FUnitMark = eumFill)) or ((Pass = 1) and (FWordMark <> ewmBox)) then
+                begin
+                  Paint.Style := TSkPaintStyle.Fill;
+                  Paint.Color := RangeColor;
+                  ACanvas.DrawRect(R, Paint);
+                end;
+                if ((Pass = 0) and (FUnitMark = eumUnderline)) or ((Pass = 1) and (FWordMark <> ewmFill)) then
+                begin
+                  Paint.Style := TSkPaintStyle.Stroke;
+                  Paint.StrokeWidth := MARK_LINE;
+                  Paint.Color := FTextColor;
+                  if Pass = 1 then
+                    ACanvas.DrawRect(R, Paint)
+                  else
+                    ACanvas.DrawLine(PointF(R.Left, R.Bottom - MARK_LINE / 2), PointF(R.Right,
+                      R.Bottom - MARK_LINE / 2), Paint);
+                  Paint.Style := TSkPaintStyle.Fill;
+                end;
               end;
             end;
           end;
@@ -1637,6 +1759,192 @@ begin
   FFooterRight := AValue;
   if FShowProgress then
     Redraw;
+end;
+
+{ A table that rounds each of 0 .. 255 to the nearest of ALevels evenly
+  spaced levels (ALevels 16: 0, 17, 34 .. 255 - an e-ink screen's 16
+  greys). }
+function LevelsTable(ALevels: Integer): TSkTableFilter;
+var
+  I: Integer;
+begin
+  for I := 0 to 255 do
+    Result[I] := Round(Round(I * (ALevels - 1) / 255) * 255 / (ALevels - 1));
+end;
+
+{ A table that leaves each of 0 .. 255 as it is (the alpha channel). }
+function SameTable: TSkTableFilter;
+var
+  I: Integer;
+begin
+  for I := 0 to 255 do
+    Result[I] := I;
+end;
+
+procedure TEpubView.SetScreenPreview(const AValue: TEpubScreenPreview);
+const
+  { An e-ink screen's levels: 16 greys (Carta); 16 a channel (Kaleido 3,
+    4096 colours). }
+  EINK_LEVELS = 16;
+  { Kaleido 3 (rough): what is left of a colour's saturation, and how
+    bright its white is beside the page's (its filter darkens it). }
+  KALEIDO_SATURATION = 0.45;
+  KALEIDO_WHITE = 0.88;
+var
+  Matrix: TSkColorMatrix;
+  Levels: TSkTableFilter;
+begin
+  if FScreenPreview = AValue then
+    Exit;
+  FScreenPreview := AValue;
+  Levels := LevelsTable(EINK_LEVELS);
+  case AValue of
+    // the brightness (Rec. 601's weights) in every channel, then 16 greys
+    spMonoEInk:
+      begin
+        Matrix := TSkColorMatrix.Create(
+          0.299, 0.587, 0.114, 0, 0,
+          0.299, 0.587, 0.114, 0, 0,
+          0.299, 0.587, 0.114, 0, 0,
+          0, 0, 0, 1, 0);
+        FPreviewFilter := TSkColorFilter.MakeCompose(TSkColorFilter.MakeTable(SameTable, Levels, Levels,
+          Levels), TSkColorFilter.MakeMatrix(Matrix));
+      end;
+    // weaker colour and a greyer white, then 16 levels a channel
+    spColourEInk:
+      begin
+        Matrix := TSkColorMatrix.CreateScale(KALEIDO_WHITE, KALEIDO_WHITE, KALEIDO_WHITE) *
+          TSkColorMatrix.CreateSaturation(KALEIDO_SATURATION);
+        FPreviewFilter := TSkColorFilter.MakeCompose(TSkColorFilter.MakeTable(SameTable, Levels, Levels,
+          Levels), TSkColorFilter.MakeMatrix(Matrix));
+      end;
+  else
+    FPreviewFilter := nil;
+  end;
+  Redraw;
+end;
+
+function EpubPreviewColor(AColor: TAlphaColor; APreview: TEpubScreenPreview): TAlphaColor;
+const
+  { As SetScreenPreview's. }
+  SAT = 0.45;
+  WHITE = 0.88;
+
+  { V rounded to the nearest of 16 levels (0, 17 .. 255). }
+  function Level(V: Single): Byte;
+  begin
+    if V < 0 then
+      V := 0
+    else if V > 255 then
+      V := 255;
+    Result := Round(V * 15 / 255) * 17;
+  end;
+
+var
+  R, G, B, Lum: Single;
+  C: TAlphaColorRec;
+begin
+  if APreview = spNormal then
+    Exit(AColor);
+  C := TAlphaColorRec(AColor);
+  R := C.R;
+  G := C.G;
+  B := C.B;
+  if APreview = spMonoEInk then
+  begin
+    Lum := 0.299 * R + 0.587 * G + 0.114 * B;
+    C.R := Level(Lum);
+    C.G := C.R;
+    C.B := C.R;
+  end
+  else
+  begin
+    // Skia's saturation matrix (its luminance weights), then the white
+    Lum := 0.213 * R + 0.715 * G + 0.072 * B;
+    C.R := Level((Lum + SAT * (R - Lum)) * WHITE);
+    C.G := Level((Lum + SAT * (G - Lum)) * WHITE);
+    C.B := Level((Lum + SAT * (B - Lum)) * WHITE);
+  end;
+  Result := TAlphaColor(C);
+end;
+
+constructor TEpubPreviewEffect.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  // its picture is drawn in place of the control's (as TBlurEffect)
+  FEffectStyle := [TEffectStyle.DisablePaint];
+  FPreview := spNormal;
+  Enabled := False;
+end;
+
+procedure TEpubPreviewEffect.SetPreview(const AValue: TEpubScreenPreview);
+begin
+  if FPreview = AValue then
+    Exit;
+  FPreview := AValue;
+  Enabled := AValue <> spNormal;
+  UpdateParentEffects;
+end;
+
+procedure TEpubPreviewEffect.ProcessEffect(const Canvas: TCanvas; const Visual: TBitmap; const Data: Single);
+var
+  D: TBitmapData;
+  X, Y: Integer;
+  C, LastIn, LastOut: TAlphaColor;
+  A: Byte;
+begin
+  if (FPreview = spNormal) or (Visual = nil) or Visual.IsEmpty then
+    Exit;
+  if not Visual.Map(TMapAccess.ReadWrite, D) then
+    Exit;
+  try
+    // runs of one colour (the background) cost one conversion
+    LastIn := 0;
+    LastOut := 0;
+    for Y := 0 to D.Height - 1 do
+      for X := 0 to D.Width - 1 do
+      begin
+        C := D.GetPixel(X, Y);
+        A := TAlphaColorRec(C).A;
+        if A = 0 then
+          Continue;
+        if C <> LastIn then
+        begin
+          LastIn := C;
+          LastOut := EpubPreviewColor(C, FPreview);
+          // a part-transparent pixel (an edge) may be premultiplied: no
+          // channel above its alpha
+          if A < 255 then
+          begin
+            if TAlphaColorRec(LastOut).R > A then
+              TAlphaColorRec(LastOut).R := A;
+            if TAlphaColorRec(LastOut).G > A then
+              TAlphaColorRec(LastOut).G := A;
+            if TAlphaColorRec(LastOut).B > A then
+              TAlphaColorRec(LastOut).B := A;
+          end;
+        end;
+        D.SetPixel(X, Y, LastOut);
+      end;
+  finally
+    Visual.Unmap(D);
+  end;
+end;
+
+procedure TEpubView.SetWordMark(const AValue: TEpubWordMark);
+begin
+  if FWordMark = AValue then
+    Exit;
+  FWordMark := AValue;
+  Redraw;
+end;
+
+procedure TEpubView.SetUnitMark(const AValue: TEpubUnitMark);
+begin
+  if FUnitMark = AValue then
+    Exit;
+  FUnitMark := AValue;
+  Redraw;
 end;
 
 procedure TEpubView.SetShowProgress(const AValue: Boolean);

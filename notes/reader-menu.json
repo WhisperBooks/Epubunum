@@ -1,5 +1,5 @@
 {
-  "revision": 15,
+  "revision": 24,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -55,10 +55,10 @@
       "about": "Left / right."
     },
     {
-      "id": "DARK",
-      "text": "Dark mode",
+      "id": "THEME",
+      "text": "Theme",
       "book": false,
-      "about": "On / Off."
+      "about": "Light, Dark, Sepia, Black, High contrast, E-ink light, E-ink dark, Colour e-ink, Colour e-ink dark, User-Defined or System - stepped (notes/ui-design.md 3b2; Dark mode's On / Off until zip 714)."
     },
     {
       "id": "HIGHLIGHT",
@@ -203,6 +203,18 @@
       "text": "Move to...",
       "book": true,
       "about": "A downloaded book to another storage place: copied, checked, then deleted where it was."
+    },
+    {
+      "id": "THEME_EDIT",
+      "text": "Modify Theme Colours",
+      "book": false,
+      "about": "A page: the theme in use's colours by role and its two marks - a colour chosen in a pop-up of Hue, Saturation and Lightness (Left / Right, steps of 8); a built-in theme changed says so and goes back to the built-in; User-Defined is the user's own (notes/ui-design.md 3b2)."
+    },
+    {
+      "id": "PREVIEW",
+      "text": "Screen preview",
+      "book": false,
+      "about": "A testing aid: the page as it is, as a monochrome e-ink screen shows it (16 greys) or roughly as a colour one does (notes/ui-design.md 3b2). Never kept."
     }
   ],
   "conditions": {
@@ -214,7 +226,8 @@
     "page": "only in a book (state 3) - for a submenu's row, which both menus show",
     "tv": "only on a TV (its remote has no key for it everywhere)",
     "finger": "only on a phone or tablet (a touch build that is not a TV)",
-    "library": "only in the library (states 1 and 2) - for a submenu's row, which both menus show"
+    "library": "only in the library (states 1 and 2) - for a submenu's row, which both menus show",
+    "debug": "only with \"debug\": true in the settings file (a testing aid)"
   },
   "menus": {
     "page": [
@@ -368,8 +381,18 @@
     ],
     "SETTINGS": [
       {
-        "row": "DARK",
+        "row": "THEME",
         "when": []
+      },
+      {
+        "row": "THEME_EDIT",
+        "when": []
+      },
+      {
+        "row": "PREVIEW",
+        "when": [
+          "debug"
+        ]
       },
       {
         "row": "FONT",

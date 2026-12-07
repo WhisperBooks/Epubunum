@@ -34,7 +34,7 @@ menus.
 | Contents list | jump to a chapter - the audio follows |
 | bar + double triangle | previous / next chapter (contents entries; documents when there are none; the audiobook's chapters when the contents list has no chapters that are read - see below); the audio moves to the chapter's first clip - playing on when playing, else Play starts there. Previous goes to the start of the chapter being read, pressed at its start to the one before |
 | triangle + bar | previous / next sentence or paragraph (the drop-down beside them), whatever the clips are (a word-level book has one per word). Previous: the start of the sentence being read; within 1.5 s of that start, the one before |
-| moon | dark mode (page, window, contents; the buttons keep the platform style) |
+| moon | dark mode - Light or Dark (page, window, contents; the buttons keep the platform style); the other themes are Settings' Theme |
 | Play / Pause, Enter | play or pause the book's audio (books with media overlays) |
 | Abc | Learn to read on / off (below) |
 | speed slider | playing speed 0.5x - 1.5x in steps of 0.1, the pitch kept (FFmpeg's atempo: needs `swscale-9.dll` and `avfilter-11.dll`); click the `1.0x` label for normal speed; the new speed starts when the slider stops moving |
@@ -62,7 +62,32 @@ The mode shows: a green band behind the tool bar, a green highlight
 recording does not read are lit with no sound. The same mode serves for proof-reading a
 book's timings by ear.
 
-### Reading modes (0.0.705, a first cut)
+### Themes (0.0.714, the first part)
+
+Settings' **Theme** (it was Dark mode, On / Off) steps through Light, Dark,
+Sepia, Black, High contrast, E-ink light, E-ink dark, Colour e-ink (0.0.719:
+strong colours that stay colours on a Kaleido screen - an amber word with
+a frame, a sky-blue sentence), Colour e-ink dark (0.0.721: the same on
+black - an amber word with a white frame, a blue sentence), User-Defined
+and System (Light or Dark as the device is set, followed when it
+changes). A theme colours the
+page, the library, the menus and the boxes. E-ink light and dark mark the
+word read with a grey and a frame and the sentence with a line under it,
+not with pale tints an e-ink screen cannot show. The table is
+`tools/gen_reader_themes.py` (`notes/reader-themes.md` lists it); kept as
+`"theme"` in the settings file, with `"dark"` beside it for a build before.
+A first start is Dark. **Modify Theme Colours** (0.0.720; so named 0.0.722)
+changes the theme in use: each colour by its role - chosen in a pop-up of
+Hue, Saturation and Lightness, Left / Right in steps of 8, with a preview
+in it (0.0.722: a few lines of text on the page with the sentence and the
+word read marked, a link, a note, and a swatch of the colour) - nothing
+changes until Keep; Cancel leaves it - and how the word and the sentence
+are marked. A built-in
+theme changed says so ("Dark - changed") and has "Back to the built-in";
+**User-Defined** (after the built-in themes) is your own, Light's colours
+to begin with. Kept as `"themeColours"`.
+
+### Reading modes (0.0.705, a first cut; bookmarks 0.0.708)
 
 The book's menu has **Reading mode**: Normal, Learning (= Learn to read,
 above), Bedtime and Recall. A mode is never kept: a start, or a book
@@ -70,9 +95,11 @@ opened, is Normal. Library order moved to Settings.
 
 **Bedtime** - for listening in bed, best with a TV remote ("I'm still
 awake"): the book plays on and every press only marks the place - the
-clip and the time, at least 2 minutes apart, the newest 12 kept. The
-menu: OK held on a TV, else the Menu button / key; it shows only Reading
-mode, About and Exit, and only choosing another mode leaves Bedtime.
+clip and the time. A press within 2 minutes of the newest bookmark moves
+that bookmark to the press; after 2 minutes a press begins a new one. The
+newest 20 are kept. The menu: OK held on a TV (held, it makes no
+bookmark), else the Menu button / key; it shows only Reading mode, About
+and Exit, and only choosing another mode leaves Bedtime.
 **Recall** lists those marks, newest first (time and chapter); one chosen
 plays from there. Choosing Bedtime again clears them. notes/ui-design.md
 6b has the decisions.
@@ -107,12 +134,21 @@ Copy-protected books are refused with a message.
 
 ## Remembered between runs
 
-The reader keeps, in `EpubReader.json` (`%APPDATA%\EpubReader` on
-Windows, `~/Library/Application Support/EpubReader` on macOS,
-`~/.config/EpubReader` on Linux): dark mode, text size, speed, and the
-library's books with the place you left each one. `"debug": true` (set by
-hand in the file; false otherwise) shows debugging aids such as File >
-Go to Footnote - a list of the book's notes. Any book opens where you
+The reader keeps, in `EpubReader.json` (`%APPDATA%\EpubUnum` on Windows,
+`~/Library/Application Support/EpubUnum` on macOS, `~/.config/EpubUnum` on
+Linux, `Android/data/com.epubunum.reader/files/EpubUnum` on Android - the
+folder shared with EpubBuilder): the theme, text size, speed, and the
+library's books with the place you left each one. `"debug": true` (by
+hand in the file, or - 0.0.717 - **About's Build row chosen 7 times in a
+row**, as an Android phone's Build number: from the 3rd the foot counts
+down, the 7th says "Developer mode is now on"; OK on that row does
+nothing else; the same 7 turn it off again, 0.0.726) shows debugging aids
+such as File > Go to Footnote - a list
+of the book's notes - and Settings' **Screen preview** (0.0.713; in the
+library's Settings too since 0.0.716): Normal, Mono e-ink (16 greys, as a
+monochrome e-ink screen) or Colour e-ink (roughly a colour one: weak
+colour, 16 levels a channel, a greyer white). The page and the library
+are filtered, not the menus; a start is Normal again. Any book opens where you
 left it - the sentence lit - and plays from there at once; a book not
 read before plays from its start (zip 460; the open book chosen again
 in the library too, zip 461; not in Learn to read, where

@@ -21,7 +21,9 @@ For every .dproj / .groupproj under the repository:
     being made - CLAUDE.md's "Last number used" (owner's standing rule,
     2026-11-26: major.minor.build, the build an integer);
   * notes/ui-design.md under 128 KB (a problem at 128 KB, a warning from
-    112 KB - owner 2026-12-05).
+    112 KB - owner 2026-12-05); at 128 KB it is split into
+    notes/ui-design-N.md blocks of 64 KB or less (owner 2026-12-07) - a
+    block past 64 KB is a problem.
 
 Adapted from TSteamAPI's tools/project_check.py (Lazarus / Free Pascal twin
 and Steam demo checks removed).
@@ -176,10 +178,20 @@ UI_DESIGN_MOST = 128 * 1024
 if os.path.exists(UI_DESIGN):
     size = os.path.getsize(UI_DESIGN)
     if size >= UI_DESIGN_MOST:
-        problems.append(f"notes/ui-design.md: {size // 1024} KB - URGENT: past 128 KB, "
-                        "tell the owner at once and agree how to split it")
+        problems.append(f"notes/ui-design.md: {size // 1024} KB - past 128 KB: split it by its "
+                        "sections into notes/ui-design-N.md blocks of 64 KB or less and tell the "
+                        "owner (2026-12-07: \"At 128k split ui-design into 64k or smaller blocks\")")
     elif size >= UI_DESIGN_MOST - 16 * 1024:
-        print(f"WARNING: notes/ui-design.md is {size // 1024} KB - 128 KB is the owner's limit")
+        print(f"WARNING: notes/ui-design.md is {size // 1024} KB - at 128 KB it is split into "
+              "64 KB blocks")
+# its blocks once split (owner 2026-12-07 10:49): 64 KB or less each
+UI_DESIGN_BLOCK_MOST = 64 * 1024
+for name in sorted(os.listdir(os.path.join(ROOT, "notes"))):
+    if re.fullmatch(r"ui-design-\d+\.md", name):
+        size = os.path.getsize(os.path.join(ROOT, "notes", name))
+        if size > UI_DESIGN_BLOCK_MOST:
+            problems.append(f"notes/{name}: {size // 1024} KB - a block of ui-design is 64 KB or "
+                            "less: split it again")
 
 for p in problems:
     print(p)

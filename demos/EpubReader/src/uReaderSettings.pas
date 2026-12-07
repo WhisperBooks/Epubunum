@@ -83,8 +83,17 @@ type
   { What EpubReader.json keeps (LoadSettings / SaveSettings): the form's
     fields of the same names. }
   TReaderSettings = record
-    { Dark mode. }
+    { Dark mode (before zip 714 the only choice; now whether the theme in
+      use is dark - written for a build before themes). }
     Dark: Boolean;
+    { The theme by its name - uReaderThemes' row or "System" (zip 714,
+      "theme"); '' = a file from before themes (Dark or Light by Dark). }
+    Theme: string;
+    { The user's theme colours (zip 720, "themeColours"): a line each,
+      "<theme>.<role>=RRGGBB" or "<theme>.wordMark=box" /
+      "<theme>.sentenceMark=underline" - a built-in theme's changes, and
+      User-Defined's every colour. }
+    ThemeColours: string;
     { The library leaves out the books that cannot be read now (the
       menu's Show unavailable books: Off; zip 583). }
     HideUnavailable: Boolean;
@@ -404,6 +413,8 @@ begin
       Result := True;
       O := TJSONObject(V);
       O.TryGetValue<Boolean>('dark', S.Dark);
+      O.TryGetValue<string>('theme', S.Theme);
+      O.TryGetValue<string>('themeColours', S.ThemeColours);
       O.TryGetValue<Boolean>('hideUnavailable', S.HideUnavailable);
       O.TryGetValue<Integer>('libraryColumns', S.LibColumns);
       O.TryGetValue<Boolean>('libraryPlain', S.LibPlain);
@@ -549,6 +560,8 @@ begin
   O := TJSONObject.Create;
   try
     O.AddPair('dark', TJSONBool.Create(S.Dark));
+    O.AddPair('theme', S.Theme);
+    O.AddPair('themeColours', S.ThemeColours);
     O.AddPair('hideUnavailable', TJSONBool.Create(S.HideUnavailable));
     O.AddPair('libraryColumns', TJSONNumber.Create(S.LibColumns));
     O.AddPair('libraryPlain', TJSONBool.Create(S.LibPlain));

@@ -25,9 +25,13 @@ archive/INDEX.md gets its row in the same zip - never one file growing
 for ever. A note under notes/ that passes ~60 KB is split by subject
 the same way - EXCEPT notes/ui-design.md (owner 2026-12-05 10:26: "can
 grow a little more if needed but warn urgently if it gets to 128k - it's
-an important document"): kept whole; AT 128 KB TELL THE OWNER AT ONCE, at
-the top of the reply (tools/project_check.py warns from 112 KB and fails
-at 128 KB).
+an important document"): kept whole; AT 128 KB IT IS SPLIT (owner
+2026-12-07 10:49: "At 128k split ui-design into 64k or smaller blocks"):
+by its sections into notes/ui-design-1.md, -2.md ..., each 64 KB or less,
+ui-design.md then only saying which sections each holds - in the zip that
+takes it past 128 KB, the owner told at the top of the reply
+(tools/project_check.py warns from 112 KB, fails at 128 KB and fails a
+block past 64 KB).
 A FINDING OR AN ITEM CLOSED AND THEN OPEN AGAIN is marked RE-OPENED with
 the zip and WHY (owner 2026-12-05 10:26: "anything that was earlier
 closed but that is now open again has been re-opened for some unexplained
@@ -107,7 +111,8 @@ never closed - only a part of it was, and it says which.
   for Reader though, Creator will have it's own design later"): its own
   note when its design is begun. An idea offered and not answered goes
   into ui-design.md 8 ("Offered, not answered"), not only into "Next".
-  ui-design.md MAY GROW TO 128 KB (the owner 11:31) - the rule at the top.
+  ui-design.md MAY GROW TO 128 KB (the owner 11:31), then is split into
+  64 KB blocks (2026-12-07 10:49) - the rule at the top.
 
 ### Project files
 - PULL BEFORE CHANGING A .dproj (fetch again right before - zip 507's
@@ -151,6 +156,9 @@ never closed - only a part of it was, and it says which.
 - A record built field by field starts as Default(T) (zip 269: a new
   field left unset made menu rows invisible in both programs).
 - Never Low, High, TypeOf, AS ... as identifiers.
+- A routine's declaration never goes between two types of a type section:
+  it ends the section, and the next type has no "type" (zip 716 - the
+  package did not compile; 718 mended it).
 - dlopen / dlsym in Delphi: the handle is a NativeUInt, the symbol a
   Pointer (zip 415). A unit that uses TEpubBook carries
   {$WARN DUPLICATE_CTOR_DTOR OFF} (W1029, zip 417).
@@ -526,15 +534,15 @@ THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
 15:05): nothing is tried on it until he says it is back - ReaderTVOS's
 zips can be written but not run.
 
-FIRST, NEXT SESSION - THE OWNER'S BEDTIME TEST (2026-12-06 21:11: "we'll
-see what my bedtime test shows in next session"): he listens in bed
-tonight ON THE SHIELD with Reading mode > Bedtime (0.0.705). ASK FOR the
-Shield's log (its "bedtime:" lines - each press "a bookmark at clip N" or
-"N s after the last bookmark, not kept"; "pad:" / key lines round them)
-and what Recall listed in the morning; then tune with him: the 2 minutes,
-the 12, OK held for the menu (a TV's only long press), whether the TV's
-screensaver or sleep stopped the sound, whether Recall's times and
-chapters found his place. His words: "Not bad at all for a first try - I
+THE OWNER'S BEDTIME TEST - DONE (session 32, 2026-12-07): the Shield's
+log of the night (0.0.705) read - the sound never stopped, Recall found
+his place; ui-design 6b "SEEN". Tuned in zip 708 (20 bookmarks; a press
+within 2 minutes MOVES the current bookmark; OK held makes no bookmark;
+OK held's timer made at first use). Darkening the page: offered, "No,
+don't darken - just leave alone". TO SEE: 708 on the Shield (ui-design
+6b's last TO SEE). (The test as it was asked for, session 31:
+he listened in bed ON THE SHIELD with Reading mode > Bedtime; the 2
+minutes, the 12, OK held, the screensaver, Recall.) His words: "Not bad at all for a first try - I
 like it" (20:52); "Shield - this may only get into certain devices but is
 a good feature" (20:58); "Bedtime is more suitable for TV-based builds as
 the remote makes for a good "I'm still awake" button" (21:11). All in
@@ -599,12 +607,30 @@ devices keep Bedtime besides the TVs; "Normal" or "Reading".
 
 ## Next, in this order
 
-0. THE BEDTIME TEST (above) - read the Shield's log first and tune.
+0. THE BEDTIME TEST - DONE (708); 708 TO SEE on the Shield (ui-design 6b).
 0 b0. Then the iPad's basic check (link 2), then notes/ui-design.md
    section 7's "Android, iOS" column made a checklist per device (phone,
    TV, iPad), the "not run" rows first, every difference mended (the
    owner 2026-12-06 19:18: "We do need to apply ui-design after devices
    have passed basic functionality checks"). BEFORE ReaderVega.
+0 b1. THEMES (notes/ui-design.md 3b2, DECIDED 2026-12-07 10:33: "a
+   table-driven "Themes" settings option ... alter the defined default
+   light + dark themes as well as include more variants and some e-ink
+   options") - designed in 709, ANSWERED 10:43 (710) and 10:49 (711): the
+   built-in themes alterable ("Dark - changed"), plus User-Defined - an
+   extra theme starting on Light's colours, always "changed"; an HSL
+   pop-up (Left / Right rows: Hue 0 - 359, Saturation and Lightness 0 -
+   255, steps of 8 - 712); E-ink light on an e-ink device that can be
+   told; System; the menus and the library themed. Hue's step 8 (the
+   owner 13:02: "That's fine"); a desktop's typed RRGGBB dropped (12:58).
+   BUILT FIRST, a testing aid for it (713): Settings' Screen preview
+   - the page and (716) the library as a Mono / Colour e-ink screen;
+   "debug" only (everyone in 715 - 716); debug turned on by About's Build
+   chosen 7 times (717).
+   PART 1 BUILT 714 (the table, the Theme row, System, the marks). NEXT:
+   PART 2 (a theme changed, User-Defined, the HSL pop-up), then PART 3
+   (an e-ink device found - when the Boox comes). Colour e-ink theme 719;
+   PART 2 BUILT 720. NEXT: part 3 when the Boox comes.
 0 c. ReaderVega: link 2 + code-only linking (its own repository and
    CLAUDE.md; one repository's zips at a time), then ReaderTVOS when the
    Apple TV is back.
@@ -1037,48 +1063,6 @@ Android's own Download to and the TVs' storage rows (ui-design 7).)
 - TWhisper's aligner front / back edges (a lone match at the book's
   edges; archive Later tests 6).
 
-## Session 19 (2026-11-28 09:58 - 16:17)
-- Zips 409 - 457 (the typed address, uMain's split stages 1 - 3b,
-  Bonjour, the lock screen, streaming copies and offers, Remove the copy,
-  the touch library and its menu, BookManager's "device"): their sections
-  are in the archive (412 - 430 moved in zip 448, 431 - 457 in
-  zip 464; `grep -n "## Zip 443" archive/CLAUDE.*`).
-
-## Session 21 (2026-11-29 10:58 - 13:55)
-- The Apple TV's session (ReaderTVOS zips 35 - 42). Here: 467 - 468
-  (the library's domain, r2.dev off), 469 (what the TVOS work owed).
-  The Gutenberg <div id> question (owner 13:45): the Delphi readers are
-  not affected - TEpubView lights the unit's text range from its first
-  word to its last (Skia's GetRectsForRange), not by element ids.
-
-## Session 20 (2026-11-28 16:20 - 21:33) and zips 458 - 470
-- The link protocol note for the Apple TV (458), BookManager chooses the
-  device linking (459), autoplay (460 - 461), the sentence default (462),
-  Play in the background (463), the handovers (464 - 465), the public
-  library's bucket and domain (466 - 468), the Apple TV's notes (469),
-  the iOS handover (470): their sections are in the archive
-  (moved in zip 479; `grep -n "## Zip 460" archive/CLAUDE.*`).
-
-## Session 22 (2026-11-29 18:11 - 21:46) - the iOS reader to the Apple TV's
-- Select library and the Public library (471), its audio by the reader's
-  own /slice (472), "downloadable" / "streamable" (473), Download book
-  (474), the "Downloaded" label (475), tap / hold in the library (476),
-  the link panel closing itself (477), the App Store build (478), the
-  handover (479): their sections are in the archive (moved in
-  zip 492; `grep -n "## Zip 474" archive/CLAUDE.*`).
-
-## Session 23 (2026-11-29 21:50 - 2026-11-30 19:15) - Android to the iPad's, then the fixups
-- 21:50 the owner: "Android Phone + TV need the new stuff on iOS now";
-  "Reader". The repository at 228b2fa "iOS Store Submitted" (version
-  479: zips to 479 in). Asked, answered: (1) a phone STREAMS BookManager's
-  books as the iPad does; (2) Select library replaces only Get books from
-  BookManager (Books folders stays); (3) the Pixel / Shield not built
-  with 459 - 479 yet - write the zip anyway.
-
-(Zips 480 - 557 - sessions 23's zips, 24 - 27, the handovers 528 and 556,
-the code review's zip 557: moved to the archive in zip 562;
-`grep -n "## Zip 557" the archive`.)
-
 ## Session 28 (2026-12-03 04:00 - ) - the readers to one UI; first the desktops' own library
 - THE OWNER'S AIM (04:15): "epubunum's readers all need a standardised UI
   and functionality. Android / TVOS have the closest to required layout.
@@ -1294,19 +1278,42 @@ all for a first try - I like it", to try it in bed tonight ON THE SHIELD.)
 (Zip 706 - ui-design.md caught up with the session (Bedtime, the sound
 first, the devices' checks): moved to archive/CLAUDE.024 in zip 707.)
 
-## Zip 707 (on top of zip 706): the session 31 handover
-NO PACKAGE REBUILD. No .dproj. Notes only (and the version). Files:
-CLAUDE.md ("Where it stands" and "Next" rewritten; session 30's and the
-done items 0 a5 / 0 a4 to the archive), archive/CLAUDE.024 (new),
-archive/INDEX.md, notes/ui-design.md, demos/EpubReader/README.md (Reading
-modes), demos/common/uVersion.pas (707).
-- The owner 2026-12-06 21:09: "Deck and all SteamOS builds are currently
-  700 (bedtime not being important there)"; 21:11: "Bedtime is more
-  suitable for TV-based builds as the remote makes for a good "I'm still
-  awake" button. Write up the session handover and we'll see what my
-  bedtime test shows in next session".
-- ui-design.md: 6b (the TV readers first), 7 (the Steam builds 0.0.700),
-  8 (which devices keep Bedtime besides the TVs).
-- The reader's README: "Reading modes" after Learn to read.
+## Zip 725 (on top of zip 724): the preview's text smaller; "Hex #RRGGBB" at the title's right
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, uPadMenu.pas (EpubBuilder compiles it
+too - a property added, nothing else changed for it), notes/ui-design.md
+(3b2), CLAUDE.md, demos/common/uVersion.pas (725).
+- The owner 2026-12-07 12:54, a Shield screenshot of 0.0.724 (the sample on
+  two lines, the note on one, Cancel off the box): "The sample text can be
+  of a slightly smaller size than defined by fonts ... This will make the
+  preview 1 line less allowing for the Cancel button"; "It looks like the
+  colour #000000 is attached to the Keep - put that in the caption - Hex
+  #000000 right aligned and it'll look better".
+- uMain: COLOUR_PREVIEW_FONT 0.6 (was 0.85); ShowColourRows sets
+  FPadMenu.NextTitleRight := 'Hex #RRGGBB'; Keep's row has no value.
+- uPadMenu: FTitleRight (a TLabel over FTitle, right-aligned, the rows'
+  size, hidden), FNextTitleRight, property NextTitleRight - Show only, none
+  again after it.
+- TO SEE: the five rows with Cancel; "Hex #000000" at the title's right,
+  following each step; the sample on one line.
 
-Last number used: 707
+## Zip 726 (on top of zip 725): developer mode off by the same 7 presses; Themes' notes closed
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b2, 6 About, 8),
+demos/EpubReader/README.md, CLAUDE.md, demos/common/uVersion.pas (726).
+- The owner 2026-12-07 12:58, a Shield screenshot of 0.0.725: "Finally - a
+  nice dialog. Are we finished here? There is no need for keyboard entry
+  on desktop - this is only really for extremely fussy people"; asked
+  Hue's step and developer mode off - 13:02: "Ahh - yeah - couldn't tell
+  until we got preview good... 1) That's fine 2) OK, good idea. After that
+  I'll push".
+- uMain: AboutBuildPress toggles FDebug at the 7th (the countdown says on
+  or off); off: Screen preview back to Normal (the page's and FLibPreview),
+  the box "Developer mode is now off"; the log "... developer (debug) mode
+  on / off".
+- THEMES: done but part 3 (an e-ink device found - the Boox).
+- TO SEE: About > Build x 7 with it on - "Developer mode is now off",
+  Settings without Screen preview, a preview that was on gone; x 7 again -
+  on.
+
+Last number used: 726

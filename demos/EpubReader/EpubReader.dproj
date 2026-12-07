@@ -7,8 +7,9 @@
         <MainSource>EpubReader.dpr</MainSource>
         <Base>True</Base>
         <Config Condition="'$(Config)'==''">Release</Config>
-        <Platform Condition="'$(Platform)'==''">Android64</Platform>
+        <Platform Condition="'$(Platform)'==''">Win64</Platform>
         <TargetedPlatforms>169106</TargetedPlatforms>
+        <ProjectName Condition="'$(ProjectName)'==''">EpubReader</ProjectName>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
         <Base>true</Base>
@@ -401,6 +402,7 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="src\uLicences.pas"/>
         <DCCReference Include="src\uReaderInput.pas"/>
         <DCCReference Include="src\uReaderMenu.pas"/>
+        <DCCReference Include="src\uReaderThemes.pas"/>
         <DCCReference Include="..\EpubBuilder\src\uMacWindow.pas"/>
         <DCCReference Include="..\common\uSteam.pas"/>
         <DCCReference Include="src\uReaderUtil.pas"/>

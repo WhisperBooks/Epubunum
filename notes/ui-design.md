@@ -29,9 +29,12 @@ change to a rule below changes this file in the same delivery.
 
 ITS SIZE (the owner 2026-12-05 10:26: "ui-design.md can grow a little
 more if needed but warn urgently if it gets to 128k - it's an important
-document"): this note is NOT split at the notes' ~60 KB; at 128 KB the
-owner is told at once and the split agreed with him.
-`tools/project_check.py` warns from 112 KB and fails at 128 KB.
+document"; 2026-12-07 10:49: "At 128k split ui-design into 64k or smaller
+blocks"): this note is NOT split at the notes' ~60 KB; AT 128 KB IT IS
+SPLIT, by its sections, into blocks of 64 KB or less (notes/ui-design-1.md,
+-2.md ...; ui-design.md then only says which sections each holds) and the
+owner is told. `tools/project_check.py` warns from 112 KB, fails at
+128 KB, and fails a block past 64 KB.
 
 Each rule carries one of:
 
@@ -497,7 +500,7 @@ PROPOSED, not answered:
 |---|---|---|
 | Columns | Auto, or a number from 3 to 12 | Auto |
 | Current book double-sized | On / Off | On |
-| Dark mode | On / Off | as today |
+| Dark mode | On / Off | as today - to become Theme (3b2) |
 
 Auto is the device's own rule, always for a 16:9 screen and scaled by
 the screen's shape as in 3.2:
@@ -515,8 +518,9 @@ the screen's shape as in 3.2:
 - In the settings file: `libraryColumns` (0 = Auto), `libraryLarge`,
   `dark`.
 
-OPEN: the TV's number (6 is a guess between today's 5 and 6); whether
-dark mode gains "as the system has it"; the options still to come.
+OPEN: the TV's number (6 is a guess between today's 5 and 6); the
+options still to come. ("As the system has it": DECIDED 2026-12-07 -
+the theme System, 3b2.)
 
 ### Storage - A GENERAL RULE FOR EVERY READER
 
@@ -711,6 +715,276 @@ Keep; the open book's copy kept), Back; its use at the foot. The drives
 found (Windows' letters, macOS' /Volumes, Linux's /run/media, /media,
 /mnt mounts) are merged in each time the page opens, off. Kept as
 `storage`.
+
+## 3b2. Themes - a table of them, in Settings (DECIDED 2026-12-07 10:33; ANSWERED 10:43 - 10:54; PART 1 BUILT 0.0.714, PART 2 0.0.720)
+
+The owner, 2026-12-07 10:33 (after asking how Light and Dark will look
+on an Onyx Boox Go Color 7 Gen II and its monochrome twin, the Go 7): "I
+think that a table-driven "Themes" settings option would be a good
+addition. This would allow the user to alter the defined default light +
+dark themes as well as include more variants and some e-ink options".
+
+DECIDED: **Themes** in Settings, driven by a table; the built-in Light
+and Dark can be ALTERED by the user; MORE VARIANTS; E-INK OPTIONS.
+
+ANSWERED 2026-12-07 10:43 (the owner, to the five questions below): "If
+the user wanted to change one of the colours we could show a HSV Colour
+definition box"; "That sounds mostly good." (1) "The Theme options look
+OK for now but I think there should be one "User-Defined" Theme"; (2)
+"Pick colour = left/right HSV rows - pop-up"; (3) "Not testable until I
+get one but if we can identify e-ink then yes"; (4) System - "A good
+addition"; (5) the menus and the library themed - "A good addition". So
+DECIDED: the built-in list below as it is, plus ONE User-Defined theme;
+a colour is picked in a pop-up of H, S and V rows stepped Left / Right;
+an e-ink device that can be told starts on E-ink light; System is a
+choice; a theme colours the menus and the library too. What is still
+the writer's (PROPOSED) is marked so.
+
+WHY E-INK NEEDS ITS OWN (worked out 10:26 from today's colours - a 16-grey
+screen, 0 black .. 15 white; not seen on a device): Light - page 15,
+text 2, word lit 13, sentence lit 14, note 14, link 5; Dark - page 2,
+text 13, word lit 5, sentence lit 3, note 3, link 10. In both the
+sentence and the notes are ONE SHADE from the page (gone), the word two
+or three. Kaleido 3 (the colour Boox) is a monochrome panel under a
+colour filter: text as sharp, colours soft at 150 ppi, dark colours near
+grey - Dark's amber word and navy sentence look like dark greys.
+
+A THEME (PROPOSED): one row of the table - a name and every colour the
+reader uses today, by its role, plus how the lit word and sentence are
+MARKED (e-ink wants marks, not tints):
+
+| Role | Light (today) | Dark (today) |
+|---|---|---|
+| Page | FBF7EF warm paper | 1E1E1E |
+| Text | 222222 | D8D8D8 |
+| Word lit (fill) | FFE08A | 6B5310 dark amber |
+| Word lit, Learning | 8FDC9E | 2F6E3C |
+| Sentence lit (fill) | DCE8F7 | 2A3850 |
+| Note's background | EDE6D6 | 2C2C34 |
+| Link | 1A5FB4 | 7AB8FF |
+| Window, contents panel / its text | (system) | 2B2B2B / E0E0E0 |
+| Menu / its row chosen | FBFAF7 / D9E5F6 | 23262E / 34405A |
+| Learning's band | BFE8C6 | 1E5A2C |
+| The chosen cover's frame | FFD400 | FFD400 |
+| Word mark (NEW) | Fill | Fill |
+| Sentence mark (NEW) | Fill | Fill |
+
+The marks: Word - Fill, Box (a frame round it), Fill + Box; Sentence -
+Fill, Underline, None. A frame or a line is seen on any screen; a pale
+tint is not.
+
+THE BUILT-IN THEMES (PROPOSED - the list and the colours to settle):
+- **Light** and **Dark** - today's, as above.
+- **Sepia** - a warmer, darker paper, brown text.
+- **Black** - a true black page (phones' OLED screens), grey-white text.
+- **High contrast** - white page, black text, strong yellow word.
+- **E-ink light** - white page (FFFFFF), black text; the word a mid-grey
+  fill (A0A0A0, 9 of 15 - black text still reads on it) with a box; the
+  sentence underlined; notes a rule down their left side, no tint;
+  links in the text's colour, underlined.
+- **E-ink dark** - black page, white text; the word boxed in white (or a
+  606060 fill, 6 of 15); the sentence underlined; the rest as E-ink
+  light.
+
+ALTERING (10:33 "alter the defined default light + dark themes"; 10:49
+below): the built-in rows in the table never change; a built-in theme
+the user alters is kept as its changes beside the built-in's name, and
+its list row says so ("Dark - changed"); "Back to the built-in" undoes it
+(PROPOSED: the words).
+
+**User-Defined** (DECIDED 10:43 "there should be one "User-Defined"
+Theme"; 10:49: "User defined is an extra theme option - it can be a basic
+one. It is always considered to be in a changed state even if unused"):
+ONE MORE ROW of the list, not made from the others: it starts from basic
+colours of its own - LIGHT'S (the owner 10:54: "The User starting colours
+can be either those for light or dark - makes no difference"; Light's
+taken), and it is ALWAYS
+"changed" - its colours are the user's from the start, kept in the
+settings even if never altered or used, and it has no "Back to the
+built-in". (A writer's reading of 10:43 - User-Defined as a copy of the
+built-in one changed - was asked and set aside by 10:49.)
+
+WHERE (PROPOSED): Settings' **Dark mode** row (On / Off) becomes
+**Theme** - its value the theme's name, Left / Right step through the
+list with the page (or the library) behind the menu drawn anew at each
+step, as Font and Columns do (3b). Its submenu, **Change this theme**:
+a row per role - OK opens THE COLOUR'S POP-UP (below; the palette of
+named colours proposed at 10:33 is replaced by it) - the page redrawn at
+each step; the two marks as lists. Kept as "theme" (its name)
+"themeChanges" (a built-in theme's changes, by theme and role) and
+"themeUser" (User-Defined's colours, every role); an old settings
+file's "dark" read once - true = Dark, false = Light.
+
+THE COLOUR'S POP-UP (DECIDED 10:43: "Pick colour = left/right HSV rows -
+pop-up"; 10:52: "Hue can be 0-359 while Saturation and Lighness can be
+0-255 so steps of 8 (may double later)"; 10:54, asked HSL or HSV:
+"Lightness - i think will be more understandable to users"): a small box
+over the page, titled by the role ("Word lit"), with three rows - **Hue**
+(0 - 359 degrees), **Saturation** (0 - 255), **Lightness** (0 - 255) - each
+stepped Left / Right, round again at the ends (PROPOSED); a swatch of the
+colour, and the page (or the library, or the menu, for their roles)
+behind it drawn anew at each step. HSL: Lightness 0 is black, 255 white,
+128 the colour at its fullest; Saturation 0 a grey (an e-ink screen's
+greys). STEPS OF 8 on every row (Saturation and Lightness: the owner's;
+Hue: the writer's reading of "steps of 8" - 45 steps round - not
+answered); "may double later" (16). OK keeps the colour; Back leaves it
+as it was. A desktop also shows its hex (RRGGBB) and takes one typed
+(PROPOSED). A colour stored as RRGGBB, shown as H / S / L: a stored
+colour between the steps is shown at its own values and stepped on from
+there (PROPOSED).
+
+THE LIST (DECIDED 10:43 "look OK for now"): Light, Dark, Sepia, Black,
+High contrast, E-ink light, E-ink dark, **System** (Light or Dark as the
+device's own setting says, followed when it changes - 3b's OPEN "as the
+system has it", answered) and **User-Defined**.
+
+THE MENUS AND THE LIBRARY (DECIDED 10:43): a theme colours them too - the
+menu, its chosen row, the library's page and words, the boxes (the
+download's, the move's) - the roles in the table above; today they follow
+Light / Dark through colours of their own in the code.
+
+DEFAULTS: Dark stays the first start's theme (section 1, 0.0.653) -
+EXCEPT AN E-INK DEVICE THAT CAN BE TOLD (DECIDED 10:43: "if we can
+identify e-ink then yes"): E-ink light. Android tells a Boox by its maker
+("ONYX" - PROPOSED; other e-ink makers' names to look up). TO SEE: only
+when the owner's Boox Go Color 7 Gen II comes ("Not testable until I get
+one").
+
+EVERY READER (PROPOSED): the table is the same for every reader (the
+Delphi reader, ReaderTVOS, ReaderVega) - one file, notes/reader-themes.json,
+and a generator as the menus have (tools/gen_reader_menu.py,
+notes/reader-menu.json), each reader's own table made from it.
+
+BUILT 0.0.714 - PART 1 OF 3 (the owner 11:14: "next", after the three
+parts were offered; not compiled): the table - tools/gen_reader_themes.py
+writes uReaderThemes.pas, notes/reader-themes.md and .json (revision 1;
+every colour above as a role, the two marks; the e-ink rows checked 2 or
+more of 16 greys from the page); Settings' Dark mode row is **Theme**
+(menu revision 17), Left / Right (a tap a step) round Light, Dark, Sepia,
+Black, High contrast, E-ink light, E-ink dark, (0.0.719) Colour e-ink,
+System, the page, the
+library and the menu in it at each step, kept as "theme" (and "dark");
+System by FMX's IFMXSystemAppearanceService, followed on
+TSystemAppearanceChangedMessage (a device that does not say: Dark); the
+menus, the progress / move boxes, the cover's frame, Learning's band and
+a dark theme's panels from the theme; the word's frame and the sentence's
+line drawn by the page view (TEpubView.WordMark / UnitMark). A desktop's
+View > Dark mode and its button: Light / Dark. NOT YET: the links
+underlined and the notes' rule in the e-ink themes (their notes are a
+grey 3 of 16 from the page instead); PART 2 - a theme's colours changed
+("Dark - changed", Back to the built-in), User-Defined, the HSL pop-up;
+PART 3 - an e-ink device found and started on E-ink light.
+
+BUILT 0.0.720 - PART 2 OF 3 (the owner 12:14: "continue"; not compiled):
+Settings' **Theme colours** (after Theme; its value the theme it changes;
+**"Modify Theme Colours"** since 0.0.722 - the owner 12:35: "rather than
+labelling it Theme Colours - Modify Theme Colours"; the page's title too)
+opens a page: a row per role (its words - Page, Text, Word read ... - and
+its RRGGBB), **Word mark** (Colour / Frame / Colour and frame) and
+**Sentence mark** (Colour / Line under / None) stepped Left / Right (a tap
+a step), **Back to the built-in <name>** when a built-in theme has been
+changed, and Back. A role's OK opens THE COLOUR'S POP-UP: Hue, Saturation,
+Lightness (Left / Right, steps of 8 - Hue 0 .. 352, the others 0, 8 .. 248,
+255, round again; a colour between the steps starts from its own values),
+Keep (its RRGGBB) and Cancel (Back too); the page, the library and the
+menu behind it change at each step, Cancel takes it back, Keep keeps it.
+CHANGED 0.0.722 (the owner 12:34: "It would be better if the HSL has a
+small abount of preview text with highlights that would reflect the
+current settings before they were applied"): the steps change only A
+PREVIEW in the pop-up (the menu's picture area; the box wider) - a few
+lines of text on the theme's page, the sentence read marked and the word
+read in it marked as the theme marks them (the Learning word's colour
+when that is the role), a link underlined, a note on its background, the
+colour chosen in its role, and a swatch of the colour beside them (the
+roles the text does not show - the menu's, the cover's frame - are seen
+there); KEEP PUTS IT IN (the page, the library, the menu), Cancel changes
+nothing. SEEN on the Shield 12:41 (a screenshot: Page - Black, the preview
+right) - but the box 60 % wide and the preview a third of that high hid
+Hue and Cancel; the owner: "Making this slightly wider will allow more
+lines to be visible - maybe 80%?" - 0.0.723: the box 80 % of the window's
+width, the preview 20 % of its height. SEEN 12:46 (a screenshot: the text
+on one line, the note's strip tall, Cancel still off the box): "A note at
+the foot can now be 1 row which will give us 2 more if the image to the
+right is not as high"; "Keep 0000000 - that's the Hex Colour..." -
+0.0.724: the preview AS HIGH AS ITS LINES NEED - its text 85 % of the
+menu's, the words measured across the box (one line at 80 %), the note
+one line, the swatch square at that height; the colours shown as
+"#RRGGBB" (Keep, the Modify Theme Colours page's rows). SEEN 12:54 (the
+text on two lines, Cancel still off): "The sample text can be of a
+slightly smaller size than defined by fonts. It's only an illustration
+for colour styling. This will make the preview 1 line less allowing for
+the Cancel button"; "It looks like the colour #000000 is attached to the
+Keep - put that in the caption - Hex #000000 right aligned and it'll look
+better" - 0.0.725: the preview's text 60 % of the menu's; the title's
+right "Hex #RRGGBB" (uPadMenu's NextTitleRight, new); Keep alone.
+A built-in theme changed: Theme's value "<name> - changed". **User-Defined**
+is after the built-in themes in Theme's list (then System): Light's colours
+written for it at the first start and kept, always the user's - no "Back
+to the built-in"; dark when its page is (its panels, a pad's glyphs).
+Kept as "themeColours": a line each, "<theme>.<role>=RRGGBB",
+"<theme>.wordMark=...", "<theme>.sentenceMark=..." (System changes Light's
+or Dark's, whichever it shows). A desktop's typed RRGGBB: DROPPED (the
+owner 12:58: "There is no need for keyboard entry on desktop - this is
+only really for extremely fussy people"). Hue's step: 8, ANSWERED 13:02
+("That's fine"). NOT YET: PART 3 - an e-ink device found (when the Boox
+comes).
+
+SCREEN PREVIEW - A TESTING AID (the owner 2026-12-07 10:57: "Is it
+possible to add an optional monochrome screen shader for testing. This
+would allow easy simulation of a mono device without purchase"; 10:58:
+"As this is only for testing there is no need for it on non-Skia
+platforms"; 11:00: "OK, build it"). BUILT 0.0.713 (not compiled): a
+book's Settings, only with "debug": true in the settings file (0.0.715:
+shown to everyone - the owner 11:50: "I can't connect to the shield over
+USB to set debug. Just default to on for now"; 0.0.717: "DEBUG" AGAIN - it
+is turned on by About's Build chosen 7 times, section 6) - **Screen
+preview**: Normal, Mono e-ink, Colour e-ink, stepped Left / Right; never
+kept. The page view (Skia on every build) is drawn into a layer through
+a Skia colour filter: Mono - each pixel's brightness (Rec. 601) rounded
+to 16 greys (E Ink Carta); Colour - saturation 0.45, white at 0.88, 16
+levels a channel (E Ink Kaleido 3, ROUGH - the real one when the Boox
+comes). Text, highlights, notes and the book's pictures are filtered.
+THE LIBRARY TOO since 0.0.716 (the owner 11:56: "The preview should be
+available on library too"): the row in the library's Settings as well,
+and an FMX effect on the library (TEpubPreviewEffect, DisablePaint: its
+picture drawn instead of the library's) doing the same sums on the CPU -
+the covers, their labels and frames, the titles; slower than the page's
+(every pixel each time the library is drawn). The menus are not filtered. Not shown: refresh,
+ghosting, 300 / 150 ppi, the front light. TO SEE: Light and Dark in Mono
+e-ink - the sentence highlight and the notes as good as gone (the
+greys worked out above).
+
+SEEN 2026-12-07 12:12 (the owner, 0.0.718 - the Shield): "The Screen
+Previews are really effective at simulating the difference. Naturally
+there will be issues with refresh but we can't work around those until a
+real device is available" - refresh and ghosting wait for the Boox.
+
+COLOUR E-INK (DECIDED 12:14: "Add a Colour e-Ink theme what would show the
+highlights better"; BUILT 0.0.719, theme revision 2): white page, black
+text, an AMBER word (FFC800) with a frame, a SKY-BLUE sentence fill
+(9CCFFF), light-orange notes (FFD9A0), strong blue links (0044CC), an
+orange cover frame (FF6A00). Through the preview's Kaleido sums the word
+is 7 levels from the page, the sentence 4 (and another hue), the notes 3;
+on a monochrome screen 4, 3 and 2 greys - gen_reader_themes.py checks
+both. After E-ink dark in the list.
+
+COLOUR E-INK DARK (DECIDED 12:20: "Do a dark colour e-ink theme as well";
+BUILT 0.0.721, theme revision 4): black page, white text, an AMBER word
+(B07800) with a white frame, a BLUE sentence fill (245C96), brown notes
+(5A3E1C), light-blue links (7AB8FF), an amber cover frame (FFB000).
+Through the Kaleido sums the word is 8 levels from the page, the sentence
+6 (5 from the word), the notes 4; white text 9 - 10 levels from every fill;
+on a monochrome screen 7, 5 and 4 greys. After Colour e-ink.
+
+ASKED 2026-12-07 10:33, ANSWERED 10:43 (above): (1) the built-in list;
+(2) how a colour is chosen; (3) e-ink devices' first theme; (4) System;
+(5) the menus and the library. User-Defined: ANSWERED 10:49 and 10:54
+(ALTERING above). The pop-up: HSL, steps of 8 - ANSWERED 10:52 - 10:54.
+Hue's step: ANSWERED 13:02 - 8. THE POP-UP SEEN 12:58 (0.0.725, the
+Shield): "Finally - a nice dialog" - the title "<role> - <theme>" with
+"Hex #RRGGBB" at its right, the preview (one line of text, the note's
+line, the swatch), Hue / Saturation / Lightness / Keep / Cancel all in the
+box. THEMES DONE but PART 3.
 
 ## 3a. Opening a book
 
@@ -1271,6 +1545,24 @@ a phone has another way back to the library. Remove the copy: the
 library, a book selected that is downloaded or cached (in whichever
 library it is shown). Exit is below About in every menu.
 
+**About** (BUILT 0.0.717, not compiled - the owner 2026-12-07 12:01: "When
+you open about let the OK key do nothing. Then, like in Android phones, if
+you press it 7 times in a row while on About enable debug mode. This gets
+around not being able to alter the json easily and the Screen Preview can
+be only when debug enabled"; 12:01: "Show a message after 7 OKs that dev
+mode is enabled"): its rows are **Build** (the version - selected first;
+OK or a tap on it only counts, as Android's Build number), **Licences**
+and **Back** (closes, as the system's Back; it was the OK row). The 7th
+choice of Build in a row turns debug ("developer mode") on, kept as the
+settings file's "debug": a box says "Developer mode is now on", and that
+Settings has Screen preview; OK or Back - About again. From the 3rd press
+About's foot says how many are left; with it on already, "Developer mode
+is on already". Another row, or About opened again, begins the count
+again. TURNED OFF THE SAME WAY since 0.0.726 (offered; the owner 13:02:
+"OK, good idea"): with it on, the foot counts down "N more presses:
+developer mode off", the 7th says "Developer mode is now off" - Screen
+preview put back to Normal and out of Settings.
+
 **Rules that hold whatever the layout** (DECIDED - found for ReaderVega,
 2026-12-01, and confirmed "all are valid" 2026-12-03):
 
@@ -1322,7 +1614,7 @@ Already DECIDED and BUILT, whatever the menus become:
 - Every button is shown as its glyph with a pad and as its key with a
   keyboard; a Steam build defines every button through Steam Input.
 
-## 6b. Reading modes - Normal, Learning, Bedtime, Recall (DECIDED 2026-12-06 20:30; FIRST CUT BUILT 0.0.705)
+## 6b. Reading modes - Normal, Learning, Bedtime, Recall (DECIDED 2026-12-06 20:30; FIRST CUT BUILT 0.0.705; BOOKMARKS CHANGED 0.0.708)
 
 The owner, 2026-12-06 20:30 ("Another ui-design addition"), for every
 reader:
@@ -1339,10 +1631,11 @@ reader:
    falls asleep while listening, the last press says when they stopped
    pressing - a timed bookmark.
    - THE BOOKMARKS: the last **12** kept, each with its time (several
-     presses while dozing).
+     presses while dozing). **20 since 0.0.708** (below).
    - AT LEAST **2 MINUTES** between two bookmarks: a press within 2
      minutes of the last one recorded is thrown away (a press by
-     accident).
+     accident). **CHANGED 0.0.708**: such a press MOVES the current
+     bookmark (below).
    - OUT OF BEDTIME: a **long press** opens the menu - which may itself be
      an accident while asleep, so only CHANGING THE MODE there leaves
      Bedtime (typically back to Normal); the menu closed again, Bedtime
@@ -1418,6 +1711,48 @@ Recall's list in the morning - do 2 minutes and 12 suit how one drifts
 off; is OK held easy to find half asleep; did the screen or the TV's own
 screensaver stop the sound.
 
+SEEN - THE SHIELD'S NIGHT, 2026-12-07 01:49 - 04:22 (0.0.705, Shadow
+Puppets from the Pi): Bedtime from 01:51:48; 9 bookmarks 01:52:51 -
+02:26:58, 2 - 8 minutes apart, none thrown away (the nearest 2m12s and
+2m09s); the sound never stopped - the book's time kept pace with the
+clock to the second all night ("screen: kept on (reading aloud)": the
+screen stayed lit, the Shield's screensaver never came); at 04:22:08 OK
+held - the menu - Exit, the place kept. Recall in the morning found the
+place (the owner 10:20: "Yes"). FOUND: OK held made a bookmark on its way
+down (04:22:08, clip 31681 - Recall's newest was the press that turned the
+book off, the real place second).
+
+DECIDED 2026-12-07 10:20 (the owner, on the night): "Lets make it 20
+bookmarks to be safe"; "When a button press is detected within 2 mins
+update the current bookmark. After 2 mins that bookmark is no longer
+"current" and a new bookmark is created that is the new "current"". And
+10:22, on darkening the page in Bedtime (offered: a black cover after a
+few minutes, the sound on): "No, don't darken - just leave alone" - the
+page stays as it is.
+
+BUILT 0.0.708 (not compiled):
+- 20 bookmarks kept (BED_MARKS_KEPT).
+- THE CURRENT BOOKMARK: the newest; a press less than 2 minutes after it
+  was BEGUN moves it to the press (its clip and time); a press 2 minutes
+  or more after it was begun is a new bookmark, the current one from
+  then. (2 minutes from its beginning, not from its last move - presses
+  every minute make a bookmark every 2 minutes, not one moving for ever.)
+  Nothing is thrown away now, so the newest bookmark is always the last
+  press. A start or Bedtime chosen again begins with no current one.
+  Log: "bedtime: X - a new bookmark at clip N" / "... the current
+  bookmark (begun N s ago) moved to clip N".
+- A TV's OK in Bedtime: its bookmark waits for its coming up (at the clip
+  and time it came down); HELD it is the menu and NO bookmark ("tv: OK
+  held 700 ms in Bedtime - the menu, no bookmark").
+- OK held opened no menu in Bedtime unless OK had been pressed in the
+  library first (its timer was made there only) - a book opened from the
+  menu left Bedtime with no way out but Home. Mended (made at first use).
+
+TO SEE (0.0.708, the Shield): two presses within 2 minutes - one row in
+Recall, the second's time; one more after 2 minutes - a second row; OK
+held - the menu and no new row; Recall's newest row is the last short
+press.
+
 ## 7. Where each reader stands (2026-12-03; rows of 2026-12-04 and 2026-12-05 added)
 
 THE ORDER (DECIDED, the owner 2026-12-06 19:18: "We do need to apply
@@ -1435,7 +1770,9 @@ Downloaded: TO SEE on 0.0.700); the iPad NOT YET.
 
 | | Delphi desktop | Big Picture / Deck | Android, iOS | Apple TV | Vega |
 |---|---|---|---|---|---|
-| Reading modes: Normal / Learning / Bedtime / Recall; Library order into Settings (6b) | 0.0.705, not run | built from 0.0.705; the Steam builds are 0.0.700 ("bedtime not being important there" - the owner 21:09) | 0.0.705 - the Shield tried 2026-12-06 night | not built (and maybe never - 6b) | not built (and maybe never - 6b) |
+| Reading modes: Normal / Learning / Bedtime / Recall; Library order into Settings (6b) | 0.0.705, not run | built from 0.0.705; the Steam builds are 0.0.700 ("bedtime not being important there" - the owner 21:09) | 0.0.705 - the Shield SEEN 2026-12-07 night (Recall found the place); 0.0.708 bookmarks changed, not run | not built (and maybe never - 6b) | not built (and maybe never - 6b) |
+| Themes, table-driven (3b2) | part 1 0.0.714, Colour e-ink 0.0.719, part 2 0.0.720 - not run | part 1 0.0.714, not run | part 1 0.0.714, not run | not built (reader-themes.json to follow; reader-menu.json's DARK is THEME) | not built (the same) |
+| Screen preview - Mono / Colour e-ink (3b2; "debug" only - everyone in 0.0.715 - 0.0.716; the library too 0.0.716; debug by About's Build x 7, 0.0.717) | 0.0.713, not run | 0.0.713, not run | 0.0.713, not run | not wanted (a testing aid) | not wanted (a testing aid) |
 | The cache's copy waits for the sound (3a.4) | 0.0.702 | 0.0.702 | 0.0.702 (seen: the Shield) | TO CHECK | TO CHECK |
 | No limit (1.1) | 0.0.558 | 0.0.558 | 0.0.558 | not checked | not checked |
 | All of a library's books (1.2) | 0.0.561 | 0.0.561 | 0.0.561, not run | no files kept | no files kept |
@@ -1486,8 +1823,10 @@ against the rule - do so before relying on the cell.
 - The list of offered books taken (5).
 - Reading modes (6b): which devices keep Bedtime besides the TVs ("more
   suitable for TV-based builds"); the default mode's name - Normal or "Reading" (the
-  owner's word, 20:40); a real long press on the pads and keys; the
-  2 minutes and the 12, after the Shield's night.
+  owner's word, 20:40); a real long press on the pads and keys. (The
+  2 minutes and the 12: answered 2026-12-07, 6b - 20 kept, the current
+  bookmark moved within 2 minutes; 0.0.708.)
+- Themes (3b2): part 3 only - an e-ink device found, when the Boox comes.
 - (The cache's size: DECIDED 12:40 - 3, "Storage - a general rule".)
 
 **Offered, not answered** (gathered 2026-12-05 from CLAUDE.md's "Next",

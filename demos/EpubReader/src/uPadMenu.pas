@@ -171,6 +171,10 @@ type
     FPicture: TLayout;
     { See NextPictureHeight. }
     FNextPicH: Single;
+    { The title's right-hand words (NextTitleRight; zip 725). }
+    FTitleRight: TLabel;
+    { Backing field of @link(NextTitleRight). }
+    FNextTitleRight: string;
     { The rows drawn as selected or not. }
     procedure Paint;
     { Takes the foot's hints away (its text shows again). }
@@ -398,6 +402,10 @@ type
       (EpubReader's Controls page, zip 628: the pad or the keyboard above
       the rows that light its buttons); 0 (as after the Show) = none. }
     property NextPictureHeight: Single read FNextPicH write FNextPicH;
+    { The next Show's title has these words at its right, in the rows'
+      size (zip 725 - the reader's colour pop-up: "Hex #RRGGBB"); none
+      again after it. }
+    property NextTitleRight: string read FNextTitleRight write FNextTitleRight;
     { Where the picture goes (NextPictureHeight): the program puts its
       own controls in it; hidden when a Show has no picture. }
     property PictureArea: TLayout read FPicture;
@@ -478,6 +486,15 @@ begin
   FTitle.TextSettings.Font.Style := [TFontStyle.fsBold];
   FTitle.Margins.Left := PAD / 2;
   FTitle.HitTest := False;
+  // words at the title's right (NextTitleRight): over it, right-aligned
+  FTitleRight := TLabel.Create(Self);
+  FTitleRight.Parent := FTitle;
+  FTitleRight.Align := TAlignLayout.Client;
+  FTitleRight.Margins.Right := PAD / 2;
+  FTitleRight.StyledSettings := FTitleRight.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
+  FTitleRight.TextSettings.HorzAlign := TTextAlign.Trailing;
+  FTitleRight.HitTest := False;
+  FTitleRight.Visible := False;
   FRule := TLine.Create(Self);
   FRule.Parent := FBox;
   FRule.LineType := TLineType.Top;
@@ -737,6 +754,12 @@ begin
   FTitle.TextSettings.Font.Size := FFontSize * 1.2;
   FTitle.TextSettings.FontColor := FFore;
   FTitle.Height := TitleHeight;
+  // its right-hand words, for this Show only (NextTitleRight)
+  FTitleRight.Text := FNextTitleRight;
+  FTitleRight.Visible := FNextTitleRight <> '';
+  FTitleRight.TextSettings.Font.Size := FFontSize;
+  FTitleRight.TextSettings.FontColor := FFore;
+  FNextTitleRight := '';
   FRule.Stroke.Color := Faded(FFore, $40);
   FFoot.Text := AFoot;
   FFoot.Visible := AFoot <> '';
