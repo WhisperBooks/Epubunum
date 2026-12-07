@@ -4,7 +4,7 @@ Begun in zip 707 (2026-12-06 21:11, the session 31 handover): session
 30's "Where it stands", the "Next" items 0 a5 (STORAGE) and 0 a4 (LINK 2)
 as they stood when done, and zip 706's section. Zip 708 added the short
 sections of sessions 19 - 23 (pointers into the older archive files);
-zip 710, zip 707's section; zip 711, zip 708's; zip 713, zips 709 - 711's; zip 714, 712 - 713's; zip 715, 714's; zip 716, 715's; zip 717, 716's; zip 718, 717's; zip 720, 718 - 719's; zip 721, 720's; zip 723, 721 - 722's; zip 725, 723 - 724's. Earlier sections:
+zip 710, zip 707's section; zip 711, zip 708's; zip 713, zips 709 - 711's; zip 714, 712 - 713's; zip 715, 714's; zip 716, 715's; zip 717, 716's; zip 718, 717's; zip 720, 718 - 719's; zip 721, 720's; zip 723, 721 - 722's; zip 725, 723 - 724's; zip 727 (the session 32 handover), zips 725 - 726's, session 31's "Where it stands" and "Next" 0 b1 THEMES as they stood. Earlier sections:
 archive/CLAUDE.023 and before (archive/INDEX.md).
 
 ## Where it stands (2026-12-05 00:25, END OF SESSION 30 - code-only linking works; the UI round of the evening) - READ THIS FIRST
@@ -630,3 +630,146 @@ demos/common/uVersion.pas (724).
   in the settings file.
 - TO SEE: all five rows (Cancel too) on the Shield; the preview two lines
   high (text, note); the swatch square.
+
+## Where it stands (2026-12-06 21:11, END OF SESSION 31 - link 2 on every Delphi program and bookmanagerd; storage places; Reading modes' first cut) - READ THIS FIRST
+
+SESSION 31 (2026-12-05 00:26 - 2026-12-06 21:11, several fresh contexts
+in a row): zips 657 - 707 here; fpcBookManager deliveries 24 - 27 in ITS
+repository; ReaderVega NOTHING delivered (its last zip 46; a Hmac.ts was
+begun in a scratch clone and dropped - write it again from
+notes/Link-protocol.md 12 when its link 2 starts). (Session 30's "Where it
+stands": archive/CLAUDE.024.)
+
+THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
+15:05): nothing is tried on it until he says it is back - ReaderTVOS's
+zips can be written but not run.
+
+THE OWNER'S BEDTIME TEST - DONE (session 32, 2026-12-07): the Shield's
+log of the night (0.0.705) read - the sound never stopped, Recall found
+his place; ui-design 6b "SEEN". Tuned in zip 708 (20 bookmarks; a press
+within 2 minutes MOVES the current bookmark; OK held makes no bookmark;
+OK held's timer made at first use). Darkening the page: offered, "No,
+don't darken - just leave alone". TO SEE: 708 on the Shield (ui-design
+6b's last TO SEE). (The test as it was asked for, session 31:
+he listened in bed ON THE SHIELD with Reading mode > Bedtime; the 2
+minutes, the 12, OK held, the screensaver, Recall.) His words: "Not bad at all for a first try - I
+like it" (20:52); "Shield - this may only get into certain devices but is
+a good feature" (20:58); "Bedtime is more suitable for TV-based builds as
+the remote makes for a good "I'm still awake" button" (21:11). All in
+notes/ui-design.md 6b (and 8: what is open).
+
+WHAT SESSION 31 DID (each zip's section, the owner's words and TO SEE:
+archive/CLAUDE.022 - 024; the decisions: notes/ui-design.md):
+- THE CODE REVIEW of both book servers and of the reader's link (659 -
+  660; notes/book-server.md - what is open is listed there).
+- STORAGE, the general rule (ui-design 3 "Storage"; 669 - 689): Settings >
+  Storage (places, two limits each, their order, Clear the cache, Other
+  drives); downloads, offers and cached copies go where the places say; a
+  cached copy checked before use; Download to (the last place first);
+  This book > Move to... (the open book too); a drive's book removable;
+  Look on this network (no system address dialog); the link panel a row
+  per BookManager; an empty library left for Private or Public; no book
+  open behind the library; a cover always chosen. Mostly SEEN on the
+  desktops; several TO SEE lists still open in the archive.
+- LINK 2 (notes/Link-protocol.md 12; "WHAT IS BUILT" there): 690 the
+  BookManager proves the pairing first, link 1 refused; 691 addresses
+  checked; 692 sessions and signed calls, /slice proofs; 695 the link
+  site's ticket secret (web/link uploaded - seen 16:24); 697 pairings kept
+  by BookManager's id; 698 BookManager's own calls prove and sign - NO
+  DELPHI PROGRAM SENDS A TOKEN NOW; bookmanagerd = fpcBookManager 26 (its
+  own SHA-256, a self-test at each start) SEEN on the Pi 16:54.
+- BOOKMANAGER: the version in its caption (693); its Log tab shows its
+  own log (694); macOS's Local Network block said in its window (699) and
+  for a pairing (701) - after EVERY NEW BUILD on the Mac: System Settings >
+  Privacy & Security > Local Network > BookManager off, then on, then
+  restart it; the Reader tab offers every library folder's books (700).
+- THE SOUND FIRST (702): the cache's copy waits 10 s and keeps to 20 MB/s
+  (the Shield's long pause on Ender) - SEEN "OK, that's better".
+- READING MODES (703 - 705): Normal, Learning, Bedtime, Recall; Library
+  order into Settings; Learn to read's row became Learning (ui-design 6b;
+  the reader's README). 706 - 707: ui-design caught up, this handover.
+
+THE DEVICES (the owner, 2026-12-06; ui-design 7's opening):
+- PASSED THE BASIC CHECK (link 2: paired, books listed, opened, played):
+  MONSTER (Windows) and the Mac (690 - 701), the Shield (19:04, 53 books -
+  the Mac mini's, the Pi's, its own), the Pixel 10a ("Good").
+- The Steam Deck and every SteamOS build: 0.0.700 (21:09; Bedtime "not
+  being important there"). TO SEE: a book BookManager offers is listed in
+  Downloaded (0.0.667 put one into Books beside the program and did not
+  list it).
+- THE iPAD: NOT CHECKED YET (link 2; the Local Network question may come
+  up again after a new build).
+- NOT SEEN: 698's BookManager -> reader calls were seen at 17:52 (a book
+  sent to MONSTER); 701's words for a blocked pairing; 705 beyond "I like
+  it".
+
+OWED, in the other repositories (ui-design section 7's rows say which):
+ReaderVega (next - the Apple TV is away) then ReaderTVOS: link 2 and
+code-only linking written once; "Private" and the title, the nick,
+pairings by the BookManager's id, one cover across editions, the first
+start, what they remember (3e); Bedtime when its design settles (TVs
+first).
+
+OPEN (the owner's): Account...'s place in BookManager (ui-design 9.2);
+the link site's pages; Windows / macOS auto-start of bookmanagerd; the
+reader listing all its books to BookManager (offered 17:28); which
+devices keep Bedtime besides the TVs; "Normal" or "Reading".
+
+## "Next" 0 b1 THEMES as it stood at the end of session 32 (moved in zip 727)
+
+0 b1. THEMES (notes/ui-design.md 3b2, DECIDED 2026-12-07 10:33: "a
+   table-driven "Themes" settings option ... alter the defined default
+   light + dark themes as well as include more variants and some e-ink
+   options") - designed in 709, ANSWERED 10:43 (710) and 10:49 (711): the
+   built-in themes alterable ("Dark - changed"), plus User-Defined - an
+   extra theme starting on Light's colours, always "changed"; an HSL
+   pop-up (Left / Right rows: Hue 0 - 359, Saturation and Lightness 0 -
+   255, steps of 8 - 712); E-ink light on an e-ink device that can be
+   told; System; the menus and the library themed. Hue's step 8 (the
+   owner 13:02: "That's fine"); a desktop's typed RRGGBB dropped (12:58).
+   BUILT FIRST, a testing aid for it (713): Settings' Screen preview
+   - the page and (716) the library as a Mono / Colour e-ink screen;
+   "debug" only (everyone in 715 - 716); debug turned on by About's Build
+   chosen 7 times (717).
+   PART 1 BUILT 714 (the table, the Theme row, System, the marks). NEXT:
+   PART 2 (a theme changed, User-Defined, the HSL pop-up), then PART 3
+   (an e-ink device found - when the Boox comes). Colour e-ink theme 719;
+   PART 2 BUILT 720. NEXT: part 3 when the Boox comes.
+
+## Zip 725 (on top of zip 724): the preview's text smaller; "Hex #RRGGBB" at the title's right
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, uPadMenu.pas (EpubBuilder compiles it
+too - a property added, nothing else changed for it), notes/ui-design.md
+(3b2), CLAUDE.md, demos/common/uVersion.pas (725).
+- The owner 2026-12-07 12:54, a Shield screenshot of 0.0.724 (the sample on
+  two lines, the note on one, Cancel off the box): "The sample text can be
+  of a slightly smaller size than defined by fonts ... This will make the
+  preview 1 line less allowing for the Cancel button"; "It looks like the
+  colour #000000 is attached to the Keep - put that in the caption - Hex
+  #000000 right aligned and it'll look better".
+- uMain: COLOUR_PREVIEW_FONT 0.6 (was 0.85); ShowColourRows sets
+  FPadMenu.NextTitleRight := 'Hex #RRGGBB'; Keep's row has no value.
+- uPadMenu: FTitleRight (a TLabel over FTitle, right-aligned, the rows'
+  size, hidden), FNextTitleRight, property NextTitleRight - Show only, none
+  again after it.
+- TO SEE: the five rows with Cancel; "Hex #000000" at the title's right,
+  following each step; the sample on one line.
+
+## Zip 726 (on top of zip 725): developer mode off by the same 7 presses; Themes' notes closed
+NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
+demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b2, 6 About, 8),
+demos/EpubReader/README.md, CLAUDE.md, demos/common/uVersion.pas (726).
+- The owner 2026-12-07 12:58, a Shield screenshot of 0.0.725: "Finally - a
+  nice dialog. Are we finished here? There is no need for keyboard entry
+  on desktop - this is only really for extremely fussy people"; asked
+  Hue's step and developer mode off - 13:02: "Ahh - yeah - couldn't tell
+  until we got preview good... 1) That's fine 2) OK, good idea. After that
+  I'll push".
+- uMain: AboutBuildPress toggles FDebug at the 7th (the countdown says on
+  or off); off: Screen preview back to Normal (the page's and FLibPreview),
+  the box "Developer mode is now off"; the log "... developer (debug) mode
+  on / off".
+- THEMES: done but part 3 (an e-ink device found - the Boox).
+- TO SEE: About > Build x 7 with it on - "Developer mode is now off",
+  Settings without Screen preview, a preview that was on gone; x 7 again -
+  on.

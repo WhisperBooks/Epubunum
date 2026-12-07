@@ -521,116 +521,119 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## Where it stands (2026-12-06 21:11, END OF SESSION 31 - link 2 on every Delphi program and bookmanagerd; storage places; Reading modes' first cut) - READ THIS FIRST
+## Where it stands (2026-12-07 13:10, END OF SESSION 32 - Bedtime tuned; Themes; Screen preview; developer mode) - READ THIS FIRST
 
-SESSION 31 (2026-12-05 00:26 - 2026-12-06 21:11, several fresh contexts
-in a row): zips 657 - 707 here; fpcBookManager deliveries 24 - 27 in ITS
-repository; ReaderVega NOTHING delivered (its last zip 46; a Hmac.ts was
-begun in a scratch clone and dropped - write it again from
-notes/Link-protocol.md 12 when its link 2 starts). (Session 30's "Where it
-stands": archive/CLAUDE.024.)
+SESSION 32 (2026-12-07 10:04 - 13:10, one context): zips 708 - 727 here;
+nothing in the other repositories. PUSHED by the owner at 13:06 as
+47bddf6 "Themes" (0.0.726) and CHECKED against the zips: every file as
+delivered, his .dproj / .deployproj lines his own (Platform Win64, the
+Shield at 192.168.1.158:5555); pasdoc_check 0, both generators --check
+unchanged. (Session 31's "Where it stands": archive/CLAUDE.024.)
 
 THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
-15:05): nothing is tried on it until he says it is back - ReaderTVOS's
-zips can be written but not run.
+15:05): nothing is tried on it until he says it is back.
 
-THE OWNER'S BEDTIME TEST - DONE (session 32, 2026-12-07): the Shield's
-log of the night (0.0.705) read - the sound never stopped, Recall found
-his place; ui-design 6b "SEEN". Tuned in zip 708 (20 bookmarks; a press
-within 2 minutes MOVES the current bookmark; OK held makes no bookmark;
-OK held's timer made at first use). Darkening the page: offered, "No,
-don't darken - just leave alone". TO SEE: 708 on the Shield (ui-design
-6b's last TO SEE). (The test as it was asked for, session 31:
-he listened in bed ON THE SHIELD with Reading mode > Bedtime; the 2
-minutes, the 12, OK held, the screensaver, Recall.) His words: "Not bad at all for a first try - I
-like it" (20:52); "Shield - this may only get into certain devices but is
-a good feature" (20:58); "Bedtime is more suitable for TV-based builds as
-the remote makes for a good "I'm still awake" button" (21:11). All in
-notes/ui-design.md 6b (and 8: what is open).
+A BOOX IS COMING: the owner is getting a second-hand Onyx Boox Go Color 7
+(Gen II) - Android 13, E Ink Kaleido 3 (colour 150 ppi, black and white
+300 ppi). Until it comes, Settings' Screen preview stands in for it (SEEN
+12:12: "really effective at simulating the difference. Naturally there
+will be issues with refresh"). When it comes: Themes part 3 (it found,
+E-ink light at the first start), the moving highlight's ghosting / lag in
+Boox's refresh modes, the library's redraws.
 
-WHAT SESSION 31 DID (each zip's section, the owner's words and TO SEE:
-archive/CLAUDE.022 - 024; the decisions: notes/ui-design.md):
-- THE CODE REVIEW of both book servers and of the reader's link (659 -
-  660; notes/book-server.md - what is open is listed there).
-- STORAGE, the general rule (ui-design 3 "Storage"; 669 - 689): Settings >
-  Storage (places, two limits each, their order, Clear the cache, Other
-  drives); downloads, offers and cached copies go where the places say; a
-  cached copy checked before use; Download to (the last place first);
-  This book > Move to... (the open book too); a drive's book removable;
-  Look on this network (no system address dialog); the link panel a row
-  per BookManager; an empty library left for Private or Public; no book
-  open behind the library; a cover always chosen. Mostly SEEN on the
-  desktops; several TO SEE lists still open in the archive.
-- LINK 2 (notes/Link-protocol.md 12; "WHAT IS BUILT" there): 690 the
-  BookManager proves the pairing first, link 1 refused; 691 addresses
-  checked; 692 sessions and signed calls, /slice proofs; 695 the link
-  site's ticket secret (web/link uploaded - seen 16:24); 697 pairings kept
-  by BookManager's id; 698 BookManager's own calls prove and sign - NO
-  DELPHI PROGRAM SENDS A TOKEN NOW; bookmanagerd = fpcBookManager 26 (its
-  own SHA-256, a self-test at each start) SEEN on the Pi 16:54.
-- BOOKMANAGER: the version in its caption (693); its Log tab shows its
-  own log (694); macOS's Local Network block said in its window (699) and
-  for a pairing (701) - after EVERY NEW BUILD on the Mac: System Settings >
-  Privacy & Security > Local Network > BookManager off, then on, then
-  restart it; the Reader tab offers every library folder's books (700).
-- THE SOUND FIRST (702): the cache's copy waits 10 s and keeps to 20 MB/s
-  (the Shield's long pause on Ender) - SEEN "OK, that's better".
-- READING MODES (703 - 705): Normal, Learning, Bedtime, Recall; Library
-  order into Settings; Learn to read's row became Learning (ui-design 6b;
-  the reader's README). 706 - 707: ui-design caught up, this handover.
+WHAT SESSION 32 DID (each zip's section, the owner's words and TO SEE:
+archive/CLAUDE.024 - zips 708 - 726; the decisions:
+notes/ui-design.md 3b2, 6 About, 6b):
+- BEDTIME, after the owner's night on the Shield (its log read: the sound
+  never stopped; Recall found his place): 708 - 20 bookmarks; a press
+  within 2 minutes MOVES the current bookmark (2 minutes from its
+  beginning); OK held is the menu and no bookmark; OK held's timer made
+  at first use (Bedtime had no way out after a book opened from the
+  menu). Darkening the page offered: "No, don't darken".
+- THEMES (3b2; DONE but part 3): designed 709 - 712 with the owner; 714
+  the table (tools/gen_reader_themes.py -> uReaderThemes.pas,
+  notes/reader-themes.md / .json), Settings' Theme (was Dark mode), System
+  (IFMXSystemAppearanceService, TSystemAppearanceChangedMessage), the
+  word's / sentence's marks (TEpubView.WordMark / UnitMark); 719 / 721
+  Colour e-ink and Colour e-ink dark; 720 part 2 - Modify Theme Colours
+  (each role, the two marks, "Dark - changed", Back to the built-in),
+  User-Defined, the HSL pop-up (steps of 8; Keep / Cancel); 722 - 725 the
+  pop-up's preview (sample text with the marks, the swatch; nothing put in
+  until Keep), 80 % wide, "Hex #RRGGBB" at its title's right - SEEN 12:58
+  "Finally - a nice dialog". Themes are kept by NAME ("theme") and the
+  user's colours as lines ("themeColours").
+- SCREEN PREVIEW (a testing aid): 713 the page (a Skia colour filter in
+  TEpubView: Mono e-ink 16 greys, Colour e-ink rough Kaleido); 716 the
+  library too (TEpubPreviewEffect, an FMX effect, CPU); 718 mended 716's
+  mistake (a routine declared between types - a standing rule now).
+- DEVELOPER (DEBUG) MODE BY ABOUT (717, 726): About's rows Build / Licences
+  / Back; Build chosen 7 times in a row turns "debug" on - and off (726);
+  Screen preview shows only with it.
+- Side work, NOT in the repository: 512 x 512 reference images of every
+  button of the SHIELD remote and the Siri Remote (2nd gen and later), for
+  the owner's 3D modeller - the D-pads 1024, the Siri volume 512 x 1280 at
+  the round buttons' scale (two buttons and their gap: 27.1 mm), sizes and
+  places in mm (the Siri Remote's from Apple's 136 x 35 x 9.25 mm; the
+  SHIELD's rough). The models will come for tools/render_remote.py as the
+  Fire TV's did (art/remotes/README.md).
 
-THE DEVICES (the owner, 2026-12-06; ui-design 7's opening):
-- PASSED THE BASIC CHECK (link 2: paired, books listed, opened, played):
-  MONSTER (Windows) and the Mac (690 - 701), the Shield (19:04, 53 books -
-  the Mac mini's, the Pi's, its own), the Pixel 10a ("Good").
-- The Steam Deck and every SteamOS build: 0.0.700 (21:09; Bedtime "not
-  being important there"). TO SEE: a book BookManager offers is listed in
-  Downloaded (0.0.667 put one into Books beside the program and did not
-  list it).
-- THE iPAD: NOT CHECKED YET (link 2; the Local Network question may come
-  up again after a new build).
-- NOT SEEN: 698's BookManager -> reader calls were seen at 17:52 (a book
-  sent to MONSTER); 701's words for a blocked pairing; 705 beyond "I like
-  it".
+NOTES' SIZE: notes/ui-design.md is 122 KB - AT 128 KB IT IS SPLIT into
+64 KB blocks (the rule at the top; project_check warns now). The menu
+work below adds to section 6: the split is likely early in it.
 
-OWED, in the other repositories (ui-design section 7's rows say which):
-ReaderVega (next - the Apple TV is away) then ReaderTVOS: link 2 and
-code-only linking written once; "Private" and the title, the nick,
-pairings by the BookManager's id, one cover across editions, the first
-start, what they remember (3e); Bedtime when its design settles (TVs
-first).
+THE DEVICES: as session 31 left them (archive/CLAUDE.024's "Where it
+stands", THE DEVICES) - the Shield on 0.0.725 / 726 today; the Steam
+builds 0.0.700; the iPad NOT CHECKED YET.
 
-OPEN (the owner's): Account...'s place in BookManager (ui-design 9.2);
-the link site's pages; Windows / macOS auto-start of bookmanagerd; the
-reader listing all its books to BookManager (offered 17:28); which
-devices keep Bedtime besides the TVs; "Normal" or "Reading".
+OPEN (the owner's): as session 31 left them (Account...'s place in
+BookManager; the link site's pages; Windows / macOS auto-start of
+bookmanagerd; the reader listing all its books to BookManager; which
+devices keep Bedtime besides the TVs; "Normal" or "Reading"); and the TO
+SEE lists of 708 and 713 - 726 (archive/CLAUDE.024).
 
 ## Next, in this order
 
-0. THE BEDTIME TEST - DONE (708); 708 TO SEE on the Shield (ui-design 6b).
+0 a. ANDROID'S MENUS IN LINE WITH THE STEAM MENUS - SESSION 33 BEGINS HERE
+   (the owner 2026-12-07 13:10: "The menus were rationalised making them
+   more context-aware and shorter. All details are in ui-design.md. We
+   want to bring Android menus in line with Steam menus as far as
+   possible."). The Steam menus = Big Picture and the Steam Deck: the pad's
+   menu (uPadMenu) as tools/gen_reader_menu.py's tables give it there.
+   1. READ FIRST: notes/ui-design.md 6 (the menus - the decisions) and
+      notes/reader-menu.md (what is BUILT, revision 24), 3c (the page with
+      a pad or a remote), 3d (the control method), 7's "Android, iOS"
+      column; uMain's MainMenuIds / RowShown / MenuRowOff / ShowPadMenu.
+   2. LIST every difference, per Android device - a phone / tablet (a
+      finger: TouchStyle, the system's Back), the Shield / a Fire TV (a
+      remote: OK held = the menu, Back, no Menu key), a pad on Android if
+      any: the tables' conditions that are Android's - "touch" (LIBRARY
+      and DOWNLOAD in a book's menu, BACKGROUND in Settings), "finger"
+      (RESUME), "tv" (PLAY), "folders" (OPEN = Books folders); the rows
+      uMain renames (Books folders, Remote for Controls, Pause); and the
+      boxes outside the tables (ShowStartMenu - the empty library's; the
+      link panel; the Books folders' list; Select library; the Storage
+      page - Android's own Download to and the TVs' storage rows are
+      OWED, ui-design 7).
+   3. FOR EACH: the same as the Steam menu, or a real need of the control
+      method (a finger has no Back key in the menu; a TV no Menu key) -
+      the owner's to choose where it is a choice: ONE PRECISE QUESTION at
+      a time, his answer into ui-design 6 (DECIDED, then BUILT), then
+      small zips (the tables, uMain).
+   4. Session 29's open menu items (0 b below) are part of it: Library
+      and Back to the book still in a touch build's book menu; Books
+      folders in the library's own list - into Settings?; omit_off on the
+      page's Download book (the Shield); an emptied library on a touch
+      build saying nothing of the hidden books; Columns' Auto on a phone /
+      TV; the system's Back in the submenus.
+   (Bedtime's test DONE - 708; Themes DONE but part 3 - 3b2.)
 0 b0. Then the iPad's basic check (link 2), then notes/ui-design.md
    section 7's "Android, iOS" column made a checklist per device (phone,
    TV, iPad), the "not run" rows first, every difference mended (the
    owner 2026-12-06 19:18: "We do need to apply ui-design after devices
    have passed basic functionality checks"). BEFORE ReaderVega.
-0 b1. THEMES (notes/ui-design.md 3b2, DECIDED 2026-12-07 10:33: "a
-   table-driven "Themes" settings option ... alter the defined default
-   light + dark themes as well as include more variants and some e-ink
-   options") - designed in 709, ANSWERED 10:43 (710) and 10:49 (711): the
-   built-in themes alterable ("Dark - changed"), plus User-Defined - an
-   extra theme starting on Light's colours, always "changed"; an HSL
-   pop-up (Left / Right rows: Hue 0 - 359, Saturation and Lightness 0 -
-   255, steps of 8 - 712); E-ink light on an e-ink device that can be
-   told; System; the menus and the library themed. Hue's step 8 (the
-   owner 13:02: "That's fine"); a desktop's typed RRGGBB dropped (12:58).
-   BUILT FIRST, a testing aid for it (713): Settings' Screen preview
-   - the page and (716) the library as a Mono / Colour e-ink screen;
-   "debug" only (everyone in 715 - 716); debug turned on by About's Build
-   chosen 7 times (717).
-   PART 1 BUILT 714 (the table, the Theme row, System, the marks). NEXT:
-   PART 2 (a theme changed, User-Defined, the HSL pop-up), then PART 3
-   (an e-ink device found - when the Boox comes). Colour e-ink theme 719;
-   PART 2 BUILT 720. NEXT: part 3 when the Boox comes.
+0 b1. THEMES - DONE but PART 3 (an e-ink device found, E-ink light at its
+   first start): WAITS FOR THE BOOX (b2). Their item as it stood:
+   archive/CLAUDE.024.
 0 c. ReaderVega: link 2 + code-only linking (its own repository and
    CLAUDE.md; one repository's zips at a time), then ReaderTVOS when the
    Apple TV is back.
@@ -675,7 +678,10 @@ Android's own Download to and the TVs' storage rows (ui-design 7).)
       - the Cached library, the labels, the spinner, "Getting books"
         (the phones' own "Adding books", reworded), the 60 % box;
       - a remote / the system's Back in the submenus (the stack).
-   b2. WAITS FOR HARDWARE (the owner 22:24: "MacIntel can wait - I've
+   b2. WAITS FOR HARDWARE - THE BOOX GO COLOR 7 (Gen II) (2026-12-07):
+      Themes part 3 (Android's maker "ONYX" - to check on it), the
+      highlight's refresh / ghosting, Screen preview's Colour e-ink against
+      the real screen. AND (the owner 22:24: "MacIntel can wait - I've
       decided to obtain a old, cheap, MacIntel Mini and an updated
       AppleTV. This will take over a week to arrange") - an Intel Mac
       mini to build and try on, and a newer Apple TV (ReaderTVOS's next
@@ -1278,42 +1284,15 @@ all for a first try - I like it", to try it in bed tonight ON THE SHIELD.)
 (Zip 706 - ui-design.md caught up with the session (Bedtime, the sound
 first, the devices' checks): moved to archive/CLAUDE.024 in zip 707.)
 
-## Zip 725 (on top of zip 724): the preview's text smaller; "Hex #RRGGBB" at the title's right
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas, uPadMenu.pas (EpubBuilder compiles it
-too - a property added, nothing else changed for it), notes/ui-design.md
-(3b2), CLAUDE.md, demos/common/uVersion.pas (725).
-- The owner 2026-12-07 12:54, a Shield screenshot of 0.0.724 (the sample on
-  two lines, the note on one, Cancel off the box): "The sample text can be
-  of a slightly smaller size than defined by fonts ... This will make the
-  preview 1 line less allowing for the Cancel button"; "It looks like the
-  colour #000000 is attached to the Keep - put that in the caption - Hex
-  #000000 right aligned and it'll look better".
-- uMain: COLOUR_PREVIEW_FONT 0.6 (was 0.85); ShowColourRows sets
-  FPadMenu.NextTitleRight := 'Hex #RRGGBB'; Keep's row has no value.
-- uPadMenu: FTitleRight (a TLabel over FTitle, right-aligned, the rows'
-  size, hidden), FNextTitleRight, property NextTitleRight - Show only, none
-  again after it.
-- TO SEE: the five rows with Cancel; "Hex #000000" at the title's right,
-  following each step; the sample on one line.
+## Zip 727 (on top of zip 726): the session 32 handover
+NO PACKAGE REBUILD. No .dproj. Notes only (and the version). Files:
+CLAUDE.md ("Where it stands" and "Next" rewritten; session 31's "Where it
+stands" and the Themes item to the archive), archive/CLAUDE.024,
+archive/INDEX.md, demos/common/uVersion.pas (727).
+- The owner 2026-12-07 13:10: "If we're finished with themes... The menus
+  were rationalised making them more context-aware and shorter. All
+  details are in ui-design.md. We want to bring Android menus in line with
+  Steam menus as far as possible. Would you like to do this in a new
+  session? If so write up the current state and next steps." - "Next" 0 a.
 
-## Zip 726 (on top of zip 725): developer mode off by the same 7 presses; Themes' notes closed
-NO PACKAGE REBUILD. No .dproj. NOT COMPILED. Files:
-demos/EpubReader/src/uMain.pas, notes/ui-design.md (3b2, 6 About, 8),
-demos/EpubReader/README.md, CLAUDE.md, demos/common/uVersion.pas (726).
-- The owner 2026-12-07 12:58, a Shield screenshot of 0.0.725: "Finally - a
-  nice dialog. Are we finished here? There is no need for keyboard entry
-  on desktop - this is only really for extremely fussy people"; asked
-  Hue's step and developer mode off - 13:02: "Ahh - yeah - couldn't tell
-  until we got preview good... 1) That's fine 2) OK, good idea. After that
-  I'll push".
-- uMain: AboutBuildPress toggles FDebug at the 7th (the countdown says on
-  or off); off: Screen preview back to Normal (the page's and FLibPreview),
-  the box "Developer mode is now off"; the log "... developer (debug) mode
-  on / off".
-- THEMES: done but part 3 (an e-ink device found - the Boox).
-- TO SEE: About > Build x 7 with it on - "Developer mode is now off",
-  Settings without Screen preview, a preview that was on gone; x 7 again -
-  on.
-
-Last number used: 726
+Last number used: 727
