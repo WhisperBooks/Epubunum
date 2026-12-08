@@ -659,3 +659,32 @@ demos/common/uVersion.pas.
   checklist; then ReaderVega (0 c).
 - Here: pasdoc_check 0; project_check's one problem is the clone's
   (external/FastMM5). No Delphi, no FPC.
+
+## Zip 760 (on top of zip 759): ui-design.md caught up and SPLIT into four parts
+NO PACKAGE REBUILD. No .dproj. NOTES ONLY (no source but uVersion's
+number). Files: notes/ui-design.md (now the index), notes/ui-design-1.md,
+-2.md, -3.md, -4.md (NEW), CLAUDE.md, archive/CLAUDE.025,
+archive/INDEX.md, demos/common/uVersion.pas.
+- UI-DESIGN.MD PASSED 128 KB (131 KB with this catch-up) AND IS SPLIT -
+  the owner's rule of 2026-12-07 10:49, told at the top of the reply. By
+  its sections, nothing reworded: part 1 = 1, 2, 3, 3b (43 KB); part 2 =
+  3b2, 3a, 3c0, 3c, 3d, 3e, 4 (38 KB); part 3 = 5, 6, 6b (31 KB); part 4 =
+  7, 8, 9 (21 KB). ui-design.md keeps its preamble, the marks and a table
+  of the parts (3 KB). Section numbers unchanged ("ui-design 6" is still
+  section 6). project_check's 64 KB check per part passes.
+- CAUGHT UP: section 6's two stale lines (the last Back row; a desktop's
+  book menu); 729 - 734 "ran in 0.0.737"; 735 - 737 SEEN (the Fire TV
+  Stick, the iPad); a tap beside a box on the iPad closes everything (6 -
+  a fault, for a log: the Android phone first); section 7: the Fire TV
+  Stick's and the iPad's basic checks, rows for 728 - 740 and 757 (the
+  menus, a tap beside, Closing book, the covers, Controls on touch, an
+  iPad keyboard, Bonjour on every interface, the Mac's shared port),
+  Themes on the iPad ("seemed to work"); section 8: iOS's own controls
+  PARKED, Reading modes on the iPad not tried until its UI is sorted, the
+  Boox "may arrive tomorrow (or day after)".
+- The owner 2026-12-08 16:02: "Close book = Library menu option", "Tap
+  beside box closes menu (but doesn't show caller)", "Covers are 1 by 1",
+  "Not doing reading modes until UI sorted"; 16:00 "Themes seemed to
+  work"; 16:05 "can move to vega" - "Next" 0 c.
+- Here: pasdoc_check 0; project_check's one problem is the clone's
+  (external/FastMM5) - no ui-design warning now. No Delphi, no FPC.

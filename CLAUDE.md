@@ -997,6 +997,9 @@ features bookmanagerd lacks by design.)
   Tizen (a ~GBP 160 F6000 test set). The public library's /slice: zip 544.
 - Later: BookManager's index sent ahead of a stream; family / local
   users; place sync through BookManager; a Storyteller interop test.
+- FOR DELPHI, LATER (owner 2026-12-08 23:27): zip 761's two first-open
+  speedups are {$ifdef FPC} only - why they would probably help Delphi
+  too, and how to try them, in its section.
 - AN IDEA (owner 2026-11-30 07:31): a BookManager on a Shield with
   storage, or on a RASPBERRY PI through FPC (wiki.freepascal.org/Skia:
   skia4delphi 6.1.0's sk4d for Win64 / macOS / Linux64 only, FPC 3.3.1,
@@ -1455,33 +1458,70 @@ archive/CLAUDE.025 in zip 759.)
 them all at once"); 758's misplaced line put back: moved to
 archive/CLAUDE.025 in zip 760.)
 
-## Zip 760 (on top of zip 759): ui-design.md caught up and SPLIT into four parts
-NO PACKAGE REBUILD. No .dproj. NOTES ONLY (no source but uVersion's
-number). Files: notes/ui-design.md (now the index), notes/ui-design-1.md,
--2.md, -3.md, -4.md (NEW), CLAUDE.md, archive/CLAUDE.025,
-archive/INDEX.md, demos/common/uVersion.pas.
-- UI-DESIGN.MD PASSED 128 KB (131 KB with this catch-up) AND IS SPLIT -
-  the owner's rule of 2026-12-07 10:49, told at the top of the reply. By
-  its sections, nothing reworded: part 1 = 1, 2, 3, 3b (43 KB); part 2 =
-  3b2, 3a, 3c0, 3c, 3d, 3e, 4 (38 KB); part 3 = 5, 6, 6b (31 KB); part 4 =
-  7, 8, 9 (21 KB). ui-design.md keeps its preamble, the marks and a table
-  of the parts (3 KB). Section numbers unchanged ("ui-design 6" is still
-  section 6). project_check's 64 KB check per part passes.
-- CAUGHT UP: section 6's two stale lines (the last Back row; a desktop's
-  book menu); 729 - 734 "ran in 0.0.737"; 735 - 737 SEEN (the Fire TV
-  Stick, the iPad); a tap beside a box on the iPad closes everything (6 -
-  a fault, for a log: the Android phone first); section 7: the Fire TV
-  Stick's and the iPad's basic checks, rows for 728 - 740 and 757 (the
-  menus, a tap beside, Closing book, the covers, Controls on touch, an
-  iPad keyboard, Bonjour on every interface, the Mac's shared port),
-  Themes on the iPad ("seemed to work"); section 8: iOS's own controls
-  PARKED, Reading modes on the iPad not tried until its UI is sorted, the
-  Boox "may arrive tomorrow (or day after)".
-- The owner 2026-12-08 16:02: "Close book = Library menu option", "Tap
-  beside box closes menu (but doesn't show caller)", "Covers are 1 by 1",
-  "Not doing reading modes until UI sorted"; 16:00 "Themes seemed to
-  work"; 16:05 "can move to vega" - "Next" 0 c.
-- Here: pasdoc_check 0; project_check's one problem is the clone's
-  (external/FastMM5) - no ui-design warning now. No Delphi, no FPC.
+(Zip 760 - notes only: ui-design.md caught up and split into four parts
+(ui-design-1.md - -4.md, ui-design.md the index): moved to
+archive/CLAUDE.025 in zip 761.)
 
-Last number used: 760
+## Zip 761 (on top of zip 760): a word-level book's first open faster under Free Pascal
+
+=====> PACKAGE REBUILD NEEDED <=====
+
+EpubUnum (lib/Epub.Book.pas changed) -> EpubUnumFMX -> dclEpubUnumFMX, then
+the programs. Delphi compiles the same code as in 760: both changes are
+{$ifdef FPC} (the owner 2026-12-08 23:25: "Any modifications to EpubEnum
+must not break existing readers so #ifdef fpc them"). No .dproj. Files:
+lib/Epub.Book.pas, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- WHY: fpcReader (WhisperBooks/fpcReader - the Free Pascal reader for the
+  Raspberry Pi, Epubunum as its submodule external/Epubunum) on the
+  owner's Pi 5: The Way of Kings (2.5 GB, one audio file, 385 864 words,
+  383 450 word clips) took 15.0 s to open the first time - the book (the
+  package and every SMIL) 6.9 s, LoadText 5.2 s, SaveIndex 2.4 s. Profiled
+  with callgrind on a Moby-Dick with every one of its 214 492 words timed
+  (EpubConsole --overlay from a timings file of every word):
+  1. SaveIndex's PathIndex - TStringList.IndexOf per clip (twice: the
+     path table, then each clip), and Free Pascal's IndexOf compares with
+     AnsiCompareStr (GenericAnsiCompareStr): 30 % of all the instructions
+     of a first open.
+  2. EpubClockValue - LowerCase, Trim, Copy and TryStrToFloat for each
+     clipBegin / clipEnd: 10 %.
+  3. Freeing the XML trees (TEpubXmlNode.Destroy: RTTI finalisation of
+     every node's strings and attributes): 20 % - NOT touched.
+- FPC ONLY: (1) PathIndex tries the last four paths found first
+  (RecentPath / RecentIndex - clips run in long stretches of one text
+  document and one audio file), then IndexOf as before. (2)
+  EpubClockValue reads the usual forms itself ('12.345s', '1234ms',
+  '0:00:12.345', '12.345' - PlainDecimal: the digits as an Int64 divided
+  by a power of ten, the same Double as TryStrToFloat); anything else
+  (a sign, an exponent, 'npt=', 'min', 'h', spaces, upper case, more than
+  15 digits) goes the old way.
+- SAME RESULTS: the index bytes identical (SaveIndex compared byte for byte
+  on five books: the timed Moby-Dick, a two-audio-file copy, the IDPF
+  Moby-Dick and Children's Literature, an SVG-cover copy); one million
+  clock values in every form, old and new, none different (bit for bit).
+- FASTER (x86-64, FPC 3.2.2): SaveIndex 0.76 s -> 0.09 s; the book's open
+  11.2 G -> 8.4 G instructions (-25 %; wall time noisy in the workspace,
+  best of seven 1.50 s -> 1.06 s). On the Pi 5 for The Way of Kings:
+  index ~2.4 s -> ~0.4 s, book ~6.9 s -> ~5 s - estimates, not yet seen.
+- FOR DELPHI (the owner 23:27: "If the speedups help Delphi make a note so
+  it can be referenced later"): NOT MEASURED. Both would probably help a
+  word-level book's first open on the slow devices (the Shield's 8 - 19 s,
+  uBookPrep's reason), less than under FPC: (1) Delphi's IndexOf with
+  CaseSensitive compares ordinally (CompareStr), so its cost is the
+  linear search alone - ~4 searches of the path table per clip (100 -
+  250 paths: every document and audio file) - still about 10^8 string
+  compares for 383 450 clips; (2) EpubClockValue makes four strings and
+  calls TextToFloat twice a clip on every platform. To use them in
+  Delphi: drop the {$ifdef FPC} around both (PathIndex's Recent*, the
+  PlainDecimal function and EpubClockValue's fast path) - CharInSet,
+  Exit(value) and the Int64 / Double arithmetic are Delphi too - and
+  measure a first open of a word-level book on the Shield before and
+  after (the debug log's open times).
+- NEXT, if wanted (not started): the documents' text (LoadText) and the
+  SMIL (ReadOverlays) read on several threads - each document is
+  independent until its words are appended - for the Pi 5's four cores;
+  a larger change, for both compilers.
+- Here: FPC 3.2.2 x86-64 and aarch64 (Debian 13 under qemu, fpcReader
+  built with it); pasdoc_check and project_check below. No Delphi.
+
+Last number used: 761

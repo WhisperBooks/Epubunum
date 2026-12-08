@@ -551,13 +551,100 @@ begin
   Result := False;
 end;
 
+{$ifdef FPC}
+{ Free Pascal only (zip 761): AText[AFrom..ATo] as a plain decimal number
+  - digits, at most one '.' with digits after it ('12', '0.5', '12.345')
+  - in AValue; False for anything else (a sign, an exponent, '12.',
+  spaces, more than 15 digits), left to TryStrToFloat. The same Double as
+  TryStrToFloat: the digits as a whole number divided by a power of ten,
+  both exact in a Double, and IEEE division rounds correctly (a million
+  clock values compared, none different). }
+function PlainDecimal(const AText: string; AFrom, ATo: Integer; out AValue: Double): Boolean;
+const
+  POW10: array[0..15] of Double = (1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12,
+    1e13, 1e14, 1e15);
+var
+  I, Frac, Digits: Integer;
+  M: Int64;
+  Dot: Boolean;
+begin
+  Result := False;
+  AValue := 0;
+  if (AFrom > ATo) or not CharInSet(AText[AFrom], ['0'..'9']) then
+    Exit;
+  M := 0;
+  Frac := 0;
+  Digits := 0;
+  Dot := False;
+  for I := AFrom to ATo do
+    case AText[I] of
+      '0'..'9':
+        begin
+          Inc(Digits);
+          if Digits > 15 then
+            Exit;   // past what a Double holds exactly
+          M := M * 10 + (Ord(AText[I]) - Ord('0'));
+          if Dot then
+            Inc(Frac);
+        end;
+      '.':
+        if Dot then
+          Exit
+        else
+          Dot := True;
+    else
+      Exit;
+    end;
+  if Dot and (Frac = 0) then
+    Exit;
+  AValue := M / POW10[Frac];
+  Result := True;
+end;
+{$endif}
+
 function EpubClockValue(const AText: string): Double;
 var
   S, Part: string;
   V: Double;
   Mult: Double;
   P: Integer;
+  {$ifdef FPC}
+  N, Last, From: Integer;
+  {$endif}
 begin
+  {$ifdef FPC}
+  // Free Pascal (zip 761): the usual forms first, without a string made -
+  // '12.345s', '1234ms', '0:00:12.345', '12.345' (a word-level overlay
+  // has two per word; TryStrToFloat was a tenth of a long book's first
+  // open). Anything else goes on below, as it always did. Delphi: as it was.
+  N := Length(AText);
+  Mult := 1;
+  Last := N;
+  if (N > 2) and (AText[N] = 's') and (AText[N - 1] = 'm') then
+  begin
+    Mult := 0.001;
+    Last := N - 2;
+  end
+  else if (N > 1) and (AText[N] = 's') then
+    Last := N - 1;
+  if (Last = N) and (Pos(':', AText) > 0) then
+  begin
+    Result := 0;
+    From := 1;
+    for P := 1 to N + 1 do
+      if (P > N) or (AText[P] = ':') then
+      begin
+        if not PlainDecimal(AText, From, P - 1, V) then
+          Break;   // not the usual form: the general way below
+        Result := Result * 60 + V;
+        From := P + 1;
+        if P > N then
+          Exit;
+      end;
+  end
+  else if (Pos(':', AText) = 0) and PlainDecimal(AText, 1, Last, V) then
+    Exit(V * Mult);
+  {$endif}
   Result := -1;
   S := LowerCase(Trim(AText));
   if Copy(S, 1, 4) = 'npt=' then
@@ -694,6 +781,11 @@ var
   B, E, PrevEnd, D: Int64;
   Stamp: Cardinal;
   IdDoc, IdAt: Integer;
+  {$ifdef FPC}
+  RecentPath: array[0..3] of string;
+  RecentIndex: array[0..3] of Integer;
+  RecentAt: Integer;
+  {$endif}
 
   { Room for ACount more bytes. }
   procedure Need(ACount: Integer);
@@ -762,12 +854,31 @@ var
     Last := AId;
   end;
 
-  { The number of APath in Paths (added when new). }
+  { The number of APath in Paths (added when new). Free Pascal: the last
+    paths found are tried first - its IndexOf compares with
+    AnsiCompareStr, and this was a third of a word-level book's first open
+    (fpcReader on a Pi 5, The Way of Kings: 383 450 clips, 2.4 s for the
+    index; zip 761). Clips come in long runs of one text document and one
+    audio file. Delphi: as it was. }
   function PathIndex(const APath: string): Integer;
+  {$ifdef FPC}
+  var
+    J: Integer;
+  {$endif}
   begin
+    {$ifdef FPC}
+    for J := 0 to High(RecentPath) do
+      if (RecentIndex[J] >= 0) and (RecentPath[J] = APath) then
+        Exit(RecentIndex[J]);
+    {$endif}
     Result := Paths.IndexOf(APath);
     if Result < 0 then
       Result := Paths.Add(APath);
+    {$ifdef FPC}
+    RecentPath[RecentAt] := APath;
+    RecentIndex[RecentAt] := Result;
+    RecentAt := (RecentAt + 1) mod Length(RecentPath);
+    {$endif}
   end;
 
 begin
@@ -809,6 +920,11 @@ begin
     PutU(Ord(FWords[I].Role));
   end;
   // the clips; their paths (a few, each used by thousands) once
+  {$ifdef FPC}
+  for K := 0 to High(RecentIndex) do
+    RecentIndex[K] := -1;
+  RecentAt := 0;
+  {$endif}
   Paths := TStringList.Create;
   try
     Paths.CaseSensitive := True;
