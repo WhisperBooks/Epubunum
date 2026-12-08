@@ -207,3 +207,296 @@ demos/common/uVersion.pas.
   "Where it stands" = session 33; "Next" 0 a = iOS (session 34, by
   itself); session 32's status, session 33's 0 a / 0 b0, session 28's
   heading and zip 740's section moved to archive/CLAUDE.025.
+
+## Zip 742 (on top of zip 741): notes/book-details.md - for its own session
+NO PACKAGE REBUILD. No .dproj. Nothing to build (notes only; uVersion 742).
+Files: notes/book-details.md (new), CLAUDE.md, archive/CLAUDE.025,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 18:58 (Storyteller tried on the IdeaPad - Armada's page:
+  covers, narrator, genres, synopsis): "How can we do that?"; 19:01 "All
+  that including synopsis"; 19:02 "We'll do this in a new session - just
+  write up a notes/book-details.md". "Next" 0 a2 points to it.
+- Side work this evening, NOT in the repository: Storyteller's compose
+  file on the IdeaPad (the CUDA 13.1 image; its whisper-cli needed a
+  driver newer than 580 - "the provided PTX was compiled with an
+  unsupported toolchain"; nvidia-driver-595 advised, Secure Boot's MOK
+  enrolment).
+
+## Zip 743 (on top of zip 742): notes/book-server.md - the two servers side by side again
+NO PACKAGE REBUILD. No .dproj. Nothing to build (notes only; uVersion 743).
+Files: notes/book-server.md, notes/Link-protocol.md (2, 5, 12d),
+CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-07 21:17, in fpcBookManager's session (a third code
+  review of bookmanagerd, "fix all" = its delivery 29): "built - check how
+  this compares with BookManager on .../Epubunum and update it's notes on
+  this". Taken as: bookmanagerd 29 against the Delphi server, into
+  notes/book-server.md. NO CODE. Read: uLink's server half at zip 742
+  line by line, uManager's SaveSettings / AskSite / tokens.
+- book-server.md: 2a - 2c (fpcBookManager 26, 28, 29); 3's table made
+  anew; 4.12 - 4.18 and 4.21 brought up to date (4.13, 4.14 closed); NEW
+  4.22 - 4.30, what bookmanagerd mended and TLinkServer still has (the
+  path opened is not the one checked; a link to a file served; dot names
+  listed; sessions; tickets; the site's 409; the .ini; GUID secrets);
+  NEW 4.31 - 4.33, owed to fpcBookManager (/pair's `id` of zip 697 not
+  read there; SO_REUSEPORT on a Mac). Link-protocol.md: four lines about
+  bookmanagerd that were no longer so. "Next": 0 c's paragraph.
+- ASK: "built" - where, and what ran after; which of 4.22 - 4.30 he
+  wants built (22 - 24 first; each is uLink - every program rebuilt).
+- fpcBookManager's notes OWED: 29 built; 4.31, 4.32.
+- Here tools/project_check.py has one problem that is the clone's
+  (external/FastMM5 not there); pasdoc_check.py 0. No Delphi, no FPC.
+
+## Zip 744 (on top of zip 743): what the library lists and serves - book-server.md 4.22 - 4.24
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD NEEDED (demos/common/uLink:
+BookManager - the one to try - EpubReader and EpubBuilder compile it too).
+NOT COMPILED. Files: demos/common/uLink.pas, notes/Link-protocol.md (5),
+notes/book-server.md, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-07 21:33, asked where 29 was built and which of
+  4.22 - 4.30 he wanted (22 - 24 offered first): "BookManager was running
+  on Windows but is now MacARM, fpc is on Pi5 / proceed". So bookmanagerd
+  29 compiles on the Pi 5 (book-server.md 2c), BOOKMANAGER NOW RUNS ON THE
+  MAC (Apple silicon) - and 22 - 24 are built.
+- uLink: TLinkServer.MayGet gives back the path it checked (AFull), asks
+  FileExists of that one, and /book and /slice open it (CommandGet's
+  Checked) - the path as sent was opened, ".." and all; a #0 in a path
+  is refused (found on the way: Notes.txt + #0 + .epub). LinkIsFileLink
+  (lstat; POSIX only - Windows answers False): a file that is itself a
+  link is neither listed nor served; a linked folder is gone into as
+  before. LinkDotBelow / BooksText: a name that begins with a dot is
+  neither listed nor served. book-server.md 1a has the table, what
+  changes for the owner, and the TO SEE list.
+- NOT KNOWN until built: lstat / _stat / S_IFMT / S_IFLNK of
+  Posix.SysStat (from memory); the rest is plain.
+- LEFT: 4.23 on Windows; 4.24 in BookManager's own window (uManager and
+  uRoute walk by themselves); 4.25 - 4.30. fpcBookManager's notes OWED:
+  29 built on the Pi 5; 4.31, 4.32.
+- Here: project_check's one problem is the clone's (external/FastMM5);
+  pasdoc_check 0. No Delphi, no FPC.
+
+## Zip 745 (on top of zip 744): link 2's sessions - book-server.md 4.25
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD NEEDED (demos/common/uLink:
+BookManager - the one to try - EpubReader and EpubBuilder compile it too).
+NOT COMPILED - and whether 744 compiled is not said. Files:
+demos/common/uLink.pas, notes/Link-protocol.md (12b),
+notes/book-server.md, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-08 02:54: "next" - taken as the next of
+  book-server.md 4.22 - 4.30 (744 was 22 - 24): 25.
+- uLink, TLinkServer: TLinkSession.Proved + LINK_SESSIONS_PENDING (4) -
+  NewSession pushes out only sessions no call has used yet (anybody's
+  /info took the one a reader was using); SessionToken ONLY LOOKS (its
+  ANonce is gone); NEW SessionUse - after a good proof, under one lock:
+  the nonce looked for and kept, the session's time, "in use", and the
+  caller's oldest in use beyond LINK_SESSIONS_PER_CLIENT dropped.
+  CallToken calls it for a signed call and for a /slice. Nothing on the
+  wire is changed. book-server.md 1b: the table and the TO SEE list.
+- NOT KNOWN until built: nothing new of the RTL - it is the dictionary
+  and the lock that were there.
+- notes/Link-protocol.md IS AT 59.8 KB: the next change to it splits it
+  (12, link 2, to a note of its own is the natural cut).
+- LEFT: 4.26 - 4.30; 4.23 on Windows; 4.24 in BookManager's window.
+  fpcBookManager: its 29 is pushed as delivered (19cbe2a = the zip, to
+  the byte); its notes OWED - 29 built on the Pi 5; 4.31, 4.32.
+- Here: project_check's one problem is the clone's (external/FastMM5);
+  pasdoc_check 0. No Delphi, no FPC.
+
+## Zip 746 (on top of zip 745): a ticket counted before the site is asked - book-server.md 4.26, 4.30
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD NEEDED (demos/common/uLink:
+BookManager - the one to try - EpubReader and EpubBuilder compile it too).
+NOT COMPILED - nor are 744 and 745 said to be: THREE ZIPS OF uLink WAIT
+FOR ONE COMPILE. Files: demos/common/uLink.pas, notes/Link-protocol.md
+(2's table), notes/book-server.md, CLAUDE.md, archive/CLAUDE.025,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-08 02:59: "next" - 4.26, and 4.30 with it (two
+  lines of the same unit).
+- uLink, /pair/ticket: the ticket is counted where the limit is looked
+  at (FTicketWrong, FTicketFrom), before the site is asked; a good one
+  is taken back after (TicketSince / TicketCounted: not when the minute
+  is over); the link 2 nonce is checked before the count. ParseByteRange:
+  "-N"'s N looked at before it is taken from the length.
+  book-server.md 1c: the table, TO SEE.
+- notes/Link-protocol.md: 45 bytes in 2's table (59.9 KB) - NOT split
+  for that; the next change of any size splits it (12 to its own note).
+- LEFT, AND NOT TO BE BUILT WITHOUT A WORD: 4.27 (the site's 409 - a new
+  id costs every pairing: a question in BookManager's window), 4.28 (the
+  .ini written beside itself and renamed - uManager.SaveSettings), 4.29
+  (tokens and codes from the system's random source). 4.23 on Windows;
+  4.24 in BookManager's window. fpcBookManager's notes and 4.31, 4.32.
+- Here: project_check's one problem is the clone's (external/FastMM5);
+  pasdoc_check 0. No Delphi, no FPC.
+
+## Zip 747 (on top of zip 746): BookManager.ini written beside itself - book-server.md 4.28
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD NEEDED (demos/common/uLink:
+BookManager - the one to try - EpubReader and EpubBuilder compile it too).
+NOT COMPILED - nor are 744 - 746 said to be: FOUR ZIPS WAIT FOR ONE
+COMPILE; ask for the compiler's messages before a fifth. Files:
+demos/BookManager/src/uManager.pas, demos/common/uLink.pas,
+notes/book-server.md, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-08 03:08: "next" - asked which of 4.27 - 4.29 he did
+  not say. 4.27 (the site's 409: a question in BookManager's window, a
+  new id that costs every pairing) STILL WAITS FOR HIS WORD; 4.28 built.
+- uManager.SaveSettings: the .ini is written to BookManager.ini.tmp
+  (made empty and 0600 first; TMemIniFile.Rename(Temp, False), then
+  UpdateFile) and put in the file's place by the new
+  uLink.LinkReplaceFile (POSIX rename; Windows MoveFileEx, replace +
+  write through). A save that fails deletes the .tmp. book-server.md 1d:
+  the table, what is not known until built, TO SEE. Left of 4.28: the
+  change that stays in memory after a failed save; no sync before the
+  rename.
+- LEFT: 4.27 (his word), 4.29 (tokens and codes from the system's random
+  source - next), 4.23 on Windows, 4.24 in BookManager's window;
+  fpcBookManager's notes and 4.31, 4.32.
+- Here: project_check's one problem is the clone's (external/FastMM5);
+  pasdoc_check 0. No Delphi, no FPC.
+
+## Zip 748 (on top of zip 747): tokens, codes and nonces from the system's random source - book-server.md 4.29
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD NEEDED (demos/common/uLink:
+BookManager - the one to try - EpubReader and EpubBuilder compile it too).
+NOT COMPILED. Files: demos/common/uLink.pas, notes/Link-protocol.md
+(12d), notes/book-server.md, CLAUDE.md, archive/CLAUDE.025,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-08 03:10: "next" (asked at 747 to build first; he
+  went on). ZIPS 744 - 748 ARE FIVE CHANGES OF uLink (one of uManager)
+  THAT HAVE MET NO COMPILER: THE NEXT THING IS HIS BUILD ON THE MAC AND
+  ITS MESSAGES, NOT A SIXTH ZIP. Each zip carries the ones before it
+  (nothing of them is pushed): 748 alone is enough.
+- uLink: LinkRandom (new; /dev/urandom, Windows BCryptGenRandom as
+  LinkWinRandom); LinkNonce and NewPairCode use it (a GUID's digits only
+  where the system gives none); the token of /pair/confirm and of a link
+  1 ticket is a LinkNonce. book-server.md 1e.
+- WHAT TO TRY AFTER THE BUILD, all five (book-server.md 1a - 1e have
+  each one's list): BookManager on the Mac starts; a reader lists and
+  plays; a reader paired by code and one through the account; a setting
+  kept over a restart, no BookManager.ini.tmp left; `._x.epub` in a
+  library folder not listed.
+- LEFT: 4.27 (his word: a question in BookManager's window, a new id
+  costs every pairing); 4.23 on Windows; 4.24 in BookManager's window;
+  4.28's and 4.29's rest; Link-protocol.md to split (59.8 KB) before its
+  next change; fpcBookManager's notes and 4.31, 4.32.
+- Here: project_check's one problem is the clone's (external/FastMM5);
+  pasdoc_check 0. No Delphi, no FPC.
+
+## Zip 749 (on top of zip 748): BookManager's window lists what the server lists - book-server.md 4.24
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD NEEDED (demos/common/uLink).
+NOT COMPILED. Files: demos/common/uLink.pas,
+demos/BookManager/src/uManager.pas, notes/ui-design.md,
+notes/book-server.md, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-08 03:19: "next" - after fpcBookManager's delivery
+  30 (03:15 "next": its /pair reads `id`, SO_REUSEPORT on a Mac;
+  delivered, not built - book-server.md 2d). He has been asked for a
+  build at 746, 747 and 748 and goes on: ZIPS 744 - 749 ARE SIX THAT
+  HAVE MET NO COMPILER. Each carries the ones before it: 749 alone is
+  enough. WHEN HIS MESSAGES COME, THEY MAY BE OF ANY OF THE SIX -
+  book-server.md 1a - 1f say what each one wrote from memory.
+- uLink.LinkIsBookFile (interface; .epub, no dot name below the folder,
+  no link); uManager's CountLibrary, FillPhoneBooks (a loop variable F
+  added) and SendToPhone ask it. uRoute skipped dot names already.
+- ui-design.md is 126.7 KB (2 lines added): THE NEXT CHANGE OF ANY SIZE
+  SPLITS IT (128 KB), the owner told at the top of the reply.
+- WHAT TO TRY AFTER THE BUILD: zip 748's list (in the archive), and a
+  library folder with `._x.epub` in it - not in the Library tab's count,
+  not on the Reader tab.
+- LEFT: 4.27 (his word); 4.23 on Windows (nobody builds there now);
+  4.28's rest (a failed save's change stays in memory; no sync before
+  the file is put in place); 4.29's rest (the reader's /slice key -
+  Link-protocol.md, 59.8 KB, is split first); book-server.md 4.31, 4.32
+  closed when fpcBookManager 30 is built.
+- Here: project_check's one problem is the clone's (external/FastMM5);
+  pasdoc_check 0. No Delphi, no FPC.
+
+## Zip 750 (on top of zip 749): a file's link on Windows - book-server.md 4.23; 4.27 decided, no
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD NEEDED (demos/common/uLink)
+- AND THIS ONE IS FOR THE WINDOWS BUILD: its code is inside MSWINDOWS.
+NOT COMPILED. Files: demos/common/uLink.pas, notes/Link-protocol.md (5),
+notes/book-server.md, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-08 03:23: "4.27 - No / 4.23 - Will build Windows".
+  - 4.27 (the link site's 409 at register): NO - read as no question in
+    BookManager's window and no new id. Nothing built. NOT TO BE ASKED
+    AGAIN; if he meant "take a new id without asking", he says so.
+  - HE WILL BUILD ON WINDOWS (BookManager; it "was running on Windows
+    but is now MacARM", 2026-12-07): what is Windows' alone gets seen
+    there - this zip's FindFirstFile, zip 748's BCryptGenRandom, zip
+    747's MoveFileEx. fpcBookManager's CLAUDE.md (its 30) says Windows
+    is no longer where either is tried: to be put right in its 31.
+- uLink.LinkIsFileLink, Windows: FindFirstFile on the file's own entry;
+  a reparse point with tag A000000C, A0000003 or A000001D is a link
+  (bookmanagerd's uLibrary.TagIsLink, the same three); an entry that
+  cannot be read is no book (True) - on POSIX a failed lstat still
+  answers False, as since 744.
+- ZIPS 744 - 750: SEVEN, NO COMPILE. 750 alone carries them all. TWO
+  BUILDS ARE OWED NOW, the Mac's and Windows'; book-server.md 1a - 1g
+  say what each zip wrote from memory.
+- LEFT (book-server.md 4): 28's rest (a failed save's change stays in
+  memory; no sync before the file is put in place); 29's rest (the
+  reader's /slice key - Link-protocol.md is 59.8 KB: split first); 4.31
+  and 4.32 closed when fpcBookManager 30 is built. ui-design.md 126.7 KB.
+- Here: project_check's one problem is the clone's (external/FastMM5);
+  pasdoc_check 0. No Delphi, no FPC.
+
+## Zip 751 (on top of zip 750): the settings file synced, a failed save tried again - book-server.md 4.28's rest
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD NEEDED (demos/common/uLink).
+NOT COMPILED. Files: demos/common/uLink.pas,
+demos/BookManager/src/uManager.pas, notes/ui-design.md,
+notes/book-server.md, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-08 03:24: "next 3" - taken as the three that need
+  nothing of him: this (751), 4.29's rest (752), the notes split (753).
+- uLink.LinkReplaceFile syncs the new file first: LinkFsync (libc's
+  fsync declared here - NOT Posix.Unistd, whose `sleep` would take the
+  place of the Sleep(100)s of this unit; Posix.Base is now used on every
+  POSIX system for `libc` and `_PU`), Windows FlushFileBuffers.
+- uManager: FUnsaved / FUnsavedAt - SaveSettings that fails is tried
+  again by tmPeersTimer every half minute; the status line says so
+  (ui-design.md, 3 lines: 126.8 KB).
+- Details, what is not known and what to see: book-server.md 1h.
+
+## Zip 752 (on top of zip 751): the reader's /slice key from the system's random source - book-server.md 4.29's rest
+NO PACKAGE REBUILD. No .dproj. EpubReader only (demos/common untouched
+by THIS zip - but it carries 744 - 751, whose uLink asks for the STEAM
+REBUILD). NOT COMPILED. Files: demos/EpubReader/src/uStreamBook.pas,
+notes/book-server.md, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The second of the owner's "next 3" (03:24). TWebSliceServer.Create:
+  FKey := LinkNonce (it was a GUID's digits). One line; the key's form
+  is as before. Link-protocol.md NOT touched (it says "K made each run"
+  only) - so its split was not needed first, as zip 748 thought.
+- book-server.md 4.22 - 4.30: NOTHING LEFT TO BUILD; 4.31, 4.32 close
+  when fpcBookManager 30 is built; 4.33 is what the two differ in by
+  design. book-server.md is 60 KB: SPLIT IN ZIP 753.
+- TO SEE: a web library's audiobook plays in the reader as before.
+
+## Zip 753 (on top of zip 752): two notes split - book-server-built.md, Web-libraries.md
+NO PACKAGE REBUILD. No .dproj. NOTES ONLY (no source but uVersion's
+number) - but it carries 744 - 752: THE STEAM REBUILD IS THEIRS, and the
+Windows build. Files: notes/book-server.md, notes/book-server-built.md
+(new), notes/Link-protocol.md, notes/Web-libraries.md (new), CLAUDE.md,
+archive/CLAUDE.025, archive/INDEX.md, demos/common/uVersion.pas.
+- The third of the owner's "next 3" (2026-12-08 03:24). Both notes
+  stood at 59.8 KB; moved whole, nothing rewritten:
+  - book-server.md's 1a - 1i (zips 744 - 752, one section a zip) ->
+    notes/book-server-built.md; a stub in their place says which letter
+    is which zip. "book-server.md 1a" anywhere means the new note.
+  - Link-protocol.md's section 10 (web libraries - "not the link" by
+    its own first lines) -> notes/Web-libraries.md, with its number; a
+    stub in its place. The code's comments that say "Link-protocol.md
+    section 10" (uStreamBook, uMain, web/public-slice/README.md) were
+    NOT touched: the stub sends them on.
+- WHERE THINGS STAND: zips 744 - 752 are NINE THAT HAVE MET NO COMPILER
+  (uLink eight times, uManager three, uStreamBook once). 753 alone
+  carries them all. The owner builds on the Mac and "will build
+  Windows"; fpcBookManager's delivery 30 waits for the Pi. NOTHING MORE
+  IS TO BE WRITTEN ON TOP UNTIL HIS MESSAGES COME - there is nothing
+  left of book-server.md 4.22 - 4.30 to write, either.
+- WHAT TO TRY AFTER THE BUILD: each section of book-server-built.md
+  ends in its TO SEE.
+- OWED ELSEWHERE: fpcBookManager 31 - its CLAUDE.md says Windows is no
+  longer tried (he will build there); when its 30 is built, book-
+  server.md 4.31 and 4.32 close and Link-protocol.md 5's /pair row
+  loses "does not read it yet".
+- Here: project_check's one problem is the clone's (external/FastMM5);
+  pasdoc_check 0. No Delphi, no FPC.

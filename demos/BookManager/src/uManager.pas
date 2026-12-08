@@ -254,6 +254,12 @@ type
     FSiteKey: string;
     { An account has it ([Link] Claimed: as the site last said). }
     FSiteClaimed: Boolean;
+    { The settings as they are now could not be written (zip 751,
+      notes/book-server.md 4.28 a): the two-second timer tries again
+      every half minute, the window's closing once more. }
+    FUnsaved: Boolean;
+    { When SaveSettings last failed. }
+    FUnsavedAt: TDateTime;
     { A call to the link site is on its way (one at a time). }
     FSiteBusy: Boolean;
     { When the code shown stops working (0 = none shown). }
@@ -990,7 +996,12 @@ procedure TfrmManager.SaveSettings;
 var
   Ini: TMemIniFile;
   I: Integer;
+  Temp: string;
 begin
+  // written BESIDE the file and put in its place in one step (zip 747,
+  // notes/book-server.md 4.28): UpdateFile wrote BookManager.ini over
+  // itself, and a power cut in the middle left half of it
+  Temp := SettingsFile + '.tmp';
   try
     Ini := TMemIniFile.Create(SettingsFile, TEncoding.UTF8);
     try
@@ -1030,16 +1041,32 @@ begin
         Ini.WriteString('Link', 'Key', FSiteKey);
         Ini.WriteBool('Link', 'Claimed', FSiteClaimed);
       end;
-      Ini.UpdateFile;
       // its owner's only where files have such rights (zip 659): the
-      // tokens and the link site's key are in it
-      LinkPrivateFile(SettingsFile);
+      // tokens and the link site's key are in it. Made empty and made so
+      // FIRST (zip 747): what is then written into it is never anybody
+      // else's to read, and the file put in place brings its rights along
+      TFile.WriteAllText(Temp, '');
+      LinkPrivateFile(Temp);
+      // (Rename: only the name UpdateFile writes to - nothing is read)
+      Ini.Rename(Temp, False);
+      Ini.UpdateFile;
+      LinkReplaceFile(Temp, SettingsFile);
+      FUnsaved := False;
     finally
       Ini.Free;
     end;
   except
     on E: Exception do
-      SetStatus('The settings were not saved: ' + E.Message);
+    begin
+      // (the half-made file is not left beside the settings)
+      System.SysUtils.DeleteFile(Temp);
+      // the change stays in the program and is not in the file: tried
+      // again (tmPeersTimer) - it was lost at the next start, and a
+      // reader paired meanwhile with it (zip 751)
+      FUnsaved := True;
+      FUnsavedAt := Now;
+      SetStatus('The settings were not saved (' + E.Message + ') - BookManager tries again every half minute.');
+    end;
   end;
 end;
 
@@ -2230,6 +2257,9 @@ end;
 
 procedure TfrmManager.tmPeersTimer(Sender: TObject);
 begin
+  // settings that could not be written: again, every half minute
+  if FUnsaved and (Now - FUnsavedAt > 30 / SecsPerDay) then
+    SaveSettings;
   FinderChange(nil);
   // a reader that stopped streaming: not here any more (zip 424); the
   // device row says streaming or inactive (zip 441; FillPhones runs
@@ -3486,14 +3516,15 @@ begin
       for I := 0 to High(Folders) do
       begin
         // as the server lists them (uLink's BooksJson): .epub, any case,
-        // in the folder and its folders
+        // in the folder and its folders - and no dot name, no link (zip
+        // 749: uLink.LinkIsBookFile; the count was more than /books gave)
         N := -2;
         try
           if TDirectory.Exists(Folders[I]) then
           begin
             N := 0;
             for F in TDirectory.GetFiles(Folders[I], '*', TSearchOption.soAllDirectories) do
-              if SameText(ExtractFileExt(F), '.epub') then
+              if LinkIsBookFile(Folders[I], F) then
                 Inc(N);
           end;
         except
@@ -4600,7 +4631,7 @@ var
   Checked: TStringList;
   Files: TArray<string>;
   I, New: Integer;
-  Folder: string;
+  Folder, F: string;
 begin
   if lbPhoneBooks = nil then
     Exit;
@@ -4613,7 +4644,11 @@ begin
   for Folder in LibraryFolders do
     try
       if (Folder <> '') and TDirectory.Exists(Folder) then
-        Files := Files + TDirectory.GetFiles(Folder, '*.epub', TSearchOption.soAllDirectories);
+        // (zip 749: what the server does not list is not offered here -
+        // a Mac's "._Title.epub", a link)
+        for F in TDirectory.GetFiles(Folder, '*.epub', TSearchOption.soAllDirectories) do
+          if LinkIsBookFile(Folder, F) then
+            Files := Files + [F];
     except
       on E: Exception do
         DebugLog('phone: the books in ' + Folder + ' could not be listed - ' + E.Message);
@@ -4878,13 +4913,15 @@ begin
   try
     if TDirectory.Exists(P) then
     begin
+      // (zip 749: a dot name or a link is no book - counted with the
+      // other files, as the server would refuse it)
       for F in TDirectory.GetFiles(P, '*', TSearchOption.soAllDirectories) do
-        if SameText(ExtractFileExt(F), '.epub') then
+        if LinkIsBookFile(P, F) then
           Files := Files + [F]
         else
           Inc(Other);
     end
-    else if SameText(ExtractFileExt(P), '.epub') and FileExists(P) then
+    else if LinkIsBookFile('', P) and FileExists(P) then
       Files := Files + [P]
     else
       Inc(Other);

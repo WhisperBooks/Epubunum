@@ -1971,7 +1971,11 @@ UI changes belong in notes/ui-design.md").
    2026-12-06 17:35: "Still no books listed ... They're not in the
    standard place as a book library folder has been added" - it offered
    the fetch folder's only), newest first; a folder that cannot be read
-   now is left out. BUILT 0.0.700, not compiled.
+   now is left out. BUILT 0.0.700, not compiled. Both tabs count, list
+   and send only what the server lists (zip 749, book-server.md 4.24):
+   no name that begins with a dot, no file that is a link. Settings
+   that cannot be written: the status line says so, and that it is
+   tried again every half minute (zip 751).
 2. **Account...** (the link site) is on the EpubBuilder row of the
    Creator tab - since 0.0.636 it is also what lets READERS pair by
    ticket, so its place there misleads (the owner asked "The account

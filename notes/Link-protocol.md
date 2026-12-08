@@ -50,7 +50,7 @@ Constants (uLink.pas unless said):
 | LINK_PAIR_TRIES | 5 | wrong codes that end a code |
 | LINK_PAIR_WAIT / _MAX | 30 s / 1 hour | the wait after a code ended by wrong codes, doubled each time up to the most (forgotten an hour after the last wait ended - zip 659) |
 | LINK_PAIR_SHOW_MS | 10 s | a code still good is shown again on the server at most this often (zip 659) |
-| LINK_TICKET_TRIES / _ALL | 5 / 30 | tickets the site refused in a minute from one address / from all before 429 (zip 659) |
+| LINK_TICKET_TRIES / _ALL | 5 / 30 | tickets the site refused in a minute from one address / from all before 429 (zip 659; counted before the site is asked - zip 746) |
 | LINK_BOOKS_MS | 15 s | /books' "books" kept this long (zip 659) |
 | LINK_BOOKS_DEPTH | 32 | folder levels /books walks (zip 659) |
 | LINK_BODY_MAX | 64 KiB | most of a body that is no upload kept by the Delphi server (zip 659) |
@@ -86,8 +86,8 @@ Constants (uLink.pas unless said):
   only when its owner gave one. A reader SHOWS a program by its nick,
   else its name (uLink's LinkPeerShown); nothing finds a program by it -
   the id and the name stay as above. BookManager: Library > "Shown to
-  readers as" ([Link] Nick), at once. bookmanagerd: OWED (its admin's
-  Rename changes the NAME today).
+  readers as" ([Link] Nick), at once. bookmanagerd: its admin program's
+  "Shown to readers as" and `--nick` (its deliveries 21 - 22).
 - App names: `BookManager`, `EpubReader`, `EpubBuilder`.
 
 ## 3. Announcements (UDP 47820)
@@ -249,17 +249,18 @@ announcements). So:
 - A call that is not /upload needs NO BODY: everything is in the address.
   THE DELPHI SERVER (zip 659) keeps at most 64 KiB of one and drops the
   rest, takes at most 100 connections at a time and hangs up on a caller
-  that sends nothing for 2 minutes. bookmanagerd does NONE of these yet
-  (fphttpserver reads a body whole, takes any number of connections and
-  waits for ever - `notes/book-server.md` 3 and 4.12): a client must not
-  count on either behaviour.
+  that sends nothing for 2 minutes. bookmanagerd refuses a body over
+  1 MB unread (its delivery 28; a multipart form of any size, 29) and
+  hangs up on a request that sends nothing for 30 s, but takes any
+  number of connections (`notes/book-server.md` 3 and 4.12): a client
+  must not count on either behaviour.
 
 ### Calls
 
 | Call | Token | Answer |
 | --- | --- | --- |
 | GET /info | no | `{"link":2,"app":..,"name":..,"nick":<when given>,"id":..,"paired":..,"ticket":<takes link-site tickets>}`; with `?client=ID&nonce=N` (link 2, section 12a) "paired" is whether it holds a pairing with ID, and then `"proof"` proves it, with `"session"` and `"lasts"` (12b, zip 692); without them (link 1) "paired" is whether the X-Link-Token sent is good. A link 2 client sends NO token here |
-| POST /pair?client=NAME&id=ID | no | `id` (zip 697; bookmanagerd sends it already): the caller's id - the token is kept under it (a UUID; anything else is taken as no id, and the token is kept under NAME as before). The server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (its wrong codes kept; shown again on the server at most every 10 s - zip 659); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works or an hour has passed since the last wait ended (zip 659) |
+| POST /pair?client=NAME&id=ID | no | `id` (zip 697; bookmanagerd sends it already, and its own /pair reads it since its delivery 30): the caller's id - the token is kept under it (a UUID; anything else is taken as no id, and the token is kept under NAME as before). The server shows a code (OnPairCode); `{"ok":true,"message":"Type the code ... shows"}`. While a code is still good the SAME code stays (its wrong codes kept; shown again on the server at most every 10 s - zip 659); 429 for 30 s after a code was ended by wrong codes, doubled each time up to an hour, until a pairing works or an hour has passed since the last wait ended (zip 659) |
 | POST /pair/confirm?client=NAME&id=ID&code=NNNNNN | no | `{"ok":true,"token":"<32 hex>"}` - kept as token=ID when /pair gave the id (zip 697), else token=NAME; 403 wrong code (5 wrong = the code ends: "ask again"), none offered / run out, "the connection was refused on <app>" |
 | POST /pair/ticket?client=ID&ticket=T[&nonce=N] | no | pairing by the link site (with `nonce`, link 2 - 12c, zip 695: answered `{"ok":true,"proof":..}`, no token; 403 "the link site gave no secret" from a site of before): EpubBuilder (BookManager its client), BookManager since zip 636 (a reader its client - 6b); 404 when the server is in no account; 403 at once, and not counted, for a ticket that is not 64 characters; 429 after 5 tickets the site refused in a minute from ONE address or 30 from all (zip 659; bookmanagerd 24 - before: 5 from all, anything counted) |
 | GET /space | yes | `{"books":{"folder":..,"free":<bytes>},"audio":{..},"reserve":<bytes>}` |
@@ -304,7 +305,13 @@ what is still open.
 
 /book and /slice answer 404 "no such book" unless the path is an .epub
 that exists and is in one of the server's listed folders (BookManager:
-its fetch folder, all sub folders) or offered to the caller.
+its fetch folder, all sub folders) or offered to the caller. NOT A BOOK
+(zip 744; bookmanagerd 28 - 29), neither listed by /books nor served: a
+name that begins with a dot, a file's or a folder's below a listed
+folder (a Mac's `._Title.epub`); a file that is itself a link (the
+Delphi server, Windows since zip 750; bookmanagerd: any link below a
+book folder). The file opened is the path the server checked, made whole -
+never the text the caller sent (book-server.md 1a).
 
 ## 6. Pairing
 
@@ -578,91 +585,9 @@ TV can do that, and take books through offers only.
 
 ## 10. Web libraries (Public) - beside BookManager
 
-Not BookManager's link: a library of read-along books on the web, read
-by HTTPS byte ranges with nothing set up - no pairing, no token, no
-account. The Apple TV reads it since ReaderTVOS zip 37 (Libraries,
-LibraryChooser, StreamLibrary, RemoteFile, RangeAudio there); the Delphi
-reader on an iPhone / iPad since zip 471 (uStreamBook: WEB_LIBRARIES,
-library:// names, the list, the blocks, the copy kept; uMain: Select
-library, the library shown - the device's own books always shown beside
-it), its audio through its own /slice since zip 472; Android phones,
-tablets and TVs since zip 480 (the same code - only uMain's gates
-opened); the desktop reader since zip 484 (Public and Downloaded; its
-audio through the same /slice, opened by FFmpeg); BookManager there too
-since zip 487 (the link, pairing and streaming; its name the computer's,
-COMPUTERNAME / HOSTNAME). Select library's rows (zip 499, owner 2026-11-30: the paragraph
-above them left no room on a TV): BookManager "Your own books", Public
-"Free older books", Downloaded "Books you've copied here" - the Apple TV's
-chooser may use the same words.
-
-- THE DIRECTORY: the libraries a reader offers. Built in today, one
-  entry - Public: id `public`, a name, a description, its list's
-  address. Later read from the web (publishers' own libraries, some
-  asking for protection - the lending library's open policy question).
-- SELECT LIBRARY replaces "Get books from BookManager": BookManager, a
-  web library, or (the Delphi reader, zip 483 - owner 2026-11-30 05:13)
-  DOWNLOADED: the device's own books, every one read from a file there
-  (downloaded, taken from an offer, sent by the link panel, its own
-  folders), and only there - BookManager and the web libraries then show
-  only their streamed books (id `downloaded`); the choice kept. None chosen yet: BookManager when the
-  reader is paired with one, else Public (a new install - and App
-  Review - sees Public's books at once). BookManager chosen with no
-  paired BookManager on the network opens the link panel.
-- THE LIST, `library.json` (testing: https://public.libunum.com/library.json
-  in the R2 bucket librivox-library; for real it will come from
-  library.epubunum.com - owner 2026-11-29 13:54):
-  `{"library":1,"name":"Public","books":[{"path":"a-scandal-in-bohemia.epub","downloadable":"always","streamable":true},...]}`.
-  `path` is a name beside the list or an https address of its own;
-  `downloadable` / `streamable` as in section 7 (every LibriVox book:
-  always / true - owner 2026-11-29 19:04);
-  `size` (bytes) is optional - a book without one is asked
-  `Range: bytes=0-0` once and its size read from `Content-Range`
-  (`bytes 0-0/27390464`). Title, author and cover come from the book
-  itself, as for BookManager's. A web library is asked for its list only
-  while it is the library shown (nothing goes to the web for a user who
-  never chooses it), again every minute until it answers; the list is
-  kept between runs, its books faint until it has answered this run.
-- A BOOK's name: `library://public/PATH` (PATH URL-encoded), beside
-  BookManager's `bookmanager://ID/PATH`.
-- THE CHOICE kept: the Apple TV's ReaderSettings.library, the Delphi
-  reader's "library" in EpubReader.json (`bookmanager`, `public`; none =
-  the default above).
-- READING: the same 512 KiB blocks as /book, as `GET` with
-  `Range: bytes=a-b` - 206 and exactly those bytes (R2 serves them;
-  Cloudflare does not cache .epub by default - every read is an R2
-  read, 10 M a month free).
-- THE AUDIO: there is no /slice; the player is given an address of the
-  app's own and a loader answers its byte requests with ranges of the
-  book shifted by the stored audio entry's offset (on the Apple TV an
-  AVAssetResourceLoaderDelegate, 512 KiB pieces - one R2 read each). The
-  Delphi reader (zip 472) serves a /slice of its own on 127.0.0.1
-  (47840 - 47849): `http://127.0.0.1:PORT/slice?book=<library:// name,
-  URL-encoded>&offset=N&length=L&type=audio/mp4&key=K` (K made each run),
-  BookManager's /slice's answers (206 + Content-Range, Accept-Ranges),
-  its bytes fetched as 512 KiB Range blocks while the player takes them -
-  every player takes an http address (AVPlayer, Android's MediaPlayer,
-  FFmpeg). Since zip 486 a call is answered from the whole copy in the
-  cache when it is there (the web's blocks took 11 s to the first sound
-  on a desktop with the copy already in); each call logged ("slice:
-  <book> bytes A-B (N) of the audio - from the copy here / the web").
-- THE WEB'S OWN /slice (EpubUnum zip 544): a Cloudflare Worker beside the
-  bucket (web/public-slice) answers `GET /slice?path=P&offset=N&length=L
-  [&type=T]` as BookManager's /slice (section 5): P is the book's path in
-  the list (its key in the bucket), a Range RELATIVE TO THE SLICE (206 +
-  Content-Range), none = 200 and L bytes; no token; CORS allowed. Its
-  address: https://epubunum-public-slice.libunum.workers.dev/slice
-  (deployed 2026-12-01), and https://public.libunum.com/slice once its
-  route is made (zip 545). For readers whose player cannot be
-  given an address of the app's own: ReaderVega on Vega (no server in a
-  React Native app without native code), a web reader on LG / Samsung
-  TVs (notes/OtherPlatforms.md 6a). The Apple TV and the Delphi readers
-  keep their own ways.
-- A BOOK'S IDENTITY is its package's dc:identifier (ReaderTVOS zip 41):
-  the reading place and the Recent time are kept under "id:" + it, so
-  the same book in BookManager's library and Public's is one book. The
-  Delphi readers still key by file name (RecentIndexOf, the index's and
-  covers' MD5 of the name).
-- HTTPS only (Apple's ATS allows plain http on the local network only).
+MOVED in zip 753 to notes/Web-libraries.md, whole and with its number
+(this note had reached 60 KB): library.json, HTTPS byte ranges, the
+reader's own /slice on 127.0.0.1 and its key K, web/public-slice.
 
 ## 11. Open, not in the protocol yet
 
@@ -796,8 +721,9 @@ again once. NOT YET: ReaderTVOS, ReaderVega.
   nonce of the server's for this caller) and `"lasts": <seconds>` (600).
   S stays good while it is used: each call that uses it gives it
   another `lasts`; one unused that long is forgotten. A server keeps at
-  most a few S per caller (the newest 4), and at most 100000 nonces per S
-  (then "session gone"). S is the caller's, not an address's: it is good
+  most a few S per caller - the newest 4 in use, and 4 no call has used
+  yet, counted apart (zip 745, bookmanagerd 28: /info is anybody's to
+  ask) - and at most 100000 nonces per S (then "session gone"). S is the caller's, not an address's: it is good
   at any of the server's addresses. A caller keeps ONE S per server and
   this program run (the newest), whatever asked for it (uLink
   LinkSessionFor / LinkKeepSession - the Delphi reader's proof of 12a,
@@ -912,7 +838,7 @@ again once. NOT YET: ReaderTVOS, ReaderVega.
   delivery 24, Windows has BCrypt, or a small SHA-256 unit of the
   project's own; Swift: CryptoKit's HMAC<SHA256>; Vega (React Native,
   Hermes): no Web Crypto assumed - a small SHA-256 in TypeScript; PHP:
-  hash_hmac. The secure random source: bookmanagerd /dev/urandom
-  (delivery 24); the Delphi programs' tokens come from CreateGUID - what
-  that draws on POSIX is NOT CHECKED. A nonce (uLink.LinkNonce, zip 690)
-  reads /dev/urandom on POSIX; on Windows a GUID's (CoCreateGuid).
+  hash_hmac. The secure random source: /dev/urandom, and on Windows
+  BCryptGenRandom - bookmanagerd (its 24, 29) and the Delphi programs'
+  tokens, codes and nonces (uLink.LinkRandom, zip 748; a GUID's digits
+  only where the system gives none).

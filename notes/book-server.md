@@ -26,6 +26,24 @@ READ BY EYE, NOTHING RUN: no finding here was reproduced, and no fix was
 compiled where it was written. "Seen" is said where the owner's compiler
 or a run has shown something.
 
+THE TWO SERVERS SET SIDE BY SIDE AGAIN, 2026-12-07 (zip 743; the owner
+21:17, of fpcBookManager's delivery 29: "built - check how this compares
+with BookManager ... and update it's notes on this"): bookmanagerd as its
+deliveries 26, 28 and 29 left it (2a - 2c), against uLink's TLinkServer
+and uManager as they are at zip 742 (commit 8c685a5) - the server half
+of uLink.pas read again line by line, uManager's SaveSettings, AskSite
+and its token routines; NOT read again: uLink's client half, the rest of
+uManager. Section 3 is the table; what bookmanagerd mended in 28 and 29
+and the Delphi server still has is 4.22 - 4.30; what the Delphi server
+has and bookmanagerd lacks is 4.31 - 4.33. No code in zip 743. ZIP 744
+is the first of them built: 4.22 - 4.24 (section 1a); ZIP 745: 4.25 (1b);
+ZIP 746: 4.26 and 4.30 (1c); ZIP 747: 4.28 (1d); ZIP 748: 4.29 (1e);
+ZIP 749: 4.24 (1f); ZIP 750: 4.23 on Windows, and 4.27 DECIDED - NO
+(1g); ZIP 751: 4.28's rest (1h); ZIP 752: 4.29's rest (1i).
+ALL OF 744 - 753 BUILT AND TESTED BY THE OWNER (2026-12-08 03:32).
+fpcBookManager's delivery 30 (4.31, 4.32) he pushed as delivered the
+same night (2d).
+
 ## 1. The Delphi server - EpubUnum zip 659
 
 Reviewed at commit eca6598 (zip 658): the server half of uLink.pas, and
@@ -84,6 +102,17 @@ they are queued.
 - The 15 s: a book put into a library folder shows up to 15 s later in
   a reader (they ask every 20 s).
 
+### 1a - 1i. Zips 744 - 752: what was built of 4.22 - 4.30
+
+MOVED in zip 753 to notes/book-server-built.md, whole and with their
+letters. 1a zip 744 (4.22 - 4.24: what is listed and served), 1b 745
+(4.25: sessions), 1c 746 (4.26, 4.30: a ticket counted first; a range's
+N), 1d 747 (4.28: the settings file in one step), 1e 748 (4.29: the
+system's random source), 1f 749 (4.24: the window's lists), 1g 750 (4.23
+on Windows; 4.27 decided, no), 1h 751 (4.28's rest), 1i 752 (4.29's
+rest). ALL BUILT AND TESTED - the owner 2026-12-08 03:32: "I build and
+test incrementally - all up to 753 are tested".
+
 ## 2. The Free Pascal server - fpcBookManager deliveries 24 and 25
 
 Reviewed at its commit 858bafd (delivery 23), all of server/ and common/
@@ -113,19 +142,125 @@ the certificate check took from memory exist. Not seen: the rest of 24
 and 25 compiled; anything of them run; any of it on Windows (WinHTTP,
 MoveFileExW).
 
+### 2a. Delivery 26 - link 2 (2026-12-06)
+
+`notes/Link-protocol.md` 12a - 12c in bookmanagerd: its own SHA-256 and
+HMAC (common/uSha256.pas - FPC 3.2.2 has HMAC for MD5 and SHA-1 only),
+checked against the note's test vectors at every start ("LINK 2 IS OFF"
+and link 1 only when they fail; server/linktest.lpr runs the same
+alone); /info's proof bound to the connection's own address, sessions,
+signed calls and /slice addresses, a ticket with a nonce answered by a
+proof. SEEN WORKING 2026-12-06 16:54 on the Pi (the reader 0.0.695
+paired again by ticket and read its books) - and with it finding 1 of
+section 2, as the code is read: that pairing asked check.php, and every
+call to the site goes through the certificate check - so its good path
+ran on Linux (a certificate that must be REFUSED has not been tried -
+4.18).
+
+### 2b. Delivery 28 - a second review (2026-12-07)
+
+Reviewed at its delivery 27, by another session; this table is from its
+CLAUDE.md, not from that review's own notes.
+
+| # | Found | Changed (delivery 28) |
+|---|---|---|
+| 1 | THE ADMIN PROGRAM SENT ITS TOKEN - AND A TICKET - TO WHATEVER ANSWERED at the address with the server's id (6.1 and 6.2 of this note, in the admin program); and /pair/ticket WITHOUT a nonce answered a token, so a BookManagerAdmin ticket handed on by a stranger made the stranger an admin | The admin program speaks link 2: the server proves the pairing first (the proof checked against the address called), every /admin/ call is signed, a ticket goes with a nonce, the admin token is PROVED and never sent (`POST /admin/adopt`). The server refuses a BookManagerAdmin ticket without a nonce; a reader's of link 1 still gets its token (12d) |
+| 2 | Anybody's /info with a paired id took one of that caller's four sessions: four a second kept the reader out | Sessions no call has used are counted apart (SESSIONS_PENDING 4): they never push out one in use |
+| 3 | A call's nonce was looked for and kept in two steps: two copies of a call sent at once both passed | One lock (SessionUse) |
+| 4 | Tickets were counted after the site had answered: any number sent at once were all asked | Counted before the site is asked, taken back when the ticket was good |
+| 5 | fphttpserver took a body of any Content-Length into memory (it allocates it - up to 2 GB) and waited for a caller for ever (4.12) | A body over 1 MB is refused before it is read; 30 s without a byte ends a request being READ (an answer being written is not timed - a paused player holds it). Any number of connections: still (4.12) |
+| 6 | The command line's token went to whatever answered /info with the server's id on 127.0.0.1 (4.14) | `/info?control=N`: an answer only the server can make (HMAC with the command line's token, bound to the port) before the token goes; else nothing is sent, and said |
+| 7 | A LINK IN A BOOK FOLDER WAS SERVED AS WHAT IT LED TO: one named x.epub to the settings file gave every token to any paired reader. And FPC's FindFirst on Unix follows a link unless faSymLink is asked for, so "a link to a folder is not followed" never worked there | No part of a path below a book folder may be a link (the folder itself may); the walk asks for links and leaves them out. Windows: a reparse point is a link only by its tag (OneDrive's are not) |
+| 8 | A name cut at 80 BYTES could end in half a UTF-8 character: an announcement Swift's JSON refuses whole | Cut at a character |
+| 9 | The 500's clean-up freed the answer's stream twice; the settings were renamed into place on Windows before their bytes were on the disk; two activations at once made the second one's register a 409 - and that a new id (4.13); the admin program's .ini readable by anybody on Unix | The setter alone; FlushFileBuffers; one activation at a time; 0600 / 0700 |
+
+### 2c. Delivery 29 - a third review (2026-12-07)
+
+Reviewed at delivery 28 (its commit 63745b6), every line of server/,
+common/ and admin/, against FPC 3.2.2's own source (fphttpserver,
+httpdefs, fphttpclient, uriparser, the RTL's threads and file search).
+
+| # | Found | Changed (delivery 29) |
+|---|---|---|
+| 1 | ANYBODY COULD FILL THE TEMP FOLDER: fphttpserver takes a body apart before OnRequest (httpdefs InitPostVars) and writes each file of a multipart form to the temp folder - and nothing in FPC 3.2.2 ever deletes it. A megabyte a call, no token, any path | A `multipart/` body is refused before a byte is read; what such a form left is deleted at each call should one come in another way |
+| 2 | A first activation whose answer was lost made the second one's register a 409 - and the 409 made a NEW ID and dropped every pairing, unasked (4.13) | It stops and says so (409 from /admin/site/activate); only `--activate KEY --new-id`, or the admin program's Yes, makes the new id |
+| 3 | After `--port` the command line looked for the running server from the NEW first port, did not find it, said "not running" and changed the settings file behind its back | The settings keep the port listened on ("listening"); it is looked at first - the proof of 2b.6 still decides |
+| 4 | SIGPIPE was never ignored: fphttpserver asks for no signal on Linux and FreeBSD only, fphttpclient and OpenSSL nowhere. On macOS a player hanging up in a book ended the server; started by hand on Linux a reader or the link site could (systemd ignores it for its services) | Ignored at the program's start |
+| 5 | A reader asked to pair - anything that announced itself as one - could answer without end, or a megabyte of "[": fpjson's parser calls itself a level, the thread's stack ended and the program with it. The admin program asks /info of whatever is at an address the same way | Answers are read to a size and no further (64 kB a reader's, 4 MB the others); a JSON text nested deeper than 64 is not parsed |
+| 6 | The admin program threw its kept pairing away on "paired":false - the word of whatever answers at the address, before any proof | Kept; a kept token is offered as an admin token once, and only when it is not a pairing's |
+| 7 | The admin program gave every call 4 s - less than the server gives a reader (5 s + 5 s) or the link site (15 s + 15 s a call): "not reached" of a server that then did what it was asked (4.16 is the rest) | 12 s for the calls that ask a reader, 60 s for those that ask the site |
+| 8 | /book and /slice checked ExpandFileName(path) and opened the path AS SENT - not the same text ("~", a backslash and ".." are taken apart on the way) | The path that was checked is the one opened |
+| 9 | A pairing by code could be kept under any id the caller named (/pair/confirm's `client`, a reader's announced id) - an ADMIN's too, whose right to manage was gone with it (4.1 with roles) | Never under an id that is paired as admin, nor the two ids of the tokens that are no pairings |
+| 10 | A setting that could not be written (a full disk) stayed changed in memory: gone at the next start | Taken back, and the call fails |
+| 11 | `POST /admin/token` without `new=` took the admin token away; `._Title.epub` (a Mac's, on a USB drive) and the books in `.Trash-1000` were listed; two threads started inside their own constructor with FreeOnTerminate; the Bonjour destructor took a late answer of the registration for the deregistration's; "port":1e30 and `Range: bytes=-N` not checked before they were used; /pair, /pair/confirm, /admin/adopt and announcements each logged a line a call - the 1000 lines kept were anybody's to push out; a console that took nothing (text marked in a Windows console window) held every thread that logged; the proof of a signed /admin/ call did not cover its body; tokens and codes from a GUID on Windows; --show / --status made a settings file where there was none | new=1 or new=0, else 400; a name that begins with a dot is neither listed nor served; the threads are started by Free Pascal once they are whole; both answers waited for; checked first; 20 lines a minute for callers without a pairing, /pair once a code; the console written by a thread of its own; `body=<SHA-256>` in the signed address (a server of 29 takes a settings change only from an admin program of 29); BCryptGenRandom; none made |
+
+SEEN 2026-12-07 21:17, the owner: "built" - delivery 29, and 28 under
+it, compile; 21:33, asked where: "BookManager was running on Windows but
+is now MacARM, fpc is on Pi5". So: bookmanagerd 29 COMPILES ON THE PI 5
+(FPC 3.2.2 there). NOT SAID: the admin program (Lazarus), Windows at
+all, and what was run after - ASK before anything of 2b or 2c is called
+seen. The Delphi BookManager now runs on the Mac (Apple silicon).
+
+### 2d. Delivery 30 - what 4.31 and 4.32 asked (2026-12-08; PUSHED AS DELIVERED - b112a72)
+
+Its /pair and /pair/confirm read `id` (a UUID) and keep the pairing
+under it - the first of: /pair/confirm's id=, its client= when that is
+an id (a reader's, 6a), the id /pair was given, client=. One step more
+than uLink's server, which takes /pair's id only: a code asked for by
+one program and typed into another is kept under the one that typed it.
+uNet's two sockets on UDP 47820 set SO_REUSEPORT under `darwin` (not
+built for macOS). The owner pushed it unchanged at 03:24 (b112a72) and
+said at 03:32 that he builds and tests each thing as it comes: TAKEN AS
+BUILT ON THE PI - 4.31 closed, Link-protocol.md 5's /pair row put right
+(zip 754). What he SAW of it (a Delphi reader paired by the code, kept
+under its id) he has not said; 4.32 is in the code and bookmanagerd is
+not built for macOS.
+
 ## 3. Where the two servers differ now
 
-| | BookManager (zip 659) | bookmanagerd (delivery 25) |
+As read 2026-12-07: BookManager at zip 742 - the rows that zips 744 to
+750 changed say so - and bookmanagerd at its delivery 29. "Open" numbers are
+section 4's.
+
+| | BookManager (zips 742, 744 - 751) | bookmanagerd (delivery 29) |
 |---|---|---|
-| A pairing by a ticket is kept under | what the caller says (`client`) | the install id the SITE names |
-| Roles | none: a pairing may call everything | reader / admin |
-| "books" kept for | 15 s | 15 s |
-| A link to a folder | followed (32 deep) | not followed (24 deep) |
-| A body that is no upload | 64 KiB kept | all of it (fphttpserver) |
-| Connections, a silent caller | 100, 2 minutes | no limit |
-| The owner's way out of a code wait | none (it ends by itself) | codePairing off and on |
-| The link site's certificate | checked by the platform | checked since delivery 24 |
-| The settings file | TMemIniFile, 0600 on POSIX | one rename, 0600 from its making |
+| What it is | a window (Windows, macOS, Linux): codes and boxes on its own screen | no screen: its admin program on another computer, its command line (which reaches the running server), a systemd service |
+| Link 2 (Link-protocol 12a - 12c) | yes (zips 690 - 698); its own calls to a reader and to Creator proved and signed too | yes (26); its own calls to a reader are the two pairing calls, which carry no token; the admin program proves the server and signs (28), a body named in the address (29) |
+| Link 1's token | still taken (12d) | still taken; a BookManagerAdmin ticket only with a nonce (28) |
+| A pairing by a ticket is kept under | link 2: the install id the SITE names; link 1: what the caller says (`client`) - 4.1 | the install id the site names, always |
+| A pairing by the code is kept under | the `id` /pair gave (zip 697), else the `client` name | `client` (a reader's id, Link-protocol 6a); /pair's `id` is NOT READ - 4.31 |
+| Roles | none: a pairing may call everything (4.3) | reader / admin; a reader's pairing never takes an admin's id (29) |
+| A caller's sessions | 4 in use, and 4 no call has used yet, apart (zip 745) | the same (28) |
+| A call's nonce | looked for and kept in one step (zip 745) | one step (28) |
+| "books" kept for | 15 s | 15 s; the admin program's count from a list up to 60 s old |
+| Sub folders, links | 32 deep; a linked folder followed (4.9); a file that is a link neither listed nor served (zip 744; Windows zip 750) | 24 deep; no link below a book folder, listed or served (28) |
+| A name that begins with a dot | neither listed nor served (zip 744), nor in its own window's lists (zip 749) | neither (29) |
+| The path opened for /book and /slice | the one that was checked (zip 744) | the one that was checked (29) |
+| Offers, /taken, books sent to a device, Creator | yes | none: /taken says ok false, /upload 507 |
+| A body | 64 KiB kept, the rest dropped; an upload to its .part | over 1 MB refused unread (28); a multipart form refused unread (29); only /admin/config has one |
+| Connections, a silent caller | 100; 2 minutes | no limit (4.12); 30 s while a request is read (28) |
+| A ticket is counted | before the site is asked, taken back when good (zip 746) | the same (28) |
+| The owner's way out of a code wait | none (it ends by itself - 4.4) | codePairing off and on |
+| A code asked for | a box on its screen, again at most every 10 s | in /admin/status, for the admin program to show; logged once a code (29) |
+| Lines a caller without a pairing causes | 200 waiting for the window at most | 20 a minute (29); the console written by its own thread |
+| The link site's certificate | checked by the platform | checked since delivery 24 (Linux: seen, 2a) |
+| The site's 409 at register (it knows the id, the key is lost) | said; nothing changes and nothing offers a way on - the owner's choice (1g) | said; a new id only when asked for (`--new-id`, the admin program's Yes - 29) |
+| The settings file | written beside itself, 0600 from its making, put in place in one step (zip 747); synced first, and a save that fails is said and tried again every half minute (zip 751) | written beside itself, 0600 from its making, synced, one rename (24, 28); a change that cannot be written is taken back (29) |
+| Tokens and codes come from | /dev/urandom; Windows BCryptGenRandom (zip 748) | the same (24, 29) |
+| A token sent (link 1) is compared | TStringList.IndexOfName (4.7) | in constant time, each pairing in turn |
+| Announcements go to | 255.255.255.255, every local network's own broadcast, the direct addresses | 255.255.255.255, the main address's network taken as a /24, the direct addresses - 4.33 |
+| UDP 47820 beside another listener | SO_REUSEADDR, and SO_REUSEPORT on a Mac (zip 739) | SO_REUSEADDR only: on a Mac it could not listen beside a reader or BookManager - 4.32 |
+| Bonjour | Windows (dnsapi.dll) | Windows (uBonjour's TBonjourAdvert ported); Linux by an Avahi file it prints (`--avahi`) |
+| Answers it reads from a reader | 32 MiB, /info 64 KiB (zip 660) | 64 kB; JSON nested 64 deep at most (29) |
+| /book from an offset past the end | from 0 (X-Link-Offset says so) | the same, on purpose (section 2, row 11) |
+| A 500 | the exception's text (4.8) | the same |
+
+The same in both, read again: the pairing code's rules (one code while it
+is good, five wrong codes end it, the wait doubled to an hour and
+forgotten an hour after), a ticket of 64 characters or 403 uncounted, 5 a
+minute an address and 30 for all, /slice's window and its checks,
+`Connection: close`, link 2's texts and test vectors, a name made one
+line of 80 characters.
 
 ## 4. Open - recommendations not done
 
@@ -194,26 +329,36 @@ MoveFileExW).
 11. A device that relays BOTH calls (the reader's /pair and
     /pair/confirm) still gets between the server and a reader that shows
     a code: plain HTTP, nothing of the reader's is checked (2 above).
-12. fphttpserver reads a body whole into memory, takes any number of
-    connections and waits for ever (its README's "Not yet known").
-13. Activation: the site's 409 on Register makes a NEW ID and drops
-    every pairing without a question (uActivate) - it should ask, or be
-    an option of its own.
-14. The command line sends its token to whatever answers /info with the
-    server's id on 127.0.0.1 (uControl.RunningPort): another user of the
-    same computer who holds a port of the ten gets it.
+12. fphttpserver takes ANY NUMBER OF CONNECTIONS, a thread each, and a
+    header line of any length; an answer being written is never timed
+    out. The rest of this finding was closed in delivery 28 (2b.5: a
+    body over 1 MB refused unread, 30 s for a request being read) and 29
+    (2c.1: a multipart body refused unread).
+13. (Closed in delivery 29 - 2c.2: the site's 409 on Register no longer
+    makes a new id unasked. Delivery 28 had closed the two activations
+    at once that led to it - 2b.9.)
+14. (Closed in delivery 28 - 2b.6: the command line sends its token only
+    to a server that has proved it is the server.)
 15. Two listeners on UDP 47820 of one computer (the admin program's
     Find beside the server): a reader's unicast announcement reaches one
     of them only.
-16. The admin program calls from its window's thread (4 s a call).
+16. The admin program calls from its window's thread: 4 s a call - and
+    since delivery 29 (2c.7) 12 s for a call that makes the server ask a
+    reader, 60 s for one that makes it ask the link site. The window
+    waits that long; a thread for the calls is the cure.
 17. No tests: UrlDecode, QueryValue, ParseByteRange, CleanId, JInt,
     SplitSite and MayGet are small and guard what callers send - fpcunit.
-18. The certificate check: never run. TO SEE: Activate and "Pair through
-    my account" as before on Windows and the Pi; with "siteUrl" a host
-    whose certificate is its own or another's (badssl.com has both) the
-    call says "the link site was not trusted: ...". macOS not tried; a
-    test site named by its address in digits is refused (a name is
-    checked).
+    (server/linktest.lpr, delivery 26, checks the hashes only.) And no
+    build but the owner's: deliveries 28 and 29 were two reviews' fixes
+    on top of each other before either met a compiler - a job that
+    builds both programs and runs linktest at every push was offered
+    with 29, not answered.
+18. The certificate check: its good path ran on Linux (2a, read from the
+    code, not said by the owner). NOT SEEN: a certificate REFUSED - with
+    "siteUrl" a host whose certificate is its own or another's
+    (badssl.com has both) the call says "the link site was not trusted:
+    ..."; Windows (WinHTTP) at all; macOS. A test site named by its
+    address in digits is refused (a name is checked).
 19. READER_TOKEN_LEAST (16) is a guess at what readers send: a reader
     that paired before and now gets "no token ... or one too short"
     says it was wrong.
@@ -227,7 +372,65 @@ MoveFileExW).
     week (Connection: close; the window stream): `tools/test_link.py`
     run against BOTH - /book from an offset, /slice's edges, a body of
     1 MB on /pair, a line break in `client` - would have shown findings
-    1, 4 and 6 of section 1.
+    1, 4 and 6 of section 1. A THIRD AND A FOURTH TIME by 2026-12-07:
+    zip 697's `id` in /pair never reached bookmanagerd (31), and what
+    its deliveries 28 and 29 mended never reached uLink (22 - 30; zip 744
+took 22 - 24 over, zip 745 took 25). To
+    the test's list: a path with ".." through a linked folder, a link
+    named x.epub, `._x.epub`, two copies of one signed call at once,
+    forty /info calls with a paired id while that reader lists,
+    /pair?client=NAME&id=ID then /info?client=ID.
+
+### Found by setting the two side by side (2026-12-07, zip 743) - the Delphi server
+
+What bookmanagerd mended in its deliveries 28 and 29 (2b, 2c) and
+TLinkServer still has, read in uLink.pas at zip 742. Zip 743 changed
+nothing: each is the owner's to choose, and a change to uLink is built
+and run on every program that has it. ZIP 744 BUILT 22 - 24 (1a), ZIP
+745 BUILT 25 (1b), ZIP 746 BUILT 26 AND 30 (1c), ZIP 747 BUILT 28 (1d),
+ZIP 748 BUILT 29 (1e), ZIP 749 BUILT 24 (1f), ZIP 750 BUILT 23 (1g),
+ZIP 751 THE REST OF 28 (1h), ZIP 752 THE REST OF 29 (1i); 27 is
+decided - no. NOTHING OF 22 - 30 IS LEFT TO BUILD.
+
+22. (Closed in zip 744 - 1a: the path opened is the path checked; a #0
+    refused.)
+23. (Closed in zips 744 and 750 - 1a, 1g: a file that is itself a
+    link, Windows too.)
+24. (Closed in zips 744 and 749 - 1a, 1f: a name that begins with a
+    dot is not listed, served, counted, shown or sent.)
+25. (Closed in zip 745 - 1b: link 2's sessions.)
+26. (Closed in zip 746 - 1c: a ticket is counted before the site is
+    asked.)
+27. (DECIDED 2026-12-08 03:23, the owner: "4.27 - No" - 1g.b. The
+    site's 409 at register is said in its words; BookManager offers no
+    new id. Not to be asked again.)
+28. (Closed in zips 747 and 751 - 1d, 1h: written beside itself, synced,
+    put in place in one step; a failed save tried again.)
+29. (Closed in zips 748 and 752 - 1e, 1i: tokens, codes, nonces and the
+    reader's /slice key from the system's random source.)
+30. (Closed in zip 746 - 1c: `Range: bytes=-N`.)
+
+NOT READ - Indy's and System.JSON's source are not in the repository, so
+whether these three of bookmanagerd's are BookManager's too is not
+known: a hung-up caller's SIGPIPE on the Mac and Linux (2c.4); whether
+any part of a body goes anywhere but the stream CreatePostStream gives
+(2c.1); how deep System.JSON's parser goes into a nested text (2c.5 -
+TLinkFinder parses every datagram, and BookManager a reader's answers up
+to 32 MiB).
+
+### Found by setting the two side by side - the Free Pascal server
+
+OWED TO fpcBookManager (its own repository, a delivery of its own):
+
+31. (Closed in fpcBookManager's delivery 30 - 2d: its /pair and
+    /pair/confirm read `id`.)
+32. UDP 47820 ON A MAC: bookmanagerd sets SO_REUSEPORT under `darwin`
+    since its delivery 30 (2d) - NOT SEEN: it is not built for macOS.
+33. What BookManager does that bookmanagerd does not, by design so far
+    (its README's "Not built yet"): announcements to every local
+    network's own broadcast (it takes the main address's as a /24),
+    Bonjour from the server itself on Linux and macOS, offers and books
+    sent to a device, Creator, covers.
 
 ## 5. The reader - EpubUnum zip 660
 

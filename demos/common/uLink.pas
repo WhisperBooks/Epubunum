@@ -144,8 +144,13 @@ const
   { How long a link 2 session lasts unused, s (zip 692, Link-protocol 12b):
     each call that uses it gives it this long again. }
   LINK_SESSION_LASTS = 600;
-  { The sessions a server keeps per caller (the newest). }
+  { The sessions IN USE a server keeps per caller (the newest). }
   LINK_SESSIONS_PER_CLIENT = 4;
+  { The sessions no call has used yet that a server keeps per caller
+    (zip 745): counted apart - /info is anybody's to ask, and with one
+    count for both a stranger's /info pushed out the session a reader was
+    using (notes/book-server.md 4.25). }
+  LINK_SESSIONS_PENDING = 4;
   { The nonces a session takes: then it is gone (the caller proves itself
     again) - a server's memory is not filled by one caller. }
   LINK_SESSION_NONCES_MAX = 100000;
@@ -234,6 +239,9 @@ type
     Tick: UInt64;
     { The nonces used with it. }
     Nonces: TDictionary<string, Byte>;
+    { A call with a good proof has used it (zip 745): until then it is
+      one of LINK_SESSIONS_PENDING, and gives way to no session in use. }
+    Proved: Boolean;
     { An empty one. }
     constructor Create;
     { Frees the nonces. }
@@ -301,7 +309,9 @@ type
     FTakesTickets: Boolean;
     { Backing field of Nick (under FLock). }
     FNick: string;
-    { Tickets refused since FTicketSince. }
+    { Tickets sent to the site since FTicketSince that were refused, or
+      are not answered yet (zip 746: counted before the site is asked,
+      taken back for a good one). }
     FTicketWrong: Integer;
     { When the minute FTicketWrong counts in began. }
     FTicketSince: TDateTime;
@@ -349,8 +359,8 @@ type
     { When OnPairCode was last told of the code offered (ms; under
       FLock). }
     FPairShownTick: UInt64;
-    { Tickets refused since FTicketSince, by the address they came from
-      (under FLock). }
+    { The same count as FTicketWrong, by the address the tickets came
+      from (under FLock). }
     FTicketFrom: TDictionary<string, Integer>;
     { The link 2 sessions given, by session (under FLock; zip 692). }
     FSessions: TObjectDictionary<string, TLinkSession>;
@@ -381,8 +391,18 @@ type
       (AToken's; "offers", zip 441). }
     function BooksJson(const AToken: string): string;
     { The file APath may be sent to the holder of AToken: an EPUB in an
-      output folder, or one offered to it (zip 441). }
-    function MayGet(const APath, AToken: string): Boolean;
+      output folder, or one offered to it (zip 441). Not one whose name,
+      or a folder's on the way down from the output folder, begins with a
+      dot; not a file that is itself a link (macOS, Linux); not a path
+      with a #0 in it (zip 744).
+      @param(APath  the path as the caller sent it)
+      @param(AToken  the caller's token)
+      @param(AFull  the path that was looked at, whole - THE ONE TO OPEN,
+        never APath: ExpandFileName takes ".." out as text, the system
+        follows a linked folder first and goes up from where it leads
+        (zip 744); '' when the answer is False)
+      @returns(whether it may be sent) }
+    function MayGet(const APath, AToken: string; out AFull: string): Boolean;
     { The announcement (a line of JSON). }
     function Announcement: string;
     { The value of AToken's line (BookManager: the program's id) when it
@@ -398,18 +418,30 @@ type
       token=id lines, as /pair/confirm and /pair/ticket keep them; zip 690
       - /info's proof); '' when none. Any thread. }
     function TokenOfClient(const AClient: string): string;
-    { A new link 2 session for AClient (zip 692): kept, the oldest of its
-      sessions beyond LINK_SESSIONS_PER_CLIENT and every one unused for
-      LINK_SESSION_LASTS forgotten. Any thread.
+    { A new link 2 session for AClient (zip 692): kept, and every one
+      unused for LINK_SESSION_LASTS forgotten. It is one no call has used
+      yet: the oldest of AClient's such beyond LINK_SESSIONS_PENDING go -
+      never one in use (zip 745). Any thread.
       @returns(the session - a nonce) }
     function NewSession(const AClient: string): string;
     { The pairing's token a link 2 session stands for, when ASession is
-      AClient's and still lasts (it lasts LINK_SESSION_LASTS again);
-      ANonce ('' = none - a /slice, or only looked at) taken as used.
-      Any thread.
-      @param(AErr  why not: "session gone", "not paired", "used again")
+      AClient's and still lasts. ONLY LOOKED AT (zip 745): the session
+      is not given its time again and no nonce is taken - that is
+      SessionUse's, after the call's proof was good. Any thread.
+      @param(AErr  why not: "session gone", "not paired")
       @returns(the token; '' = not) }
-    function SessionToken(const ASession, AClient, ANonce: string; out AErr: string): string;
+    function SessionToken(const ASession, AClient: string; out AErr: string): string;
+    { A call with a good proof uses the session ASession of AClient (zip
+      745), all under one lock: ANonce is looked for AND kept ('' = none
+      - a /slice), the session lasts LINK_SESSION_LASTS again and counts
+      as in use - the oldest of AClient's in use beyond
+      LINK_SESSIONS_PER_CLIENT go, never this one. Before, the nonce was
+      looked for under one lock and kept under another (two copies of a
+      call sent at once both passed), and the session was given its time
+      again before the proof was checked. Any thread.
+      @param(AErr  why not: "session gone", "used again")
+      @returns(False when the call is refused) }
+    function SessionUse(const ASession, AClient, ANonce: string; out AErr: string): Boolean;
     { The token a call's link 2 proof stands for (zip 692, Link-protocol
       12b): X-Link-Id / -Session / -Nonce / -Proof over the method and the
       target as sent, or a /slice's id / session / proof in its address.
@@ -899,6 +931,19 @@ function LinkBroadcastTargets: TArray<string>;
   extension). }
 function LinkKindOf(const AFileName: string): string;
 
+{ Whether the file AFile, found below the folder ATop, is a book as
+  /books lists them and /book serves them (zip 749): an .epub (any
+  case), no name on the way from ATop to it that begins with a dot (a
+  Mac's "._Title.epub", ".Trash-1000"), and not itself a link
+  (LinkIsFileLink). For whoever walks a library folder by itself -
+  BookManager's window did, and showed, sent and offered what the server
+  refuses.
+  @param(ATop  the folder walked ('' = only the file's own name is
+    looked at))
+  @param(AFile  the file, its whole path)
+  @returns(True when it is a book) }
+function LinkIsBookFile(const ATop, AFile: string): Boolean;
+
 { A name a caller gave, safe to keep, show and write to a settings file
   (zip 659): one line - a control character is a blank - of at most 80
   characters.
@@ -913,9 +958,10 @@ function LinkTidy(const AText: string): string;
   @returns(64 lower-case hex digits) }
 function LinkHmac(const AKey, AText: string): string;
 
-{ A nonce (zip 690): 32 lower-case hex digits from the system's secure
-  random source (/dev/urandom; a GUID's on Windows, or where that cannot
-  be read).
+{ A nonce (zip 690) - and since zip 748 a pairing's token too: 32
+  lower-case hex digits from the system's secure random source
+  (/dev/urandom; Windows: BCryptGenRandom - a GUID's before zip 748, as
+  still where the system gives none).
   @returns(the nonce) }
 function LinkNonce: string;
 
@@ -1080,6 +1126,19 @@ function LinkLooksWhole(const AFileName: string): Boolean;
   @param(AFileName  the file) }
 procedure LinkPrivateFile(const AFileName: string);
 
+{ Puts the file ATemp in the place of AFileName in one step (zip 747): a
+  settings file is written beside itself and then put there - written
+  over itself, a power cut in the middle left half a file, and the
+  tokens and the link site's key were gone with the other half. Whoever
+  reads AFileName finds the old file or the new one, whole. Both in one
+  folder. ATemp's bytes are asked onto the disk first (zip 751: fsync,
+  FlushFileBuffers - after a power cut the name was the new file's and
+  the bytes could be nobody's). Raises EOSError when it cannot be put
+  there (ATemp stays).
+  @param(ATemp  the file just written)
+  @param(AFileName  the file it becomes; need not be there yet) }
+procedure LinkReplaceFile(const ATemp, AFileName: string);
+
 implementation
 
 uses
@@ -1087,7 +1146,8 @@ uses
   // Android's RTL has no statvfs (declared below, from its libc: Posix.Base's
   // libc names the library)
   {$IF Defined(POSIX) and not Defined(ANDROID)} Posix.SysStatvfs, {$ENDIF}
-  {$IFDEF ANDROID} Posix.Base, {$ENDIF}
+  // (and since zip 751 fsync, on every POSIX system)
+  {$IFDEF POSIX} Posix.Base, {$ENDIF}
   // chmod (LinkPrivateFile)
   {$IFDEF POSIX} Posix.SysStat, {$ENDIF}
   System.IOUtils, System.StrUtils, System.DateUtils, System.NetEncoding, System.Diagnostics, System.Math,
@@ -1443,6 +1503,7 @@ function ParseByteRange(const ARange: string; ALength: Int64; out AFirst, ALast:
 var
   S, A, B: string;
   P: Integer;
+  N: Int64;
 begin
   Result := False;
   AFirst := 0;
@@ -1462,10 +1523,15 @@ begin
   B := Trim(Copy(S, P + 1, MaxInt));
   if A = '' then
   begin
-    // the last N bytes
-    AFirst := ALength - StrToInt64Def(B, 0);
-    if AFirst < 0 then
-      AFirst := 0;
+    // the last N bytes - N looked at before anything is taken from the
+    // length with it (zip 746: the least Int64 wrapped round)
+    N := StrToInt64Def(B, 0);
+    if N <= 0 then
+      Exit;
+    if N >= ALength then
+      AFirst := 0
+    else
+      AFirst := ALength - N;
   end
   else
   begin
@@ -1731,34 +1797,65 @@ begin
   Result := LinkHex(THashSHA2.GetHMACAsBytes(Data, Key));
 end;
 
-function LinkNonce: string;
+{$IFDEF MSWINDOWS}
+{ bcrypt.dll's BCryptGenRandom under a name of its own (zip 748): ACount
+  random bytes into ABuffer; 0 = done. With AFlags 2
+  (BCRYPT_USE_SYSTEM_PREFERRED_RNG) it takes no algorithm (nil). Windows
+  7 and later.
+  @param(AAlgorithm  nil)
+  @param(ABuffer  where the bytes go)
+  @param(ACount  how many)
+  @param(AFlags  2)
+  @returns(0 when the bytes are there) }
+function LinkWinRandom(AAlgorithm: Pointer; ABuffer: PByte; ACount, AFlags: Cardinal): Integer; stdcall;
+  external 'bcrypt.dll' name 'BCryptGenRandom';
+{$ENDIF}
+
+{ ACount bytes of the system's secure random source (zip 748,
+  notes/book-server.md 4.29): /dev/urandom on Linux, macOS, Android and
+  iOS, BCryptGenRandom on Windows. What a pairing's token, a pairing
+  code and a nonce are made of: a GUID - which they came from - is
+  promised to be unique, not to be a secret.
+  @param(ACount  how many)
+  @returns(the bytes; nil when the system gave none) }
+function LinkRandom(ACount: Integer): TBytes;
+{$IFDEF POSIX}
 var
-  G: TGUID;
-  {$IFDEF POSIX}
-  Bytes: TBytes;
   F: TFileStream;
-  {$ENDIF}
+{$ENDIF}
 begin
-  Result := '';
+  Result := nil;
+  if ACount < 1 then
+    Exit;
+  SetLength(Result, ACount);
+  {$IFDEF MSWINDOWS}
+  if LinkWinRandom(nil, @Result[0], Cardinal(ACount), 2) <> 0 then
+    Result := nil;
+  {$ENDIF}
   {$IFDEF POSIX}
-  // the system's secure random source (Linux, macOS, Android, iOS)
   try
     F := TFileStream.Create('/dev/urandom', fmOpenRead or fmShareDenyNone);
     try
-      SetLength(Bytes, 16);
-      if F.Read(Bytes[0], 16) = 16 then
-        Result := LinkHex(Bytes);
+      if F.Read(Result[0], ACount) <> ACount then
+        Result := nil;
     finally
       F.Free;
     end;
   except
-    Result := '';
+    Result := nil;
   end;
   {$ENDIF}
-  if Result <> '' then
-    Exit;
-  // Windows (CoCreateGuid: 122 random bits from the system's generator),
-  // or /dev/urandom not read
+end;
+
+function LinkNonce: string;
+var
+  Bytes: TBytes;
+  G: TGUID;
+begin
+  Bytes := LinkRandom(16);
+  if Length(Bytes) = 16 then
+    Exit(LinkHex(Bytes));
+  // the system gave none: a GUID's digits, as before zip 748
   G := TGUID.NewGuid;
   Result := LowerCase(G.ToString.Replace('{', '').Replace('}', '').Replace('-', ''));
 end;
@@ -2096,6 +2193,45 @@ begin
     SetLength(Result, 80);
 end;
 
+{$IFDEF POSIX}
+{ libc's fsync under a name of its own (zip 751; Posix.Unistd has it,
+  and a sleep that would take Sleep's place in this unit): what was
+  written to the open file AHandle is on its disk when it returns.
+  @param(AHandle  the open file)
+  @returns(0 when done) }
+function LinkFsync(AHandle: Integer): Integer; cdecl; external libc name _PU + 'fsync';
+{$ENDIF}
+
+procedure LinkReplaceFile(const ATemp, AFileName: string);
+var
+  Handle: THandle;
+begin
+  // the new file's bytes on the disk before its name is (zip 751,
+  // notes/book-server.md 4.28 b); a file that cannot be opened for it is
+  // put in place as before
+  Handle := FileOpen(ATemp, fmOpenReadWrite or fmShareDenyNone);
+  if Handle <> INVALID_HANDLE_VALUE then
+  try
+    {$IFDEF MSWINDOWS}
+    FlushFileBuffers(Handle);
+    {$ENDIF}
+    {$IFDEF POSIX}
+    LinkFsync(Integer(Handle));
+    {$ENDIF}
+  finally
+    FileClose(Handle);
+  end;
+  {$IFDEF MSWINDOWS}
+  // (RenameFile does not take a file's place on Windows)
+  if not MoveFileEx(PChar(ATemp), PChar(AFileName), MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH) then
+    RaiseLastOSError;
+  {$ELSE}
+  // rename(2): the name is the new file's from one moment to the next
+  if not System.SysUtils.RenameFile(ATemp, AFileName) then
+    RaiseLastOSError;
+  {$ENDIF}
+end;
+
 procedure LinkPrivateFile(const AFileName: string);
 {$IFDEF POSIX}
 var
@@ -2226,12 +2362,22 @@ begin
     Result := '';
 end;
 
-{ A new 6-digit pairing code. From a GUID's random bits, as the tokens
-  are: Random is a small generator seeded with the time, which whoever
-  knows about when the program started can follow. }
+{ A new 6-digit pairing code. From the system's secure random source, as
+  the tokens are (LinkRandom, zip 748; a GUID's first bits where the
+  system gives none): Random is a small generator seeded with the time,
+  which whoever knows about when the program started can follow. }
 function NewPairCode: string;
+var
+  Bytes: TBytes;
+  N: Cardinal;
 begin
-  Result := Format('%.6d', [Integer(TGUID.NewGuid.D1 mod 1000000)]);
+  Bytes := LinkRandom(4);
+  if Length(Bytes) = 4 then
+    N := Cardinal(Bytes[0]) or (Cardinal(Bytes[1]) shl 8) or (Cardinal(Bytes[2]) shl 16) or
+      (Cardinal(Bytes[3]) shl 24)
+  else
+    N := TGUID.NewGuid.D1;
+  Result := Format('%.6d', [Integer(N mod 1000000)]);
 end;
 
 { A sub folder path made safe ('a/b' -> 'a' + delimiter + 'b'). }
@@ -2248,6 +2394,85 @@ begin
   end;
   if (Result <> '') and (Result[1] = PathDelim) then
     Delete(Result, 1, 1);
+end;
+
+{ Whether AFile is itself a link (zip 744): a link named x.epub in a
+  library folder was listed and served as whatever it led to - the
+  settings file, with every token, too. A linked FOLDER is still gone
+  into (a library on a linked SD card - notes/book-server.md 4.9); this
+  is asked of the book's own file. macOS, Linux, Android, iOS: lstat.
+  Windows (zip 750 - the owner 2026-12-08 03:23: "Will build Windows";
+  as bookmanagerd's uLibrary does): the file's own entry (FindFirstFile)
+  is a reparse point whose tag is a link's - a symbolic link (A000000C),
+  a junction (A0000003), WSL's link (A000001D). OneDrive's files are
+  reparse points of other tags and stay books. An entry that cannot be
+  read there is no book: True.
+  @param(AFile  the file, its whole path)
+  @returns(True when it is a link) }
+function LinkIsFileLink(const AFile: string): Boolean;
+{$IFDEF POSIX}
+var
+  M: TMarshaller;
+  Info: _stat;
+begin
+  Result := (lstat(MarshaledAString(M.AsAnsi(AFile, CP_UTF8).ToPointer), Info) = 0) and
+    ((Info.st_mode and S_IFMT) = S_IFLNK);
+end;
+{$ELSE}
+{$IFDEF MSWINDOWS}
+var
+  Data: TWin32FindData;
+  Found: THandle;
+  Tag: Cardinal;
+begin
+  Found := Winapi.Windows.FindFirstFile(PChar(AFile), Data);
+  if Found = INVALID_HANDLE_VALUE then
+    Exit(True);
+  Winapi.Windows.FindClose(Found);
+  // (winnt.h: dwReserved0 is the reparse tag when the attribute is set)
+  Tag := Data.dwReserved0;
+  Result := ((Data.dwFileAttributes and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) and
+    ((Tag = $A000000C) or (Tag = $A0000003) or (Tag = $A000001D));
+end;
+{$ELSE}
+begin
+  Result := False;
+end;
+{$ENDIF}
+{$ENDIF}
+
+{ Whether a part of APath below the folder ATop has a name that begins
+  with a dot (zip 744): the "._Title.epub" a Mac writes beside every file
+  on a volume that is not its own kind is no book, and ".Trash-1000"
+  holds the ones thrown away - neither is listed, so neither is served.
+  @param(ATop  a library folder, whole, with its delimiter at the end)
+  @param(APath  a path that begins with ATop)
+  @returns(True when a file's or a folder's name on the way begins with
+    a dot) }
+function LinkDotBelow(const ATop, APath: string): Boolean;
+var
+  Part: string;
+begin
+  Result := False;
+  for Part in Copy(APath, Length(ATop) + 1, MaxInt).Split([PathDelim]) do
+    if Part.StartsWith('.') then
+      Exit(True);
+end;
+
+function LinkIsBookFile(const ATop, AFile: string): Boolean;
+var
+  Top: string;
+begin
+  Result := False;
+  if not SameText(ExtractFileExt(AFile), '.epub') or ExtractFileName(AFile).StartsWith('.') then
+    Exit;
+  if ATop <> '' then
+  begin
+    Top := IncludeTrailingPathDelimiter(ATop);
+    if AFile.StartsWith(Top) and LinkDotBelow(Top, AFile) then
+      Exit;
+  end;
+  Result := not LinkIsFileLink(AFile);
 end;
 
 { The query value AName of a call: Indy's Params, else read from the query
@@ -2800,8 +3025,10 @@ begin
   Now := TThread.GetTickCount64;
   FLock.Enter;
   try
-    // the ones unused too long go; the caller's oldest beyond the newest
-    // LINK_SESSIONS_PER_CLIENT - 1 (this one makes the last)
+    // the ones unused too long go; of the caller's that no call has used
+    // yet, the oldest beyond the newest LINK_SESSIONS_PENDING - 1 (this
+    // one makes the last). One in use is never pushed out from here (zip
+    // 745): /info is anybody's to ask
     Gone := nil;
     for Pair in FSessions do
       if Now - Pair.Value.Tick > UInt64(LINK_SESSION_LASTS) * 1000 then
@@ -2813,7 +3040,7 @@ begin
       Oldest := '';
       OldestTick := High(UInt64);
       for Pair in FSessions do
-        if Pair.Value.Client = AClient then
+        if (Pair.Value.Client = AClient) and not Pair.Value.Proved then
         begin
           Inc(Count);
           if Pair.Value.Tick < OldestTick then
@@ -2822,9 +3049,9 @@ begin
             Oldest := Pair.Key;
           end;
         end;
-      if (Count >= LINK_SESSIONS_PER_CLIENT) and (Oldest <> '') then
+      if (Count >= LINK_SESSIONS_PENDING) and (Oldest <> '') then
         FSessions.Remove(Oldest);
-    until (Count < LINK_SESSIONS_PER_CLIENT) or (Oldest = '');
+    until (Count < LINK_SESSIONS_PENDING) or (Oldest = '');
     FSessions.Add(Result, TLinkSession.Create);
     FSessions[Result].Client := AClient;
     FSessions[Result].Tick := Now;
@@ -2833,7 +3060,7 @@ begin
   end;
 end;
 
-function TLinkServer.SessionToken(const ASession, AClient, ANonce: string; out AErr: string): string;
+function TLinkServer.SessionToken(const ASession, AClient: string; out AErr: string): string;
 var
   Session: TLinkSession;
   Now: UInt64;
@@ -2854,6 +3081,35 @@ begin
       AErr := 'session gone';
       Exit;
     end;
+  finally
+    FLock.Leave;
+  end;
+  // found by the caller's id, never by a name (12b). Nothing of the
+  // session is changed here (zip 745): the proof is not checked yet
+  Result := TokenOfClient(AClient);
+  if Result = '' then
+    AErr := 'not paired';
+end;
+
+function TLinkServer.SessionUse(const ASession, AClient, ANonce: string; out AErr: string): Boolean;
+var
+  Session: TLinkSession;
+  Pair: TPair<string, TLinkSession>;
+  Key, Oldest: string;
+  Now, OldestTick: UInt64;
+  Count: Integer;
+begin
+  Result := False;
+  AErr := '';
+  Key := LowerCase(ASession);
+  Now := TThread.GetTickCount64;
+  FLock.Enter;
+  try
+    if not FSessions.TryGetValue(Key, Session) or (Session.Client <> LowerCase(AClient)) then
+    begin
+      AErr := 'session gone';
+      Exit;
+    end;
     if ANonce <> '' then
     begin
       if Session.Nonces.ContainsKey(LowerCase(ANonce)) then
@@ -2864,29 +3120,39 @@ begin
       // one caller does not fill this program's memory: proved again
       if Session.Nonces.Count >= LINK_SESSION_NONCES_MAX then
       begin
-        FSessions.Remove(LowerCase(ASession));
+        FSessions.Remove(Key);
         AErr := 'session gone';
         Exit;
       end;
+      // looked for and kept under the one lock: of two copies of a call
+      // sent at once, one finds it here
+      Session.Nonces.Add(LowerCase(ANonce), 0);
     end;
-  finally
-    FLock.Leave;
-  end;
-  // found by the caller's id, never by a name (12b)
-  Result := TokenOfClient(AClient);
-  if Result = '' then
-  begin
-    AErr := 'not paired';
-    Exit;
-  end;
-  FLock.Enter;
-  try
-    if FSessions.TryGetValue(LowerCase(ASession), Session) then
+    Session.Tick := Now;
+    if not Session.Proved then
     begin
-      Session.Tick := Now;
-      if ANonce <> '' then
-        Session.Nonces.AddOrSetValue(LowerCase(ANonce), 0);
+      Session.Proved := True;
+      // one more in use: the caller's oldest in use beyond the newest
+      // LINK_SESSIONS_PER_CLIENT go - never this one
+      repeat
+        Count := 0;
+        Oldest := '';
+        OldestTick := High(UInt64);
+        for Pair in FSessions do
+          if Pair.Value.Proved and (Pair.Value.Client = Session.Client) then
+          begin
+            Inc(Count);
+            if (Pair.Key <> Key) and (Pair.Value.Tick < OldestTick) then
+            begin
+              OldestTick := Pair.Value.Tick;
+              Oldest := Pair.Key;
+            end;
+          end;
+        if (Count > LINK_SESSIONS_PER_CLIENT) and (Oldest <> '') then
+          FSessions.Remove(Oldest);
+      until (Count <= LINK_SESSIONS_PER_CLIENT) or (Oldest = '');
     end;
+    Result := True;
   finally
     FLock.Leave;
   end;
@@ -2926,9 +3192,9 @@ begin
         AErr := 'not paired';
         Exit;
       end;
-      // the session and the token without the nonce first: a wrong proof
-      // uses no nonce up
-      Result := SessionToken(Session, Client, '', AErr);
+      // the session and the token only looked at first: a wrong proof
+      // uses no nonce up and keeps no session alive (zip 745)
+      Result := SessionToken(Session, Client, AErr);
       if Result = '' then
         Exit;
       Want := LinkCallProof(Result, Session, Nonce, ARequestInfo.Command, Target);
@@ -2938,7 +3204,9 @@ begin
         AErr := 'not paired';
         Exit;
       end;
-      Result := SessionToken(Session, Client, Nonce, AErr);
+      // the proof is good: the nonce looked for and kept in one step
+      if not SessionUse(Session, Client, Nonce, AErr) then
+        Result := '';
       Exit;
     end;
     // a player's /slice: in its address (a player sets no headers)
@@ -2952,7 +3220,7 @@ begin
         AErr := 'not paired';
         Exit;
       end;
-      Result := SessionToken(Session, Client, '', AErr);
+      Result := SessionToken(Session, Client, AErr);
       if Result = '' then
         Exit;
       Want := LinkSliceProof(Result, Session, QueryValue(ARequestInfo, 'path'), QueryValue(ARequestInfo,
@@ -2961,7 +3229,10 @@ begin
       begin
         Result := '';
         AErr := 'not paired';
-      end;
+      end
+      // a slice has no nonce: the session is in use, and lasts again
+      else if not SessionUse(Session, Client, '', AErr) then
+        Result := '';
     end;
   except
     // (a target that is not text): refused
@@ -2978,7 +3249,7 @@ begin
   if AHeaders.Values['X-Link-Session'] = '' then
     Exit;
   Result := SessionToken(AHeaders.Values['X-Link-Session'], LowerCase(SafeClient(AHeaders.Values['X-Link-Id'])),
-    '', Err);
+    Err);
 end;
 
 function TLinkServer.TokenOfClient(const AClient: string): string;
@@ -3139,26 +3410,48 @@ begin
   end;
 end;
 
-function TLinkServer.MayGet(const APath, AToken: string): Boolean;
+function TLinkServer.MayGet(const APath, AToken: string; out AFull: string): Boolean;
 var
-  F, Full, Id: string;
+  F, Full, Top, Id: string;
   I: Integer;
+  IsLink: Boolean;
 begin
   Result := False;
-  if not SameText(ExtractFileExt(APath), '.epub') or not FileExists(APath) then
+  AFull := '';
+  // (a #0: the system reads a name to its first #0, ExtractFileExt the
+  // whole text - "Notes.txt" + #0 + ".epub" was an .epub here and
+  // Notes.txt to FileExists and TFileStream - zip 744)
+  if (Pos(#0, APath) > 0) or not SameText(ExtractFileExt(APath), '.epub') then
     Exit;
+  // the path whole, and from here on THIS text only - what is looked at
+  // is what is opened (zip 744: FileExists and TFileStream had the path
+  // as it came, with its ".." for the system to walk)
   Full := ExpandFileName(APath);
+  if not FileExists(Full) then
+    Exit;
+  IsLink := LinkIsFileLink(Full);
   FLock.Enter;
   try
-    for F in FOutputs do
-      if (F <> '') and StartsText(IncludeTrailingPathDelimiter(ExpandFileName(F)), Full) then
-        Exit(True);
+    if not IsLink then
+      for F in FOutputs do
+        if F <> '' then
+        begin
+          Top := IncludeTrailingPathDelimiter(ExpandFileName(F));
+          if StartsText(Top, Full) and not LinkDotBelow(Top, Full) then
+          begin
+            AFull := Full;
+            Exit(True);
+          end;
+        end;
     // offered to this caller (zip 441), from wherever it is
     Id := FTokens.Values[AToken];
     if Id <> '' then
       for I := 0 to FOffers.Count - 1 do
         if SameText(FOffers.Names[I], Id) and SameFileName(ExpandFileName(FOffers.ValueFromIndex[I]), Full) then
+        begin
+          AFull := Full;
           Exit(True);
+        end;
   finally
     FLock.Leave;
   end;
@@ -3181,6 +3474,11 @@ var
     Full: string;
   begin
     if not SameText(ExtractFileExt(AFile), '.epub') then
+      Exit;
+    // no book: a name that begins with a dot (a Mac's "._Title.epub"),
+    // a file that is itself a link - what MayGet does not serve is not
+    // listed (zip 744)
+    if ExtractFileName(AFile).StartsWith('.') or LinkIsFileLink(AFile) then
       Exit;
     Full := ExpandFileName(AFile);
     if Seen.IndexOf(Full) >= 0 then
@@ -3223,7 +3521,9 @@ var
       Exit;
     try
       for D in TDirectory.GetDirectories(ADir) do
-        Walk(D, AFolder, ADepth - 1);
+        // (not a folder whose name begins with a dot: .Trash-1000 - zip 744)
+        if not ExtractFileName(D).StartsWith('.') then
+          Walk(D, AFolder, ADepth - 1);
     except
       // not to be read: the next
     end;
@@ -3352,6 +3652,10 @@ var
   NamedId, Secret, PairNonce: string;
   TicketOk: TLinkTicketCheck;
   Good: Boolean;
+  // (zip 746: the minute a ticket was counted in, and whether its
+  // address was counted too - for taking a good one back)
+  TicketSince: TDateTime;
+  TicketCounted: Boolean;
   Said: string;
   RequestEvent: TLinkRequestEvent;
   Took, WriteSecs: Double;
@@ -3382,6 +3686,8 @@ var
   // (zip 697: the id a program pairing by code gave; not ClientId - a
   // closure queued above may hold that one)
   PairId, PairName: string;
+  // (zip 744: the path MayGet looked at - the one /book and /slice open)
+  Checked: string;
 begin
   Doc := LowerCase(ARequestInfo.Document);
   Token := ARequestInfo.RawHeaders.Values['X-Link-Token'];
@@ -3590,7 +3896,8 @@ begin
           Why := '';
           FPairCode := '';
           FPairBurnt := 0;
-          Token := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').Replace('-', '').ToLower;
+          // (zip 748: from the system's random source, not a GUID's digits)
+          Token := LinkNonce;
           if Client = '' then
             Client := FPairClient;
           // kept under the id the program gave when it asked (zip 697),
@@ -3660,9 +3967,22 @@ begin
         SendError(AResponseInfo, 403, 'the ticket is not good');
         Exit;
       end;
+      // link 2 (zip 695, Link-protocol 12c): the caller's nonce - it gets
+      // a proof, never the token. (Looked at before the ticket is counted
+      // - zip 746: what is not sent to the site counts for nothing)
+      PairNonce := LowerCase(QueryValue(ARequestInfo, 'nonce'));
+      if (PairNonce <> '') and not LinkIsNonce(PairNonce) then
+      begin
+        SendError(AResponseInfo, 403, 'the nonce is not one');
+        Exit;
+      end;
       // each ticket looked at is a call to the site: not without end -
       // LINK_TICKET_TRIES refused a minute for one address,
-      // LINK_TICKET_TRIES_ALL for all of them
+      // LINK_TICKET_TRIES_ALL for all of them. COUNTED HERE, BEFORE THE
+      // SITE IS ASKED, and taken back below for a good one (zip 746: it
+      // was counted when the site had answered - any number of tickets
+      // sent at once were all under the limit, and all asked)
+      TicketCounted := False;
       FLock.Enter;
       try
         if SecondsBetween(Now, FTicketSince) >= 60 then
@@ -3671,23 +3991,32 @@ begin
           FTicketWrong := 0;
           FTicketFrom.Clear;
         end;
+        TicketSince := FTicketSince;
         if not FTicketFrom.TryGetValue(Caller, I) then
           I := 0;
         Ended := (FTicketWrong >= LINK_TICKET_TRIES_ALL) or (I >= LINK_TICKET_TRIES);
+        if not Ended then
+        begin
+          Inc(FTicketWrong);
+          // (more addresses than are counted apart: the count of all
+          // holds them)
+          if FTicketFrom.ContainsKey(Caller) then
+          begin
+            FTicketFrom[Caller] := I + 1;
+            TicketCounted := True;
+          end
+          else if FTicketFrom.Count < 64 then
+          begin
+            FTicketFrom.Add(Caller, 1);
+            TicketCounted := True;
+          end;
+        end;
       finally
         FLock.Leave;
       end;
       if Ended then
       begin
         SendError(AResponseInfo, 429, 'too many tickets refused: wait a minute');
-        Exit;
-      end;
-      // link 2 (zip 695, Link-protocol 12c): the caller's nonce - it gets
-      // a proof, never the token
-      PairNonce := LowerCase(QueryValue(ARequestInfo, 'nonce'));
-      if (PairNonce <> '') and not LinkIsNonce(PairNonce) then
-      begin
-        SendError(AResponseInfo, 403, 'the nonce is not one');
         Exit;
       end;
       Why := '';
@@ -3705,22 +4034,25 @@ begin
       end;
       if not Good then
       begin
-        FLock.Enter;
-        try
-          Inc(FTicketWrong);
-          // (more addresses than are counted apart: the count of all
-          // holds them)
-          if FTicketFrom.TryGetValue(Caller, I) then
-            FTicketFrom[Caller] := I + 1
-          else if FTicketFrom.Count < 64 then
-            FTicketFrom.Add(Caller, 1);
-        finally
-          FLock.Leave;
-        end;
+        // (it is counted already)
         if Why = '' then
           Why := 'the ticket is not good';
         SendError(AResponseInfo, 403, Why);
         Exit;
+      end;
+      // a good ticket counts for nothing: taken back - unless the minute
+      // it was counted in is over, and its counts with it
+      FLock.Enter;
+      try
+        if FTicketSince = TicketSince then
+        begin
+          if FTicketWrong > 0 then
+            Dec(FTicketWrong);
+          if TicketCounted and FTicketFrom.TryGetValue(Caller, I) and (I > 0) then
+            FTicketFrom[Caller] := I - 1;
+        end;
+      finally
+        FLock.Leave;
       end;
       if PairNonce <> '' then
       begin
@@ -3766,7 +4098,8 @@ begin
         Client := SafeClient(Named);
       if Client = '' then
         Client := ARequestInfo.RemoteIP;
-      Token := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').Replace('-', '').ToLower;
+      // (zip 748: from the system's random source, not a GUID's digits)
+      Token := LinkNonce;
       FLock.Enter;
       try
         FTokens.Add(Token + '=' + Client);
@@ -3833,12 +4166,12 @@ begin
       Path := QueryValue(ARequestInfo, 'path');
       Offset := StrToInt64Def(QueryValue(ARequestInfo, 'offset'), 0);
       RangeLen := StrToInt64Def(QueryValue(ARequestInfo, 'length'), -1);
-      if not MayGet(Path, Token) then
+      if not MayGet(Path, Token, Checked) then
       begin
         SendError(AResponseInfo, 404, 'no such book');
         Exit;
       end;
-      F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+      F := TFileStream.Create(Checked, fmOpenRead or fmShareDenyWrite);
       Size := F.Size;
       if (Offset < 0) or (Offset > Size) then
         Offset := 0;
@@ -3877,7 +4210,7 @@ begin
       // (offset > 0, TLinkClient.Download's .part) would get the book's
       // FIRST bytes for its last - the right size, the wrong content
       F.Free;
-      Window := TLinkWindowStream.Create(Path, Offset, Size - Offset);
+      Window := TLinkWindowStream.Create(Checked, Offset, Size - Offset);
       AResponseInfo.ResponseNo := 200;
       AResponseInfo.ContentType := 'application/epub+zip';
       AResponseInfo.CustomHeaders.Values['X-Link-Size'] := IntToStr(Size);
@@ -3894,12 +4227,12 @@ begin
       Path := QueryValue(ARequestInfo, 'path');
       Offset := StrToInt64Def(QueryValue(ARequestInfo, 'offset'), -1);
       RangeLen := StrToInt64Def(QueryValue(ARequestInfo, 'length'), -1);
-      if not MayGet(Path, Token) then
+      if not MayGet(Path, Token, Checked) then
       begin
         SendError(AResponseInfo, 404, 'no such book');
         Exit;
       end;
-      Size := TFile.GetSize(Path);
+      Size := TFile.GetSize(Checked);
       // (two numbers of a caller are never added before they are
       // checked: Offset + RangeLen wrapped round for a huge offset and
       // passed - zip 659)
@@ -3916,7 +4249,7 @@ begin
       // stream to its end)
       if ParseByteRange(ARequestInfo.RawHeaders.Values['Range'], RangeLen, RangeFirst, RangeLast) then
       begin
-        Window := TLinkWindowStream.Create(Path, Offset + RangeFirst, RangeLast - RangeFirst + 1);
+        Window := TLinkWindowStream.Create(Checked, Offset + RangeFirst, RangeLast - RangeFirst + 1);
         AResponseInfo.ResponseNo := 206;
         AResponseInfo.CustomHeaders.Values['Content-Range'] := Format('bytes %d-%d/%d', [RangeFirst, RangeLast,
           RangeLen]);
@@ -3924,7 +4257,7 @@ begin
       end
       else
       begin
-        Window := TLinkWindowStream.Create(Path, Offset, RangeLen);
+        Window := TLinkWindowStream.Create(Checked, Offset, RangeLen);
         AResponseInfo.ResponseNo := 200;
         AResponseInfo.ContentLength := RangeLen;
       end;

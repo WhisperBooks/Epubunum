@@ -3089,7 +3089,9 @@ var
   B: TIdSocketHandle;
 begin
   inherited Create;
-  FKey := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').Replace('-', '').ToLower;
+  // (zip 752: from the system's random source - uLink.LinkNonce, 32 hex
+  // digits as before; it was a GUID's digits)
+  FKey := LinkNonce;
   FHttp := TIdHTTPServer.Create(nil);
   FHttp.OnCommandGet := CommandGet;
   FHttp.ParseParams := True;

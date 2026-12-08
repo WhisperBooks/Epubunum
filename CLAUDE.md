@@ -74,6 +74,13 @@ never closed - only a part of it was, and it says which.
   ffmpeg-dev-NN-, whisper-dev-NN-), only the files changed since the
   previous zip, paths from the repository root, each saying what it goes
   on top of. A number is never reused (a corrected zip gets the next).
+- THE OWNER BUILDS AND TESTS EACH ZIP AS IT COMES (2026-12-08 03:32: "I
+  build and test incrementally - all up to 753 are tested" - said after
+  he had been asked for a build four times in a night of "next"s): "NEXT"
+  AFTER A ZIP MEANS IT BUILT AND WAS RIGHT; what is wrong he says. Never
+  ask him for a build before going on, never count "zips not compiled",
+  never hold work back for one. Each zip still says what is not known
+  until it is built - once, in its own summary.
 - THE SUMMARY'S FIRST LINE says "NO PACKAGE REBUILD" or the banner, and
   names any .dproj in the zip. The banner, exactly - a blank line, then
 
@@ -363,7 +370,10 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   `notes/book-server.md` (zip 659: the code review of both book servers
   - TLinkServer and fpcBookManager's bookmanagerd; zip 660: the reader's
   side of the link - every finding, what was changed, what is OPEN; a
-  finding closed moves out of its "Open", one re-opened says why),
+  finding closed moves out of its "Open", one re-opened says why; its
+  1a - 1i, what zips 744 - 752 built, are `notes/book-server-built.md`
+  since zip 753, and Link-protocol's section 10 is
+  `notes/Web-libraries.md`),
   `notes/Vega.md` (zip 532: Vega OS - the devices, the decision, the SDK
   on the Mac, Developer Mode, the stick by TCP/IP, what a Vega reader
   needs read in Amazon's docs first), `notes/ui-design.md` (zip 564:
@@ -641,7 +651,14 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 (DONE in session 31 - their text as it stood: archive/CLAUDE.024: 0 a5
 STORAGE (669 - 689) and 0 a4 LINK 2 (690 - 698, bookmanagerd 26). Left of
 them: tools/test_link.py against BOTH servers (book-server.md 4.21);
-Android's own Download to and the TVs' storage rows (ui-design 7).)
+Android's own Download to and the TVs' storage rows (ui-design 7). SINCE
+ZIP 743: what bookmanagerd's deliveries 28 - 29 mended and uLink's server
+still has - book-server.md 4.22 - 4.30; ZIPS 744 - 752 BUILT THEM ALL, AND
+THE OWNER HAS BUILT AND TESTED EVERY ONE (2026-12-08 03:32; each zip's
+section: notes/book-server-built.md); 27 is DECIDED, NO (03:23).
+fpcBookManager's delivery 30 (4.31, 4.32) he pushed as delivered
+(b112a72). NOTHING OF THE COMPARISON IS LEFT TO DO but 4.33, the
+features bookmanagerd lacks by design.)
 
 0. SESSION 29 (the owner, 2026-12-03 20:18): "Assuming no issues next
    time Android, if issues - fix those then Android."
@@ -1316,18 +1333,82 @@ archive/CLAUDE.025 in zip 741.)
 (Zip 741 - the session 33 handover: moved to archive/CLAUDE.025 in zip
 742.)
 
-## Zip 742 (on top of zip 741): notes/book-details.md - for its own session
-NO PACKAGE REBUILD. No .dproj. Nothing to build (notes only; uVersion 742).
-Files: notes/book-details.md (new), CLAUDE.md, archive/CLAUDE.025,
-archive/INDEX.md, demos/common/uVersion.pas.
-- The owner 18:58 (Storyteller tried on the IdeaPad - Armada's page:
-  covers, narrator, genres, synopsis): "How can we do that?"; 19:01 "All
-  that including synopsis"; 19:02 "We'll do this in a new session - just
-  write up a notes/book-details.md". "Next" 0 a2 points to it.
-- Side work this evening, NOT in the repository: Storyteller's compose
-  file on the IdeaPad (the CUDA 13.1 image; its whisper-cli needed a
-  driver newer than 580 - "the provided PTX was compiled with an
-  unsupported toolchain"; nvidia-driver-595 advised, Secure Boot's MOK
-  enrolment).
+(Zip 742 - notes/book-details.md, written up for a session of its own:
+moved to archive/CLAUDE.025 in zip 743.)
 
-Last number used: 742
+(Zip 743 - notes/book-server.md, the two servers side by side again
+(bookmanagerd 29 against zip 742; 4.22 - 4.33 new): moved to
+archive/CLAUDE.025 in zip 744.)
+
+(Zip 744 - what the library lists and serves, book-server.md 4.22 - 4.24
+(the path opened is the one checked, no file that is a link, no dot
+names; NOT COMPILED): moved to archive/CLAUDE.025 in zip 745.)
+
+(Zip 745 - link 2's sessions, book-server.md 4.25 (unused ones counted
+apart, SessionUse; NOT COMPILED): moved to archive/CLAUDE.025 in zip
+746.)
+
+(Zip 746 - a ticket counted before the site is asked, a range's N,
+book-server.md 4.26 and 4.30 (NOT COMPILED): moved to archive/CLAUDE.025
+in zip 747.)
+
+(Zip 747 - BookManager.ini written beside itself and put in place in
+one step, book-server.md 4.28 (uManager.SaveSettings,
+uLink.LinkReplaceFile; NOT COMPILED): moved to archive/CLAUDE.025 in zip
+748.)
+
+(Zip 748 - tokens, codes and nonces from the system's random source,
+book-server.md 4.29 (uLink.LinkRandom; NOT COMPILED): moved to
+archive/CLAUDE.025 in zip 749.)
+
+(Zip 749 - BookManager's window counts, lists and sends what the server
+lists, book-server.md 4.24 (uLink.LinkIsBookFile, uManager; NOT
+COMPILED): moved to archive/CLAUDE.025 in zip 750.)
+
+(Zip 750 - a file's link on Windows, book-server.md 4.23
+(uLink.LinkIsFileLink: FindFirstFile, the reparse tag; NOT COMPILED), and
+4.27 DECIDED, NO - the owner 2026-12-08 03:23, who WILL BUILD ON WINDOWS:
+moved to archive/CLAUDE.025 in zip 751.)
+
+(Zip 751 - the settings file synced before it is put in place, a failed
+save tried again every half minute, book-server.md 4.28's rest
+(uLink.LinkReplaceFile / LinkFsync, uManager.FUnsaved; NOT COMPILED):
+moved to archive/CLAUDE.025 in zip 752.)
+
+(Zip 752 - the reader's /slice key from the system's random source,
+book-server.md 4.29's rest (uStreamBook: FKey := LinkNonce; NOT
+COMPILED): moved to archive/CLAUDE.025 in zip 753.)
+
+(Zip 753 - two notes split: book-server.md's 1a - 1i to
+notes/book-server-built.md, Link-protocol.md's section 10 to
+notes/Web-libraries.md, a stub in each place: moved to
+archive/CLAUDE.025 in zip 754. ITS "NINE THAT HAVE MET NO COMPILER" WAS
+WRONG - see zip 754.)
+
+## Zip 754 (on top of zip 753): zips 744 - 753 are built and tested - the notes put right
+NO PACKAGE REBUILD. No .dproj. NOTES ONLY (no source but uVersion's
+number). Files: CLAUDE.md, notes/book-server.md,
+notes/book-server-built.md, notes/Link-protocol.md (5: the /pair row),
+archive/CLAUDE.025, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-08 03:32: "I build and test incrementally - all up
+  to 753 are tested". The notes of 744 - 753 said "NOT COMPILED", counted
+  the zips and held work back for a build he had done each time; he was
+  asked for it at 746, 747, 748 and 750. A STANDING RULE now (under "THE
+  SUMMARY'S FIRST LINE"): "next" means the zip built and was right.
+- Put right: book-server.md (intro, the 1a - 1i stub, 2d, 4.31 closed,
+  4.32 said as it is), book-server-built.md's first paragraph (the
+  sections under it are left as written - they say how each zip stood
+  when it was made), "Next" above.
+- fpcBookManager: he pushed its delivery 30 as delivered (b112a72,
+  03:24) - taken as built on the Pi; Link-protocol.md 5's /pair row
+  says bookmanagerd reads `id`. OWED THERE, with its next delivery: its
+  CLAUDE.md's "NOT COMPILED" of 30, and "Windows is no longer where
+  either is tried" (he "will build Windows", 03:23).
+- NOT SAID BY HIM: on which machines 744 - 753 were tested (the lines
+  that are Windows' alone - 747 MoveFileEx, 748 BCryptGenRandom, 750
+  FindFirstFile - are compiled only there).
+- THE COMPARISON WITH bookmanagerd (zip 743 on) IS DONE: book-server.md
+  4.22 - 4.32 are closed or decided; 4.33 lists what bookmanagerd lacks
+  by design. What is next is "Next, in this order" above, as before it.
+
+Last number used: 754
