@@ -500,3 +500,162 @@ archive/CLAUDE.025, archive/INDEX.md, demos/common/uVersion.pas.
   loses "does not read it yet".
 - Here: project_check's one problem is the clone's (external/FastMM5);
   pasdoc_check 0. No Delphi, no FPC.
+
+## Zip 754 (on top of zip 753): zips 744 - 753 are built and tested - the notes put right
+NO PACKAGE REBUILD. No .dproj. NOTES ONLY (no source but uVersion's
+number). Files: CLAUDE.md, notes/book-server.md,
+notes/book-server-built.md, notes/Link-protocol.md (5: the /pair row),
+archive/CLAUDE.025, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-08 03:32: "I build and test incrementally - all up
+  to 753 are tested". The notes of 744 - 753 said "NOT COMPILED", counted
+  the zips and held work back for a build he had done each time; he was
+  asked for it at 746, 747, 748 and 750. A STANDING RULE now (under "THE
+  SUMMARY'S FIRST LINE"): "next" means the zip built and was right.
+- Put right: book-server.md (intro, the 1a - 1i stub, 2d, 4.31 closed,
+  4.32 said as it is), book-server-built.md's first paragraph (the
+  sections under it are left as written - they say how each zip stood
+  when it was made), "Next" above.
+- fpcBookManager: he pushed its delivery 30 as delivered (b112a72,
+  03:24) - taken as built on the Pi; Link-protocol.md 5's /pair row
+  says bookmanagerd reads `id`. OWED THERE, with its next delivery: its
+  CLAUDE.md's "NOT COMPILED" of 30, and "Windows is no longer where
+  either is tried" (he "will build Windows", 03:23).
+- NOT SAID BY HIM: on which machines 744 - 753 were tested (the lines
+  that are Windows' alone - 747 MoveFileEx, 748 BCryptGenRandom, 750
+  FindFirstFile - are compiled only there).
+- THE COMPARISON WITH bookmanagerd (zip 743 on) IS DONE: book-server.md
+  4.22 - 4.32 are closed or decided; 4.33 lists what bookmanagerd lacks
+  by design. What is next is "Next, in this order" above, as before it.
+
+## Zip 755 (on top of zip 754): the debug log kept to its limit when it cannot be renamed
+NO PACKAGE REBUILD. No .dproj.
+
+    =====> STEAM REBUILD NEEDED <=====
+
+EpubReader, EpubBuilder and BookManager - demos/common/uDebugLog.pas is
+in all three (and it matters on Windows). Files: demos/common/uDebugLog.pas,
+demos/common/uVersion.pas, demos/EpubReader/README.md, CLAUDE.md,
+archive/CLAUDE.025, archive/INDEX.md.
+- FOUND (GitHub, 2026-12-08 11:35: "EpubReader-debug.log may grow without
+  limit"): WriteRaw's limit (zip 397; LogMax since 740) deleted .old,
+  then RenameFile; when the rename was refused it did nothing, and the
+  next line tried again - the file grew for as long as the rename was
+  refused. Windows refuses it while ANY other program has the file open
+  without FILE_SHARE_DELETE: an editor or log viewer left open on it, a
+  virus scanner, a second copy of the program (TFileStream's
+  fmShareDenyNone does not share delete). DebugLogOpen's own rename at a
+  start was let pass the same way: the new run went on at the end of the
+  last run's file. Linux, macOS, Android and iOS rename an open file, so
+  only Windows could grow - but every Windows program (all three).
+- MENDED: MoveToOld (both places) - the rename first; refused, the lines
+  are COPIED to .old (a stream opened fmShareDenyNone, so a file another
+  program writes can be read) and the file EMPTIED IN PLACE (Size := 0);
+  .old not written (a full disk) - emptied all the same. A file that
+  cannot even be opened for writing was never growing (every line failed
+  to open). LogAppend is WriteRaw's old open-append-close.
+- KNOWN, LEFT: a second copy of the program in the middle of its own line
+  when the first empties the file writes at the old end (a run of zeros
+  before it, the file still under the limit - each copy holds the file
+  only while it writes a line). A file kept MAPPED by another program
+  cannot be emptied on Windows (S.Size raises, DebugLog's except takes
+  it) - no editor known to do that.
+- TO SEE (Windows): open EpubReader-debug.log in a program that keeps it
+  open (or a second reader); with LogMax lowered for the try, the log
+  starts again at its head line "(the log went on from ... .old: it had
+  reached N KB)", and .old holds the lines before. Not known until built:
+  TStream.CopyFrom(S, 0) copying the whole file (Delphi's documented
+  meaning of 0).
+- Here: pasdoc_check 0; project_check's one problem is the clone's
+  (external/FastMM5). No Delphi, no FPC.
+
+## Zip 756 (on top of zip 755): one log line per clip played no more
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+demos/common/uVersion.pas, CLAUDE.md, archive/CLAUDE.025,
+archive/INDEX.md.
+- THE OWNER 2026-12-08 11:44 - 11:49: the Shield's log 2.5 MB ("I saw an
+  2.5M on Android and thought it was a little large", "A LOT of
+  repetition"). Not 755's fault (Android renames an open file; 8 MB not
+  reached): a run of 0.0.754, 06:17 - 11:28, 36 774 lines, 2.6 MB - and
+  35 063 of them "clip N: shown (N blocks, N laid out)" (up to 195 a
+  minute): tmPlayTimer wrote it at EVERY clip, though the comment above
+  it (and the "clip N at" line beside it) keep to the first clips of a
+  play and each change of document.
+- MENDED: the "shown" line only with the "clip N at" line (a local
+  Noted). The same log without those lines: 159 KB. Go to clip's and
+  restore word's own "shown" lines (one per jump) kept.
+- NEXT LARGEST in that log, left: "tv: remote key N ignored - held down"
+  (135), the covers' five lines per cover (62 covers), "library: read in
+  its thread" (92).
+- TO SEE: a long read aloud on the Shield - "clip N at" + "clip N:
+  shown" once at Play and once per new document, nothing per clip.
+- Here: pasdoc_check 0; project_check's one problem is the clone's
+  (external/FastMM5). No Delphi, no FPC.
+
+## Zip 757 (on top of zip 756): the iPad's first check - Bonjour asks every interface for the address
+NO PACKAGE REBUILD. No .dproj. Files: demos/common/uBonjour.pas,
+demos/common/uVersion.pas, notes/Link-protocol.md (4.1), CLAUDE.md,
+archive/CLAUDE.025, archive/INDEX.md.
+- SESSION 34 BEGUN (iOS, "Next" 0 a) - the iPad (A16, iPadOS 27.2.1),
+  0.0.756, 2026-12-08 15:31 - 15:36. Book details DECIDED LAST (0 a2).
+- THE BASIC CHECK, SO FAR (the log): the Local Network question - no
+  block; the Pi's bookmanagerd FOUND BY BONJOUR (192.168.1.128) and
+  PAIRED BY THE LINK SITE'S TICKET (the code typed on the site, "no code
+  typed" here) - link 2 proved; 30 books listed, covers read one by one
+  ("Adding books" 33 s, each book 0.5 - 1.7 s over the network), all 30
+  prepared in the background (3.5 min). The old pairing with MONSTER
+  forgotten (id never learnt - 697, as meant). NOT YET: the Mac's
+  BookManager (below), the 6-digit code, a book opened / played /
+  closed, Public, session 33's UI.
+- FOUND: "Mac mini library" heard by Bonjour, resolved to
+  Simons-Mac-mini-4.local.:47821, then "no IPv4 address for it" every
+  3 s for ever - never reached (its 12 books "unavailable"). Resolve
+  asked DNSServiceGetAddrInfo on the interface the browse heard the
+  service on (FIfs), and only IPv4 not 169.254.* is kept. GUESSED, NOT
+  PROVED: the iPad was cabled to the Mac (the build, devicectl) - a
+  network of its own, link-local only; the Mac heard there first, its
+  address asked there only. The Pi, not on the cable, resolved.
+- CHANGED: GetAddrInfo on interface 0 (every interface); the "no IPv4"
+  line now says the interface it was heard on and EVERY answer that came
+  (address, link-local / not IPv4 left out, error, or "nothing in 3 s")
+  - FResSeen. The next log proves or disproves the guess.
+- TO SEE (the iPad, cabled or not): the Mac's BookManager "found ... at
+  192.168.1.x:47821"; or the new "no IPv4" line, to read. Then the rest
+  of the basic check.
+- Here: pasdoc_check 0; project_check's one problem is the clone's
+  (external/FastMM5). No Delphi, no FPC.
+
+## Zip 758 (on top of zip 757): notes only - the iPad's basic check passed; its controls parked
+NO PACKAGE REBUILD. No .dproj. NOTES ONLY (no source but uVersion's
+number). Files: CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- 757 SEEN WORKING (15:43, "All 54 now": both BookManagers' books on the
+  iPad). The log of that run not sent - whether the cable was the cause
+  stays a guess (its "found ... at" line would say).
+- "Next" 0 a: step 1 PASSED (15:49: "I paired it last run", "Book plays
+  fine - tried both servers", "Public also fine"); step 2's first find,
+  Controls on a touch build, and the iPad keyboard (no key reaches the
+  reader) PARKED as 0 a1 - the owner 15:57: "Park - the iOS ecosystem has
+  very specific UI control requirements anyway".
+- What is next: the rest of 0 a step 2 (session 33's UI on the iPad:
+  the menus, a tap beside a box, Closing book, the covers, Themes and
+  Reading modes), then step 3.
+- Here: pasdoc_check 0; project_check's one problem is the clone's
+  (external/FastMM5). No Delphi, no FPC.
+
+## Zip 759 (on top of zip 758): notes only - iOS waits for the Apple TV
+NO PACKAGE REBUILD. No .dproj. NOTES ONLY (no source but uVersion's
+number). Files: CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-08 15:59: "iOS will be a chore. May as well wait for
+  AppleTV to be available again and do them all at once" - "Next" 0 a
+  says so: steps 2 - 3 and 0 a1 wait for the Apple TV, then the iPad and
+  ReaderTVOS together.
+- 758 put "(The Android devices' own run of the column ...)" inside 0
+  a1's last bullet (its edit cut 0 a's step 3 short); put back under step
+  3.
+- What is next: the Android devices' run of ui-design 7's column (the
+  phone, the Shield, the Fire TV Stick) - and ui-design.md caught up
+  first (OWED, with its 64 KB split), since the column is the
+  checklist; then ReaderVega (0 c).
+- Here: pasdoc_check 0; project_check's one problem is the clone's
+  (external/FastMM5). No Delphi, no FPC.

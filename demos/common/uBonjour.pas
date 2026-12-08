@@ -116,6 +116,9 @@ type
     FResAddrs: TArray<string>;
     { The addresses' answer is complete (no more coming). }
     FResDone: Boolean;
+    { Every answer to the address question as it came, for the log (zip
+      757): an address, one left out and why, or an error. }
+    FResSeen: TArray<string>;
     { What was reported last (OnFound only on a change). }
     FSaid: TArray<string>;
     { Waits until the reference's socket has something (or AMs ms, or
@@ -581,7 +584,9 @@ var
   A: string;
 begin
   B := TBonjourBrowser(context);
-  if (errorCode = 0) and (flags and DNS_FLAGS_ADD <> 0) and (address <> nil) then
+  if errorCode <> 0 then
+    B.FResSeen := B.FResSeen + [Format('%s on interface %d', [DnsErrorText(errorCode), interfaceIndex])]
+  else if (flags and DNS_FLAGS_ADD <> 0) and (address <> nil) then
   begin
     // struct sockaddr_in (BSD): sin_len, sin_family, sin_port, sin_addr
     P := PByte(address);
@@ -589,8 +594,16 @@ begin
     begin
       A := Format('%d.%d.%d.%d', [P[4], P[5], P[6], P[7]]);
       if (A <> '0.0.0.0') and not A.StartsWith('169.254.') then
+      begin
         B.FResAddrs := B.FResAddrs + [A];
-    end;
+        B.FResSeen := B.FResSeen + [Format('%s on interface %d', [A, interfaceIndex])];
+      end
+      else
+        B.FResSeen := B.FResSeen + [Format('%s on interface %d (link-local - not used)', [A, interfaceIndex])];
+    end
+    else
+      B.FResSeen := B.FResSeen + [Format('family %d on interface %d (not IPv4 - not used)', [P[1],
+        interfaceIndex])];
   end;
   if flags and DNS_FLAGS_MORE_COMING = 0 then
     B.FResDone := True;
@@ -666,8 +679,12 @@ begin
   end;
   FResAddrs := nil;
   FResDone := False;
-  Err := GGetAddrInfo(Ref, 0, FIfs[AIndex], DNS_PROTOCOL_IPV4, MarshaledAString(UTF8String(FResHost)), AddrReply,
-    Self);
+  FResSeen := nil;
+  // the host's addresses on EVERY interface (0), not only the one the
+  // service was heard on (zip 757: the iPad, cabled to the Mac for its
+  // build, heard the Mac's BookManager first on the cable's own link -
+  // 169.254 addresses only, left out - and never asked on its Wi-Fi)
+  Err := GGetAddrInfo(Ref, 0, 0, DNS_PROTOCOL_IPV4, MarshaledAString(UTF8String(FResHost)), AddrReply, Self);
   if Err <> 0 then
   begin
     DebugLog(Format('bonjour: "%s" at %s:%d - its address not found - %s', [Name, FResHost, FResPort,
@@ -689,7 +706,13 @@ begin
     Addrs := Addrs + [Format('%s:%d', [FResAddrs[I], FResPort])];
   FAddrs[AIndex] := Addrs;
   if Length(Addrs) = 0 then
-    DebugLog(Format('bonjour: "%s" at %s:%d - no IPv4 address for it', [Name, FResHost, FResPort]))
+  begin
+    // what came, so the next miss explains itself (zip 757)
+    if Length(FResSeen) = 0 then
+      FResSeen := ['nothing in 3 s'];
+    DebugLog(Format('bonjour: "%s" at %s:%d (heard on interface %d) - no IPv4 address for it: %s', [Name,
+      FResHost, FResPort, FIfs[AIndex], string.Join('; ', FResSeen)]));
+  end
   else
     DebugLog(Format('bonjour: found "%s" at %s (%s)', [Name, string.Join(', ', Addrs), FResHost]));
 end;

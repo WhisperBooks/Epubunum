@@ -1150,7 +1150,9 @@ volume with less than 1 GB free, books make way until it has. Books
 received from BookManager (its Reader tab) keep the same 1 GB free. The
 settings are written to a temporary file and renamed (a full volume or
 a kill half-way can no longer leave half a library), and the debug log
-goes to `.old` at 8 MB (at most 16 MB in all).
+goes to `.old` at 8 MB (at most 16 MB in all) - on Windows too while
+another program has it open: then it is copied to `.old` and emptied in
+place, as it cannot be renamed.
 
 The start of the log says what the store holds ("store: 180 MB for 32
 book(s) - indexes ..., chapters ..., page layouts ...; covers ...; 6.2 GB

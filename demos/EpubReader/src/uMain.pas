@@ -16273,6 +16273,8 @@ var
   B: TEpubBook;
   T: Double;
   C, I: Integer;
+  { The clip's change is in the log (the first of a play, a new document). }
+  Noted: Boolean;
 begin
   B := EpubUnum1.Book;
   if (B = nil) or (FPlayer = nil) or not FPlaying then
@@ -16284,7 +16286,8 @@ begin
   begin
     // the first clips of a play, and every change of document, in the
     // debug log (a document laid out can take long - Linux)
-    if (FClip < 0) or (B.Clips[C].Document <> View1.Document) then
+    Noted := (FClip < 0) or (B.Clips[C].Document <> View1.Document);
+    if Noted then
       DebugLog(Format('clip %d at %.3f s (document %d)', [C, T, B.Clips[C].Document]));
     FClip := C;
     if B.Clips[C].Document <> View1.Document then
@@ -16298,7 +16301,9 @@ begin
       View1.ScrollToWord(FClipFirst[C], True);
       SyncToc(FClipFirst[C]);
     end;
-    if FClip = C then
+    // with the line above only (zip 756: written at every clip, it was 95 %
+    // of a Shield's log - 35 000 lines, 2.5 MB in five hours of reading)
+    if Noted and (FClip = C) then
       DebugLog(Format('clip %d: shown (%d blocks, %d laid out)', [C, LayoutBlocks, View1.LaidOutBlocks]));
     UpdateControls;
   end;

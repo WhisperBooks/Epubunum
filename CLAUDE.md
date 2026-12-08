@@ -31,7 +31,9 @@ by its sections into notes/ui-design-1.md, -2.md ..., each 64 KB or less,
 ui-design.md then only saying which sections each holds - in the zip that
 takes it past 128 KB, the owner told at the top of the reply
 (tools/project_check.py warns from 112 KB, fails at 128 KB and fails a
-block past 64 KB).
+block past 64 KB). SPLIT IN ZIP 760 (2026-12-08, at 131 KB): four parts,
+notes/ui-design-1.md - -4.md, ui-design.md their index; a part that
+would pass 64 KB is split again.
 A FINDING OR AN ITEM CLOSED AND THEN OPEN AGAIN is marked RE-OPENED with
 the zip and WHY (owner 2026-12-05 10:26: "anything that was earlier
 closed but that is now open again has been re-opened for some unexplained
@@ -110,7 +112,8 @@ never closed - only a part of it was, and it says which.
   `python3 tools/project_check.py` (both 0 problems); an FPC build of
   lib/ and EpubConsole when lib/ changed and FPC is set up.
 
-- EVERY UI CHANGE GOES INTO notes/ui-design.md IN THE SAME ZIP (owner
+- EVERY UI CHANGE GOES INTO notes/ui-design.md - ITS PART, ui-design-N.md
+  since zip 760 (ui-design.md says which holds which section) - IN THE SAME ZIP (owner
   2026-12-04 15:46: "All UI changes belong in notes/ui-design.md - I hope
   you're updating this" - zips 640, 642 and 643 had not; 645 caught up):
   the readers' AND BookManager's (its section 9), with DECIDED / BUILT and
@@ -119,7 +122,7 @@ never closed - only a part of it was, and it says which.
   note when its design is begun. An idea offered and not answered goes
   into ui-design.md 8 ("Offered, not answered"), not only into "Next".
   ui-design.md MAY GROW TO 128 KB (the owner 11:31), then is split into
-  64 KB blocks (2026-12-07 10:49) - the rule at the top.
+  64 KB blocks (2026-12-07 10:49) - the rule at the top; split in zip 760.
 
 ### Project files
 - PULL BEFORE CHANGING A .dproj (fetch again right before - zip 507's
@@ -381,7 +384,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   layout, pairing and the menus, marked DECIDED / BUILT / PROPOSED /
   OPEN, and where each reader stands; for ReaderTVOS and ReaderVega
   too. A CHANGE TO A READER'S UI OR LIBRARY RULES CHANGES IT IN THE
-  SAME ZIP). OWED (owner 21:34 "I really should
+  SAME ZIP; since zip 760 in four parts, ui-design-1.md - -4.md, by
+  section - 1 - 3b / 3b2 - 4 / 5 - 6b / 7 - 9 - ui-design.md their index). OWED (owner 21:34 "I really should
   have a TVOS one too"): notes/tvOS.md - the Apple TV reader's notes.
   `notes/book-details.md` (zip 742): the book page - narrator, genres,
   synopsis - DECIDED, nothing built; "Next" 0 a2.
@@ -415,7 +419,9 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   in Library/Application Support/EpubUnum.
 - Debug logs: <program>-debug.log beside the settings, the run before as
   .old; past 8 MB (BookManager 1 MB, zip 740) it goes to .old and a new
-  one starts with the version and build again.
+  one starts with the version and build again. A file that cannot be
+  renamed (Windows: another program has it open) is copied to .old and
+  emptied in place (zip 755 - before, it grew without limit).
 
 ### Platform notes
 - LINUX / STEAM RUNTIME 3: the .sh launchers (ICU, FreeType 2.11 beside
@@ -571,12 +577,9 @@ its IP; the Ember waits - "it involved climbing stairs"); the Shield
 reader and BookManager 0.0.740 (fine); the Pi's bookmanagerd 26; THE iPAD
 NOT CHECKED YET - session 34.
 
-OWED, NOTES ONLY (ui-design.md is 126.5 KB - THIS WORK PASSES 128 KB: the
-split into 64 KB blocks goes in the same zip, the owner told at the top of
-the reply): section 6's two stale lines (its "last row is Back"; "a
-desktop's book menu is Contents, Speed ..."), section 7's rows for 728 -
-740 (the menus, Closing book, covers one by one / in place, the Mac's
-port, the Fire TV Stick's basic check).
+(The notes owed to ui-design.md here - section 6's two stale lines,
+section 7's rows for 728 - 740 - DONE in zip 760 with its split, and the
+iPad's findings of 2026-12-08 with them.)
 
 THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
 15:05): nothing is tried on it until he says it is back.
@@ -627,6 +630,41 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
       checklist, the "not run" rows first; every difference mended, small
       zips. (The Android devices' own run of the column - the phone, the
       Shield, the Fire TV Stick - after iOS, before ReaderVega.)
+   WAITS FOR THE APPLE TV (the owner 2026-12-08 15:59: "iOS will be a
+   chore. May as well wait for AppleTV to be available again and do them
+   all at once"): steps 2 - 3 and 0 a1 with ReaderTVOS's next work, the
+   iPad and the Apple TV together. Step 1 is done (below). Until then the
+   Android devices' run of the column comes first.
+   SO FAR (2026-12-08 15:31 - 15:57, 0.0.756 - 757): STEP 1 PASSED on
+   the iPad - Bonjour finds both BookManagers (the Mac's since 757),
+   paired with both (the Pi by the link site's ticket; the Mac "paired
+   it last run"), "All 54 now", a book plays from both servers, Public
+   fine. STEP 2 begun: Settings > Controls is WRONG on a touch build
+   ("Controls menu mesed up - needs some thought though anyway") - with
+   no pad it falls to the keyboard and mouse's page and its drawn
+   keyboard (ShowControlsMenu: FPad = nil); Android's phones / tablets
+   the same - PARKED, below.
+0 a1. PARKED - iOS'S OWN CONTROLS (the owner 2026-12-08 15:57: "Park -
+   the iOS ecosystem has very specific UI control requirements anyway"),
+   with iOS's interface rules, its own design:
+   - THE CONTROLS PAGE ON A TOUCH BUILD (offered 15:49, not answered): a
+     touch page (a tap opens a book, a hold its menu, a drag scrolls; the
+     bar at the foot; a tap beside a box closes it), and / or Controls
+     left out on touch builds as Exit is on iOS. Today it shows the
+     keyboard's page there.
+   - AN iPAD KEYBOARD: NO KEY REACHES THE READER ("No keyboard at all",
+     15:54) - FMX on iOS takes a hardware keyboard's keys only into a
+     focused text box. The way found, nothing built: UIKit's
+     pressesBegan:withEvent: added to FMX's view by raw objc calls (as
+     AVPlayer), UIKey's keyCode turned into FormKeyDown's vk codes - then
+     every key of the table works, the keyboard's Controls page when a
+     key was used last, and Cmd+. (Apple's Esc where a keyboard has
+     none) as Menu beside Esc. The owner's keyboard has no Esc: a HOME
+     key in its place (a square - iPadOS keeps it, the app never sees
+     it). Meanwhile iPadOS can make Caps Lock an Escape (Settings >
+     General > Keyboard > Hardware Keyboard > Modifier Keys).
+   - IN ui-design 7 and 8 since zip 760 (Controls on touch, the
+     keyboard, a tap beside a box on the iPad).
    (0 a of session 33 - ANDROID'S MENUS IN LINE WITH STEAM'S - DONE in
    728 - 734 as far as the owner asked; its text as it stood:
    archive/CLAUDE.025. Of 0 b's touch-build items below, Library / Download
@@ -640,13 +678,20 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
    Creator, read by lib/, shown on a book page in every reader, sent by
    BookManager for streamed books. EVERYTHING IS IN notes/book-details.md
    (what exists, the four steps, the zips, what to ask) - read it first.
-   Before or after iOS (0 a): ASK.
+   DECIDED - LAST (the owner 2026-12-08 15:25: "Everything will want the
+   full details. May as well just add it once at the end in case any
+   other design issues occur"): after iOS and every other design change,
+   once, for every reader.
 0 b1. THEMES - DONE but PART 3 (an e-ink device found, E-ink light at its
    first start): WAITS FOR THE BOOX (b2). Their item as it stood:
    archive/CLAUDE.024.
 0 c. ReaderVega: link 2 + code-only linking (its own repository and
    CLAUDE.md; one repository's zips at a time), then ReaderTVOS when the
-   Apple TV is back.
+   Apple TV is back. NEXT (the owner 2026-12-08 16:05: "can move to vega,
+   boox may arrive tomorrow (or day after)") - attach WhisperBooks/
+   ReaderVega and read its CLAUDE.md first. When the Boox comes: 0 b1's
+   Themes part 3 (and b2). The Android devices' run of ui-design 7's
+   column (0 a step 3's note) - with the Boox or after Vega: ASK.
 
 (DONE in session 31 - their text as it stood: archive/CLAUDE.024: 0 a5
 STORAGE (669 - 689) and 0 a4 LINK 2 (690 - 698, bookmanagerd 26). Left of
@@ -1385,30 +1430,58 @@ notes/Web-libraries.md, a stub in each place: moved to
 archive/CLAUDE.025 in zip 754. ITS "NINE THAT HAVE MET NO COMPILER" WAS
 WRONG - see zip 754.)
 
-## Zip 754 (on top of zip 753): zips 744 - 753 are built and tested - the notes put right
-NO PACKAGE REBUILD. No .dproj. NOTES ONLY (no source but uVersion's
-number). Files: CLAUDE.md, notes/book-server.md,
-notes/book-server-built.md, notes/Link-protocol.md (5: the /pair row),
-archive/CLAUDE.025, archive/INDEX.md, demos/common/uVersion.pas.
-- The owner 2026-12-08 03:32: "I build and test incrementally - all up
-  to 753 are tested". The notes of 744 - 753 said "NOT COMPILED", counted
-  the zips and held work back for a build he had done each time; he was
-  asked for it at 746, 747, 748 and 750. A STANDING RULE now (under "THE
-  SUMMARY'S FIRST LINE"): "next" means the zip built and was right.
-- Put right: book-server.md (intro, the 1a - 1i stub, 2d, 4.31 closed,
-  4.32 said as it is), book-server-built.md's first paragraph (the
-  sections under it are left as written - they say how each zip stood
-  when it was made), "Next" above.
-- fpcBookManager: he pushed its delivery 30 as delivered (b112a72,
-  03:24) - taken as built on the Pi; Link-protocol.md 5's /pair row
-  says bookmanagerd reads `id`. OWED THERE, with its next delivery: its
-  CLAUDE.md's "NOT COMPILED" of 30, and "Windows is no longer where
-  either is tried" (he "will build Windows", 03:23).
-- NOT SAID BY HIM: on which machines 744 - 753 were tested (the lines
-  that are Windows' alone - 747 MoveFileEx, 748 BCryptGenRandom, 750
-  FindFirstFile - are compiled only there).
-- THE COMPARISON WITH bookmanagerd (zip 743 on) IS DONE: book-server.md
-  4.22 - 4.32 are closed or decided; 4.33 lists what bookmanagerd lacks
-  by design. What is next is "Next, in this order" above, as before it.
+(Zip 754 - notes only: zips 744 - 753 built and tested, the notes put
+right; "next" after a zip means it built and was right (a standing rule
+now): moved to archive/CLAUDE.025 in zip 755.)
 
-Last number used: 754
+(Zip 755 - the debug log kept to its limit when it cannot be renamed
+(Windows: another program has it open - copied to .old and emptied in
+place, MoveToOld): moved to archive/CLAUDE.025 in zip 756 - its "TO SEE"
+list is still open there.)
+
+(Zip 756 - one log line per clip played no more (the Shield's 2.6 MB log,
+35 063 "clip N: shown" lines): moved to archive/CLAUDE.025 in zip 757 - its
+"TO SEE" list is still open there.)
+
+(Zip 757 - Bonjour asks every interface for a BookManager's address (the
+iPad, cabled to the Mac, never reached the Mac's) - SEEN 15:43 "All 54
+now": moved to archive/CLAUDE.025 in zip 758.)
+
+(Zip 758 - notes only: the iPad's basic check passed, its controls (the
+Controls page on touch, an iPad keyboard) parked as "Next" 0 a1: moved to
+archive/CLAUDE.025 in zip 759.)
+
+(Zip 759 - notes only: iOS waits for the Apple TV (the owner 15:59: "do
+them all at once"); 758's misplaced line put back: moved to
+archive/CLAUDE.025 in zip 760.)
+
+## Zip 760 (on top of zip 759): ui-design.md caught up and SPLIT into four parts
+NO PACKAGE REBUILD. No .dproj. NOTES ONLY (no source but uVersion's
+number). Files: notes/ui-design.md (now the index), notes/ui-design-1.md,
+-2.md, -3.md, -4.md (NEW), CLAUDE.md, archive/CLAUDE.025,
+archive/INDEX.md, demos/common/uVersion.pas.
+- UI-DESIGN.MD PASSED 128 KB (131 KB with this catch-up) AND IS SPLIT -
+  the owner's rule of 2026-12-07 10:49, told at the top of the reply. By
+  its sections, nothing reworded: part 1 = 1, 2, 3, 3b (43 KB); part 2 =
+  3b2, 3a, 3c0, 3c, 3d, 3e, 4 (38 KB); part 3 = 5, 6, 6b (31 KB); part 4 =
+  7, 8, 9 (21 KB). ui-design.md keeps its preamble, the marks and a table
+  of the parts (3 KB). Section numbers unchanged ("ui-design 6" is still
+  section 6). project_check's 64 KB check per part passes.
+- CAUGHT UP: section 6's two stale lines (the last Back row; a desktop's
+  book menu); 729 - 734 "ran in 0.0.737"; 735 - 737 SEEN (the Fire TV
+  Stick, the iPad); a tap beside a box on the iPad closes everything (6 -
+  a fault, for a log: the Android phone first); section 7: the Fire TV
+  Stick's and the iPad's basic checks, rows for 728 - 740 and 757 (the
+  menus, a tap beside, Closing book, the covers, Controls on touch, an
+  iPad keyboard, Bonjour on every interface, the Mac's shared port),
+  Themes on the iPad ("seemed to work"); section 8: iOS's own controls
+  PARKED, Reading modes on the iPad not tried until its UI is sorted, the
+  Boox "may arrive tomorrow (or day after)".
+- The owner 2026-12-08 16:02: "Close book = Library menu option", "Tap
+  beside box closes menu (but doesn't show caller)", "Covers are 1 by 1",
+  "Not doing reading modes until UI sorted"; 16:00 "Themes seemed to
+  work"; 16:05 "can move to vega" - "Next" 0 c.
+- Here: pasdoc_check 0; project_check's one problem is the clone's
+  (external/FastMM5) - no ui-design warning now. No Delphi, no FPC.
+
+Last number used: 760

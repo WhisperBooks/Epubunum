@@ -145,7 +145,10 @@ BookManager by Bonjour and by a typed address, both through /info
 ## 4. Finding BookManager without UDP (iOS, and the Apple TV)
 
 1. Bonjour: browse `_epubunum._tcp` in `local.`; resolve each instance to
-   host + port; ask the host's IPv4 addresses (169.254.* left out). Every
+   host + port; ask the host's IPv4 addresses ON EVERY INTERFACE, not only
+   the one the service was heard on (169.254.* left out; zip 757: an iPad
+   cabled to the Mac heard its BookManager on the cable's link-local
+   network first and got no address it could use). Every
    change reported as the whole list of 'address:port'. iOS's own browse
    backs off (a BookManager started after the reader was found 68 s late):
    while no name has an address, the browse is started again every 10 s

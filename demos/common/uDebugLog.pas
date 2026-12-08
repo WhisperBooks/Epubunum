@@ -21,7 +21,9 @@ uses
   platform and the time. Safe to call once; later calls are ignored.
   A log that grows past AMaxBytes goes to .old and a new one starts with
   the same first lines (the version, the build) - for a program left
-  running for days (BookManager, zip 740).
+  running for days (BookManager, zip 740). A file that cannot be renamed
+  (Windows, while another program has it open) is copied to .old and
+  emptied in place instead, so the limit holds then too (zip 755).
   @param(AFileName  the log file, with its folder (made when missing))
   @param(AMaxBytes  the size at which it goes to .old; 0 = 8 MB) }
 procedure DebugLogOpen(const AFileName: string; AMaxBytes: Int64 = 0);
@@ -147,17 +149,16 @@ begin
 end;
 {$ENDIF}
 
-procedure WriteRaw(const AText: string);
+{ Appends text to the log file (made when missing): opened, written and
+  closed each time, so what is written is in the file even when the next
+  instruction kills the process. Under Lock.
+  @param(AText  the text)
+  @returns(the file's size after it) }
+function LogAppend(const AText: string): Int64;
 var
   S: TFileStream;
   B: TBytes;
-  Size: Int64;
 begin
-  {$IFDEF ANDROID}
-  WriteLogcat(AText);
-  {$ENDIF}
-  // open, append, close for every line: what is written is in the file
-  // even when the next instruction kills the process
   B := TEncoding.UTF8.GetBytes(AText);
   if FileExists(LogName) then
     S := TFileStream.Create(LogName, fmOpenReadWrite or fmShareDenyNone)
@@ -167,27 +168,59 @@ begin
     S.Seek(0, soEnd);
     if Length(B) > 0 then
       S.WriteBuffer(B[0], Length(B));
-    Size := S.Size;
+    Result := S.Size;
   finally
     S.Free;
   end;
+end;
+
+{ Puts the log's lines into .old (the .old before it goes) and leaves no
+  lines in the log. A rename first; when the rename is refused - on
+  Windows while another program has the file open: an editor, a log
+  viewer, a virus scanner, a second copy of the program - the lines are
+  copied to .old and the file is emptied where it is. Before zip 755 a
+  refused rename was let pass and tried again at every line while the
+  file grew without limit. Under Lock. }
+procedure MoveToOld;
+var
+  S, O: TFileStream;
+begin
+  // qualified: Winapi.Windows (later in the uses) has its own
+  System.SysUtils.DeleteFile(LogName + '.old');
+  if System.SysUtils.RenameFile(LogName, LogName + '.old') then
+    Exit;
+  S := TFileStream.Create(LogName, fmOpenReadWrite or fmShareDenyNone);
+  try
+    try
+      O := TFileStream.Create(LogName + '.old', fmCreate);
+      try
+        // 0 = the whole stream, from its start
+        O.CopyFrom(S, 0);
+      finally
+        O.Free;
+      end;
+    except
+      // .old not written (the disk full ...): the log is emptied all the
+      // same - its limit matters more than its lines
+    end;
+    S.Size := 0;
+  finally
+    S.Free;
+  end;
+end;
+
+procedure WriteRaw(const AText: string);
+begin
+  {$IFDEF ANDROID}
+  WriteLogcat(AText);
+  {$ENDIF}
   // full: the lines so far become .old (the last run's .old goes), and a
   // new log starts saying so
-  if Size > LogMax then
+  if LogAppend(AText) > LogMax then
   begin
-    System.SysUtils.DeleteFile(LogName + '.old');
-    if System.SysUtils.RenameFile(LogName, LogName + '.old') then
-    begin
-      B := TEncoding.UTF8.GetBytes(LogHead + FormatDateTime('hh:nn:ss.zzz', Now) + ' (the log went on from ' +
-        ExtractFileName(LogName) + '.old: it had reached ' + IntToStr(LogMax div 1024) + ' KB)' +
-        sLineBreak);
-      S := TFileStream.Create(LogName, fmCreate);
-      try
-        S.WriteBuffer(B[0], Length(B));
-      finally
-        S.Free;
-      end;
-    end;
+    MoveToOld;
+    LogAppend(LogHead + FormatDateTime('hh:nn:ss.zzz', Now) + ' (the log went on from ' +
+      ExtractFileName(LogName) + '.old: it had reached ' + IntToStr(LogMax div 1024) + ' KB)' + sLineBreak);
   end;
 end;
 
@@ -201,13 +234,16 @@ begin
   try
     try
       ForceDirectories(ExtractFilePath(AFileName));
-      if FileExists(AFileName) then
-      begin
-        // qualified: Winapi.Windows (later in the uses) has its own
-        System.SysUtils.DeleteFile(AFileName + '.old');
-        System.SysUtils.RenameFile(AFileName, AFileName + '.old');
-      end;
       LogName := AFileName;
+      // the last run's lines to .old - copied and emptied when the file
+      // cannot be renamed (zip 755: before, this run went on at its end)
+      if FileExists(AFileName) then
+        try
+          MoveToOld;
+        except
+          // not even opened (another program denies writing): the lines
+          // below fail the same way and this run has no log
+        end;
       LogMax := AMaxBytes;
       if LogMax <= 0 then
         LogMax := LOG_MAX;
