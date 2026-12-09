@@ -374,9 +374,11 @@ header('X-Frame-Options: DENY');
       <a class="name" href="https://www.epubunum.com/">epubunum</a>
       <span>link</span>
     </div>
+<?php if ($view !== 'account' || $problem !== ''): ?>
     <h1>Your programs, connected</h1>
     <p>Sign in once, add each program to your account, and they connect to each other on your own network without
        a code typed on every one. Useful for a server with no screen, and for a TV.</p>
+<?php endif; ?>
   </div>
 </div>
 
@@ -439,19 +441,9 @@ header('X-Frame-Options: DENY');
   </section>
 
 <?php else: ?>
-<?php if ($newKey !== ''): ?>
-  <section>
-    <h2>The key for your program</h2>
-    <p>Start the program once with this key. It works one time, within <?= LN_KEY_MINUTES ?> minutes, and is not
-       shown again.</p>
-    <p class="key"><?= ln_h($newKey) ?></p>
-    <p>For example:</p>
-    <pre>BookServer --activate <?= ln_h($newKey) ?></pre>
-    <p class="soft">Capitals and the dashes do not matter. When the program says it is activated, it is listed
-       below.</p>
-  </section>
-<?php endif; ?>
-
+<?php // the code a program shows FIRST (zip 763 - the owner 2026-12-09
+      // 09:03: "The link site should have the code at the top of the
+      // page"); typed, its "Add this program?" in its place ?>
 <?php if ($pending !== null): ?>
   <section>
     <h2>Add this program?</h2>
@@ -470,12 +462,41 @@ header('X-Frame-Options: DENY');
       </div>
     </form>
   </section>
+<?php else: ?>
+  <section>
+    <h2>Type the code your program shows</h2>
+    <p>Eight letters and digits, as the program's screen shows them.</p>
+    <form method="post" action="./">
+      <input type="hidden" name="action" value="code">
+      <input type="hidden" name="csrf" value="<?= ln_h($csrf) ?>">
+      <label for="code">Code</label>
+      <div class="row">
+        <input type="text" id="code" name="code" class="code" autocomplete="off" autocapitalize="characters"
+               spellcheck="false" maxlength="12" required autofocus value="<?= ln_h($code !== '' ? ln_grouped($code) : '') ?>">
+        <button type="submit">Add it</button>
+      </div>
+    </form>
+  </section>
+<?php endif; ?>
+
+<?php if ($newKey !== ''): ?>
+  <section>
+    <h2>The key for your program</h2>
+    <p>Start the program once with this key. It works one time, within <?= LN_KEY_MINUTES ?> minutes, and is not
+       shown again.</p>
+    <p class="key"><?= ln_h($newKey) ?></p>
+    <p>For example:</p>
+    <pre>BookServer --activate <?= ln_h($newKey) ?></pre>
+    <p class="soft">Capitals and the dashes do not matter. When the program says it is activated, it is listed
+       below.</p>
+  </section>
 <?php endif; ?>
 
   <section>
     <h2>Your installations</h2>
 <?php if (!$installs): ?>
-    <p class="soft">None yet. Add the first one below.</p>
+    <p class="soft">None yet. Add the first one: its code above, or a key below for a program without a
+       screen.</p>
 <?php else: ?>
     <table>
       <thead><tr><th scope="col">Program</th><th scope="col">Added</th><th scope="col"><span class="soft">&nbsp;</span></th></tr></thead>
@@ -498,21 +519,6 @@ header('X-Frame-Options: DENY');
       </tbody>
     </table>
 <?php endif; ?>
-  </section>
-
-  <section>
-    <h2>Add a program that shows a code</h2>
-    <p>A program with a screen shows eight letters and digits. Type them here.</p>
-    <form method="post" action="./">
-      <input type="hidden" name="action" value="code">
-      <input type="hidden" name="csrf" value="<?= ln_h($csrf) ?>">
-      <label for="code">Code</label>
-      <div class="row">
-        <input type="text" id="code" name="code" class="code" autocomplete="off" autocapitalize="characters"
-               spellcheck="false" maxlength="12" required value="<?= ln_h($code !== '' ? ln_grouped($code) : '') ?>">
-        <button type="submit">Add it</button>
-      </div>
-    </form>
   </section>
 
   <section>

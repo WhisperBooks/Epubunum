@@ -4,9 +4,9 @@
         <ProjectFileVersion>12</ProjectFileVersion>
     </ProjectExtensions>
     <PropertyGroup>
-        <DeviceId Condition="'$(Platform)'=='Android'">192.168.1.60:5555</DeviceId>
-        <DeviceId Condition="'$(Platform)'=='Android64'">66291JEA300081</DeviceId>
-        <DeviceId Condition="'$(Platform)'=='iOSDevice64'">00008120-001035C12E780032</DeviceId>
+        <DeviceId Condition="'$(Platform)'=='Android'">eb7d25b</DeviceId>
+        <DeviceId Condition="'$(Platform)'=='Android64'">eb7d25b</DeviceId>
+        <DeviceId Condition="'$(Platform)'=='iOSDevice64'"/>
         <DeviceId Condition="'$(Platform)'=='iOSSimARM64'"/>
     </PropertyGroup>
     <ItemGroup Condition="'$(Platform)'=='WinARM64EC'"/>

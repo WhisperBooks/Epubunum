@@ -155,7 +155,11 @@ where they were the only record - the owner's to take up or drop):
   owner 15:49: "That web page still needs simplifying but that can come a
   little later") - after 0.0.639's one press, still a sign-in by mailed
   link first and the whole "Your installations" page around "Yes, add
-  it". OPEN.
+  it". OPEN. Zip 763 (the owner 2026-12-09 09:03: "The link site should
+  have the code at the top of the page (it actually needs a complete
+  re-design later)"): signed in, the page begins with the code's box
+  (the title band only before signing in) - BUILT, not seen; THE
+  COMPLETE REDESIGN still OPEN.
 - The phones' and TVs' columns (3.2) and the look's settings and
   defaults (3b).
 - Whether a desktop window takes the page-and-menu layout the phones and
