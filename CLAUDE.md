@@ -999,7 +999,10 @@ features bookmanagerd lacks by design.)
   users; place sync through BookManager; a Storyteller interop test.
 - FOR DELPHI, LATER (owner 2026-12-08 23:27): zip 761's two first-open
   speedups are {$ifdef FPC} only - why they would probably help Delphi
-  too, and how to try them, in its section.
+  too, and how to try them, in its section (archive/CLAUDE.025).
+- EPUBUNUM UNDER DELPHI DOES NOT MULTI-CORE (owner 23:49): zip 762's
+  first open on every core is {$ifdef FPC} only - how Delphi could have
+  it, in zip 762's section.
 - AN IDEA (owner 2026-11-30 07:31): a BookManager on a Shield with
   storage, or on a RASPBERRY PI through FPC (wiki.freepascal.org/Skia:
   skia4delphi 6.1.0's sk4d for Win64 / macOS / Linux64 only, FPC 3.3.1,
@@ -1462,66 +1465,81 @@ archive/CLAUDE.025 in zip 760.)
 (ui-design-1.md - -4.md, ui-design.md the index): moved to
 archive/CLAUDE.025 in zip 761.)
 
-## Zip 761 (on top of zip 760): a word-level book's first open faster under Free Pascal
+(Zip 761 - a word-level book's first open faster under Free Pascal
+(SaveIndex's PathIndex, EpubClockValue - {$ifdef FPC}; FOR DELPHI, how
+to try them): moved to archive/CLAUDE.025 in zip 762 - its "FOR DELPHI"
+is still open there.)
+
+## Zip 762 (on top of zip 761): a first open on every core under Free Pascal
 
 =====> PACKAGE REBUILD NEEDED <=====
 
 EpubUnum (lib/Epub.Book.pas changed) -> EpubUnumFMX -> dclEpubUnumFMX, then
-the programs. Delphi compiles the same code as in 760: both changes are
-{$ifdef FPC} (the owner 2026-12-08 23:25: "Any modifications to EpubEnum
-must not break existing readers so #ifdef fpc them"). No .dproj. Files:
+the programs. Delphi compiles the same code as in 761: everything new is
+{$ifdef FPC} (checked: the unit with its FPC branches taken out, nesting
+followed, differs from 761's only in blank lines). No .dproj. Files:
 lib/Epub.Book.pas, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
 demos/common/uVersion.pas.
-- WHY: fpcReader (WhisperBooks/fpcReader - the Free Pascal reader for the
-  Raspberry Pi, Epubunum as its submodule external/Epubunum) on the
-  owner's Pi 5: The Way of Kings (2.5 GB, one audio file, 385 864 words,
-  383 450 word clips) took 15.0 s to open the first time - the book (the
-  package and every SMIL) 6.9 s, LoadText 5.2 s, SaveIndex 2.4 s. Profiled
-  with callgrind on a Moby-Dick with every one of its 214 492 words timed
-  (EpubConsole --overlay from a timings file of every word):
-  1. SaveIndex's PathIndex - TStringList.IndexOf per clip (twice: the
-     path table, then each clip), and Free Pascal's IndexOf compares with
-     AnsiCompareStr (GenericAnsiCompareStr): 30 % of all the instructions
-     of a first open.
-  2. EpubClockValue - LowerCase, Trim, Copy and TryStrToFloat for each
-     clipBegin / clipEnd: 10 %.
-  3. Freeing the XML trees (TEpubXmlNode.Destroy: RTTI finalisation of
-     every node's strings and attributes): 20 % - NOT touched.
-- FPC ONLY: (1) PathIndex tries the last four paths found first
-  (RecentPath / RecentIndex - clips run in long stretches of one text
-  document and one audio file), then IndexOf as before. (2)
-  EpubClockValue reads the usual forms itself ('12.345s', '1234ms',
-  '0:00:12.345', '12.345' - PlainDecimal: the digits as an Int64 divided
-  by a power of ten, the same Double as TryStrToFloat); anything else
-  (a sign, an exponent, 'npt=', 'min', 'h', spaces, upper case, more than
-  15 digits) goes the old way.
-- SAME RESULTS: the index bytes identical (SaveIndex compared byte for byte
-  on five books: the timed Moby-Dick, a two-audio-file copy, the IDPF
-  Moby-Dick and Children's Literature, an SVG-cover copy); one million
-  clock values in every form, old and new, none different (bit for bit).
-- FASTER (x86-64, FPC 3.2.2): SaveIndex 0.76 s -> 0.09 s; the book's open
-  11.2 G -> 8.4 G instructions (-25 %; wall time noisy in the workspace,
-  best of seven 1.50 s -> 1.06 s). On the Pi 5 for The Way of Kings:
-  index ~2.4 s -> ~0.4 s, book ~6.9 s -> ~5 s - estimates, not yet seen.
-- FOR DELPHI (the owner 23:27: "If the speedups help Delphi make a note so
-  it can be referenced later"): NOT MEASURED. Both would probably help a
-  word-level book's first open on the slow devices (the Shield's 8 - 19 s,
-  uBookPrep's reason), less than under FPC: (1) Delphi's IndexOf with
-  CaseSensitive compares ordinally (CompareStr), so its cost is the
-  linear search alone - ~4 searches of the path table per clip (100 -
-  250 paths: every document and audio file) - still about 10^8 string
-  compares for 383 450 clips; (2) EpubClockValue makes four strings and
-  calls TextToFloat twice a clip on every platform. To use them in
-  Delphi: drop the {$ifdef FPC} around both (PathIndex's Recent*, the
-  PlainDecimal function and EpubClockValue's fast path) - CharInSet,
-  Exit(value) and the Int64 / Double arithmetic are Delphi too - and
-  measure a first open of a word-level book on the Shield before and
-  after (the debug log's open times).
-- NEXT, if wanted (not started): the documents' text (LoadText) and the
-  SMIL (ReadOverlays) read on several threads - each document is
-  independent until its words are appended - for the Pi 5's four cores;
-  a larger change, for both compilers.
-- Here: FPC 3.2.2 x86-64 and aarch64 (Debian 13 under qemu, fpcReader
-  built with it); pasdoc_check and project_check below. No Delphi.
+- The owner 2026-12-08 23:49: "Multi-core would be good. The code must be
+  thread safe and core-aware as it may be required to run on lesser and
+  greater CPUs as well. If EpubUnum doesn't multi-core add that to notes."
+  Before: The Way of Kings' first open on the Pi 5 with 761, 11.8 s -
+  ReadOverlays 5.6 s, LoadText 5.2 s (fpcReader 0.0.6's log).
+- FREE PASCAL ONLY: ReadOverlays and LoadText take a file a job - each
+  SMIL file (OverlayJob), each document (TextJob: parse, its own style
+  sheet, the layout, its footnote links with local word numbers) - on
+  worker threads (TEpubJobPool, TEpubJobThread), and the calling thread
+  puts the results together IN ORDER (OverlayConsume, TextConsume: the
+  same arithmetic as before), so words, ids, clips, roles and notes are
+  those of one thread. OverlayJob is ReadOverlays' loop for one file;
+  TextJob + TextConsume are LoadDocumentText in two halves; NewStyleSheet
+  is StyleSheetOf's making of a sheet - KEEP EACH PAIR IN STEP (the
+  comments say so at both ends).
+- THREAD SAFETY: the zip is read under a lock (FZipLock: ZipText,
+  ZipExists - one stream, seeks); a worker touches no shared state but
+  its own job's slots (fixed arrays made before the threads start) and
+  reads the package (FDocuments, FItems - not changed while they run);
+  FSheets, FClips, FWords, FDocuments' words and ids only on the calling
+  thread. Globals checked: Epub.Css's and Epub.Book's DotSettings (set
+  once at start), Epub.Zip's CRC table (inside the lock). Workers are at
+  most 2 x threads jobs ahead of what is put together (memory on a 512 MB
+  Zero 2 W). A job's exception is raised on the calling thread when its
+  turn comes - the first in document order, as one thread raises it;
+  the workers are stopped and what they made is freed.
+- CORE-AWARE: EpubThreads (a global, interface, FPC only): 0 (default) =
+  one thread a core, 1 = the old code exactly, N = at most N; never more
+  than the jobs or 16. EpubCoreCount: Linux from
+  /sys/devices/system/cpu/online, else /proc/cpuinfo (no libc call - an
+  FPC program on Linux need not link libc); elsewhere GetCPUCount.
+  FPC 3.2.2's TThread.ProcessorCount and GetCPUCount say 1 on Linux (seen
+  here: 1 against nproc 2). One core: one thread, the old code.
+- NO THREAD MANAGER, NO THREADS: an FPC program without cthreads first in
+  its uses ends at the first thread (runtime error 232, not an exception -
+  seen). ThreadsFor asks the RTL's thread manager (InitManager is nil in
+  the no-threads one) and uses one thread then: EpubConsole (no cthreads)
+  opens the timed Moby-Dick as before. fpcReader has cthreads.
+- SAME RESULTS: SaveIndex byte for byte against 760's on five books (the
+  timed Moby-Dick - 214 492 word clips, a two-audio-file copy, the IDPF
+  Moby-Dick and Children's Literature, an SVG-cover copy) at 1, 2, 4 and
+  16 threads; 40 runs of the timed Moby-Dick and 20 of Children's
+  Literature at 16 threads, none different; a book with a document
+  missing: the same EEpubError at 1, 4 and 16 threads. ARM64 too (Debian
+  13 arm64 under qemu, its fpc 3.2.2): 1, 4 and auto threads, the same
+  index bytes as x86-64's one thread.
+- FASTER (the timed Moby-Dick, first open): x86-64, 2 cores: 3.1 s ->
+  2.0 s; arm64 under qemu, 2 cores: 26.6 s -> 15.5 s. The Pi 5 (4 cores)
+  for The Way of Kings: ~11.8 s -> ~4 - 5 s - an estimate, not seen.
+- EPUBUNUM UNDER DELPHI DOES NOT MULTI-CORE (the owner 23:49: "If
+  EpubUnum doesn't multi-core add that to notes"): Delphi's ReadOverlays
+  and LoadText are one thread, as before. The same split would work there
+  (TThread, TCriticalSection - or TParallel.For with the results put
+  together in order); to do it, drop the {$ifdef FPC}s around zip 762's
+  code (it uses only TThread, the RTL's critical section and events,
+  Interlocked*, AcquireExceptionObject - each has a Delphi form:
+  TCriticalSection / TEvent from System.SyncObjs, TThread.ProcessorCount
+  for EpubCoreCount) and measure a first open on the Shield. Listed
+  under "Later".
+- Here: FPC 3.2.2 x86-64 and aarch64; pasdoc_check and project_check
+  below. No Delphi.
 
-Last number used: 761
+Last number used: 762

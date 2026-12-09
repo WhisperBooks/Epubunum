@@ -304,6 +304,48 @@ type
     FLastLayoutTimes: TEpubLayoutTimes;
     { Backing field of @link(LayoutCache). }
     FLayoutCache: string;
+    {$ifdef FPC}
+    { A first open on several threads (zip 762, Free Pascal only): the zip
+      is read by one thread at a time - under this lock. }
+    FZipLock: TRTLCriticalSection;
+    { Each overlay job's SMIL file. }
+    FJobSmil: array of string;
+    { Each overlay job's clips, until they are put in FClips. }
+    FJobClips: array of TEpubClipArray;
+    { How many of each overlay job's clips are used. }
+    FJobClipCount: array of Integer;
+    { The clips put in FClips so far (FClips grows by doubling). }
+    FJobN: Integer;
+    { Each document's layout (a text job), until its words are put in. }
+    FJobLay: array of TEpubDocLayout;
+    { Each document's style sheet, until it goes into FSheets. }
+    FJobSheet: array of TEpubStyleSheet;
+    { Each document's footnote links, with its own word numbers. }
+    FJobLinks: array of TStringList;
+    { Every footnote link with the book's word numbers (MarkLinkedNotes'). }
+    FJobAllLinks: TStringList;
+    { The text of file APath in the book, read under the lock. }
+    function ZipText(const APath: string): string;
+    { Whether file APath is in the book, asked under the lock. }
+    function ZipExists(const APath: string): Boolean;
+    { One overlay's clips (ReadOverlays' loop for one SMIL, unchanged). }
+    procedure OverlayJob(AJob: Integer);
+    { Its clips appended to FClips, in document order. }
+    procedure OverlayConsume(AJob: Integer);
+    { ReadOverlays on several threads; False when one thread it is. }
+    function ReadOverlaysThreaded: Boolean;
+    { One document's layout, style sheet and footnote links (the first
+      half of LoadDocumentText, on a worker). }
+    procedure TextJob(AJob: Integer);
+    { Its words, ids and links put in the book (the second half, in
+      document order). }
+    procedure TextConsume(AJob: Integer);
+    { LoadText on several threads; False when one thread it is. }
+    function LoadTextThreaded: Boolean;
+    { A document's style sheet, made anew (StyleSheetOf without the cache:
+      a worker may not touch FSheets). }
+    function NewStyleSheet(ADoc: Integer; ADocXml: TEpubXmlDoc): TEpubStyleSheet;
+    {$endif}
     { The layout cache's file of document ADoc. }
     function LayoutCacheFile(ADoc: Integer): string;
     { Document ADoc's layout from the cache, nil when it has none that fits
@@ -525,6 +567,25 @@ type
 { A SMIL clock value in seconds: '1:02:03.5', '02:03.5', '12.5s', '500ms',
   '1.5min', '0.5h', '12.5' (seconds); -1 when it cannot be read. }
 function EpubClockValue(const AText: string): Double;
+
+{$ifdef FPC}
+var
+  { Free Pascal only (zip 762): the most threads a book's first open
+    uses. The SMIL files (the media overlays) and the documents' text are
+    read one file a job, on that many threads, and put together in order
+    on the calling thread - the same words, ids, clips and notes as one
+    thread. 0 (the default) = one a processor core (EpubCoreCount); 1 =
+    one thread, the code as it always was (and as Delphi). Threads are
+    used only when the program has a thread manager (cthreads first in a
+    Unix program's uses): without one, one thread - never runtime error
+    232. }
+  EpubThreads: Integer = 0;
+
+{ Free Pascal only: the processor cores online (Linux: /sys's list of
+  online CPUs, else /proc/cpuinfo - FPC 3.2.2's TThread.ProcessorCount
+  and GetCPUCount say 1 on Linux; elsewhere GetCPUCount). At least 1. }
+function EpubCoreCount: Integer;
+{$endif}
 
 implementation
 
@@ -1635,6 +1696,12 @@ var
   Src, SmilPath, Base, LastBase, LastPath, LastAudioSrc, LastAudioPath: string;
   Clip: TEpubClip;
 begin
+  {$ifdef FPC}
+  // Free Pascal: a SMIL file a job on every core (zip 762; OverlayJob is
+  // this loop for one file - keep the two in step)
+  if ReadOverlaysThreaded then
+    Exit;
+  {$endif}
   N := 0;
   for I := 0 to High(FDocuments) do
   begin
@@ -2297,6 +2364,12 @@ var
 begin
   if FTextLoaded then
     Exit;
+  {$ifdef FPC}
+  // Free Pascal: a document a job on every core (zip 762; TextJob and
+  // TextConsume are LoadDocumentText in two halves - keep them in step)
+  if LoadTextThreaded then
+    Exit;
+  {$endif}
   FWordCount := 0;
   Links := TStringList.Create;
   try
@@ -2466,6 +2539,627 @@ begin
     if Result.IndexOf(FClips[I].AudioPath) < 0 then
       Result.Add(FClips[I].AudioPath);
 end;
+
+{$ifdef FPC}
+{ ---- several threads for a first open (zip 762, Free Pascal only) ---- }
+
+{$ifdef LINUX}
+{ The CPUs in a list such as '0-3' or '0,2-3,6' (/sys's online list). }
+function CountCpuList(const AList: string): Integer;
+var
+  Part, Rest: string;
+  P, Q, A, B: Integer;
+begin
+  Result := 0;
+  Rest := Trim(AList);
+  while Rest <> '' do
+  begin
+    P := Pos(',', Rest);
+    if P = 0 then
+    begin
+      Part := Rest;
+      Rest := '';
+    end
+    else
+    begin
+      Part := Copy(Rest, 1, P - 1);
+      Rest := Copy(Rest, P + 1, MaxInt);
+    end;
+    Q := Pos('-', Part);
+    if Q = 0 then
+    begin
+      if StrToIntDef(Part, -1) >= 0 then
+        Inc(Result);
+    end
+    else
+    begin
+      A := StrToIntDef(Copy(Part, 1, Q - 1), -1);
+      B := StrToIntDef(Copy(Part, Q + 1, MaxInt), -1);
+      if (A >= 0) and (B >= A) then
+        Inc(Result, B - A + 1);
+    end;
+  end;
+end;
+
+{ The first line of a text file ('' when it cannot be read). }
+function FirstLine(const AFile: string): string;
+var
+  F: TextFile;
+begin
+  Result := '';
+  if not FileExists(AFile) then
+    Exit;
+  AssignFile(F, AFile);
+  {$I-}
+  Reset(F);
+  {$I+}
+  if IOResult <> 0 then
+    Exit;
+  try
+    if not Eof(F) then
+      ReadLn(F, Result);
+  finally
+    CloseFile(F);
+  end;
+end;
+
+{ The 'processor' lines of /proc/cpuinfo. }
+function CountProcCpuinfo: Integer;
+var
+  F: TextFile;
+  L: string;
+begin
+  Result := 0;
+  if not FileExists('/proc/cpuinfo') then
+    Exit;
+  AssignFile(F, '/proc/cpuinfo');
+  {$I-}
+  Reset(F);
+  {$I+}
+  if IOResult <> 0 then
+    Exit;
+  try
+    while not Eof(F) do
+    begin
+      ReadLn(F, L);
+      if Copy(L, 1, 9) = 'processor' then
+        Inc(Result);
+    end;
+  finally
+    CloseFile(F);
+  end;
+end;
+{$endif}
+
+var
+  CoresKnown: Integer = 0;
+
+function EpubCoreCount: Integer;
+begin
+  if CoresKnown > 0 then
+    Exit(CoresKnown);
+  Result := 0;
+  {$ifdef LINUX}
+  // no libc call: a Free Pascal program on Linux need not link libc
+  Result := CountCpuList(FirstLine('/sys/devices/system/cpu/online'));
+  if Result < 1 then
+    Result := CountProcCpuinfo;
+  {$endif}
+  if Result < 1 then
+    Result := GetCPUCount;
+  if Result < 1 then
+    Result := 1;
+  CoresKnown := Result;
+end;
+
+{ The threads for AJobs jobs: EpubThreads (0 = a core each), never more
+  than the jobs or 16, and 1 without a thread manager. }
+function ThreadsFor(AJobs: Integer): Integer;
+{$ifdef UNIX}
+var
+  TM: TThreadManager;
+{$endif}
+begin
+  Result := EpubThreads;
+  if Result <= 0 then
+    Result := EpubCoreCount;
+  if Result > AJobs then
+    Result := AJobs;
+  if Result > 16 then
+    Result := 16;
+  {$ifdef UNIX}
+  // no cthreads in the program: a thread would end it (runtime error 232)
+  TM := Default(TThreadManager);
+  GetThreadManager(TM);
+  if not Assigned(TM.InitManager) then
+    Result := 1;
+  {$endif}
+  if Result < 1 then
+    Result := 1;
+end;
+
+type
+  TEpubJobProc = procedure(AJob: Integer) of object;
+
+  TEpubJobPool = class;
+
+  { One worker: takes the next job, never more than the window ahead of
+    what the calling thread has put together. }
+  TEpubJobThread = class(TThread)
+  private
+    FPool: TEpubJobPool;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(APool: TEpubJobPool);
+  end;
+
+  { Jobs 0..Count-1: Work on the workers (any order), Consume on the
+    calling thread in order 0, 1, 2 ... A job's exception is raised on the
+    calling thread when its turn comes (the first in order, as one thread
+    would). }
+  TEpubJobPool = class
+  private
+    FCount, FWindow: Integer;
+    FNext, FConsumed, FStop: LongInt;
+    FDone: array of LongInt;
+    FErrors: array of TObject;
+    FWork, FConsume: TEpubJobProc;
+    FDoneEvent, FRoomEvent: PRTLEvent;
+  public
+    constructor Create(ACount: Integer; AWork, AConsume: TEpubJobProc);
+    destructor Destroy; override;
+    procedure Run(AThreads: Integer);
+  end;
+
+constructor TEpubJobThread.Create(APool: TEpubJobPool);
+begin
+  FPool := APool;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TEpubJobThread.Execute;
+var
+  I: Integer;
+begin
+  repeat
+    I := InterlockedIncrement(FPool.FNext) - 1;
+    if (I >= FPool.FCount) or (InterlockedCompareExchange(FPool.FStop, 0, 0) <> 0) then
+      Break;
+    // memory: not further ahead than the window
+    while (I >= InterlockedCompareExchange(FPool.FConsumed, 0, 0) + FPool.FWindow) and
+      (InterlockedCompareExchange(FPool.FStop, 0, 0) = 0) do
+      RTLEventWaitFor(FPool.FRoomEvent, 20);
+    if InterlockedCompareExchange(FPool.FStop, 0, 0) <> 0 then
+      Break;
+    try
+      FPool.FWork(I);
+    except
+      FPool.FErrors[I] := AcquireExceptionObject;
+    end;
+    {$push}{$notes off}   // "not inlined" here: no matter
+    WriteBarrier;   // the job's results before its Done
+    {$pop}
+    InterlockedExchange(FPool.FDone[I], 1);
+    RTLEventSetEvent(FPool.FDoneEvent);
+  until False;
+end;
+
+constructor TEpubJobPool.Create(ACount: Integer; AWork, AConsume: TEpubJobProc);
+begin
+  inherited Create;
+  FCount := ACount;
+  FWork := AWork;
+  FConsume := AConsume;
+  SetLength(FDone, ACount);
+  SetLength(FErrors, ACount);
+  FDoneEvent := RTLEventCreate;
+  FRoomEvent := RTLEventCreate;
+end;
+
+destructor TEpubJobPool.Destroy;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FErrors) do
+    FErrors[I].Free;
+  RTLEventDestroy(FDoneEvent);
+  RTLEventDestroy(FRoomEvent);
+  inherited;
+end;
+
+procedure TEpubJobPool.Run(AThreads: Integer);
+var
+  Threads: array of TEpubJobThread;
+  I: Integer;
+  E: TObject;
+begin
+  FWindow := 2 * AThreads;
+  Threads := nil;
+  SetLength(Threads, AThreads);
+  for I := 0 to High(Threads) do
+    Threads[I] := nil;
+  try
+    for I := 0 to High(Threads) do
+      Threads[I] := TEpubJobThread.Create(Self);
+    for I := 0 to FCount - 1 do
+    begin
+      while InterlockedCompareExchange(FDone[I], 0, 0) = 0 do
+        RTLEventWaitFor(FDoneEvent, 20);
+      {$push}{$notes off}
+      ReadBarrier;   // the job's results after its Done
+      {$pop}
+      if FErrors[I] <> nil then
+      begin
+        E := FErrors[I];
+        FErrors[I] := nil;
+        raise E;
+      end;
+      FConsume(I);
+      InterlockedExchange(FConsumed, I + 1);
+      RTLEventSetEvent(FRoomEvent);
+    end;
+  finally
+    // the workers stop at their next job (an error, or all done)
+    InterlockedExchange(FStop, 1);
+    for I := 0 to High(Threads) do
+      RTLEventSetEvent(FRoomEvent);
+    for I := 0 to High(Threads) do
+      if Threads[I] <> nil then
+      begin
+        RTLEventSetEvent(FRoomEvent);
+        Threads[I].WaitFor;
+        Threads[I].Free;
+      end;
+  end;
+end;
+
+function TEpubBook.ZipText(const APath: string): string;
+var
+  B: TBytes;
+begin
+  EnterCriticalSection(FZipLock);
+  try
+    B := FZip.ReadBytes(APath);
+  finally
+    LeaveCriticalSection(FZipLock);
+  end;
+  Result := EpubBytesText(B);   // the decoding outside the lock
+end;
+
+function TEpubBook.ZipExists(const APath: string): Boolean;
+begin
+  EnterCriticalSection(FZipLock);
+  try
+    Result := FZip.Exists(APath);
+  finally
+    LeaveCriticalSection(FZipLock);
+  end;
+end;
+
+procedure TEpubBook.OverlayJob(AJob: Integer);
+var
+  K, N, P, LastDoc: Integer;
+  D: TEpubXmlDoc;
+  Pars: TEpubXmlNodeArray;
+  T, A: TEpubXmlNode;
+  Src, SmilPath, Base, LastBase, LastPath, LastAudioSrc, LastAudioPath: string;
+  Clip: TEpubClip;
+  Clips: TEpubClipArray;
+begin
+  // ReadOverlays' loop for one SMIL file, as it is there (keep in step)
+  SmilPath := FJobSmil[AJob];
+  Clips := nil;
+  N := 0;
+  D := TEpubXmlDoc.Create(ZipText(SmilPath));
+  LastBase := '';
+  LastPath := '';
+  LastDoc := -1;
+  LastAudioSrc := '';
+  LastAudioPath := '';
+  try
+    Pars := D.Root.FindAll('par');
+    SetLength(Clips, Length(Pars));
+    for K := 0 to High(Pars) do
+    begin
+      T := Pars[K].Child('text');
+      A := Pars[K].Child('audio');
+      if (T = nil) or (A = nil) then
+        Continue;
+      Clip := Default(TEpubClip);
+      Src := T.Attr('src');
+      P := Pos('#', Src);
+      if P > 0 then
+      begin
+        Clip.TextId := Copy(Src, P + 1, MaxInt);
+        Base := Copy(Src, 1, P - 1);
+      end
+      else
+        Base := Src;
+      if (K = 0) or (Base <> LastBase) then
+      begin
+        LastBase := Base;
+        LastPath := ResolvePath(SmilPath, Base);
+        LastDoc := DocumentOf(LastPath);
+      end;
+      Clip.TextPath := LastPath;
+      Clip.Document := LastDoc;
+      if (K = 0) or (A.Attr('src') <> LastAudioSrc) then
+      begin
+        LastAudioSrc := A.Attr('src');
+        LastAudioPath := ResolvePath(SmilPath, LastAudioSrc);
+      end;
+      Clip.AudioPath := LastAudioPath;
+      Clip.ClipBegin := EpubClockValue(A.Attr('clipBegin'));
+      if Clip.ClipBegin < 0 then
+        Clip.ClipBegin := 0;
+      Clip.ClipEnd := EpubClockValue(A.Attr('clipEnd'));
+      if Clip.ClipEnd < 0 then
+        Clip.ClipEnd := 0;
+      Clips[N] := Clip;
+      Inc(N);
+    end;
+  finally
+    D.Free;
+  end;
+  FJobClips[AJob] := Clips;
+  FJobClipCount[AJob] := N;
+end;
+
+procedure TEpubBook.OverlayConsume(AJob: Integer);
+var
+  K: Integer;
+begin
+  for K := 0 to FJobClipCount[AJob] - 1 do
+  begin
+    // grown by doubling, as ReadOverlays
+    if FJobN = Length(FClips) then
+      SetLength(FClips, FJobN * 2 + 256);
+    FClips[FJobN] := FJobClips[AJob][K];
+    Inc(FJobN);
+  end;
+  FJobClips[AJob] := nil;
+end;
+
+function TEpubBook.ReadOverlaysThreaded: Boolean;
+var
+  I, K, N, Threads: Integer;
+  SmilPath: string;
+  Pool: TEpubJobPool;
+begin
+  // the SMIL files in document order, as ReadOverlays takes them
+  N := 0;
+  SetLength(FJobSmil, Length(FDocuments));
+  for I := 0 to High(FDocuments) do
+  begin
+    if FItems[FDocuments[I].Item].MediaOverlay = '' then
+      Continue;
+    K := ItemOf(FItems[FDocuments[I].Item].MediaOverlay);
+    if K < 0 then
+      Continue;
+    SmilPath := FItems[K].Path;
+    if not FZip.Exists(SmilPath) then
+      Continue;
+    FJobSmil[N] := SmilPath;
+    Inc(N);
+  end;
+  SetLength(FJobSmil, N);
+  Threads := ThreadsFor(N);
+  Result := Threads > 1;
+  if not Result then
+  begin
+    FJobSmil := nil;
+    Exit;   // one thread: ReadOverlays as it always was
+  end;
+  SetLength(FJobClips, N);
+  SetLength(FJobClipCount, N);
+  FJobN := 0;
+  InitCriticalSection(FZipLock);
+  Pool := TEpubJobPool.Create(N, OverlayJob, OverlayConsume);
+  try
+    Pool.Run(Threads);
+  finally
+    Pool.Free;
+    DoneCriticalSection(FZipLock);
+    FJobSmil := nil;
+    FJobClips := nil;
+    FJobClipCount := nil;
+  end;
+  SetLength(FClips, FJobN);
+  CheckClipOrder;
+end;
+
+function TEpubBook.NewStyleSheet(ADoc: Integer; ADocXml: TEpubXmlDoc): TEpubStyleSheet;
+var
+  K: Integer;
+  Links, Styles: TEpubXmlNodeArray;
+  Path, Key: string;
+begin
+  // StyleSheetOf's making of a sheet, as it is there (keep in step)
+  Key := FDocuments[ADoc].Path;
+  Result := TEpubStyleSheet.Create;
+  try
+    Links := ADocXml.Root.FindAll('link');
+    for K := 0 to High(Links) do
+      if Pos('stylesheet', LowerCase(Links[K].Attr('rel'))) > 0 then
+      begin
+        Path := EpubResolvePath(Key, Links[K].Attr('href'));
+        if ZipExists(Path) then
+          Result.Add(ZipText(Path));
+      end;
+    Styles := ADocXml.Root.FindAll('style');
+    for K := 0 to High(Styles) do
+      Result.Add(Styles[K].InnerText);
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+procedure TEpubBook.TextJob(AJob: Integer);
+var
+  D: TEpubXmlDoc;
+  Body: TEpubXmlNode;
+  Lay: TEpubDocLayout;
+  Links: TStringList;
+  B, R, K, P, Src: Integer;
+  Blk: TEpubBlock;
+  Run: TEpubRun;
+  Href: string;
+begin
+  // LoadDocumentText's first half (keep in step): parse, the style sheet,
+  // the layout with blocks, the footnote links with LOCAL word numbers
+  if Pos('html', FItems[FDocuments[AJob].Item].MediaType) = 0 then
+    Exit;
+  D := TEpubXmlDoc.Create(ZipText(FDocuments[AJob].Path), True);
+  try
+    Body := D.Root.Find('body');
+    if Body = nil then
+      Body := D.Root;
+    FJobSheet[AJob] := NewStyleSheet(AJob, D);
+    Lay := TEpubDocLayout.Create(Body, FDocuments[AJob].Path, FJobSheet[AJob], True);
+    FJobLay[AJob] := Lay;
+    Links := TStringList.Create;
+    FJobLinks[AJob] := Links;
+    for B := 0 to Lay.BlockCount - 1 do
+    begin
+      Blk := Lay.Blocks[B];
+      for R := 0 to High(Blk.Runs) do
+      begin
+        Run := Blk.Runs[R];
+        Href := Run.Href;
+        P := Pos('#', Href);
+        if not (ersLink in Run.Styles) or (P = 0) or
+          not IsNoteMarker(Copy(Blk.Text, Run.Start + 1, Run.Length), ersSuper in Run.Styles) then
+          Continue;
+        Src := -1;
+        for K := 0 to High(Blk.Words) do
+          if Blk.Words[K].Start <= Run.Start then
+            Src := Blk.Words[K].Word
+          else
+            Break;
+        if Src < 0 then
+          Continue;
+        Links.AddObject(EpubResolvePath(FDocuments[AJob].Path, Href) + '#' + Copy(Href, P + 1, MaxInt),
+          TObject(NativeInt(Src)));
+      end;
+    end;
+  finally
+    D.Free;   // the layout keeps no node (made without sources)
+  end;
+end;
+
+procedure TEpubBook.TextConsume(AJob: Integer);
+var
+  Lay: TEpubDocLayout;
+  I, N, B, K: Integer;
+begin
+  // LoadDocumentText's second half and LoadText's other documents, in
+  // document order (keep in step)
+  if FJobLay[AJob] = nil then
+  begin
+    FDocuments[AJob].FirstWord := FWordCount;
+    FDocuments[AJob].WordCount := 0;
+    Exit;
+  end;
+  Lay := FJobLay[AJob];
+  try
+    FDocuments[AJob].FirstWord := FWordCount;
+    FDocuments[AJob].Ids := nil;
+    // the style sheet into the cache, as StyleSheetOf would have put it
+    if FSheets.IndexOf(FDocuments[AJob].Path) < 0 then
+    begin
+      FSheets.AddObject(FDocuments[AJob].Path, FJobSheet[AJob]);
+      FJobSheet[AJob] := nil;
+    end;
+    N := Lay.WordCount;
+    if FWordCount + N > Length(FWords) then
+      SetLength(FWords, FWordCount + N + 4096);
+    for I := 0 to N - 1 do
+    begin
+      FWords[FWordCount + I].Text := Lay.Words[I].Text;
+      FWords[FWordCount + I].Document := AJob;
+      FWords[FWordCount + I].IdIndex := Lay.Words[I].IdIndex;
+      FWords[FWordCount + I].Role := Lay.Words[I].Role;
+    end;
+    SetLength(FDocuments[AJob].Ids, Length(Lay.Ids));
+    for I := 0 to High(Lay.Ids) do
+    begin
+      FDocuments[AJob].Ids[I].Id := Lay.Ids[I].Id;
+      FDocuments[AJob].Ids[I].FirstWord := -1;
+      FDocuments[AJob].Ids[I].LastWord := -1;
+      FDocuments[AJob].Ids[I].BlockFirst := -1;
+      FDocuments[AJob].Ids[I].BlockLast := -1;
+      if Lay.Ids[I].FirstWord >= 0 then
+      begin
+        FDocuments[AJob].Ids[I].FirstWord := FWordCount + Lay.Ids[I].FirstWord;
+        FDocuments[AJob].Ids[I].LastWord := FWordCount + Lay.Ids[I].LastWord;
+      end;
+      B := Lay.Ids[I].Block;
+      if (B >= 0) and (B < Lay.BlockCount) and (Length(Lay.Blocks[B].Words) > 0) then
+      begin
+        FDocuments[AJob].Ids[I].BlockFirst := FWordCount + Lay.Blocks[B].Words[0].Word;
+        FDocuments[AJob].Ids[I].BlockLast := FWordCount + Lay.Blocks[B].Words[High(Lay.Blocks[B].Words)].Word;
+      end;
+    end;
+    for K := 0 to FJobLinks[AJob].Count - 1 do
+      FJobAllLinks.AddObject(FJobLinks[AJob][K],
+        TObject(NativeInt(FWordCount + Integer(NativeInt(FJobLinks[AJob].Objects[K])))));
+    Inc(FWordCount, N);
+    FDocuments[AJob].WordCount := FWordCount - FDocuments[AJob].FirstWord;
+  finally
+    FreeAndNil(FJobLay[AJob]);
+    FreeAndNil(FJobSheet[AJob]);
+    FreeAndNil(FJobLinks[AJob]);
+  end;
+end;
+
+function TEpubBook.LoadTextThreaded: Boolean;
+var
+  I, Html, Threads: Integer;
+  Pool: TEpubJobPool;
+begin
+  Html := 0;
+  for I := 0 to High(FDocuments) do
+    if Pos('html', FItems[FDocuments[I].Item].MediaType) > 0 then
+      Inc(Html);
+  Threads := ThreadsFor(Html);
+  Result := Threads > 1;
+  if not Result then
+    Exit;   // one thread: LoadText as it always was
+  FWordCount := 0;
+  SetLength(FJobLay, Length(FDocuments));
+  SetLength(FJobSheet, Length(FDocuments));
+  SetLength(FJobLinks, Length(FDocuments));
+  FJobAllLinks := TStringList.Create;
+  InitCriticalSection(FZipLock);
+  Pool := TEpubJobPool.Create(Length(FDocuments), TextJob, TextConsume);
+  try
+    try
+      Pool.Run(Threads);
+    finally
+      Pool.Free;   // every worker stopped
+      DoneCriticalSection(FZipLock);
+      // what an error left: jobs made, not put in the book
+      for I := 0 to High(FJobLay) do
+      begin
+        FJobLay[I].Free;
+        FJobSheet[I].Free;
+        FJobLinks[I].Free;
+      end;
+      FJobLay := nil;
+      FJobSheet := nil;
+      FJobLinks := nil;
+    end;
+    SetLength(FWords, FWordCount);
+    MarkLinkedNotes(FJobAllLinks);
+  finally
+    FreeAndNil(FJobAllLinks);
+  end;
+  FTextLoaded := True;
+end;
+{$endif}
 
 initialization
   DotSettings := FormatSettings;
