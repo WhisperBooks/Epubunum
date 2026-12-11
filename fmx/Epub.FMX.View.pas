@@ -148,6 +148,8 @@ type
     FScroll: Single;
     { Where a smooth scroll is going (@link(ScrollToWord) with ACenter). }
     FScrollTarget: Single;
+    { Reading along turns whole pages (@link(FollowPage); zip 766). }
+    FFollowPage: Boolean;
     { Backing field of @link(DragScroll). }
     FDragScroll: Boolean;
     { The document on show came from @link(ShowPreview): the book's words
@@ -415,7 +417,8 @@ type
       scrolls only when it is not already well inside the view. ACenter =
       @true (reading along): scrolls smoothly so the word's LINE is in the
       middle of the view - each new line moves the text up by a line -
-      except where the document's start or end does not allow it. }
+      except where the document's start or end does not allow it; with
+      @link(FollowPage), whole pages instead. }
     procedure ScrollToWord(AWord: Integer; ACenter: Boolean = False);
     { The word at a point of the view (book index), -1 when none. }
     function WordAt(X, Y: Single): Integer;
@@ -435,6 +438,14 @@ type
     property Layout: TEpubDocLayout read FLayout;
     { Scroll position, px from the top. }
     property ScrollPos: Single read FScroll write SetScrollPos;
+    { Reading along (ScrollToWord with ACenter) turns whole pages instead
+      of gliding the line to the middle: the page is left still while the
+      word's line is wholly on it, and is drawn again only when the line
+      leaves it - then that line at the top (default False; zip 766, the
+      owner 2026-12-11 09:32: "build a version that does page turning
+      rather than scrolling so we can compare" - e-ink: no redraws but
+      the marks', no glide, no ghosting from it). }
+    property FollowPage: Boolean read FFollowPage write FFollowPage;
     { Dragging the page up or down scrolls it - a finger on a phone, the
       left button elsewhere (default True; zip 327). A press and release
       in one place is still a click on a word. The page stops with the
@@ -1027,6 +1038,21 @@ begin
   K := PlaceBlock(Blk);
   if K < 0 then
     Exit;
+  // reading along by pages (zip 766): nothing while the word's line is
+  // wholly in the view; when it is not, that line at the top at once - no
+  // glide, one redraw
+  if ACenter and FFollowPage then
+  begin
+    if not WordLine(AWord, LineTop, LineHeight) then
+    begin
+      LineTop := FItems[K].Top;
+      LineHeight := Min(FItems[K].Height, FFontSize * FLineHeight);
+    end;
+    if (LineTop >= FScroll) and (LineTop + LineHeight <= FScroll + TextHeight) then
+      Exit;
+    ScrollPos := LineTop;
+    Exit;
+  end;
   // reading along: the word's line in the middle, scrolled smoothly
   if ACenter then
   begin

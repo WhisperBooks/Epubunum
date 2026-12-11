@@ -1,5 +1,5 @@
 {
-  "revision": 30,
+  "revision": 33,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -64,19 +64,19 @@
       "id": "HIGHLIGHT",
       "text": "Highlight",
       "book": false,
-      "about": "Word, Phrase or Sentence."
+      "about": "Word, Phrase, Sentence or Off (nothing lit; the page still follows the reading - zip 765)."
     },
     {
       "id": "HIGH_TYPE",
       "text": "Highlight type",
       "book": false,
-      "about": "All, or Trailing (only up to the word)."
+      "about": "All, or Trailing (only up to the word). Faded with Word or Off."
     },
     {
       "id": "HIGH_WORD",
       "text": "Highlight word",
       "book": false,
-      "about": "On: the word in its own colour."
+      "about": "On: the word in its own colour. Faded with Word or Off."
     },
     {
       "id": "LEARN",
@@ -227,6 +227,18 @@
       "text": "Reading",
       "book": false,
       "about": "A submenu of a book's menu: Speed, Text size, Reading mode (zip 734)."
+    },
+    {
+      "id": "BATTERY_LOG",
+      "text": "Battery logging",
+      "book": false,
+      "about": "A testing aid: On - the battery, the app's CPU time and what it is doing, a line a minute to logs/battery.log beside the settings, each line on the storage at once (zip 764). Never kept: Off at every start."
+    },
+    {
+      "id": "FOLLOW",
+      "text": "Follow reading",
+      "book": false,
+      "about": "Scroll (the line read kept in the middle, gliding) or Page turns (the page left still, turned whole when the reading leaves it - e-ink; zip 766)."
     }
   ],
   "conditions": {
@@ -408,6 +420,13 @@
           "folders",
           "library"
         ]
+      },
+      {
+        "row": "BATTERY_LOG",
+        "when": [
+          "debug",
+          "omit_off"
+        ]
       }
     ],
     "READING": [
@@ -421,6 +440,10 @@
       },
       {
         "row": "LEARN",
+        "when": []
+      },
+      {
+        "row": "FOLLOW",
         "when": []
       }
     ],

@@ -162,6 +162,39 @@ function BookExists(const AName: string): Boolean;
   @raises(EStreamError when an address was not opened first) }
 function OpenBookStream(const AFileName: string): TStream;
 
+const
+  { The battery log's columns that BatteryCsvFields fills (zip 764), in
+    its order: the level in per cent, the charge counter (micro-amp hours),
+    the current now and its average (micro-amps; the sign is the device's -
+    Android does not fix it), the voltage (mV), the temperature (degrees
+    C), what powers it (0 = the battery, 1 = mains, 2 = USB, 4 = wireless)
+    and BatteryManager's status (2 = charging, 3 = discharging, 4 = not
+    charging, 5 = full). }
+  BATTERY_CSV_HEADER = 'level_pct,charge_uAh,current_uA,current_avg_uA,voltage_mV,temp_C,plugged,status';
+
+{ The battery can be read here for the battery log (Android; zip 764). }
+function BatteryLogSupported: Boolean;
+
+{ The battery now, as BATTERY_CSV_HEADER's columns (Android's sticky
+  ACTION_BATTERY_CHANGED and BatteryManager.getIntProperty): a value the
+  device does not give is left empty; all empty elsewhere.
+  @returns(the values, comma separated, no line break) }
+function BatteryCsvFields: string;
+
+{ The CPU time this process has used so far, user and system together
+  (/proc/self/stat; Android and Linux).
+  @returns(the seconds; -1 = not known here) }
+function ProcessCpuSeconds: Double;
+
+{ Appends AText to file AFileName (made when missing), closes it and asks
+  for it to be on the storage (fsync, Android) before returning - a line
+  written is kept even when the device powers itself off a minute later
+  (the battery log, zip 764).
+  @param(AFileName  the file, its folder there)
+  @param(AText  the text, line breaks included)
+  @raises(EFOpenError or EWriteError when it cannot be written) }
+procedure AppendSynced(const AFileName, AText: string);
+
 implementation
 
 uses
@@ -980,6 +1013,120 @@ begin
   end;
 end;
 
+type
+  { android.os.BatteryManager (the RTL's import may not have
+    getIntProperty - only what the battery log needs; zip 764). }
+  JReaderBatteryManagerClass = interface(JObjectClass)
+    ['{CB117EE1-DC1F-4E3F-93F4-009E869B2B7C}']
+  end;
+
+  { ... its object. }
+  [JavaSignature('android/os/BatteryManager')]
+  JReaderBatteryManager = interface(JObject)
+    ['{42B93534-9E85-4D38-9670-948F59731A6A}']
+    { A property by its BATTERY_PROPERTY_ number (Integer.MIN_VALUE, or 0
+      on an old system, when the device does not give it). }
+    function getIntProperty(id: Integer): Integer; cdecl;
+  end;
+
+  { ... the import. }
+  TJReaderBatteryManager = class(TJavaGenericImport<JReaderBatteryManagerClass, JReaderBatteryManager>)
+  end;
+
+const
+  { BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER (micro-amp hours). }
+  BATTERY_PROPERTY_CHARGE_COUNTER = 1;
+  { BatteryManager.BATTERY_PROPERTY_CURRENT_NOW (micro-amps). }
+  BATTERY_PROPERTY_CURRENT_NOW = 2;
+  { BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE (micro-amps). }
+  BATTERY_PROPERTY_CURRENT_AVERAGE = 3;
+  { What getIntProperty gives for a property the device does not have
+    (Integer.MIN_VALUE). }
+  BATTERY_NOT_GIVEN = -2147483647 - 1;
+
+function BatteryLogSupported: Boolean;
+begin
+  Result := True;
+end;
+
+function BatteryCsvFields: string;
+var
+  Intent: JIntent;
+  Service: JObject;
+  Manager: JReaderBatteryManager;
+  Level, Scale, Volts, Temp, Plugged, Status: Integer;
+
+  { The intent's whole number AName, BATTERY_NOT_GIVEN when it is not
+    there. }
+  function Extra(const AName: string): Integer;
+  begin
+    Result := BATTERY_NOT_GIVEN;
+    if Intent <> nil then
+      Result := Intent.getIntExtra(StringToJString(AName), BATTERY_NOT_GIVEN);
+  end;
+
+  { A number for the line, '' when not given. }
+  function Num(AValue: Integer): string;
+  begin
+    if AValue = BATTERY_NOT_GIVEN then
+      Result := ''
+    else
+      Result := IntToStr(AValue);
+  end;
+
+  { A BatteryManager property for the line, '' when not given. }
+  function Prop(AId: Integer): string;
+  var
+    V: Integer;
+  begin
+    Result := '';
+    if Manager = nil then
+      Exit;
+    try
+      V := Manager.getIntProperty(AId);
+    except
+      Exit;
+    end;
+    Result := Num(V);
+  end;
+
+begin
+  Intent := nil;
+  Manager := nil;
+  try
+    // the sticky broadcast: no receiver, the last one back (no permission)
+    Intent := TAndroidHelper.Context.registerReceiver(nil,
+      TJIntentFilter.JavaClass.init(StringToJString('android.intent.action.BATTERY_CHANGED')));
+  except
+    Intent := nil;
+  end;
+  try
+    Service := TAndroidHelper.Context.getSystemService(StringToJString('batterymanager'));
+    if Service <> nil then
+      Manager := TJReaderBatteryManager.Wrap((Service as ILocalObject).GetObjectID);
+  except
+    Manager := nil;
+  end;
+  Level := Extra('level');
+  Scale := Extra('scale');
+  Volts := Extra('voltage');
+  Temp := Extra('temperature');
+  Plugged := Extra('plugged');
+  Status := Extra('status');
+  // the level in per cent (level of scale)
+  if (Level = BATTERY_NOT_GIVEN) or (Scale = BATTERY_NOT_GIVEN) or (Scale <= 0) then
+    Result := ''
+  else
+    Result := IntToStr(Round(Level * 100 / Scale));
+  Result := Result + ',' + Prop(BATTERY_PROPERTY_CHARGE_COUNTER) + ',' + Prop(BATTERY_PROPERTY_CURRENT_NOW) + ',' +
+    Prop(BATTERY_PROPERTY_CURRENT_AVERAGE) + ',' + Num(Volts) + ',';
+  // tenths of a degree; a point, whatever the device's language (a comma
+  // would split the column)
+  if Temp <> BATTERY_NOT_GIVEN then
+    Result := Result + FormatFloat('0.0', Temp / 10, TFormatSettings.Invariant);
+  Result := Result + ',' + Num(Plugged) + ',' + Num(Status);
+end;
+
 {$ELSE}
 
 function BookFolderSupported: Boolean;
@@ -1120,7 +1267,93 @@ begin
   Result := nil;
 end;
 
+function BatteryLogSupported: Boolean;
+begin
+  Result := False;
+end;
+
+function BatteryCsvFields: string;
+begin
+  // BATTERY_CSV_HEADER's eight columns, empty
+  Result := ',,,,,,,';
+end;
+
 {$ENDIF}
+
+function ProcessCpuSeconds: Double;
+{$IF Defined(ANDROID) or Defined(LINUX)}
+const
+  { The kernel's clock ticks a second (USER_HZ: 100 on Android and on
+    Linux's usual builds). }
+  TICKS_PER_SECOND = 100;
+var
+  S: TFileStream;
+  B: TBytes;
+  N, Got: Integer;
+  Text: string;
+  Fields: TArray<string>;
+  P: Integer;
+begin
+  Result := -1;
+  try
+    // a /proc file says its size is 0: read until there is no more
+    S := TFileStream.Create('/proc/self/stat', fmOpenRead or fmShareDenyNone);
+    try
+      SetLength(B, 1024);
+      N := 0;
+      repeat
+        if N = Length(B) then
+          SetLength(B, 2 * Length(B));
+        Got := S.Read(B[N], Length(B) - N);
+        Inc(N, Got);
+      until Got <= 0;
+    finally
+      S.Free;
+    end;
+    Text := TEncoding.ASCII.GetString(B, 0, N);
+    // "pid (name) state ppid ...": the name may hold spaces - the fields
+    // are counted from the last ')'; utime and stime are the 14th and 15th
+    // fields, the 12th and 13th after it
+    P := LastDelimiter(')', Text);
+    if P = 0 then
+      Exit;
+    Fields := Trim(Copy(Text, P + 1, Length(Text) - P)).Split([' ']);
+    if Length(Fields) < 13 then
+      Exit;
+    Result := (StrToInt64Def(Fields[11], 0) + StrToInt64Def(Fields[12], 0)) / TICKS_PER_SECOND;
+  except
+    Result := -1;
+  end;
+end;
+{$ELSE}
+begin
+  Result := -1;
+end;
+{$ENDIF}
+
+procedure AppendSynced(const AFileName, AText: string);
+var
+  S: TFileStream;
+  B: TBytes;
+begin
+  B := TEncoding.UTF8.GetBytes(AText);
+  if FileExists(AFileName) then
+    S := TFileStream.Create(AFileName, fmOpenReadWrite or fmShareDenyNone)
+  else
+    S := TFileStream.Create(AFileName, fmCreate);
+  try
+    S.Seek(0, soEnd);
+    if Length(B) > 0 then
+      S.WriteBuffer(B[0], Length(B));
+    {$IFDEF ANDROID}
+    // on the storage before the next line, not in the system's cache: the
+    // device may power itself off when its battery is out (zip 764)
+    fsync(Integer(S.Handle));
+    {$ENDIF}
+  finally
+    S.Free;
+  end;
+end;
 
 initialization
   OpenedLock := TCriticalSection.Create;

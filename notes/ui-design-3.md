@@ -240,6 +240,29 @@ Downloaded in its library's view, in Downloaded, Remove offered and
 Download not; Remove puts it back to streamed (Download again). Not
 seen.
 
+**Follow reading** (BUILT 0.0.766, not compiled - the owner 2026-12-11
+09:32: "build a version that does page turning rather than scrolling so
+we can compare"; offered in zip 765 after the Boox's battery runs - the
+app ~15 s of CPU a minute, ~275 mA with the front light off): Reading's
+last row (after Reading mode), Scroll / Page turns, round; the desktop's
+View > Page turns, not scrolling (a tick). Scroll: as before - each new
+line glides to the middle (about 20 redraws a line). Page turns: the page
+is left still while the line read is wholly on it; when it is not, that
+line is put at the top at once (one redraw, no glide) - backwards too.
+Kept as `followPage` (Off). Not done yet: the page's foot is still cut
+through a line (a whole-line foot is a drawing change), and no theme or
+device turns it on by itself - the owner compares first.
+
+**Highlight Off** (BUILT 0.0.765, not compiled - the owner 2026-12-09
+17:55: "Highlight is word/phrase/sentence - we'll want to add "Off" and
+get it to do just that"): Highlight steps Word, Phrase, Sentence, Off
+(round); Off lights nothing - the page still follows the reading, and
+Learn to read keeps its own word. Highlight type and Highlight word are
+faded with Off, as with Word. The desktop's View > Highlight has Off
+(its key F). Kept as `highlight` "off" (an older build reading it keeps
+its default). For the battery runs (the Boox Go Color 7 Gen II, Settings
+> Battery logging): no highlight against Sentence and Sentence + word.
+
 **In a book** (DECIDED 09:14): "Highlighting" - a submenu of Highlight,
 Highlight type and Highlight word. BUILT 0.0.589 (it was 587's
 "Reading", which also held Learn to read - that row is the book menu's
@@ -293,6 +316,26 @@ again. TURNED OFF THE SAME WAY since 0.0.726 (offered; the owner 13:02:
 "OK, good idea"): with it on, the foot counts down "N more presses:
 developer mode off", the 7th says "Developer mode is now off" - Screen
 preview put back to Normal and out of Settings.
+
+**Battery logging** (BUILT 0.0.764, not compiled - the owner 2026-12-09
+16:56: "Add a debug-only menu item to settings that enables "Battery
+Logging". This is usually false unless turned on in debug mode and does
+not persist. When enabled log the data we need once per minute to
+logs/battery.log ensuring it is flushed after each write so I can stick
+the Boox in a cupboard and leave it alone"): Settings' last row, On /
+Off, with developer mode on and only where the battery can be read
+(Android - left out elsewhere). OFF AT EVERY START (never in the settings
+file); developer mode turned off turns it off too, and its box says so.
+On: a run's heading (the time, the version and build, the device) and the
+columns' line, then a line at once and one a minute - the time, the
+minutes since it was turned on, the battery (level %, charge counter
+uAh, current now and average uA, voltage mV, temperature C, plugged,
+status), the app's CPU seconds so far, playing, the highlight, the theme,
+the screen preview and the reading mode; "# book:" when the book read
+changes, "#" lines when the app is left or in front again and when it is
+turned off (why). Each write closed and fsync'd: a line written stays when
+the battery runs out. logs/battery.log is beside the settings and the
+debug log; runs follow one another in it (never emptied by the reader).
 
 **Rules that hold whatever the layout** (DECIDED - found for ReaderVega,
 2026-12-01, and confirmed "all are valid" 2026-12-03):

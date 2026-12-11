@@ -822,3 +822,125 @@ demos/common/uVersion.pas.
   under "Later".
 - Here: FPC 3.2.2 x86-64 and aarch64; pasdoc_check and project_check
   below. No Delphi.
+
+## Zip 763 (on top of zip 762): the link site's code at the top of its page
+
+NO PACKAGE REBUILD (web/ only). No .dproj. Files: web/link/index.php,
+notes/ui-design-4.md, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
+demos/common/uVersion.pas. Upload web/link/index.php; no database change.
+- The owner 2026-12-09 09:03 (with fpcReader, which joins by the site's
+  code since its 0.0.20): "The link site should have the code at the top
+  of the page (it actually needs a complete re-design later)".
+- SIGNED IN, the page begins with the code: "Type the code your program
+  shows" - the box takes the cursor (autofocus) - and once a code is
+  typed (or carried by the address) its "Add this program?" stands in
+  that place; then a one-time key just made, Your installations, Add a
+  program without a screen, This browser and your account. The title
+  band ("Your programs, connected" and its paragraph) only before
+  signing in (and when the site is not working): signed in, the masthead
+  alone is above the code. "None yet" says the code is above.
+- NOTHING ELSE CHANGED: the same forms, actions and checks (the code
+  still only SHOWS the program; "Yes, add it" adds it). tools/test_link.py
+  all passed (SQLite, PHP's own server); php -l clean.
+- THE REDESIGN: "a complete re-design later" - ui-design-4.md 8's OPEN
+  item on the link site's pages has the owner's words; nothing designed.
+- Not known until it is uploaded: how it looks on the owner's browsers
+  (not drawn here - the test reads the HTML only).
+
+## Zip 764 (on top of zip 763): Settings > Battery logging (developer mode)
+
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/src/uBookImport.pas,
+demos/EpubReader/src/uReaderMenu.pas (GENERATED), tools/gen_reader_menu.py,
+notes/reader-menu.md, notes/reader-menu.json (GENERATED),
+notes/ui-design-3.md, notes/ui-design-4.md, CLAUDE.md, archive/CLAUDE.025,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-09 16:56 (the Boox Go Color 7 Gen II's battery: 10 %
+  in its first hour; a run to empty in a cupboard per highlight setting):
+  "Add a debug-only menu item to settings that enables "Battery Logging".
+  This is usually false unless turned on in debug mode and does not
+  persist. When enabled log the data we need once per minute to
+  logs/battery.log ensuring it is flushed after each write so I can stick
+  the Boox in a cupboard and leave it alone."
+- THE ROW: MENU_BATTERY_LOG "Battery logging" (menu revision 31),
+  Settings' last row, "debug" and "omit_off" - MenuRowOff: not
+  BatteryLogSupported, so it is left out off Android. On / Off (choose or
+  left / right), as Play in the background. FBatteryLog is never read or
+  written with the settings: Off at every start. Developer mode turned
+  off turns it off (its box adds "Battery logging is off."); turned on,
+  the box names the row (Android).
+- THE FILE: logs/battery.log beside the settings (Android:
+  .../files/EpubUnum/logs/battery.log - adb pulls it as the debug log).
+  Each write is uBookImport.AppendSynced: opened, appended, fsync'd and
+  closed - a line written is on the storage before the next minute.
+  Runs follow one another in the file (never emptied by the reader); each
+  begins with "#" lines (the time, VersionText, BuildStamp, PhoneName,
+  the OS) and the columns' line, then a line at once and one a minute
+  (tmBattery, 60 s): time, minutes since on, BATTERY_CSV_HEADER's eight
+  (level %, charge counter uAh, current now / average uA, voltage mV,
+  temperature C, plugged, status - empty where the device gives none),
+  app_cpu_s (ProcessCpuSeconds: /proc/self/stat's utime + stime at 100
+  ticks a second), playing (1 / 0), the highlight (unit, All / Trailing,
+  "+word"), the theme, the screen preview, the reading mode. "# book:"
+  when the book read changes (the library: none open); "#" lines when the
+  app is left or in front again (AppEvent - its lines may stop while it
+  is not in front) and when it is turned off (why: the menu, developer
+  mode, the reader closed).
+- THE BATTERY (uBookImport, Android): the sticky ACTION_BATTERY_CHANGED
+  (registerReceiver(nil, ...) - no permission) for level / scale,
+  voltage, temperature, plugged, status; BatteryManager.getIntProperty
+  (its own import, JReaderBatteryManager) for CHARGE_COUNTER (1),
+  CURRENT_NOW (2), CURRENT_AVERAGE (3) - Integer.MIN_VALUE = not given.
+  Numbers with a point whatever the language (TFormatSettings.Invariant).
+- WHAT IT DOES NOT DO: keep the screen or the CPU awake (it measures what
+  the reader does; while it plays the screen is kept on as before - with
+  the book paused and the screen off the lines stop); no iOS or desktop
+  battery (BatteryLogSupported False there).
+- Not known until it is built and run: that Delphi takes the new import
+  and fsync (Posix.Unistd, already in uBookImport's Android uses); which
+  of the Boox's properties are given (its charge counter was, 2128490,
+  in dumpsys battery 2026-12-09); CURRENT_NOW's sign and unit on it.
+- Here: tools/gen_reader_menu.py run (revision 31), pasdoc_check and
+  project_check 0 problems. No Delphi.
+
+## Zip 765 (on top of zip 764): Highlight Off
+
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, demos/EpubReader/src/uReaderSettings.pas,
+demos/EpubReader/src/uReaderMenu.pas (GENERATED), tools/gen_reader_menu.py,
+notes/reader-menu.md, notes/reader-menu.json (GENERATED),
+notes/ui-design-2.md, notes/ui-design-3.md, notes/ui-design-4.md,
+CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-09 17:55: "You're correct - Highlight is
+  word/phrase/sentence - we'll want to add "Off" and get it to do just
+  that"; 17:56: "I can test on Windows so it'll be ready when needed".
+  For the Boox's battery runs (zip 764's log: 300 mA, the app ~15 s of
+  CPU a minute with Sentence + word, the front light very bright).
+- huOff, THighlightUnit's last (uReaderSettings; `highlight` "off" in the
+  settings file - an older build keeps its default). HIGHLIGHT_NAMES
+  'Off'; the desktop's View > Highlight item "O&ff" (W&ord's O taken).
+  The menu row steps Word, Phrase, Sentence, Off, round (menu revision
+  32: the words name Off).
+- ShowReadHighlight with Off (and not Learn to read): View1.ClearHighlight
+  and out - TEpubView.Highlight / HighlightUnit redraw only when the marks
+  change, so after the first clip nothing is drawn for the highlight. The
+  callers still ScrollToWord: the page follows the reading. Learn to read
+  keeps its own word.
+- Highlight type / Highlight word faded and inert with Off as with Word
+  (CheckHighlightMenu, the pad menu's Dim, PadMenuValue, PadMenuChoose,
+  PadMenuStep; StepHighlight makes the menu again when it crosses into or
+  out of Word / Off). The battery log's highlight column says "Off".
+- SEEN WHILE HERE, NOT CHANGED (the owner's to decide): READING ALONG
+  GLIDES THE PAGE AT EVERY LINE. Every clip calls View1.ScrollToWord(W,
+  True); ACenter puts the word's line in the middle with SmoothScrollTo -
+  a 15 ms timer, 20 % of the way a tick, so about 20 full redraws each
+  time the reading reaches a new line, highlight or not. On e-ink that is
+  the likeliest large share of the Boox's CPU and the half lines at the
+  page's top and foot (the owner's photos 12:30 - 12:37). Highlight Off
+  does not stop it: a run with Off measures the glide without the marks.
+  To offer: on e-ink, the page turned whole when the reading leaves it
+  (no glide) - ui-design 8.
+- Not known until it is built: nothing new to the compiler but sets of
+  an enumeration (`in [huWord, huOff]`).
+- Here: tools/gen_reader_menu.py run (revision 32), pasdoc_check and
+  project_check 0 problems. No Delphi.

@@ -669,6 +669,8 @@ type
     miDark: TMenuItem;
     { View > Learn to read (checked when on). }
     miLearn: TMenuItem;
+    { View > Page turns, not scrolling (checked when on; zip 766). }
+    miFollowPage: TMenuItem;
     { View > Graphics (Windows): Windows decides, power saving GPU, high
       performance GPU - TGpuPreference's order (uInhibit); nil elsewhere. }
     miGpu: array[0..2] of TMenuItem;
@@ -1153,6 +1155,20 @@ type
       this long after the first of them - one update for several (zip 737;
       made at first use). }
     tmStreamDraw: TTimer;
+    { Battery logging is on (Settings' developer row Battery logging, zip
+      764 - the owner 2026-12-09 16:56: "usually false unless turned on in
+      debug mode and does not persist"): a line a minute to
+      logs/battery.log. Never kept - Off at every start. }
+    FBatteryLog: Boolean;
+    { Writes the battery log's line each minute (made at first use). }
+    tmBattery: TTimer;
+    { When battery logging was turned on (TThread.GetTickCount64). }
+    FBatteryFrom: UInt64;
+    { The book named on the battery log last ('' before the first line):
+      a line saying so when it changes. }
+    FBatteryBook: string;
+    { The battery log could not be written: said once in the debug log. }
+    FBatteryFailed: Boolean;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1767,7 +1783,7 @@ type
       line enabled) as the settings say. }
     procedure CheckHighlightMenu;
     { The pad menu's Highlight row stepped ADelta (Word, Phrase,
-      Sentence, round). }
+      Sentence, Off, round). }
     procedure StepHighlight(ADelta: Integer);
     { Highlights the words AFirst..ALast being read (a clip) as FHighUnit,
       FHighTrailing and FHighWord say. }
@@ -2742,6 +2758,31 @@ type
       them STREAM_DRAW_MS ago: the library brought up to date (zip 737).
       @param(Sender  tmStreamDraw) }
     procedure tmStreamDrawTimer(Sender: TObject);
+    { The battery log's file: logs/battery.log beside the settings (zip
+      764).
+      @returns(the file name, with its folder) }
+    function BatteryLogFile: string;
+    { Appends AText to the battery log, on the storage at once
+      (AppendSynced); a failure is said once in the debug log and the next
+      line tried all the same.
+      @param(AText  the lines, each with its line break) }
+    procedure BatteryLogWrite(const AText: string);
+    { Battery logging on (the file's heading, a line now, then one a
+      minute) or off (a line saying why). Nothing when it is that already.
+      @param(AOn  on or off)
+      @param(AWhy  for the log: what turned it) }
+    procedure SetBatteryLog(AOn: Boolean; const AWhy: string);
+    { The battery log's line: the time, the battery (BatteryCsvFields), the
+      app's CPU time and what it is doing - a "# book:" line first when the
+      book has changed.
+      @param(Sender  tmBattery, or nil for the first line) }
+    procedure tmBatteryTimer(Sender: TObject);
+    { Reading along by whole pages or by the glide (the view's FollowPage;
+      zip 766): the View menu's tick, the debug log.
+      @param(AOn  page turns) }
+    procedure SetFollowPage(AOn: Boolean);
+    { View > Page turns, not scrolling: turned over. }
+    procedure miFollowPageClick(Sender: TObject);
   end;
 
 var
@@ -2823,7 +2864,10 @@ const
   { The library's orders, as the menus name them. }
   LIBRARY_SORT_NAMES: array[TLibrarySort] of string = ('Recent', 'Title', 'Author', 'Year', 'Genre');
   { What is highlighted, as the menus name it. }
-  HIGHLIGHT_NAMES: array[THighlightUnit] of string = ('Word', 'Phrase', 'Sentence');
+  HIGHLIGHT_NAMES: array[THighlightUnit] of string = ('Word', 'Phrase', 'Sentence', 'Off');
+  { How reading along follows the word, as the menus name it: False =
+    the glide, True = whole pages (the view's FollowPage; zip 766). }
+  FOLLOW_NAMES: array[Boolean] of string = ('Scroll', 'Page turns');
   { Highlight type, as the menus name it (False = all of it). }
   HIGHLIGHT_TYPE_NAMES: array[Boolean] of string = ('All', 'Trailing');
   { FMenuMode: the main menu. }
@@ -3689,13 +3733,20 @@ begin
   S := Item(M, '&Highlight', nil);
   for High_ := Low(THighlightUnit) to High(THighlightUnit) do
   begin
-    miHigh[High_] := Item(S, '&' + HIGHLIGHT_NAMES[High_], miHighClick);
+    // (Off's key is F: O is "Word in its own colour"'s - zip 765)
+    if High_ = huOff then
+      miHigh[High_] := Item(S, 'O&ff', miHighClick)
+    else
+      miHigh[High_] := Item(S, '&' + HIGHLIGHT_NAMES[High_], miHighClick);
     miHigh[High_].Tag := Ord(High_);
   end;
   Item(S, '-', nil);
   miHighTrailing := Item(S, '&Trailing (up to the word)', miHighTrailingClick);
   miHighWord := Item(S, 'W&ord in its own colour', miHighWordClick);
   CheckHighlightMenu;
+  // reading along by whole pages (zip 766)
+  miFollowPage := Item(M, '&Page turns, not scrolling', miFollowPageClick);
+  miFollowPage.IsChecked := View1.FollowPage;
   Item(M, '-', nil);
   Item(M, '&Larger text'#9'Ctrl+Plus', btnLargerClick);
   Item(M, '&Smaller text'#9'Ctrl+Minus', btnSmallerClick);
@@ -4445,6 +4496,9 @@ begin
   if AAppEvent = TApplicationEvent.BecameActive then
   begin
     DebugLog('app: in front again');
+    // a gap in the battery log explained (zip 764)
+    if FBatteryLog then
+      BatteryLogWrite('# ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ' the app in front again' + sLineBreak);
     // listed again - not when the books were listed a moment ago (zip
     // 535: the start's own BecameActive listed them a second time)
     if LibraryShowing and not tmLibrary.Enabled and not FOpening then
@@ -4486,6 +4540,10 @@ begin
     RememberBook;
     SaveSettings;
     DebugLog('app: left - place and settings saved');
+    // its lines may stop while the app is not in front (zip 764)
+    if FBatteryLog then
+      BatteryLogWrite('# ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ' the app left - lines may stop until ' +
+        'it is in front again' + sLineBreak);
     // not in front: Android takes the network away (the announcement
     // failed with Socket Error # 1 while the phone slept, 16:53) - the
     // link ends; Get books from BookManager starts it again
@@ -5924,16 +5982,16 @@ begin
   for U := Low(THighlightUnit) to High(THighlightUnit) do
     if miHigh[U] <> nil then
       miHigh[U].IsChecked := U = FHighUnit;
-  // with the word alone, the other two say nothing
+  // with the word alone (or Off, zip 765), the other two say nothing
   if miHighTrailing <> nil then
   begin
     miHighTrailing.IsChecked := FHighTrailing;
-    miHighTrailing.Enabled := FHighUnit <> huWord;
+    miHighTrailing.Enabled := not (FHighUnit in [huWord, huOff]);
   end;
   if miHighWord <> nil then
   begin
     miHighWord.IsChecked := FHighWord;
-    miHighWord.Enabled := FHighUnit <> huWord;
+    miHighWord.Enabled := not (FHighUnit in [huWord, huOff]);
   end;
 end;
 
@@ -5978,9 +6036,9 @@ begin
   Was := FHighUnit;
   SetHighlight(THighlightUnit((Ord(FHighUnit) + ADelta + Ord(High(THighlightUnit)) + 1) mod
     (Ord(High(THighlightUnit)) + 1)), FHighTrailing, FHighWord);
-  // to or from the word alone: the two rows under it faded or not - the
-  // menu made again, on this row
-  if (Was = huWord) <> (FHighUnit = huWord) then
+  // to or from the word alone (or Off, zip 765): the two rows under it
+  // faded or not - the menu made again, on this row
+  if (Was in [huWord, huOff]) <> (FHighUnit in [huWord, huOff]) then
   begin
     ShowPadMenu;
     SelectMain(MENU_HIGHLIGHT);
@@ -6001,11 +6059,20 @@ end;
 
 procedure TfrmMain.ShowReadHighlight(AFirst, ALast: Integer);
 const
-  { Each choice's unit, -1 = the word alone. }
-  UNIT_OF: array[THighlightUnit] of Integer = (-1, UNIT_PHRASE, UNIT_SENTENCE);
+  { Each choice's unit, -1 = the word alone (Off: never used). }
+  UNIT_OF: array[THighlightUnit] of Integer = (-1, UNIT_PHRASE, UNIT_SENTENCE, -1);
 var
   U, First, Last: Integer;
 begin
+  // Off (zip 765): nothing lit - and nothing drawn again for it: the view
+  // redraws only when its marks change, so after the first clear each clip
+  // costs no drawing here (the page still follows: the callers scroll).
+  // Learn to read keeps its own word
+  if (FHighUnit = huOff) and not FLearn then
+  begin
+    View1.ClearHighlight;
+    Exit;
+  end;
   U := UNIT_OF[FHighUnit];
   // the word alone (and Learn to read has its own highlighting)
   if (U < 0) or FLearn or (AFirst < 0) then
@@ -6917,6 +6984,7 @@ begin
   Result.HighTrailing := FHighTrailing;
   Result.HighWord := FHighWord;
   Result.PlayBackground := FPlayBackground;
+  Result.FollowPage := View1.FollowPage;
   Result.RemotePressesOff := not FRemotePresses;
   Result.LinkId := FLinkId;
   Result.LinkTokens := FLinkTokens;
@@ -7024,6 +7092,9 @@ begin
   FHighTrailing := S.HighTrailing;
   FHighWord := S.HighWord;
   FPlayBackground := S.PlayBackground;
+  View1.FollowPage := S.FollowPage;
+  if miFollowPage <> nil then
+    miFollowPage.IsChecked := View1.FollowPage;
   FRemotePresses := not S.RemotePressesOff;
   FBooksFolder := S.BooksFolder;
   if S.TextSizeRead then
@@ -8434,6 +8505,8 @@ begin
     // in an account of the link site, or still holding a pairing made by
     // its ticket (removed on the site: kept until signed out - zip 638)
     MENU_SIGN_OUT: Result := not FSiteClaimed and (FSiteTokens = '');
+    // the battery can be read (Android; zip 764) - left out elsewhere
+    MENU_BATTERY_LOG: Result := not BatteryLogSupported;
   else
     Result := False;
   end;
@@ -8561,6 +8634,10 @@ begin
       else
         Result := Format('%s  %s  %s', [#$2039, FReadFont, #$203A]);
     MENU_BACKGROUND: Result := ON_OFF[FPlayBackground];
+    // (zip 764)
+    MENU_BATTERY_LOG: Result := ON_OFF[FBatteryLog];
+    // (zip 766)
+    MENU_FOLLOW: Result := FOLLOW_NAMES[View1.FollowPage];
     // Select library: the one shown (zip 471; Android zip 480, the
     // desktops zip 484)
     MENU_LINK: Result := LibraryName(ShownLibrary);
@@ -8573,9 +8650,9 @@ begin
         Result := READ_MODE_NAMES[0];
     MENU_SORT: Result := Format('%s  %s  %s', [#$2039, LIBRARY_SORT_NAMES[FLibrarySort], #$203A]);
     MENU_HIGHLIGHT: Result := Format('%s  %s  %s', [#$2039, HIGHLIGHT_NAMES[FHighUnit], #$203A]);
-    // with the word alone: faded, the value without the arrows
+    // with the word alone (or Off): faded, the value without the arrows
     MENU_HIGH_TYPE:
-      if FHighUnit = huWord then
+      if FHighUnit in [huWord, huOff] then
         Result := HIGHLIGHT_TYPE_NAMES[FHighTrailing]
       else
         Result := Format('%s  %s  %s', [#$2039, HIGHLIGHT_TYPE_NAMES[FHighTrailing], #$203A]);
@@ -8743,9 +8820,10 @@ begin
     else
       // (the rows' words: uReaderMenu's, zip 581)
       Items[I] := TPadMenu.Item(READER_MENU_TEXTS[Id], PadMenuValue(Id));
-    // with the word alone, the highlight's type and word say nothing
+    // with the word alone (or Off, zip 765), the highlight's type and word
+    // say nothing
     if (Id = MENU_HIGH_TYPE) or (Id = MENU_HIGH_WORD) then
-      Items[I].Dim := FHighUnit = huWord;
+      Items[I].Dim := FHighUnit in [huWord, huOff];
     // BookManager sends books to a phone (an iPhone / iPad too: zip 409)
     if Id = MENU_LINK then
       Items[I].Dim := not LinkSupported;
@@ -13228,13 +13306,13 @@ begin
       // back a step back (zip 421)
       StepHighlight(IfThen(FPadMenu.TapBack, -1, 1));
     MENU_HIGH_TYPE:
-      if FHighUnit <> huWord then
+      if not (FHighUnit in [huWord, huOff]) then
       begin
         SetHighlight(FHighUnit, not FHighTrailing, FHighWord);
         SetMainValue(MENU_HIGH_TYPE);
       end;
     MENU_HIGH_WORD:
-      if FHighUnit <> huWord then
+      if not (FHighUnit in [huWord, huOff]) then
       begin
         SetHighlight(FHighUnit, FHighTrailing, not FHighWord);
         SetMainValue(MENU_HIGH_WORD);
@@ -13243,6 +13321,18 @@ begin
       begin
         SetPlayBackground(not FPlayBackground);
         SetMainValue(MENU_BACKGROUND);
+      end;
+    // a developer's row (zip 764): On / Off, as Play in the background
+    MENU_BATTERY_LOG:
+      begin
+        SetBatteryLog(not FBatteryLog, 'the menu');
+        SetMainValue(MENU_BATTERY_LOG);
+      end;
+    // Scroll / Page turns, as On / Off (zip 766)
+    MENU_FOLLOW:
+      begin
+        SetFollowPage(not View1.FollowPage);
+        SetMainValue(MENU_FOLLOW);
       end;
     MENU_LEARN:
       if (EpubUnum1.Book <> nil) and not LibraryShowing then
@@ -13366,10 +13456,14 @@ begin
         Exit;
       end;
     MENU_HIGH_TYPE:
-      if FHighUnit <> huWord then
+      if not (FHighUnit in [huWord, huOff]) then
         SetHighlight(FHighUnit, not FHighTrailing, FHighWord);
     MENU_BACKGROUND:
       SetPlayBackground(not FPlayBackground);
+    MENU_BATTERY_LOG:
+      SetBatteryLog(not FBatteryLog, 'the menu');
+    MENU_FOLLOW:
+      SetFollowPage(not View1.FollowPage);
     // Storage opens a page: left / right do nothing on it (zip 669)
     MENU_STORE:
       Exit;
@@ -13506,6 +13600,8 @@ begin
     tmSite.Enabled := False;
   if tmClock <> nil then
     tmClock.Enabled := False;
+  // the battery log says why its lines end (zip 764)
+  SetBatteryLog(False, 'the reader closed');
   FreeAndNil(FPad);
   // the link: no more announcing, no more uploads
   StopLink('closing');
@@ -18037,10 +18133,16 @@ begin
   FDebug := not FDebug;
   miNotes.Visible := FDebug;
   if FDebug then
+  begin
     Text := 'Developer mode is now on.' + sLineBreak + sLineBreak +
       'Settings > Look and Feel has Screen preview: the page and the library as a monochrome or a colour ' +
       'e-ink screen shows them.' + sLineBreak + sLineBreak + 'It stays on (the settings file''s "debug"); Build chosen 7 ' +
-      'times again turns it off.'
+      'times again turns it off.';
+    // (zip 764) - where the battery can be read
+    if BatteryLogSupported then
+      Text := Text + sLineBreak + sLineBreak + 'Settings has Battery logging: a line a minute to logs/battery.log ' +
+        'beside the settings. It is Off at every start.';
+  end
   else
   begin
     // the preview goes with it (its row is a developer's)
@@ -18049,6 +18151,12 @@ begin
       FLibPreview.Preview := spNormal;
     Text := 'Developer mode is now off.' + sLineBreak + sLineBreak +
       'Screen preview is off and no longer in Settings > Look and Feel.';
+    // battery logging too (its row is a developer's; zip 764)
+    if FBatteryLog then
+    begin
+      SetBatteryLog(False, 'developer mode turned off');
+      Text := Text + sLineBreak + sLineBreak + 'Battery logging is off.';
+    end;
   end;
   SaveSettings;
   DebugLog(Format('about: Build chosen %d times in a row - developer (debug) mode %s', [ABOUT_DEBUG_PRESSES,
@@ -18653,6 +18761,131 @@ begin
     Result[I] := RectF(X, Y, X + WordW, Y + ALineH);
     X := X + WordW + Space;
   end;
+end;
+
+function TfrmMain.BatteryLogFile: string;
+begin
+  // beside the debug log and the settings: adb pulls it from there
+  Result := ExtractFilePath(SettingsFile) + 'logs' + PathDelim + 'battery.log';
+end;
+
+procedure TfrmMain.BatteryLogWrite(const AText: string);
+begin
+  try
+    ForceDirectories(ExtractFileDir(BatteryLogFile));
+    AppendSynced(BatteryLogFile, AText);
+    FBatteryFailed := False;
+  except
+    on E: Exception do
+      if not FBatteryFailed then
+      begin
+        FBatteryFailed := True;
+        DebugLog('battery log: not written - ' + E.Message);
+      end;
+  end;
+end;
+
+procedure TfrmMain.SetBatteryLog(AOn: Boolean; const AWhy: string);
+const
+  { The line's columns: the time, the minutes since logging was turned
+    on, the battery's (uBookImport.BATTERY_CSV_HEADER), then the app's. }
+  BATTERY_COLUMNS_BEFORE = 'time,minutes,';
+  { ... the app's: its CPU time so far, playing (1 / 0), the highlight,
+    the theme, the screen preview, the reading mode, Scroll or Page turns
+    (zip 766). }
+  BATTERY_COLUMNS_AFTER = ',app_cpu_s,playing,highlight,theme,preview,mode,follow';
+begin
+  if AOn = FBatteryLog then
+    Exit;
+  if AOn and not BatteryLogSupported then
+    Exit;
+  if not AOn then
+  begin
+    FBatteryLog := False;
+    if tmBattery <> nil then
+      tmBattery.Enabled := False;
+    BatteryLogWrite('# ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ' battery logging off - ' + AWhy +
+      sLineBreak);
+    DebugLog('battery log: off - ' + AWhy);
+    Exit;
+  end;
+  FBatteryLog := True;
+  FBatteryFrom := TThread.GetTickCount64;
+  FBatteryBook := '';
+  FBatteryFailed := False;
+  // a run's heading: an earlier run's lines stay above it (one file, never
+  // emptied here - pulled and removed by hand)
+  BatteryLogWrite(sLineBreak + '# epubunum battery log - on at ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) +
+    ' (' + AWhy + ')' + sLineBreak + Format('# version %s, build %s; %s, %s', [VersionText, BuildStamp, PhoneName,
+    TOSVersion.ToString]) + sLineBreak +
+    '# a line a minute while the app is in front; minutes = since logging was turned on; app_cpu_s = this ' +
+    'app''s CPU time so far (user + system)' + sLineBreak + BATTERY_COLUMNS_BEFORE + BATTERY_CSV_HEADER +
+    BATTERY_COLUMNS_AFTER + sLineBreak);
+  DebugLog('battery log: on - a line a minute to ' + BatteryLogFile);
+  if tmBattery = nil then
+  begin
+    tmBattery := TTimer.Create(Self);
+    tmBattery.Interval := 60000;
+    tmBattery.OnTimer := tmBatteryTimer;
+  end;
+  // the first line now, then each minute
+  tmBatteryTimer(nil);
+  tmBattery.Enabled := True;
+end;
+
+procedure TfrmMain.tmBatteryTimer(Sender: TObject);
+var
+  Book, Line, High_: string;
+  Cpu: Double;
+begin
+  if not FBatteryLog then
+    Exit;
+  // the book read, when it changes ('' = the library)
+  Book := FBookFile;
+  if (EpubUnum1.Book = nil) or LibraryShowing then
+    Book := '';
+  Line := '';
+  if (Book <> FBatteryBook) or (Sender = nil) then
+  begin
+    FBatteryBook := Book;
+    if Book = '' then
+      Line := '# book: none open (the library)' + sLineBreak
+    else
+      Line := '# book: ' + BookFileName(Book) + sLineBreak;
+  end;
+  // the highlight as the menu names it: the unit, all or trailing, the
+  // word in its own colour
+  High_ := HIGHLIGHT_NAMES[FHighUnit];
+  if not (FHighUnit in [huWord, huOff]) then
+  begin
+    High_ := High_ + ' ' + HIGHLIGHT_TYPE_NAMES[FHighTrailing];
+    if FHighWord then
+      High_ := High_ + ' +word';
+  end;
+  Cpu := ProcessCpuSeconds;
+  Line := Line + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ',' +
+    FormatFloat('0.0', (TThread.GetTickCount64 - FBatteryFrom) / 60000, TFormatSettings.Invariant) + ',' +
+    BatteryCsvFields + ',';
+  if Cpu >= 0 then
+    Line := Line + FormatFloat('0.00', Cpu, TFormatSettings.Invariant);
+  // (commas out of the names: a column each)
+  Line := Line + ',' + IntToStr(Ord(FPlaying)) + ',' + High_ + ',' + StringReplace(ThemeName, ',', ' ',
+    [rfReplaceAll]) + ',' + SCREEN_PREVIEW_NAMES[View1.ScreenPreview] + ',' + PadMenuValue(MENU_LEARN) + ',' +
+    FOLLOW_NAMES[View1.FollowPage] + sLineBreak;
+  BatteryLogWrite(Line);
+end;
+
+procedure TfrmMain.SetFollowPage(AOn: Boolean);
+begin
+  View1.FollowPage := AOn;
+  if miFollowPage <> nil then
+    miFollowPage.IsChecked := AOn;
+  DebugLog('follow: ' + FOLLOW_NAMES[AOn]);
+end;
+
+procedure TfrmMain.miFollowPageClick(Sender: TObject);
+begin
+  SetFollowPage(not View1.FollowPage);
 end;
 
 end.

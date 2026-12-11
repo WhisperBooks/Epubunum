@@ -556,8 +556,9 @@ in their own stores - which of these they keep: TO CHECK (section 7).
 | Text size | `textSize` | the view's own (a Steam Deck's larger) |
 | The page's font | `font` | the device's |
 | Reading speed | `speed` | 1.0 |
-| Highlight, Highlight type, Highlight word | `highlight`, `highlightTrailing`, `highlightWord` | sentence; whole; word on |
+| Highlight, Highlight type, Highlight word | `highlight` (word, phrase, sentence, off - off since 0.0.765), `highlightTrailing`, `highlightWord` | sentence; whole; word on |
 | Play in the background (a phone, tablet, TV) | `playInBackground` | Off |
+| Follow reading (Scroll / Page turns; 0.0.766) | `followPage` | Off (Scroll) |
 | A TV's remote pictures | `remotePresses` | On |
 | The store's size (Book indexes) | `storeMB` | the device's default |
 | The storage places, in their order of use, each on / off with its two limits (3, Storage - from 0.0.669) | `storage` | this device's own, on, Auto / Auto; drives found: off |

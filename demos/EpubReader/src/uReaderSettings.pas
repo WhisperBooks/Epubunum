@@ -32,8 +32,10 @@ type
     15:53 - 15:55, "all options are valid"): the word alone, or the phrase
     or the sentence it is in - all of it or only up to the word
     (trailing), with or without the word over it in its own colour (zip
-    353: three menu rows, owner 16:22). }
-  THighlightUnit = (huWord, huPhrase, huSentence);
+    353: three menu rows, owner 16:22); or nothing at all (huOff, zip 765 -
+    the owner 2026-12-09 17:55: "we'll want to add "Off" and get it to do
+    just that": the page still follows the reading). }
+  THighlightUnit = (huWord, huPhrase, huSentence, huOff);
 
   { A book in the Recently Opened list, with where its reader left off. }
   TRecentBook = record
@@ -125,6 +127,9 @@ type
     { The book plays on when the app is left or the device locked (a
       phone, tablet, TV; Off by default - zip 463). }
     PlayBackground: Boolean;
+    { Reading along turns whole pages instead of gliding each line to the
+      middle ("followPage"; Off by default - zip 766). }
+    FollowPage: Boolean;
     { A TV: no remote picture at a press ("remotePresses": false; zip
       509 - the picture shows unless turned off on the Remote page). }
     RemotePressesOff: Boolean;
@@ -202,7 +207,7 @@ const
   LIBRARY_SORT_KEYS: array[TLibrarySort] of string = ('recent', 'title', 'author', 'year', 'genre');
   { What is highlighted, as the settings file keeps it (the menus'
     names are uMain's HIGHLIGHT_NAMES). }
-  HIGHLIGHT_KEYS: array[THighlightUnit] of string = ('word', 'phrase', 'sentence');
+  HIGHLIGHT_KEYS: array[THighlightUnit] of string = ('word', 'phrase', 'sentence', 'off');
 
 { Fills R's Author, AuthorSort, Year, Genre and Id from ABook (open, or
   its package only); the identity learnt for R.FileName (LearnBookId -
@@ -486,6 +491,7 @@ begin
       O.TryGetValue<Boolean>('highlightTrailing', S.HighTrailing);
       O.TryGetValue<Boolean>('highlightWord', S.HighWord);
       O.TryGetValue<Boolean>('playInBackground', S.PlayBackground);
+      O.TryGetValue<Boolean>('followPage', S.FollowPage);
       if O.TryGetValue<Boolean>('remotePresses', On_) then
         S.RemotePressesOff := not On_;
       // another books folder, put in the settings by hand (not written)
@@ -574,6 +580,7 @@ begin
     O.AddPair('highlightTrailing', TJSONBool.Create(S.HighTrailing));
     O.AddPair('highlightWord', TJSONBool.Create(S.HighWord));
     O.AddPair('playInBackground', TJSONBool.Create(S.PlayBackground));
+    O.AddPair('followPage', TJSONBool.Create(S.FollowPage));
     // written when turned off only
     if S.RemotePressesOff then
       O.AddPair('remotePresses', TJSONBool.Create(False));

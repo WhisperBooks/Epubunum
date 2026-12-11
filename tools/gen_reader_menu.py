@@ -157,7 +157,18 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #       options Speed, Text Size, Reading Mode into a new menu option
 #       called Reading (no Back). These changes make nearly all menus
 #       non-scrolling" - READING in the page's menu; no submenu has BACK
-MENU_REVISION = 30
+#  31 - 2026-12-09 (zip 764), the owner 16:56: "Add a debug-only menu item
+#       to settings that enables "Battery Logging". This is usually false
+#       unless turned on in debug mode and does not persist" - BATTERY_LOG
+#       Settings' last row, "debug" and "omit_off" (left out where the
+#       battery cannot be read: Android only)
+#  32 - 2026-12-09 (zip 765), the owner 17:55: "Highlight is
+#       word/phrase/sentence - we'll want to add "Off" and get it to do
+#       just that" - HIGHLIGHT's words name Off
+#  33 - 2026-12-11 (zip 766), the owner 09:32: "build a version that does
+#       page turning rather than scrolling so we can compare" - FOLLOW
+#       (Scroll / Page turns) in READING, after Reading mode
+MENU_REVISION = 33
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -178,9 +189,9 @@ ITEMS = [
     ("SIZE", "Text size", False, "Left / right."),
     ("SPEED", "Speed", False, "Left / right."),
     ("THEME", "Theme", False, "Light, Dark, Sepia, Black, High contrast, E-ink light, E-ink dark, Colour e-ink, Colour e-ink dark, User-Defined or System - stepped (notes/ui-design.md 3b2; Dark mode's On / Off until zip 714)."),
-    ("HIGHLIGHT", "Highlight", False, "Word, Phrase or Sentence."),
-    ("HIGH_TYPE", "Highlight type", False, "All, or Trailing (only up to the word)."),
-    ("HIGH_WORD", "Highlight word", False, "On: the word in its own colour."),
+    ("HIGHLIGHT", "Highlight", False, "Word, Phrase, Sentence or Off (nothing lit; the page still follows the reading - zip 765)."),
+    ("HIGH_TYPE", "Highlight type", False, "All, or Trailing (only up to the word). Faded with Word or Off."),
+    ("HIGH_WORD", "Highlight word", False, "On: the word in its own colour. Faded with Word or Off."),
     ("LEARN", "Reading mode", True, "Normal, Learning (Learn to read), Bedtime or Recall - a list, in the open book (notes/ui-design.md 6b)."),
     ("CONTROLS", "Controls", False, "What the buttons or keys do (a TV: the remote's page)."),
     ("COVER", "Cover of this book", True, "Thumbnails to choose the library's picture of it from."),
@@ -206,6 +217,8 @@ ITEMS = [
     ("PREVIEW", "Screen preview", False, "A testing aid: the page as it is, as a monochrome e-ink screen shows it (16 greys) or roughly as a colour one does (notes/ui-design.md 3b2). Never kept."),
     ("LOOK", "Look and Feel", False, "A submenu of Settings: the library's order and layout, which books it shows, the theme and its colours (zip 730)."),
     ("READING", "Reading", False, "A submenu of a book's menu: Speed, Text size, Reading mode (zip 734)."),
+    ("BATTERY_LOG", "Battery logging", False, "A testing aid: On - the battery, the app's CPU time and what it is doing, a line a minute to logs/battery.log beside the settings, each line on the storage at once (zip 764). Never kept: Off at every start."),
+    ("FOLLOW", "Follow reading", False, "Scroll (the line read kept in the middle, gliding) or Page turns (the page left still, turned whole when the reading leaves it - e-ink; zip 766)."),
 ]
 
 # The conditions a row of a menu may carry. (name, Pascal, what it means)
@@ -283,12 +296,18 @@ SUBMENUS = {
         # the library's only, as it was; Settings has no Back row: Back, B,
         # Esc, Menu and a tap beside the box close it - zip 729)
         ("OPEN", ["folders", "library"]),
+        # (zip 764, the owner 2026-12-09 16:56: "a debug-only menu item to
+        # settings that enables Battery Logging" - a developer's row, last;
+        # left out where the battery cannot be read)
+        ("BATTERY_LOG", ["debug", "omit_off"]),
     ],
     # (zip 734) - in the owner's order; no BACK
     "READING": [
         ("SPEED", []),
         ("SIZE", []),
         ("LEARN", []),
+        # (zip 766: whole pages or the glide)
+        ("FOLLOW", []),
     ],
     # (zip 730) - in the owner's order; in a book only the theme's rows
     "LOOK": [

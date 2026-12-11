@@ -7,8 +7,9 @@
         <MainSource>EpubReader.dpr</MainSource>
         <Base>True</Base>
         <Config Condition="'$(Config)'==''">Release</Config>
-        <Platform Condition="'$(Platform)'==''">iOSDevice64</Platform>
+        <Platform Condition="'$(Platform)'==''">Win64</Platform>
         <TargetedPlatforms>169106</TargetedPlatforms>
+        <ProjectName Condition="'$(ProjectName)'==''">EpubReader</ProjectName>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
         <Base>true</Base>
@@ -357,11 +358,7 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <PF_AutoCertificateAppStore>False</PF_AutoCertificateAppStore>
         <PF_KeyChainAccessDebug>T64Z85XVKR.com.epubunum.reader;com.apple.token;</PF_KeyChainAccessDebug>
         <PF_AppIdentifierDebug>T64Z85XVKR.*</PF_AppIdentifierDebug>
-        <PF_EntitlementExtraKeyValuesDebug>&lt;key&gt;get-task-allow&lt;/key&gt;
-	&lt;true/&gt;
-	&lt;key&gt;com.apple.developer.team-identifier&lt;/key&gt;
-	&lt;string&gt;T64Z85XVKR&lt;/string&gt;
-	</PF_EntitlementExtraKeyValuesDebug>
+        <PF_EntitlementExtraKeyValuesDebug>&lt;key&gt;get-task-allow&lt;/key&gt;&lt;true/&gt;&lt;key&gt;com.apple.developer.team-identifier&lt;/key&gt;&lt;string&gt;T64Z85XVKR&lt;/string&gt;</PF_EntitlementExtraKeyValuesDebug>
         <PF_AutoMobileProvisionDebug>False</PF_AutoMobileProvisionDebug>
         <PF_AutoCertificateDebug>False</PF_AutoCertificateDebug>
     </PropertyGroup>

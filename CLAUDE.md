@@ -1476,28 +1476,52 @@ EpubThreads, EpubCoreCount - {$ifdef FPC}; SEEN on the Pi 5 with fpcReader
 archive/CLAUDE.025 in zip 763 - its "EPUBUNUM UNDER DELPHI DOES NOT
 MULTI-CORE" is still open there and under "Later".)
 
-## Zip 763 (on top of zip 762): the link site's code at the top of its page
+(Zip 763 - the link site's code at the top of its page (web/link/index.php;
+the complete redesign still OPEN): moved to archive/CLAUDE.025 in zip
+764.)
 
-NO PACKAGE REBUILD (web/ only). No .dproj. Files: web/link/index.php,
-notes/ui-design-4.md, CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md,
-demos/common/uVersion.pas. Upload web/link/index.php; no database change.
-- The owner 2026-12-09 09:03 (with fpcReader, which joins by the site's
-  code since its 0.0.20): "The link site should have the code at the top
-  of the page (it actually needs a complete re-design later)".
-- SIGNED IN, the page begins with the code: "Type the code your program
-  shows" - the box takes the cursor (autofocus) - and once a code is
-  typed (or carried by the address) its "Add this program?" stands in
-  that place; then a one-time key just made, Your installations, Add a
-  program without a screen, This browser and your account. The title
-  band ("Your programs, connected" and its paragraph) only before
-  signing in (and when the site is not working): signed in, the masthead
-  alone is above the code. "None yet" says the code is above.
-- NOTHING ELSE CHANGED: the same forms, actions and checks (the code
-  still only SHOWS the program; "Yes, add it" adds it). tools/test_link.py
-  all passed (SQLite, PHP's own server); php -l clean.
-- THE REDESIGN: "a complete re-design later" - ui-design-4.md 8's OPEN
-  item on the link site's pages has the owner's words; nothing designed.
-- Not known until it is uploaded: how it looks on the owner's browsers
-  (not drawn here - the test reads the HTML only).
+(Zip 764 - Settings > Battery logging, developer mode (logs/battery.log a
+line a minute, fsync'd; Android) - SEEN on the Boox 17:20 - 17:40, 0.0.764:
+moved to archive/CLAUDE.025 in zip 765.)
 
-Last number used: 763
+(Zip 765 - Highlight Off (huOff: nothing lit, nothing drawn for it; the
+page still follows); SEEN: reading along glides the page at every line:
+moved to archive/CLAUDE.025 in zip 766.)
+
+## Zip 766 (on top of zip 765): Follow reading - Scroll / Page turns
+
+PACKAGE REBUILD (fmx/Epub.FMX.View.pas: TEpubView.FollowPage). No .dproj.
+Files: fmx/Epub.FMX.View.pas, demos/EpubReader/src/uMain.pas,
+demos/EpubReader/src/uReaderSettings.pas,
+demos/EpubReader/src/uReaderMenu.pas (GENERATED), tools/gen_reader_menu.py,
+notes/reader-menu.md, notes/reader-menu.json (GENERATED),
+notes/ui-design-2.md, notes/ui-design-3.md, notes/ui-design-4.md,
+CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-11 09:32: "OK, also build a version that does page
+  turning rather than scrolling so we can compare." After four battery
+  runs on the Boox Go Color 7 Gen II (0.0.764's battery log): the front
+  light 27/32 ~334 mA, 16/32 ~266 mA, 0/32 ~281 mA (92 - 68 %), the
+  earbuds +15 - 35 mA; the app 15.3 s of CPU a minute in every run - the
+  drawing the likeliest large share (zip 765's SEEN: the glide).
+- TEpubView.FollowPage (default False - every other program as before):
+  ScrollToWord with ACenter leaves the page still while the word's line
+  (WordLine; the block's first line height when it has none) is wholly
+  in the view, and otherwise sets ScrollPos to the line's top - at once,
+  one redraw, no SmoothScrollTo; backwards the same. A line taller than
+  the view: ScrollPos already there, SetScrollPos draws nothing.
+- The reader: `followPage` in the settings file (Off). MENU_FOLLOW "Follow
+  reading" (menu revision 33), READING's last row: Scroll / Page turns,
+  chosen or stepped round (FOLLOW_NAMES). The desktop's View > "&Page
+  turns, not scrolling" (miFollowPage, ticked). SetFollowPage: the view,
+  the tick, the debug log ("follow: ..."). The battery log's last column
+  "follow" (Scroll / Page turns) - a run's heading names it.
+- Not done (the owner's to decide after comparing): the page's foot still
+  cut through a line (a whole-line foot is a drawing change in the
+  view); no e-ink theme or device turns it on by itself.
+- Not known until it is built: nothing new to the compiler but a Boolean
+  property on the view.
+- Here: tools/gen_reader_menu.py run (revision 33; "over the aim - page"
+  was there before), pasdoc_check and project_check 0 problems. No
+  Delphi.
+
+Last number used: 766
