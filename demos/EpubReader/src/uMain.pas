@@ -318,6 +318,11 @@ type
     layTouch: TLayout;
     { The touch bar's buttons, left to right. }
     FTouchButtons: TArray<TButton>;
+    { Each touch bar button's face, over the platform's style: the page's
+      colour, a frame and the icon in the text's colour - the theme's, so
+      it shows on e-ink (zip 767: the platform's dark buttons were grey 46
+      with grey 34 icons, gone on the Boox). FTouchButtons' order. }
+    FTouchFaces: TArray<TRectangle>;
     { The touch bar's Play / pause, sentence back and sentence on. }
     btnTouchPlay, btnTouchPrevClip, btnTouchNextClip: TButton;
     { Smaller text. }
@@ -2783,6 +2788,9 @@ type
     procedure SetFollowPage(AOn: Boolean);
     { View > Page turns, not scrolling: turned over. }
     procedure miFollowPageClick(Sender: TObject);
+    { The touch bar buttons' faces and icons in the theme's colours: the
+      page's behind, a frame and the icon in the text's (zip 767). }
+    procedure ApplyTouchFaces;
   end;
 
 var
@@ -3222,6 +3230,10 @@ const
   TOUCH_BAR_HEIGHT = 56;
   { Space round each of the touch bar's buttons. }
   TOUCH_BUTTON_GAP = 3;
+  { The touch bar buttons' faces: their corners' radius and their frame's
+    width, px (zip 767). }
+  TOUCH_FACE_RADIUS = 6;
+  TOUCH_FACE_LINE = 2;
   { Text size on a phone: a tap on the menu's row goes up to this ... }
   TOUCH_SIZE_MAX = 40;
   { ... and then round to this. }
@@ -3328,7 +3340,13 @@ var
   Button: TButton;
 begin
   Button := Sender as TButton;
-  if Button.TagObject is FMX.Objects.TPath then
+  if not (Button.TagObject is FMX.Objects.TPath) then
+    Exit;
+  // the touch bar's icons: the theme's text colour, over their face (zip
+  // 767) - not the platform style's
+  if (layTouch <> nil) and (Button.Parent = layTouch) then
+    FMX.Objects.TPath(Button.TagObject).Fill.Color := ThemeNow.Text
+  else
     FMX.Objects.TPath(Button.TagObject).Fill.Color := Button.ResultingTextSettings.FontColor;
 end;
 
@@ -3526,8 +3544,11 @@ end;
 
 procedure TfrmMain.BuildTouchBar;
 
-  { A button of the bar: AddIconButton's, moved from the tool bar. }
+  { A button of the bar: AddIconButton's, moved from the tool bar, with
+    its face (FTouchFaces). }
   function Add(const AIcon: string; AOnClick: TNotifyEvent): TButton;
+  var
+    Face: TRectangle;
   begin
     Result := AddIconButton(AIcon, '', AOnClick);
     Result.Align := TAlignLayout.None;
@@ -3537,7 +3558,18 @@ procedure TfrmMain.BuildTouchBar;
     Result.Margins.Rect := TRectF.Create(TOUCH_BUTTON_GAP, TOUCH_BUTTON_GAP + 1, TOUCH_BUTTON_GAP,
       TOUCH_BUTTON_GAP + 1);
     Result.ShowHint := False;
+    // the face over the platform's button (zip 767), under the icon
+    Face := TRectangle.Create(Self);
+    Face.Parent := Result;
+    Face.Align := TAlignLayout.Contents;
+    Face.HitTest := False;
+    Face.XRadius := TOUCH_FACE_RADIUS;
+    Face.YRadius := TOUCH_FACE_RADIUS;
+    Face.Stroke.Thickness := TOUCH_FACE_LINE;
+    if Result.TagObject is FMX.Objects.TPath then
+      FMX.Objects.TPath(Result.TagObject).BringToFront;
     FTouchButtons := FTouchButtons + [Result];
+    FTouchFaces := FTouchFaces + [Face];
   end;
 
 begin
@@ -3553,6 +3585,8 @@ begin
   Add(ICON_PAGE_ON, btnTouchPageOnClick);
   layTouch.OnResized := layTouchResized;
   layTouchResized(nil);
+  // the faces in the theme's colours
+  ApplyTouchFaces;
 end;
 
 procedure TfrmMain.layTouchResized(Sender: TObject);
@@ -15892,7 +15926,9 @@ begin
     lbToc.StyleLookup := '';
   lbToc.NeedStyleLookup;
   lbToc.ApplyStyleLookup;
-  // the tool bar's buttons keep the platform style (their icons follow it)
+  // the tool bar's buttons keep the platform style (their icons follow
+  // it); the touch bar's take the theme's colours (zip 767)
+  ApplyTouchFaces;
 end;
 
 procedure TfrmMain.TocApplyStyle(Sender: TObject);
@@ -18886,6 +18922,23 @@ end;
 procedure TfrmMain.miFollowPageClick(Sender: TObject);
 begin
   SetFollowPage(not View1.FollowPage);
+end;
+
+procedure TfrmMain.ApplyTouchFaces;
+var
+  I: Integer;
+  T: TReaderTheme;
+begin
+  if Length(FTouchFaces) = 0 then
+    Exit;
+  T := ThemeNow;
+  for I := 0 to High(FTouchFaces) do
+  begin
+    FTouchFaces[I].Fill.Color := T.Page;
+    FTouchFaces[I].Stroke.Color := T.Text;
+    if FTouchButtons[I].TagObject is FMX.Objects.TPath then
+      FMX.Objects.TPath(FTouchButtons[I].TagObject).Fill.Color := T.Text;
+  end;
 end;
 
 end.

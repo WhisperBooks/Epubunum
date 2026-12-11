@@ -240,6 +240,15 @@ Downloaded in its library's view, in Downloaded, Remove offered and
 Download not; Remove puts it back to streamed (Download again). Not
 seen.
 
+**The touch bar's buttons in the theme's colours** (BUILT 0.0.767, not
+compiled - the owner 2026-12-11 10:39, the Boox in Colour e-ink dark:
+"the button bar at the bottom is invisible on the photo"; his grab: the
+platform's dark buttons grey 46, their icons grey 34, on black): every
+touch bar button (a phone, tablet, e-reader - every theme) has a face
+over the platform's style - the page's colour, a 2 px frame and the icon
+in the text's colour, corners 6 px. The desktops' tool bar keeps the
+platform style. Lost: the platform's pressed look (a face covers it).
+
 **Follow reading** (BUILT 0.0.766, not compiled - the owner 2026-12-11
 09:32: "build a version that does page turning rather than scrolling so
 we can compare"; offered in zip 765 after the Boox's battery runs - the
