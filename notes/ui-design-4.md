@@ -42,9 +42,9 @@ as well wait for AppleTV to be available again and do them all at once").
 | Themes, table-driven (3b2) | part 1 0.0.714, Colour e-ink 0.0.719, part 2 0.0.720 - not run | part 1 0.0.714, not run | part 1 0.0.714; the iPad 0.0.757: "Themes seemed to work" (2026-12-08) | not built (reader-themes.json to follow; reader-menu.json's DARK is THEME) | not built (the same) |
 | Screen preview - Mono / Colour e-ink (3b2; "debug" only - everyone in 0.0.715 - 0.0.716; the library too 0.0.716; debug by About's Build x 7, 0.0.717) | 0.0.713, not run | 0.0.713, not run | 0.0.713, not run | not wanted (a testing aid) | not wanted (a testing aid) |
 | Settings > Battery logging - a line a minute to logs/battery.log ("debug" only, never kept; 6, About; 0.0.764) | - (Android only) | - (Android only) | Android: the Boox 0.0.764 SEEN 2026-12-09 17:20 (a line a minute, the off line at the close; its CURRENT_AVERAGE not given); iOS - not built | not wanted (a testing aid) | not wanted (a testing aid) |
-| The menus framed on e-ink - the e-ink themes (6; 0.0.768) | 0.0.768, not compiled | 0.0.768, not compiled | 0.0.768, not compiled | OWED (reader-themes.json's eInk) | OWED (the same) |
+| The menus framed on e-ink - the e-ink themes (6; 0.0.768) | 0.0.768, not compiled | 0.0.768, not compiled | Android 0.0.768 SEEN 2026-12-11 (the Boox) | OWED (reader-themes.json's eInk) | OWED (the same) |
 | The touch bar's buttons in the theme's colours (6; 0.0.767) | - (no touch bar) | - (no touch bar) | Android 0.0.767 SEEN 2026-12-11 (the Boox) | - (their own bars) | - (their own bars) |
-| Follow reading - Scroll / Page turns (6; 0.0.766) | 0.0.766, not compiled | 0.0.766, not compiled | 0.0.766, not compiled | OWED (reader-menu.json's FOLLOW) | OWED (the same) |
+| Follow reading - Scroll / Page turns (6; 0.0.766; a whole line at the foot 0.0.769) | 0.0.766, not compiled | 0.0.766, not compiled | Android 0.0.768 SEEN 2026-12-11 (the foot cut - 769) | OWED (reader-menu.json's FOLLOW) | OWED (the same) |
 | Highlight Off (6; 0.0.765) | 0.0.765, not compiled | 0.0.765, not compiled | 0.0.765, not compiled | OWED (reader-menu.json's HIGHLIGHT) | OWED (the same) |
 | The cache's copy waits for the sound (3a.4) | 0.0.702 | 0.0.702 | 0.0.702 (seen: the Shield) | TO CHECK | TO CHECK |
 | No limit (1.1) | 0.0.558 | 0.0.558 | 0.0.558 | not checked | not checked |

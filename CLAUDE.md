@@ -1496,32 +1496,35 @@ archive/CLAUDE.025 in zip 767.)
 ApplyTouchFaces) - SEEN on the Boox 2026-12-11 10:47: moved to
 archive/CLAUDE.026 in zip 768.)
 
-## Zip 768 (on top of zip 767): the menus framed on e-ink
+(Zip 768 - the menus framed on e-ink (the theme table's eInk,
+TPadMenu.EInkFrames) - SEEN on the Boox 2026-12-11 10:55: moved to
+archive/CLAUDE.026 in zip 769.)
 
-NO PACKAGE REBUILD (demos/EpubReader only; uPadMenu is EpubBuilder's too -
-it builds as it was, EInkFrames off). No .dproj. Files:
-demos/EpubReader/src/uPadMenu.pas, demos/EpubReader/src/uMain.pas,
-demos/EpubReader/src/uReaderThemes.pas (GENERATED),
-tools/gen_reader_themes.py, notes/reader-themes.md, notes/reader-themes.json
-(GENERATED), notes/ui-design-3.md, notes/ui-design-4.md, CLAUDE.md,
-archive/CLAUDE.026 (new), archive/INDEX.md, demos/common/uVersion.pas.
-- The owner 2026-12-11 10:49, the Boox with 0.0.767 (Colour e-ink dark,
-  two grabs): "Good buttons on reading screen. Vanish in menus, menus
-  would be better with a border". The menu grab: the box's frame grey 48
-  (Faded(FFore, $30)), the rows' frames ~78 on fills of 16 (Faded $40),
-  the bar below at 95 under the $A0 shade - 3 - 5 of 16 greys.
-- The theme table: "eInk" (theme revision 5), True for E-ink light, E-ink
-  dark, Colour e-ink, Colour e-ink dark; TReaderTheme.EInk; the .md's
-  "E-ink" line; the .json's "eInk". User-Defined starts as Light (False).
-- TPadMenu.EInkFrames (default False - EpubBuilder and every other theme
-  as before): the box, its rule and a touch menu's button rows framed in
-  FFore, EINK_FRAME 2 px; the shade EINK_SHADE $60 (SHADE $A0 otherwise -
-  the bar below seen); no fade in (Opacity 1 at once - each step of
-  TAnimator's fade is an e-ink redraw). PadMenuColors sets it from
-  ThemeNow.EInk.
-- The touch bar's faces (767) SEEN on the Boox 10:47: white frames and
-  icons on black.
-- Here: tools/gen_reader_themes.py run (revision 5), pasdoc_check and
-  project_check 0 problems. No Delphi.
+## Zip 769 (on top of zip 768, 583c7c7): page turns - a whole line at the foot
 
-Last number used: 768
+PACKAGE REBUILD (fmx/Epub.FMX.View.pas). No .dproj. Files:
+fmx/Epub.FMX.View.pas, notes/ui-design-3.md, notes/ui-design-4.md,
+CLAUDE.md, archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-11 14:11, the Boox with 0.0.768: "Testing - page mode
+  has partial lines at end" (zip 766 had said so: the foot was not yet a
+  whole line).
+- TEpubView.WholeLinesBottom (private): with FollowPage, DrawPage clips the
+  text at it - the block at the page's foot (ItemAtY) when it is cut: a
+  paragraph's lines (GetRectsForRange over its whole text - the indent
+  and the block's Text - height Max) and the lowest that ends above the
+  foot; none whole (its first line cut) or a picture: the block left out
+  from its top. A block that starts above the page (taller than it), the
+  foot between two blocks, or less than a font size of text left: as
+  before. Scroll (FollowPage off), previews: unchanged.
+- It agrees with ScrollToWord's page turn: a line not wholly within the
+  page is neither drawn nor counted as on it - when the reading reaches
+  it, it goes to the top.
+- The battery runs 2026-12-11 (0.0.764 - 0.0.768's battery log, the Boox
+  Go Color 7 Gen II, Scroll): Highlight Off at 27/32, the speaker: 332 mA,
+  16.0 s of app CPU a minute - against 318 mA, 15.2 s with Sentence +
+  word: the highlight is not the cost. Next: Page turns + Off, ten
+  minutes' app_cpu_s.
+- The menus framed on e-ink (768) and the touch bar (767) SEEN on the Boox.
+- Here: pasdoc_check and project_check 0 problems. No Delphi.
+
+Last number used: 769

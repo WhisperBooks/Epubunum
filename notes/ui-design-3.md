@@ -240,7 +240,9 @@ Downloaded in its library's view, in Downloaded, Remove offered and
 Download not; Remove puts it back to streamed (Download again). Not
 seen.
 
-**The menus framed on e-ink** (BUILT 0.0.768, not compiled - the owner
+**The menus framed on e-ink** (BUILT 0.0.768, SEEN 2026-12-11 10:55 on
+the Boox in Colour e-ink dark and E-ink light: "Nice in both themes" - the
+owner
 2026-12-11 10:49, the Boox with 0.0.767: "Good buttons on reading screen.
 Vanish in menus, menus would be better with a border"; his grab: the
 box's frame grey 48, the rows' frames 78 on 16, the bar below at 95
@@ -269,9 +271,11 @@ View > Page turns, not scrolling (a tick). Scroll: as before - each new
 line glides to the middle (about 20 redraws a line). Page turns: the page
 is left still while the line read is wholly on it; when it is not, that
 line is put at the top at once (one redraw, no glide) - backwards too.
-Kept as `followPage` (Off). Not done yet: the page's foot is still cut
-through a line (a whole-line foot is a drawing change), and no theme or
-device turns it on by itself - the owner compares first.
+Kept as `followPage` (Off). The page's foot a whole line (BUILT 0.0.769 -
+the owner 2026-12-11 14:11: "page mode has partial lines at end"): the
+text stops above the line the foot would cut, a picture cut by it is
+left for the next page. No theme or device turns it on by itself yet -
+the owner compares first.
 
 **Highlight Off** (BUILT 0.0.765, not compiled - the owner 2026-12-09
 17:55: "Highlight is word/phrase/sentence - we'll want to add "Off" and

@@ -278,6 +278,15 @@ type
     { The top and height of the line word AWord (book index) is on, in
       the document (px); False when it has no line (a picture). }
     function WordLine(AWord: Integer; out ATop, AHeight: Single): Boolean;
+    { With @link(FollowPage): where the text stops so the page's foot is a
+      whole line (zip 769) - above the line the foot would cut; a picture
+      cut by it left out whole (unless it starts above the page).
+      @param(ATop  the screen's y of the page's top (the document's
+        FScroll))
+      @param(ABottom  the screen's y the text may reach)
+      @returns(the screen's y to stop the text at: ABottom when nothing is
+        cut, or nothing whole would be left) }
+    function WholeLinesBottom(ATop, ABottom: Single): Single;
     { A colour property changed: draw again. }
     procedure SetColor(const AIndex: Integer; const AValue: TAlphaColor);
     { A colour property's value. }
@@ -851,6 +860,47 @@ begin
       AHeight := Boxes[0].Rect.Height;
       Exit(True);
     end;
+end;
+
+function TEpubView.WholeLinesBottom(ATop, ABottom: Single): Single;
+var
+  I, J: Integer;
+  Limit, Best: Single;
+  Item: TEpubViewItem;
+  Boxes: TArray<TSkTextBox>;
+begin
+  Result := ABottom;
+  // the document's y the page reaches
+  Limit := FScroll + (ABottom - ATop);
+  I := ItemAtY(Limit);
+  if (I < 0) or (I > High(FItems)) then
+    Exit;
+  Item := FItems[I];
+  // nothing cut: not laid out, or the foot between two blocks
+  if not Item.Measured or (Item.Height <= 0) or (Item.Top >= Limit) or (Item.Top + Item.Height <= Limit) then
+    Exit;
+  // a block taller than the page from its top: left as it is
+  if Item.Top <= FScroll then
+    Exit;
+  Best := -1;
+  if Item.Paragraph <> nil then
+  begin
+    // each line's box (the paragraph's whole text: the indent and the
+    // block's): the lowest that ends above the page's foot
+    Boxes := Item.Paragraph.GetRectsForRange(0, Item.Offset + Length(FLayout.Blocks[Item.Block].Text),
+      TSkRectHeightStyle.Max, TSkRectWidthStyle.Tight);
+    for J := 0 to High(Boxes) do
+      if (Item.Top + Boxes[J].Rect.Bottom <= Limit) and (Boxes[J].Rect.Bottom > Best) then
+        Best := Boxes[J].Rect.Bottom;
+  end;
+  if Best > 0 then
+    Result := ATop + Item.Top + Best - FScroll
+  else
+    // no whole line of it fits (or a picture): the block left out
+    Result := ATop + Item.Top - FScroll;
+  // never an empty page
+  if Result < ATop + FFontSize then
+    Result := ABottom;
 end;
 
 procedure TEpubView.SetScrollPos(const AValue: Single);
@@ -1595,6 +1645,9 @@ begin
   MeasureView;
   if FShowProgress then
     DrawFooter(ACanvas, RectF(ADest.Left, TextRect.Bottom, ADest.Right, ADest.Bottom));
+  // page turns: the foot a whole line, never one cut through (zip 769)
+  if FFollowPage then
+    TextRect.Bottom := WholeLinesBottom(ADest.Top, TextRect.Bottom);
   ACanvas.Save;
   try
     ACanvas.ClipRect(TextRect);
