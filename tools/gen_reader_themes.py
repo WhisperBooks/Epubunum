@@ -38,12 +38,15 @@ Revisions:
        colour e-ink theme as well") - an amber word with a white frame, a
        blue sentence, on black; white text 9 - 10 Kaleido levels from every
        fill.
+   5 - 2026-12-11 (zip 768): "eInk", a column (the owner 10:49, the Boox:
+       "menus would be better with a border") - True for the four e-ink
+       rows: the menus framed in the text's colour, no fade.
 """
 import json
 import os
 import sys
 
-THEME_REVISION = 4
+THEME_REVISION = 5
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAS = os.path.join(ROOT, "demos", "EpubReader", "src", "uReaderThemes.pas")
@@ -81,59 +84,60 @@ UNIT_MARKS = [("fill", "eumFill", "its colour behind it", "Colour"),
 
 # The themes, in the order the menu steps through them. dark: a dark
 # theme (the desktops' panels dark, a pad's glyphs for a dark background,
-# and what "System" picks when the device is dark).
+# and what "System" picks when the device is dark). eInk: made for an e-ink
+# screen (the menus framed in the text's colour, no fade - zip 768).
 THEMES = [
-    {"id": "LIGHT", "name": "Light", "dark": False,
+    {"id": "LIGHT", "name": "Light", "dark": False, "eInk": False,
      "about": "Warm paper (the reader's light look before themes).",
      "page": "FBF7EF", "text": "222222", "wordLit": "FFE08A", "wordLitLearning": "8FDC9E", "sentenceLit": "DCE8F7",
      "note": "EDE6D6", "link": "1A5FB4", "panel": "FBF7EF", "panelText": "222222", "menu": "FBFAF7",
      "menuChosen": "D9E5F6", "accent": "1A5FB4", "learnBar": "BFE8C6", "coverFrame": "FFD400",
      "wordMark": "fill", "sentenceMark": "fill"},
-    {"id": "DARK", "name": "Dark", "dark": True,
+    {"id": "DARK", "name": "Dark", "dark": True, "eInk": False,
      "about": "The reader's dark look before themes; the first start's theme.",
      "page": "1E1E1E", "text": "D8D8D8", "wordLit": "6B5310", "wordLitLearning": "2F6E3C", "sentenceLit": "2A3850",
      "note": "2C2C34", "link": "7AB8FF", "panel": "2B2B2B", "panelText": "E0E0E0", "menu": "23262E",
      "menuChosen": "34405A", "accent": "62A0EA", "learnBar": "1E5A2C", "coverFrame": "FFD400",
      "wordMark": "fill", "sentenceMark": "fill"},
-    {"id": "SEPIA", "name": "Sepia", "dark": False,
+    {"id": "SEPIA", "name": "Sepia", "dark": False, "eInk": False,
      "about": "A warmer, darker paper; brown text.",
      "page": "F4ECD8", "text": "5B4636", "wordLit": "E8C872", "wordLitLearning": "A8D5A0", "sentenceLit": "E9DFC4",
      "note": "E8DCC0", "link": "7A4E1D", "panel": "F4ECD8", "panelText": "5B4636", "menu": "F7F0E0",
      "menuChosen": "E6D6B4", "accent": "7A4E1D", "learnBar": "CFE3C0", "coverFrame": "D9A21B",
      "wordMark": "fill", "sentenceMark": "fill"},
-    {"id": "BLACK", "name": "Black", "dark": True,
+    {"id": "BLACK", "name": "Black", "dark": True, "eInk": False,
      "about": "A true black page (phones' OLED screens), grey-white text.",
      "page": "000000", "text": "C8C8C8", "wordLit": "6B5310", "wordLitLearning": "2F6E3C", "sentenceLit": "1C2638",
      "note": "161616", "link": "7AB8FF", "panel": "000000", "panelText": "D0D0D0", "menu": "101010",
      "menuChosen": "2A3448", "accent": "62A0EA", "learnBar": "1E5A2C", "coverFrame": "FFD400",
      "wordMark": "fill", "sentenceMark": "fill"},
-    {"id": "HIGH_CONTRAST", "name": "High contrast", "dark": False,
+    {"id": "HIGH_CONTRAST", "name": "High contrast", "dark": False, "eInk": False,
      "about": "White page, black text, a strong yellow word.",
      "page": "FFFFFF", "text": "000000", "wordLit": "FFD400", "wordLitLearning": "5CD65C", "sentenceLit": "C8DCFF",
      "note": "E0E0E0", "link": "0000CC", "panel": "FFFFFF", "panelText": "000000", "menu": "FFFFFF",
      "menuChosen": "BFD4FF", "accent": "0000CC", "learnBar": "9EE09E", "coverFrame": "FF8C00",
      "wordMark": "fill", "sentenceMark": "fill"},
-    {"id": "EINK_LIGHT", "name": "E-ink light", "dark": False,
+    {"id": "EINK_LIGHT", "name": "E-ink light", "dark": False, "eInk": True,
      "about": "For e-ink: white and black, greys at least 2 of 16 apart, the word a grey with a frame, "
               "the sentence underlined.",
      "page": "FFFFFF", "text": "000000", "wordLit": "A0A0A0", "wordLitLearning": "A0A0A0", "sentenceLit": "D0D0D0",
      "note": "D0D0D0", "link": "000000", "panel": "FFFFFF", "panelText": "000000", "menu": "FFFFFF",
      "menuChosen": "C0C0C0", "accent": "000000", "learnBar": "C0C0C0", "coverFrame": "000000",
      "wordMark": "fillBox", "sentenceMark": "underline"},
-    {"id": "EINK_DARK", "name": "E-ink dark", "dark": True,
+    {"id": "EINK_DARK", "name": "E-ink dark", "dark": True, "eInk": True,
      "about": "For e-ink: black and white, the word a grey with a frame, the sentence underlined.",
      "page": "000000", "text": "FFFFFF", "wordLit": "606060", "wordLitLearning": "606060", "sentenceLit": "303030",
      "note": "404040", "link": "FFFFFF", "panel": "000000", "panelText": "FFFFFF", "menu": "000000",
      "menuChosen": "505050", "accent": "FFFFFF", "learnBar": "404040", "coverFrame": "FFFFFF",
      "wordMark": "fillBox", "sentenceMark": "underline"},
-    {"id": "COLOUR_EINK", "name": "Colour e-ink", "dark": False,
+    {"id": "COLOUR_EINK", "name": "Colour e-ink", "dark": False, "eInk": True,
      "about": "For colour e-ink (Kaleido): strong colours that stay colours there - an amber word with a frame, "
               "a sky-blue sentence; every mark 2 or more of 16 greys from the page on a monochrome screen too.",
      "page": "FFFFFF", "text": "000000", "wordLit": "FFC800", "wordLitLearning": "70E070", "sentenceLit": "9CCFFF",
      "note": "FFD9A0", "link": "0044CC", "panel": "FFFFFF", "panelText": "000000", "menu": "FFFFFF",
      "menuChosen": "9CCFFF", "accent": "0044CC", "learnBar": "A0E0A0", "coverFrame": "FF6A00",
      "wordMark": "fillBox", "sentenceMark": "fill"},
-    {"id": "COLOUR_EINK_DARK", "name": "Colour e-ink dark", "dark": True,
+    {"id": "COLOUR_EINK_DARK", "name": "Colour e-ink dark", "dark": True, "eInk": True,
      "about": "For colour e-ink (Kaleido), dark: black page, white text, an amber word with a white frame, "
               "a blue sentence - strong enough to stay colours on black; every mark 2 or more of 16 greys "
               "from the page on a monochrome screen too.",
@@ -162,8 +166,9 @@ def check_table():
         assert t["wordMark"] in [m[0] for m in WORD_MARKS], f"{t['id']}: word mark {t['wordMark']}"
         assert t["sentenceMark"] in [m[0] for m in UNIT_MARKS], f"{t['id']}: sentence mark {t['sentenceMark']}"
         assert isinstance(t["dark"], bool), f"{t['id']}: dark is not a bool"
+        assert isinstance(t["eInk"], bool), f"{t['id']}: eInk is not a bool"
         for k in t:
-            assert k in roles + ["id", "name", "dark", "about", "wordMark", "sentenceMark"], f"{t['id']}: {k}?"
+            assert k in roles + ["id", "name", "dark", "eInk", "about", "wordMark", "sentenceMark"], f"{t['id']}: {k}?"
         assert all(32 <= ord(c) < 127 for c in t["name"] + t["about"]), f"{t['id']}: not ASCII"
     # a light theme's sentence is not its word (they would be one); THE
     # E-INK ROWS: every mark 2 or more of 16 greys from the page
@@ -235,6 +240,9 @@ def make_pas():
     a.append("    { A dark theme: a desktop's panels dark, a pad's glyphs for a dark")
     a.append("      background; what System picks on a dark device. }")
     a.append("    Dark: Boolean;")
+    a.append("    { Made for an e-ink screen: the menus framed in the text's colour, no")
+    a.append("      fade (zip 768). }")
+    a.append("    EInk: Boolean;")
     for role, _, doc in ROLES:
         a.append(f"    {{ {doc} }}")
         a.append(f"    {pas_field(role)}: TAlphaColor;")
@@ -257,7 +265,8 @@ def make_pas():
     wm = {m[0]: m[1] for m in WORD_MARKS}
     um = {m[0]: m[1] for m in UNIT_MARKS}
     for k, t in enumerate(THEMES):
-        a.append(f"    (Name: '{pas_str(t['name'])}'; Dark: {'True' if t['dark'] else 'False'};")
+        a.append(f"    (Name: '{pas_str(t['name'])}'; Dark: {'True' if t['dark'] else 'False'}; "
+                 f"EInk: {'True' if t['eInk'] else 'False'};")
         parts = [f"{pas_field(r)}: ${'FF' + t[r]}" for r, _, _ in ROLES]
         line = "     "
         for p in parts:
@@ -335,6 +344,7 @@ def make_md():
     a.append("| Role | " + " | ".join(t["name"] for t in THEMES) + " |")
     a.append("|---|" + "---|" * len(THEMES))
     a.append("| Dark | " + " | ".join("yes" if t["dark"] else "no" for t in THEMES) + " |")
+    a.append("| E-ink | " + " | ".join("yes" if t["eInk"] else "no" for t in THEMES) + " |")
     for role, _, _ in ROLES:
         a.append(f"| {role} | " + " | ".join(f"{t[role]} ({grey(t[role])})" for t in THEMES) + " |")
     a.append("| word mark | " + " | ".join(t["wordMark"] for t in THEMES) + " |")

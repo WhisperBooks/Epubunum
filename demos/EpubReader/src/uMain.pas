@@ -8812,6 +8812,8 @@ procedure TfrmMain.PadMenuColors;
 begin
   // the theme's (zip 714 - Light's and Dark's were these colours)
   FPadMenu.SetColors(ThemeNow.Menu, View1.TextColor, ThemeNow.MenuChosen);
+  // an e-ink theme: the menu framed in the text's colour, no fade (zip 768)
+  FPadMenu.EInkFrames := ThemeNow.EInk;
 end;
 
 procedure TfrmMain.ShowPadMenu;

@@ -240,8 +240,19 @@ Downloaded in its library's view, in Downloaded, Remove offered and
 Download not; Remove puts it back to streamed (Download again). Not
 seen.
 
-**The touch bar's buttons in the theme's colours** (BUILT 0.0.767, not
-compiled - the owner 2026-12-11 10:39, the Boox in Colour e-ink dark:
+**The menus framed on e-ink** (BUILT 0.0.768, not compiled - the owner
+2026-12-11 10:49, the Boox with 0.0.767: "Good buttons on reading screen.
+Vanish in menus, menus would be better with a border"; his grab: the
+box's frame grey 48, the rows' frames 78 on 16, the bar below at 95
+under the shade): with an e-ink theme (the theme table's "eInk", the
+four e-ink rows) the menu's box, its rule and every button row are framed
+in the text's colour, 2 px; the shade behind is lighter ($60, was $A0),
+so the bar below stays seen; no fade in (each step a redraw on e-ink).
+Other themes as before.
+
+**The touch bar's buttons in the theme's colours** (BUILT 0.0.767, SEEN
+2026-12-11 10:47 on the Boox, Colour e-ink dark: white frames and icons;
+not compiled - the owner 2026-12-11 10:39, the Boox in Colour e-ink dark:
 "the button bar at the bottom is invisible on the photo"; his grab: the
 platform's dark buttons grey 46, their icons grey 34, on black): every
 touch bar button (a phone, tablet, e-reader - every theme) has a face

@@ -1492,35 +1492,36 @@ moved to archive/CLAUDE.025 in zip 766.)
 `followPage`, Reading's last row, View > Page turns): moved to
 archive/CLAUDE.025 in zip 767.)
 
-## Zip 767 (on top of zip 766): the touch bar in the theme's colours
+(Zip 767 - the touch bar in the theme's colours (FTouchFaces,
+ApplyTouchFaces) - SEEN on the Boox 2026-12-11 10:47: moved to
+archive/CLAUDE.026 in zip 768.)
 
-NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
-demos/EpubReader/src/uMain.pas, notes/ui-design-3.md, notes/ui-design-4.md,
-CLAUDE.md, archive/CLAUDE.025, archive/INDEX.md, demos/common/uVersion.pas.
-- The owner 2026-12-11 10:39 (the Boox Go Color 7 Gen II, Colour e-ink
-  dark, a grab and a photo): "you will note that the button bar at the
-  bottom is invisible on the photo". The grab: the platform style's dark
-  buttons grey 46 with their icons grey 34 (IconButtonApplyStyle gave
-  them the style's font colour) on the black page - 0 - 3 of 16 greys
-  apart: drawn, but not to be seen on e-ink (nor well on a phone).
-- Each touch bar button gets a face (FTouchFaces, FTouchButtons' order): a
-  TRectangle child, Align Contents, HitTest off, corners
-  TOUCH_FACE_RADIUS 6, frame TOUCH_FACE_LINE 2; the icon brought in
-  front of it. ApplyTouchFaces (BuildTouchBar's end, ApplyTheme's end):
-  the face's fill the theme's Page, its frame and the icon the theme's
-  Text. IconButtonApplyStyle: a touch bar button's icon the theme's Text,
-  not the style's (a style applied later no longer undoes it). Every
-  theme, every touch build; the desktops' tool bar as it was.
-- Lost: the platform's pressed look (the face covers the style). A
-  disabled button still fades (the control's own opacity).
-- Not known until it is built and seen: that the style's own background
-  stays behind the face (FMX puts a style's object first among the
-  children; the face is added after it).
-- The owner also, 10:39: the reader is not ended when left (pidof the
-  same before and after), and Play does not go on when it is in front
-  again - as built (zip 463: Play in the background Off pauses it when
-  left; Play goes on from the word when pressed). Asked: Play in the
-  background On or Off then, and should it go on by itself.
-- Here: pasdoc_check and project_check 0 problems. No Delphi.
+## Zip 768 (on top of zip 767): the menus framed on e-ink
 
-Last number used: 767
+NO PACKAGE REBUILD (demos/EpubReader only; uPadMenu is EpubBuilder's too -
+it builds as it was, EInkFrames off). No .dproj. Files:
+demos/EpubReader/src/uPadMenu.pas, demos/EpubReader/src/uMain.pas,
+demos/EpubReader/src/uReaderThemes.pas (GENERATED),
+tools/gen_reader_themes.py, notes/reader-themes.md, notes/reader-themes.json
+(GENERATED), notes/ui-design-3.md, notes/ui-design-4.md, CLAUDE.md,
+archive/CLAUDE.026 (new), archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-11 10:49, the Boox with 0.0.767 (Colour e-ink dark,
+  two grabs): "Good buttons on reading screen. Vanish in menus, menus
+  would be better with a border". The menu grab: the box's frame grey 48
+  (Faded(FFore, $30)), the rows' frames ~78 on fills of 16 (Faded $40),
+  the bar below at 95 under the $A0 shade - 3 - 5 of 16 greys.
+- The theme table: "eInk" (theme revision 5), True for E-ink light, E-ink
+  dark, Colour e-ink, Colour e-ink dark; TReaderTheme.EInk; the .md's
+  "E-ink" line; the .json's "eInk". User-Defined starts as Light (False).
+- TPadMenu.EInkFrames (default False - EpubBuilder and every other theme
+  as before): the box, its rule and a touch menu's button rows framed in
+  FFore, EINK_FRAME 2 px; the shade EINK_SHADE $60 (SHADE $A0 otherwise -
+  the bar below seen); no fade in (Opacity 1 at once - each step of
+  TAnimator's fade is an e-ink redraw). PadMenuColors sets it from
+  ThemeNow.EInk.
+- The touch bar's faces (767) SEEN on the Boox 10:47: white frames and
+  icons on black.
+- Here: tools/gen_reader_themes.py run (revision 5), pasdoc_check and
+  project_check 0 problems. No Delphi.
+
+Last number used: 768

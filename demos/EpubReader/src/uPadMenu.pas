@@ -144,6 +144,8 @@ type
     FNextColumns: TArray<Single>;
     { Backing field of @link(NextFrameColor). }
     FNextFrame: TAlphaColor;
+    { Backing field of @link(EInkFrames). }
+    FEInk: Boolean;
     { Backing field of @link(NextHeightShare). }
     FNextHShare: Single;
     { The foot's hints as pictures and words (SetHints; nil = its text). }
@@ -359,6 +361,12 @@ type
       frames, owner 2026-11-23); 0 (as after the Show) = the usual thin
       frame. }
     property NextFrameColor: TAlphaColor read FNextFrame write FNextFrame;
+    { For an e-ink screen (an e-ink theme; zip 768, the owner 2026-12-11
+      10:49, the Boox: "menus would be better with a border"): the box,
+      its rule and a touch menu's buttons framed in the text's colour, 2
+      px, not a faint one; the shade lighter (the bar below still seen);
+      no fade in - each step of a fade is an e-ink redraw. }
+    property EInkFrames: Boolean read FEInk write FEInk;
     { The next Show (or ShowText) makes the box this share of the window
       tall, whatever its rows need (EpubBuilder's leaderboards, owner
       2026-11-23: "95% wide and high"; RowsThatFit says how many rows
@@ -433,6 +441,13 @@ const
   TABLE_KEY_ROOM = '0000000.';
   { The fade-in, seconds. }
   FADE_S = 0.15;
+  { The shade over the window behind the box (ARGB). }
+  SHADE = $A0000000;
+  { ... with EInkFrames: lighter, the page and the bar still seen (zip
+    768). }
+  EINK_SHADE = $60000000;
+  { EInkFrames: the frames' width, px. }
+  EINK_FRAME = 2;
   { A finger that moved, or scrolled the rows, more than this between
     coming down and being let go did not tap (zip 448; the library's
     TAP_SLOP is 12). }
@@ -461,7 +476,7 @@ begin
   FShade := TRectangle.Create(Self);
   FShade.Parent := AParent;
   FShade.Align := TAlignLayout.Contents;
-  FShade.Fill.Color := $A0000000;
+  FShade.Fill.Color := SHADE;
   FShade.Stroke.Kind := TBrushKind.None;
   FShade.HitTest := True;
   FShade.OnClick := ShadeClick;
@@ -761,6 +776,8 @@ begin
   FTitleRight.TextSettings.FontColor := FFore;
   FNextTitleRight := '';
   FRule.Stroke.Color := Faded(FFore, $40);
+  if FEInk then
+    FRule.Stroke.Color := FFore;
   FFoot.Text := AFoot;
   FFoot.Visible := AFoot <> '';
   FFoot.TextSettings.Font.Size := FFontSize * 0.75;
@@ -789,6 +806,12 @@ begin
         R.Stroke.Kind := TBrushKind.Solid;
         R.Stroke.Color := Faded(FFore, $40);
         R.Stroke.Thickness := 1;
+        // e-ink: the text's colour, 2 px (zip 768)
+        if FEInk then
+        begin
+          R.Stroke.Color := FFore;
+          R.Stroke.Thickness := EINK_FRAME;
+        end;
       end;
       R.XRadius := 12;
       R.YRadius := 12;
@@ -1042,6 +1065,11 @@ begin
   FBox.Fill.Color := FBack;
   FBox.Stroke.Color := Faded(FFore, $30);
   FBox.Stroke.Thickness := 1;
+  if FEInk then
+  begin
+    FBox.Stroke.Color := FFore;
+    FBox.Stroke.Thickness := EINK_FRAME;
+  end;
   // a frame of its own colour, for this Show only (NextFrameColor)
   if FNextFrame <> 0 then
   begin
@@ -1075,12 +1103,24 @@ begin
     Move(1);
   end;
   Paint;
+  // e-ink: a lighter shade, the page and the bar below still seen (zip
+  // 768)
+  if FEInk then
+    FShade.Fill.Color := EINK_SHADE
+  else
+    FShade.Fill.Color := SHADE;
   if not FShade.Visible then
   begin
-    // a fade in when it opens (not when it changes list)
-    FShade.Opacity := 0;
+    // a fade in when it opens (not when it changes list) - not on e-ink,
+    // where each step is a redraw of the screen (zip 768)
     FShade.Visible := True;
-    TAnimator.AnimateFloat(FShade, 'Opacity', 1, FADE_S);
+    if FEInk then
+      FShade.Opacity := 1
+    else
+    begin
+      FShade.Opacity := 0;
+      TAnimator.AnimateFloat(FShade, 'Opacity', 1, FADE_S);
+    end;
   end;
   FShade.BringToFront;
   KeepVisible;
