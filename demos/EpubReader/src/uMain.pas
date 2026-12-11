@@ -1167,8 +1167,11 @@ type
     FBatteryLog: Boolean;
     { Writes the battery log's line each minute (made at first use). }
     tmBattery: TTimer;
-    { When battery logging was turned on (TThread.GetTickCount64). }
-    FBatteryFrom: UInt64;
+    { When battery logging was turned on (Now: the wall clock, which goes
+      on while the device sleeps - zip 771). }
+    FBatteryFrom: TDateTime;
+    { When the battery log's last line was written (Now): a gap said. }
+    FBatteryLast: TDateTime;
     { The book named on the battery log last ('' before the first line):
       a line saying so when it changes. }
     FBatteryBook: string;
@@ -2780,7 +2783,8 @@ type
     { The battery log's line: the time, the battery (BatteryCsvFields), the
       app's CPU time and what it is doing - a "# book:" line first when the
       book has changed.
-      @param(Sender  tmBattery, or nil for the first line) }
+      @param(Sender  tmBattery, the form (logging off, the app in front
+        again), or nil for the first line) }
     procedure tmBatteryTimer(Sender: TObject);
     { Reading along by whole pages or by the glide (the view's FollowPage;
       zip 766): the View menu's tick, the debug log.
@@ -3313,6 +3317,8 @@ begin
   Icon.Height := ICON_SIZE;
   Icon.WrapMode := TPathWrapMode.Original;
   Icon.Data.Data := AIcon;
+  // the icon now shown (SetIcon sets it again only when it changes)
+  Result.TagString := AIcon;
   Icon.Stroke.Kind := TBrushKind.None;
   Icon.Fill.Color := TAlphaColors.Black;   // the style's colour once styled
   Icon.HitTest := False;
@@ -3352,8 +3358,17 @@ end;
 
 procedure TfrmMain.SetIcon(AButton: TButton; const AIcon: string);
 begin
-  if (AButton <> nil) and (AButton.TagObject is FMX.Objects.TPath) then
+  // only a change (zip 770): UpdateControls runs at every clip, and the
+  // path set again - parsed, the button redrawn - redrew the whole window
+  // with the page on a phone or tablet: about 9 s of CPU a minute on the
+  // Boox with nothing else moving (the owner's battery log, 14:10 - 14:33)
+  if (AButton = nil) or (AButton.TagString = AIcon) then
+    Exit;
+  if AButton.TagObject is FMX.Objects.TPath then
+  begin
     FMX.Objects.TPath(AButton.TagObject).Data.Data := AIcon;
+    AButton.TagString := AIcon;
+  end;
 end;
 
 procedure TfrmMain.BuildLibraryBar;
@@ -4532,7 +4547,11 @@ begin
     DebugLog('app: in front again');
     // a gap in the battery log explained (zip 764)
     if FBatteryLog then
+    begin
       BatteryLogWrite('# ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ' the app in front again' + sLineBreak);
+      // the battery now: what the time away used (zip 771)
+      tmBatteryTimer(Self);
+    end;
     // listed again - not when the books were listed a moment ago (zip
     // 535: the start's own BecameActive listed them a second time)
     if LibraryShowing and not tmLibrary.Enabled and not FOpening then
@@ -16550,7 +16569,9 @@ begin
     S := S + ' - chapters: ' + FChapterSource;
   if FLearn then
     S := 'LEARN TO READ - ' + S;
-  lblStatus.Text := S;
+  // only a change (zip 770 - at every clip, as SetIcon)
+  if lblStatus.Text <> S then
+    lblStatus.Text := S;
 end;
 
 procedure TfrmMain.RemotePressed(AKey: Word);
@@ -18839,6 +18860,9 @@ begin
     Exit;
   if not AOn then
   begin
+    // a last line - the battery after a gap with no lines (zip 771: a
+    // Boox paused sleeps with the page still shown, and its timers wait)
+    tmBatteryTimer(Self);
     FBatteryLog := False;
     if tmBattery <> nil then
       tmBattery.Enabled := False;
@@ -18848,7 +18872,8 @@ begin
     Exit;
   end;
   FBatteryLog := True;
-  FBatteryFrom := TThread.GetTickCount64;
+  FBatteryFrom := Now;
+  FBatteryLast := Now;
   FBatteryBook := '';
   FBatteryFailed := False;
   // a run's heading: an earlier run's lines stay above it (one file, never
@@ -18856,8 +18881,9 @@ begin
   BatteryLogWrite(sLineBreak + '# epubunum battery log - on at ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) +
     ' (' + AWhy + ')' + sLineBreak + Format('# version %s, build %s; %s, %s', [VersionText, BuildStamp, PhoneName,
     TOSVersion.ToString]) + sLineBreak +
-    '# a line a minute while the app is in front; minutes = since logging was turned on; app_cpu_s = this ' +
-    'app''s CPU time so far (user + system)' + sLineBreak + BATTERY_COLUMNS_BEFORE + BATTERY_CSV_HEADER +
+    '# a line a minute while the app is in front and the device awake (asleep, its timers wait), and a line ' +
+    'when back in front and when logging ends; minutes = since logging was turned on (the clock); app_cpu_s = ' +
+    'this app''s CPU time so far (user + system)' + sLineBreak + BATTERY_COLUMNS_BEFORE + BATTERY_CSV_HEADER +
     BATTERY_COLUMNS_AFTER + sLineBreak);
   DebugLog('battery log: on - a line a minute to ' + BatteryLogFile);
   if tmBattery = nil then
@@ -18900,9 +18926,15 @@ begin
     if FHighWord then
       High_ := High_ + ' +word';
   end;
+  // a gap: the device slept (zip 771 - Android counts no time for a
+  // timer while asleep: a Boox paused, 14:37 - 14:44, wrote no line at all)
+  if (Sender <> nil) and ((Now - FBatteryLast) * SecsPerDay > 90) then
+    Line := Line + Format('# no line for %.1f min - the device asleep, or the app away', [(Now - FBatteryLast) *
+      MinsPerDay], TFormatSettings.Invariant) + sLineBreak;
+  FBatteryLast := Now;
   Cpu := ProcessCpuSeconds;
   Line := Line + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ',' +
-    FormatFloat('0.0', (TThread.GetTickCount64 - FBatteryFrom) / 60000, TFormatSettings.Invariant) + ',' +
+    FormatFloat('0.0', (Now - FBatteryFrom) * MinsPerDay, TFormatSettings.Invariant) + ',' +
     BatteryCsvFields + ',';
   if Cpu >= 0 then
     Line := Line + FormatFloat('0.00', Cpu, TFormatSettings.Invariant);

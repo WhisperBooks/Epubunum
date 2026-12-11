@@ -62,3 +62,56 @@ archive/CLAUDE.026 (new), archive/INDEX.md, demos/common/uVersion.pas.
   icons on black.
 - Here: tools/gen_reader_themes.py run (revision 5), pasdoc_check and
   project_check 0 problems. No Delphi.
+
+## Zip 769 (on top of zip 768, 583c7c7): page turns - a whole line at the foot
+
+PACKAGE REBUILD (fmx/Epub.FMX.View.pas). No .dproj. Files:
+fmx/Epub.FMX.View.pas, notes/ui-design-3.md, notes/ui-design-4.md,
+CLAUDE.md, archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-11 14:11, the Boox with 0.0.768: "Testing - page mode
+  has partial lines at end" (zip 766 had said so: the foot was not yet a
+  whole line).
+- TEpubView.WholeLinesBottom (private): with FollowPage, DrawPage clips the
+  text at it - the block at the page's foot (ItemAtY) when it is cut: a
+  paragraph's lines (GetRectsForRange over its whole text - the indent
+  and the block's Text - height Max) and the lowest that ends above the
+  foot; none whole (its first line cut) or a picture: the block left out
+  from its top. A block that starts above the page (taller than it), the
+  foot between two blocks, or less than a font size of text left: as
+  before. Scroll (FollowPage off), previews: unchanged.
+- It agrees with ScrollToWord's page turn: a line not wholly within the
+  page is neither drawn nor counted as on it - when the reading reaches
+  it, it goes to the top.
+- The battery runs 2026-12-11 (0.0.764 - 0.0.768's battery log, the Boox
+  Go Color 7 Gen II, Scroll): Highlight Off at 27/32, the speaker: 332 mA,
+  16.0 s of app CPU a minute - against 318 mA, 15.2 s with Sentence +
+  word: the highlight is not the cost. Next: Page turns + Off, ten
+  minutes' app_cpu_s.
+- The menus framed on e-ink (768) and the touch bar (767) SEEN on the Boox.
+- Here: pasdoc_check and project_check 0 problems. No Delphi.
+
+## Zip 770 (on top of zip 769): the play icon and the status line set only when they change
+
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The battery log 2026-12-11 14:10 - 14:33 (the owner's "cupboard run 6":
+  the Boox Go Color 7 Gen II, 0.0.768, front light 27/32, the speaker,
+  Highlight Off, Page turns): the app 8.9 s of CPU a minute (Scroll + Off,
+  run 5: 16.0; Scroll + Sentence + word: 15.2), ~300 mA at ~3.96 V
+  (~1.18 W; run 5 ~1.35 W). Page turns halved the app's CPU; ~9 s a
+  minute was left with nothing on the page moving.
+- Found: tmPlayTimer calls UpdateControls at every clip (~2.5 a second),
+  and UpdateControls called SetIcon(btnPlay / btnTouchPlay, ICON_PAUSE)
+  every time - TPath.Data.Data set again: the SVG path parsed, the
+  button invalidated; on Android / iOS FMX redraws the whole window for
+  it - the book's page (DrawPage) included. lblStatus.Text was set every
+  time too.
+- SetIcon: the icon shown kept in the button's TagString (AddIconButton
+  sets it); nothing when it is the same. UpdateControls: lblStatus.Text
+  set only when it differs. Every other line there sets a property FMX
+  itself leaves alone when unchanged (Enabled, Visible).
+- Expected (not known until measured): Page turns + Off down to the
+  timer's own cost (FPlayer.Position, ClipAt - 10 a second); Scroll and
+  the highlight modes a redraw a clip less each.
+- Here: pasdoc_check and project_check 0 problems. No Delphi.

@@ -1500,31 +1500,34 @@ archive/CLAUDE.026 in zip 768.)
 TPadMenu.EInkFrames) - SEEN on the Boox 2026-12-11 10:55: moved to
 archive/CLAUDE.026 in zip 769.)
 
-## Zip 769 (on top of zip 768, 583c7c7): page turns - a whole line at the foot
+(Zip 769 - page turns: a whole line at the foot (TEpubView.WholeLinesBottom):
+moved to archive/CLAUDE.026 in zip 770.)
 
-PACKAGE REBUILD (fmx/Epub.FMX.View.pas). No .dproj. Files:
-fmx/Epub.FMX.View.pas, notes/ui-design-3.md, notes/ui-design-4.md,
-CLAUDE.md, archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
-- The owner 2026-12-11 14:11, the Boox with 0.0.768: "Testing - page mode
-  has partial lines at end" (zip 766 had said so: the foot was not yet a
-  whole line).
-- TEpubView.WholeLinesBottom (private): with FollowPage, DrawPage clips the
-  text at it - the block at the page's foot (ItemAtY) when it is cut: a
-  paragraph's lines (GetRectsForRange over its whole text - the indent
-  and the block's Text - height Max) and the lowest that ends above the
-  foot; none whole (its first line cut) or a picture: the block left out
-  from its top. A block that starts above the page (taller than it), the
-  foot between two blocks, or less than a font size of text left: as
-  before. Scroll (FollowPage off), previews: unchanged.
-- It agrees with ScrollToWord's page turn: a line not wholly within the
-  page is neither drawn nor counted as on it - when the reading reaches
-  it, it goes to the top.
-- The battery runs 2026-12-11 (0.0.764 - 0.0.768's battery log, the Boox
-  Go Color 7 Gen II, Scroll): Highlight Off at 27/32, the speaker: 332 mA,
-  16.0 s of app CPU a minute - against 318 mA, 15.2 s with Sentence +
-  word: the highlight is not the cost. Next: Page turns + Off, ten
-  minutes' app_cpu_s.
-- The menus framed on e-ink (768) and the touch bar (767) SEEN on the Boox.
+(Zip 770 - the play icon and the status line set only when they change:
+moved to archive/CLAUDE.026 in zip 771.)
+
+## Zip 771 (on top of zip 770): the battery log across the device's sleep
+
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-11 14:46: battery logging on 14:37:21 with the book
+  paused (0.0.768, the Boox Go Color 7 Gen II), left a few minutes -
+  "nothing was logged after the first entry"; closed 14:44:07. No "app
+  left" line: the app stayed in front. Paused, nothing holds the CPU
+  awake (the screen kept on only while playing; the audio's own wake lock
+  gone), and the Boox sleeps with the page still on its e-ink; a TTimer
+  (an Android Handler, uptime) waits while it sleeps. Good news for the
+  battery - paused costs the device's sleep, not the app - but the log
+  showed nothing of it.
+- tmBatteryTimer: "# no line for N min - the device asleep, or the app
+  away" before a line more than 90 s after the last (FBatteryLast);
+  minutes now from the wall clock (FBatteryFrom: TDateTime, Now - it was
+  TThread.GetTickCount64, which stops while asleep).
+- A data line when logging ends (the menu, the reader closed, developer
+  mode off) and when the app is in front again: the charge used across a
+  sleep, or time away, is in the log.
+- The heading's "# a line a minute ..." says so.
 - Here: pasdoc_check and project_check 0 problems. No Delphi.
 
-Last number used: 769
+Last number used: 771
