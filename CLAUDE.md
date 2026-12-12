@@ -389,6 +389,11 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   have a TVOS one too"): notes/tvOS.md - the Apple TV reader's notes.
   `notes/book-details.md` (zip 742): the book page - narrator, genres,
   synopsis - DECIDED, nothing built; "Next" 0 a2.
+  `notes/whisper-bugs.md` (zip 776): faults in whisper.cpp / ggml
+  themselves that a build ran into - seen, the cause in the source,
+  verified / inferred, the ways round. THE OWNER REPORTS AND FIXES
+  UPSTREAM BY HAND ("they don't like AI bug reports"): no patch there,
+  no text for upstream. 1: the DTW abort on a 2-frame window (OPEN).
 - `art/remotes/` - the TV remotes' 3D models (the owner's, CC0; its
   README has each model's buttons and coordinates).
 - `art/pads/` - the game pads' 3D models (zip 622; the owner's, CC0 -
@@ -1136,6 +1141,9 @@ features bookmanagerd lacks by design.)
 - uInhibit takes desktop Big Picture (SteamGamepadUI=1) for Game Mode.
 - TWhisper's aligner front / back edges (a lone match at the book's
   edges; archive Later tests 6).
+- whisper.cpp 1.9.6 aborts the process in DTW on a window that advanced
+  2 frames (EpubBuilder gone without a message, the queue stuck on that
+  book): notes/whisper-bugs.md 1 - upstream's, the owner's to report.
 
 (Session 28's heading - the owner's aim of 04:15, the readers to one UI:
 moved to archive/CLAUDE.025 in zip 741.)
@@ -1518,18 +1526,46 @@ moved to archive/CLAUDE.026 in zip 774.)
 (Zip 774 - "device", not "phone", in the reader's words (Android):
 moved to archive/CLAUDE.026 in zip 775.)
 
-## Zip 775 (on top of zip 774): "device" on iOS too
+(Zip 775 - "device" on iOS too (DeviceWord): moved to
+archive/CLAUDE.026 in zip 776.)
 
-NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
-demos/EpubReader/src/uMain.pas, uReaderLink.pas, CLAUDE.md,
+## Zip 776 (on top of zip 775): notes/whisper-bugs.md - whisper.cpp's DTW abort written up
+
+NO PACKAGE REBUILD (a note; no program's source but uVersion.pas). No
+.dproj. Files: notes/whisper-bugs.md (NEW), CLAUDE.md,
 archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
-- The owner 2026-12-12 10:30, after zip 774's Android "device": "Same may
-  apply to iOS".
-- DeviceWord on iOS: 'device' (was PhoneName - 'iPad' / 'iPhone'): the
-  link panel's "Choose this device there", the library's "the BookManager
-  this device paired with". A TV stays 'TV', a desktop 'computer'.
-- Unchanged: the name BookManager lists an iPad / iPhone under
-  (ReaderLinkName - PhoneName, a name, not the panel's word).
-- Here: pasdoc_check and project_check 0 problems. No Delphi.
+- The owner 2026-12-12 18:38, EpubBuilder's debug log of 0.0.775: "had a
+  crash. This caused Builder to close without warning. Running in debug
+  FastMM5 didn't leave any report". The log's last line: `WHISPER_ASSERT:
+  ...whisper.cpp:9163: ggml_n_dims(a) == 3`, in the second pass of
+  Hogfather's part 112 of 114 (job 1 of 11).
+- THE CAUSE IS whisper.cpp's (1.9.6, 96ec4d9), not the builder's: a
+  window whose decode ends in the time stamp <|0.02|> leaves DTW one
+  audio token, and a tensor with a last dimension of 1 fails
+  median_filter's dimension assert - abort() in whisper.dll, which no
+  Delphi handler sees and which runs no finalization (no FastMM5
+  report). The whole of it - the source read line by line, what was
+  verified here on a CPU build with made-up weights, what is only
+  inferred, the ways round - is notes/whisper-bugs.md 1.
+- THE OWNER'S DECISIONS, in order: 18:47 "I want a zip of changes" (a
+  whisper-dev zip carrying a patch was begun), 18:50 "Never mind, a
+  whisper fix is beyond scope" (stopped: nothing of it was delivered,
+  whisper-dev is as it was - its last number is still 29), 18:51 "I
+  replaced the audio", 18:53 "Document the bug in notes/whisper-bugs.md.
+  I'll look at it and do a fix by hand for submission as they don't like
+  AI bug reports", 18:55 "New audio went fine". SO: no patch in the
+  repository, no text for upstream from here - the note is his working
+  note.
+- notes/whisper-bugs.md is the place for whisper.cpp / ggml faults the
+  programs meet from now on (one numbered section each, its state in
+  the heading).
+- OFFERED, NOT ANSWERED (in the note's "Until it is fixed"): a job that
+  was being built when the program died goes to the back of the queue;
+  the second pass's stretches named in the log.
+- FOUND, NOT FIXED (whisper-dev's): the Windows libraries carry the
+  build machine's source path (the assert's text) - -ffile-prefix-map is
+  set for Linux and macOS only.
+- Here: pasdoc_check and project_check 0 problems. No Delphi; nothing
+  to build but the version (0.0.776).
 
-Last number used: 775
+Last number used: 776

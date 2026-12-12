@@ -233,3 +233,17 @@ archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
   a row is in), comments, BookManager's own words ("a phone, tablet or TV
   with EpubReader open").
 - Here: pasdoc_check and project_check 0 problems. No Delphi.
+
+## Zip 775 (on top of zip 774): "device" on iOS too
+
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, uReaderLink.pas, CLAUDE.md,
+archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-12 10:30, after zip 774's Android "device": "Same may
+  apply to iOS".
+- DeviceWord on iOS: 'device' (was PhoneName - 'iPad' / 'iPhone'): the
+  link panel's "Choose this device there", the library's "the BookManager
+  this device paired with". A TV stays 'TV', a desktop 'computer'.
+- Unchanged: the name BookManager lists an iPad / iPhone under
+  (ReaderLinkName - PhoneName, a name, not the panel's word).
+- Here: pasdoc_check and project_check 0 problems. No Delphi.
