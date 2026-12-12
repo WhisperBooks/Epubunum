@@ -130,6 +130,11 @@ type
     { Reading along turns whole pages instead of gliding each line to the
       middle ("followPage"; Off by default - zip 766). }
     FollowPage: Boolean;
+    { The reader's network stays on while a book is read along
+      ("networkWhileReading": true; zip 772 - the owner 2026-12-11 19:12:
+      "No Wifi while Reading from Reader itself"). Off by default: paused
+      while a book read from the device shows. }
+    NetWhileReading: Boolean;
     { A TV: no remote picture at a press ("remotePresses": false; zip
       509 - the picture shows unless turned off on the Remote page). }
     RemotePressesOff: Boolean;
@@ -492,6 +497,7 @@ begin
       O.TryGetValue<Boolean>('highlightWord', S.HighWord);
       O.TryGetValue<Boolean>('playInBackground', S.PlayBackground);
       O.TryGetValue<Boolean>('followPage', S.FollowPage);
+      O.TryGetValue<Boolean>('networkWhileReading', S.NetWhileReading);
       if O.TryGetValue<Boolean>('remotePresses', On_) then
         S.RemotePressesOff := not On_;
       // another books folder, put in the settings by hand (not written)
@@ -581,6 +587,7 @@ begin
     O.AddPair('highlightWord', TJSONBool.Create(S.HighWord));
     O.AddPair('playInBackground', TJSONBool.Create(S.PlayBackground));
     O.AddPair('followPage', TJSONBool.Create(S.FollowPage));
+    O.AddPair('networkWhileReading', TJSONBool.Create(S.NetWhileReading));
     // written when turned off only
     if S.RemotePressesOff then
       O.AddPair('remotePresses', TJSONBool.Create(False));

@@ -131,6 +131,12 @@ var
     another app needs the room; '' = no copies kept. Set once, before the
     first book is streamed. }
   StreamCacheFolder: string;
+  { Told on the window's thread with a streamed book's address when a
+    whole copy of it has been kept (StreamCacheBook done; zip 772): the
+    open book reads from the copy from its next block on, and the window
+    may pause its network (Settings' Network while reading). nil = nobody.
+    Set once, before the first book is streamed. }
+  StreamCopyKept: TProc<string>;
 
 { AName is a streamed book's address (or a BookManager's "folder") - a
   web library's too (library://, zip 471): read from elsewhere by blocks.
@@ -528,6 +534,17 @@ type
     FUrl: string;
     { A web library's book: its client (HTTPS by the system's TLS). }
     FWeb: THTTPClient;
+    { The book's address (bookmanager:// or library://; zip 772): its copy
+      looked for when one is kept. }
+    FName: string;
+    { The book's whole copy, read instead of the network once kept (zip
+      772; nil = none yet). }
+    FCopy: TFileStream;
+    { CopiesKeptCount when the copy was last looked for. }
+    FCopySeen: Integer;
+    { The book's whole copy taken when one has been kept since it was last
+      looked for (CopiesKeptCount): the blocks read from it from now on. }
+    procedure TakeCopy;
     { Block AIndex: kept, else asked for.
       @param(AIndex  its number)
       @returns(its bytes) }
@@ -648,6 +665,10 @@ var
   { The streamed book whose copy is being made ('' = none; under
     ServersLock): one at a time. }
   Caching: string;
+  { Counts the whole copies kept this run (StreamCacheBook; TInterlocked):
+    an open streamed book looks for its own copy when it changes (zip
+    772). }
+  CopiesKeptCount: Integer;
   { The web libraries by id (under ServersLock; made from WEB_LIBRARIES
     at the first use - WebLibs). }
   WebLibraries: TDictionary<string, TWebLib>;
@@ -2283,6 +2304,23 @@ begin
   end;
 end;
 
+{ StreamCopyKept told in the window's thread (a routine of its own, as
+  DownloadTell: the copy's thread is an anonymous method; zip 772).
+  @param(AName  the book's address) }
+procedure CopyKeptTell(const AName: string);
+var
+  N: string;
+begin
+  N := AName;
+  if Assigned(StreamCopyKept) then
+    TThread.Queue(nil,
+      procedure
+      begin
+        if Assigned(StreamCopyKept) then
+          StreamCopyKept(N);
+      end);
+end;
+
 procedure StreamCacheBook(const AName: string);
 var
   S: TStreamServer;
@@ -2420,6 +2458,10 @@ begin
           FetchWhole(Book, Target, CACHE_KEY + Book, -1, CACHE_MAX_RATE);
           DebugLog(Format('cache: %s kept here (%.1f s) - read from this copy from now on', [Name,
             Watch.Elapsed.TotalSeconds]));
+          // the open book's stream looks for it at its next block; the
+          // window told (zip 772)
+          TInterlocked.Increment(CopiesKeptCount);
+          CopyKeptTell(Book);
         except
           on E: Exception do
             DebugLog('cache: no copy of ' + Name + ' - ' + E.Message);
@@ -2609,6 +2651,7 @@ var
   S: TStreamServer;
   Path, Copy_, Url: string;
   Size: Int64;
+  Book: TStreamBookStream;
 begin
   // the device's own copy first (zip 443) - read from its server when it
   // cannot be opened now (zip 669: deleted by hand)
@@ -2627,11 +2670,16 @@ begin
     if not FindWebBook(AName, Url, Size) or (Size <= 0) then
       raise EStreamError.Create(StreamBookFileName(AName) + ': ' + StreamFolderName(AName) +
         ' has not answered (no internet?)');
-    Exit(TStreamBookStream.CreateWeb(Url, Size));
+    Book := TStreamBookStream.CreateWeb(Url, Size);
+    Book.FName := AName;
+    Exit(Book);
   end;
   if not FindServer(AName, S, Path, Size) then
     raise EStreamError.Create(StreamBookFileName(AName) + ': its BookManager is not on the network now');
-  Result := TStreamBookStream.Create(S.Host, S.Port, S.Token, S.Id, Path, Size);
+  Book := TStreamBookStream.Create(S.Host, S.Port, S.Token, S.Id, Path, Size);
+  // its copy taken when one is kept while it is read (zip 772)
+  Book.FName := AName;
+  Result := Book;
 end;
 
 { The reader's own /slice answers a connection now (iOS may take a
@@ -2782,6 +2830,7 @@ end;
 
 destructor TStreamBookStream.Destroy;
 begin
+  FCopy.Free;
   FWeb.Free;
   FHttp.Free;
   FBlocks.Free;
@@ -2889,11 +2938,44 @@ begin
       Exit(B.Data);
     end;
   B.Index := AIndex;
-  B.Data := Fetch(AIndex * STREAM_BLOCK, Min(Int64(STREAM_BLOCK), FSize - AIndex * STREAM_BLOCK), Size);
+  // a whole copy kept since the book was opened (zip 772): read from it -
+  // the network no longer needed for the book's text and pictures
+  if (FCopy = nil) and (FName <> '') and (FCopySeen <> TInterlocked.CompareExchange(CopiesKeptCount, 0, 0)) then
+    TakeCopy;
+  if FCopy <> nil then
+  begin
+    SetLength(B.Data, Min(Int64(STREAM_BLOCK), FSize - AIndex * STREAM_BLOCK));
+    FCopy.Position := AIndex * STREAM_BLOCK;
+    if Length(B.Data) > 0 then
+      FCopy.ReadBuffer(B.Data[0], Length(B.Data));
+  end
+  else
+    B.Data := Fetch(AIndex * STREAM_BLOCK, Min(Int64(STREAM_BLOCK), FSize - AIndex * STREAM_BLOCK), Size);
   if FBlocks.Count >= STREAM_BLOCKS_KEPT then
     FBlocks.Delete(0);
   FBlocks.Add(B);
   Result := B.Data;
+end;
+
+procedure TStreamBookStream.TakeCopy;
+var
+  F: string;
+begin
+  FCopySeen := TInterlocked.CompareExchange(CopiesKeptCount, 0, 0);
+  F := FindCopy(FName);
+  if F = '' then
+    Exit;
+  try
+    // the same book only (BookManager's may have changed meanwhile)
+    if TFile.GetSize(F) <> FSize then
+      Exit;
+    FCopy := TFileStream.Create(F, fmOpenRead or fmShareDenyWrite);
+    DebugLog('cache: ' + StreamBookFileName(FName) + ' - the open book read from its copy from now on');
+  except
+    on E: Exception do
+      DebugLog('cache: ' + StreamBookFileName(FName) + ' - its copy could not be opened, read from ' +
+        StreamFolderName(FName) + ' still: ' + E.Message);
+  end;
 end;
 
 function TStreamBookStream.Read(var Buffer; Count: Longint): Longint;

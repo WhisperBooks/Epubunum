@@ -277,6 +277,24 @@ text stops above the line the foot would cut, a picture cut by it is
 left for the next page. No theme or device turns it on by itself yet -
 the owner compares first.
 
+**Network while reading** (BUILT 0.0.772, not compiled - the owner
+2026-12-11 19:12: "A useful switch in Reader would be No Wifi while
+Reading from Reader itself ... When you come back out or reading you can
+then accept network again. Some menu options do use wifi - these could
+either be disabled or allowed for brief intervals"): Reading's last row
+(after Follow reading), Paused / On, round; the desktop's View > Network
+paused while reading (a tick). Paused (the default): while a book read
+from the device shows - a file here, or a streamed book's whole copy -
+the reader asks nothing of the network and hears no BookManager (no
+/info, no lists, no proofs, UDP closed). On again by itself in the
+library, while any menu shows (the brief intervals: every menu row that
+uses the network is in a menu), for Get books from BookManager and Look
+on this network. A streamed book with no copy yet keeps the network
+while its copy is made (as before, when it plays); the copy kept, the
+open book reads from it and its sound goes on from it at the same
+moment - then paused. Kept as `networkWhileReading` (false = Paused).
+The battery log has a "network" column and a line at each change.
+
 **Highlight Off** (BUILT 0.0.765, not compiled - the owner 2026-12-09
 17:55: "Highlight is word/phrase/sentence - we'll want to add "Off" and
 get it to do just that"): Highlight steps Word, Phrase, Sentence, Off

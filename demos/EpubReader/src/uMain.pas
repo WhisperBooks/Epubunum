@@ -676,6 +676,8 @@ type
     miLearn: TMenuItem;
     { View > Page turns, not scrolling (checked when on; zip 766). }
     miFollowPage: TMenuItem;
+    { View > Network paused while reading (zip 772). }
+    miNetReading: TMenuItem;
     { View > Graphics (Windows): Windows decides, power saving GPU, high
       performance GPU - TGpuPreference's order (uInhibit); nil elsewhere. }
     miGpu: array[0..2] of TMenuItem;
@@ -1177,6 +1179,18 @@ type
     FBatteryBook: string;
     { The battery log could not be written: said once in the debug log. }
     FBatteryFailed: Boolean;
+    { Settings' Network while reading is On (zip 772; "networkWhileReading"):
+      the network stays on with a book open. Off (the default): paused
+      while a book read from the device shows. }
+    FNetWhileReading: Boolean;
+    { The network is paused now (FStreams.Pause; UpdateNetPause). }
+    FNetPaused: Boolean;
+    { The open book is read from the device - a file here, or a streamed
+      book's whole copy (zip 772): the network not needed for it. }
+    FBookOnDevice: Boolean;
+    { The open audio file is streamed (BookManager's /slice, a web
+      library's): the network needed while it plays (zip 772). }
+    FAudioStreamed: Boolean;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1276,8 +1290,9 @@ type
     { BookManager can send books here / be streamed from (Android, iOS).
       @returns(the answer) }
     function LinkSupported: Boolean;
-    { What this device is called in the panel's sentences: 'TV', 'iPad',
-      'iPhone' or 'phone'.
+    { What this device is called in the panel's sentences: 'TV', 'device'
+      (Android, iOS - 'phone' / 'iPad' / 'iPhone' before zips 774, 775) or
+      'computer'.
       @returns(the word) }
     function DeviceWord: string;
     { Ends the link (Done, the app left, closing). }
@@ -2792,6 +2807,36 @@ type
     procedure SetFollowPage(AOn: Boolean);
     { View > Page turns, not scrolling: turned over. }
     procedure miFollowPageClick(Sender: TObject);
+    { Why the network is on now ('' = it may pause): Network while reading
+      On, no book, the library, a menu, Get books from BookManager, Look
+      on this network, a book or its sound read over the network (zip
+      772).
+      @returns(the reason) }
+    function NetOnWhy: string;
+    { The network paused or on again as NetOnWhy says (FStreams.Pause /
+      Resume; zip 772 - the owner 2026-12-11 19:12: "No Wifi while Reading
+      from Reader itself"). Cheap when nothing changes: UpdateControls
+      calls it at every clip. }
+    procedure UpdateNetPause;
+    { The network on now, before NetOnWhy says so (the link and Look on
+      this network need it before they start; zip 772).
+      @param(AWhy  for the log) }
+    procedure NetWake(const AWhy: string);
+    { Network while reading On or Off (Paused): the View menu's tick, the
+      log, the network now.
+      @param(AOn  the network stays on while reading) }
+    procedure SetNetWhileReading(AOn: Boolean);
+    { View > Network paused while reading: turned over. }
+    procedure miNetReadingClick(Sender: TObject);
+    { A whole copy of the streamed book AName has been kept (uStreamBook's
+      StreamCopyKept; zip 772): the open book is read from the device now
+      - its sound, streamed, played from the copy at the same moment - and
+      the network may pause.
+      @param(AName  the book's address) }
+    procedure StreamCopyWasKept(const AName: string);
+    { The pad menu came up or went (its OnShowChange; zip 772): the network
+      on while a menu shows. }
+    procedure PadMenuShowChange(Sender: TObject);
     { The touch bar buttons' faces and icons in the theme's colours: the
       page's behind, a frame and the icon in the text's (zip 767). }
     procedure ApplyTouchFaces;
@@ -2880,6 +2925,12 @@ const
   { How reading along follows the word, as the menus name it: False =
     the glide, True = whole pages (the view's FollowPage; zip 766). }
   FOLLOW_NAMES: array[Boolean] of string = ('Scroll', 'Page turns');
+  { Network while reading as the menus name it: False = paused while a
+    book read from the device shows, True = on (zip 772). }
+  NET_READING_NAMES: array[Boolean] of string = ('Paused', 'On');
+  { The network now, for the battery log: False = on, True = paused
+    (zip 772). }
+  NET_STATE_NAMES: array[Boolean] of string = ('on', 'paused');
   { Highlight type, as the menus name it (False = all of it). }
   HIGHLIGHT_TYPE_NAMES: array[Boolean] of string = ('All', 'Trailing');
   { FMenuMode: the main menu. }
@@ -3796,6 +3847,9 @@ begin
   // reading along by whole pages (zip 766)
   miFollowPage := Item(M, '&Page turns, not scrolling', miFollowPageClick);
   miFollowPage.IsChecked := View1.FollowPage;
+  // the network paused while reading (zip 772)
+  miNetReading := Item(M, '&Network paused while reading', miNetReadingClick);
+  miNetReading.IsChecked := not FNetWhileReading;
   Item(M, '-', nil);
   Item(M, '&Larger text'#9'Ctrl+Plus', btnLargerClick);
   Item(M, '&Smaller text'#9'Ctrl+Minus', btnSmallerClick);
@@ -7038,6 +7092,7 @@ begin
   Result.HighWord := FHighWord;
   Result.PlayBackground := FPlayBackground;
   Result.FollowPage := View1.FollowPage;
+  Result.NetWhileReading := FNetWhileReading;
   Result.RemotePressesOff := not FRemotePresses;
   Result.LinkId := FLinkId;
   Result.LinkTokens := FLinkTokens;
@@ -7148,6 +7203,9 @@ begin
   View1.FollowPage := S.FollowPage;
   if miFollowPage <> nil then
     miFollowPage.IsChecked := View1.FollowPage;
+  FNetWhileReading := S.NetWhileReading;
+  if miNetReading <> nil then
+    miNetReading.IsChecked := not FNetWhileReading;
   FRemotePresses := not S.RemotePressesOff;
   FBooksFolder := S.BooksFolder;
   if S.TextSizeRead then
@@ -7593,7 +7651,7 @@ begin
   // link's: zip 424)
   StreamClientName := ReaderLinkName;
   if (StreamClientName = '') and TouchBuild then
-    StreamClientName := 'Android phone';
+    StreamClientName := 'Android device';
   // a crash in a library (Steam Deck, 2026-11-17): logged with where it was
   Application.OnException := AppException;
   OnShow := FormShow;
@@ -7903,6 +7961,8 @@ begin
   FPadMenu := TPadMenu.Create(Self, Self);
   FPadMenu.OnChoose := PadMenuChoose;
   FPadMenu.OnClose := PadMenuClose;
+  // the network on while a menu shows (zip 772)
+  FPadMenu.OnShowChange := PadMenuShowChange;
   FPadMenu.OnPointer := PadMenuPointer;
   // the mouse's right button and wheel in a menu (zip 607: never set in
   // the reader - a right click did nothing)
@@ -8691,6 +8751,8 @@ begin
     MENU_BATTERY_LOG: Result := ON_OFF[FBatteryLog];
     // (zip 766)
     MENU_FOLLOW: Result := FOLLOW_NAMES[View1.FollowPage];
+    // (zip 772)
+    MENU_NET_READING: Result := NET_READING_NAMES[FNetWhileReading];
     // Select library: the one shown (zip 471; Android zip 480, the
     // desktops zip 484)
     MENU_LINK: Result := LibraryName(ShownLibrary);
@@ -9887,9 +9949,10 @@ begin
   Items := Items + [TPadMenu.Item('Add a folder'), TPadMenu.Item('Select library', LibraryName(ShownLibrary)),
     TPadMenu.Item('Back')];
   PadMenuColors;
-  // the phone's storage and a memory card are both in Android's picker
+  // the device's storage and a memory card are both in Android's picker
+  // ("device", not "phone": zip 774)
   FPadMenu.ShowText('Books folders', 'Every EPUB book in these folders and in their folders is in the library, ' +
-    'read where it is. Add the phone''s folder, a memory card''s, or both - or Select library: BookManager ' +
+    'read where it is. Add the device''s folder, a memory card''s, or both - or Select library: BookManager ' +
     'on your computer, or the Public library.', Items, Length(FBooksTrees), '');
 end;
 
@@ -10838,10 +10901,12 @@ begin
     Result := 'TV'
   else
   begin
-    {$IF Defined(IOS)}
-    Result := PhoneName;
-    {$ELSEIF Defined(ANDROID)}
-    Result := 'phone';
+    {$IF Defined(IOS) or Defined(ANDROID)}
+    // a phone, a tablet, an e-reader alike (zip 774 - the owner
+    // 2026-12-12 10:27: "the menu refers to my Go Color as a phone - this
+    // should be device universally"; iOS zip 775, 10:30: "Same may apply
+    // to iOS" - it was PhoneName, 'iPad' / 'iPhone')
+    Result := 'device';
     {$ELSE}
     // a desktop (zip 487)
     Result := 'computer';
@@ -10863,7 +10928,7 @@ begin
     EnsureLinkId;
     Name := ReaderLinkName;
     if Name = '' then
-      Name := 'Android phone';
+      Name := 'Android device';
     // where Cancel goes back to (from the link site's panel: where that
     // was opened from - zip 638)
     if FMenuMode in [MODE_FOLDERS, MODE_MAIN] then
@@ -10888,6 +10953,8 @@ begin
     Finder := nil;
     if FStreams <> nil then
       Finder := FStreams.Finder;
+    // the finder must hear BookManager (zip 772: paused while reading)
+    NetWake('Get books from BookManager');
     FReaderLink.Start(Name, FLinkId, FBooksFolder, FLinkTokens, DeviceWord, Finder, FManagerHost);
     // a batch of books takes a while: the screen stays on meanwhile, and
     // the Wi-Fi saves no power (its first connections were dropped)
@@ -10913,6 +10980,8 @@ begin
   UpdateScreenOn;
   LogWifi(WifiAwake(False));
   DebugLog(Format('link: stopped - %s (%d book(s) received)', [AWhy, FReaderLink.Received]));
+  // a book shows behind it: the network paused again (zip 772)
+  UpdateNetPause;
 end;
 
 function TfrmMain.LinkRunning: Boolean;
@@ -12352,6 +12421,12 @@ begin
   StreamCacheFolder := System.IOUtils.TPath.Combine(System.IOUtils.TPath.GetCachePath, 'EpubUnum' + PathDelim +
     'Books');
   DebugLog('cache: copies of the books played kept in ' + StreamCacheFolder);
+  // a copy kept of the book read: read from the device now (zip 772)
+  StreamCopyKept :=
+    procedure(AName: string)
+    begin
+      StreamCopyWasKept(AName);
+    end;
   StreamOfferReceived :=
     procedure(AFile: string)
     begin
@@ -12977,6 +13052,7 @@ begin
           else
           begin
             FScanNote := 'starting';
+            NetWake('Look on this network');
             FStreams.Scan(LinkScanned);
           end;
           ShowLinkPanel;
@@ -13389,6 +13465,12 @@ begin
         SetFollowPage(not View1.FollowPage);
         SetMainValue(MENU_FOLLOW);
       end;
+    // Paused / On, as On / Off (zip 772)
+    MENU_NET_READING:
+      begin
+        SetNetWhileReading(not FNetWhileReading);
+        SetMainValue(MENU_NET_READING);
+      end;
     MENU_LEARN:
       if (EpubUnum1.Book <> nil) and not LibraryShowing then
         ShowReadModes;
@@ -13519,6 +13601,8 @@ begin
       SetBatteryLog(not FBatteryLog, 'the menu');
     MENU_FOLLOW:
       SetFollowPage(not View1.FollowPage);
+    MENU_NET_READING:
+      SetNetWhileReading(not FNetWhileReading);
     // Storage opens a page: left / right do nothing on it (zip 669)
     MENU_STORE:
       Exit;
@@ -14104,6 +14188,9 @@ begin
   FBookFile := '';
   FOpenWithNote := '';
   FAudioPath := '';
+  // (zip 772) known when the book is open
+  FBookOnDevice := False;
+  FAudioStreamed := False;
   FClip := -1;
   FTextWord := -1;
   FSeekClip := -1;
@@ -14581,6 +14668,10 @@ begin
   FBookFile := BookStableName(EpubUnum1.FileName);
   if not IsBookAddress(FBookFile) then
     FBookFile := ExpandFileName(FBookFile);
+  // read from the device (a file, a streamed book's copy - OpenStreamBook
+  // takes the copy first): the network may pause while it is read (zip
+  // 772)
+  FBookOnDevice := not IsStreamName(FBookFile) or StreamHasCopy(FBookFile);
   // its cover for the library (made once, cached)
   EnsureCover(FBookFile, B, B.Title);
   // each step logged: the Steam Deck crash comes after the cover (2026-11-17)
@@ -15580,6 +15671,8 @@ begin
   try
     if C.AudioPath <> FAudioPath then
     begin
+      // (zip 772) set again below when it is streamed
+      FAudioStreamed := False;
       // A player that plays a part of a file (Android's) plays the audio
       // where it lies in the book: no copy. Zip 321 - copying a 900 MB
       // m4b took the phone nine seconds in the window's thread, and
@@ -15623,6 +15716,7 @@ begin
               if Url = '' then
                 raise Exception.Create('its BookManager is not on the network now');
               InBook := FPlayer.OpenUrl(Url);
+              FAudioStreamed := InBook;
               if InBook then
                 DebugLog(Format('clip %d: streaming %s from %s (%d bytes at %d)', [AClip, C.AudioPath,
                   StreamFolderName(B.Zip.FileName), Size, Offset]));
@@ -15699,6 +15793,7 @@ begin
                     '), and its audio could not be streamed from ' + StreamFolderName(B.Zip.FileName));
                 DebugLog(Format('clip %d: the copy could not be read (%s) - streaming %s from %s', [AClip,
                   E.Message, C.AudioPath, StreamFolderName(B.Zip.FileName)]));
+                FAudioStreamed := True;
                 FAudioPath := C.AudioPath;
                 Exit(True);
               end;
@@ -16572,6 +16667,8 @@ begin
   // only a change (zip 770 - at every clip, as SetIcon)
   if lblStatus.Text <> S then
     lblStatus.Text := S;
+  // the network paused while reading, on again out of it (zip 772)
+  UpdateNetPause;
 end;
 
 procedure TfrmMain.RemotePressed(AKey: Word);
@@ -18851,8 +18948,8 @@ const
   BATTERY_COLUMNS_BEFORE = 'time,minutes,';
   { ... the app's: its CPU time so far, playing (1 / 0), the highlight,
     the theme, the screen preview, the reading mode, Scroll or Page turns
-    (zip 766). }
-  BATTERY_COLUMNS_AFTER = ',app_cpu_s,playing,highlight,theme,preview,mode,follow';
+    (zip 766), the network on or paused (zip 772). }
+  BATTERY_COLUMNS_AFTER = ',app_cpu_s,playing,highlight,theme,preview,mode,follow,network';
 begin
   if AOn = FBatteryLog then
     Exit;
@@ -18941,7 +19038,7 @@ begin
   // (commas out of the names: a column each)
   Line := Line + ',' + IntToStr(Ord(FPlaying)) + ',' + High_ + ',' + StringReplace(ThemeName, ',', ' ',
     [rfReplaceAll]) + ',' + SCREEN_PREVIEW_NAMES[View1.ScreenPreview] + ',' + PadMenuValue(MENU_LEARN) + ',' +
-    FOLLOW_NAMES[View1.FollowPage] + sLineBreak;
+    FOLLOW_NAMES[View1.FollowPage] + ',' + NET_STATE_NAMES[FNetPaused] + sLineBreak;
   BatteryLogWrite(Line);
 end;
 
@@ -18951,6 +19048,116 @@ begin
   if miFollowPage <> nil then
     miFollowPage.IsChecked := AOn;
   DebugLog('follow: ' + FOLLOW_NAMES[AOn]);
+end;
+
+function TfrmMain.NetOnWhy: string;
+begin
+  Result := '';
+  if FStreams = nil then
+    Result := 'no BookManager watched'
+  else if FNetWhileReading then
+    Result := 'Network while reading is On'
+  else if (EpubUnum1.Book = nil) or (FBookFile = '') or FOpening then
+    Result := 'no book open'
+  else if LibraryShowing then
+    Result := 'the library'
+  else if (FPadMenu <> nil) and FPadMenu.Showing then
+    Result := 'a menu'
+  else if LinkRunning then
+    Result := 'Get books from BookManager'
+  else if FStreams.Scanning then
+    Result := 'Look on this network'
+  else if not FBookOnDevice then
+    Result := 'the book is read from ' + StreamFolderName(FBookFile) + ' until its copy is kept'
+  else if FAudioStreamed then
+    Result := 'its sound is streamed from ' + StreamFolderName(FBookFile);
+end;
+
+procedure TfrmMain.UpdateNetPause;
+var
+  Why: string;
+begin
+  if FStreams = nil then
+    Exit;
+  Why := NetOnWhy;
+  if (Why = '') = FNetPaused then
+    Exit;
+  FNetPaused := Why = '';
+  if FNetPaused then
+    FStreams.Pause('reading ' + BookFileName(FBookFile) + ' (Network while reading: Paused)')
+  else
+    FStreams.Resume(Why);
+  // the battery log says when (zip 772)
+  if FBatteryLog then
+    BatteryLogWrite('# ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ' network ' +
+      NET_STATE_NAMES[FNetPaused] + sLineBreak);
+end;
+
+procedure TfrmMain.NetWake(const AWhy: string);
+begin
+  if (FStreams = nil) or not FNetPaused then
+    Exit;
+  FNetPaused := False;
+  FStreams.Resume(AWhy);
+end;
+
+procedure TfrmMain.SetNetWhileReading(AOn: Boolean);
+begin
+  FNetWhileReading := AOn;
+  if miNetReading <> nil then
+    miNetReading.IsChecked := not AOn;
+  DebugLog('network while reading: ' + NET_READING_NAMES[AOn]);
+  SaveSettings;
+  UpdateNetPause;
+end;
+
+procedure TfrmMain.miNetReadingClick(Sender: TObject);
+begin
+  SetNetWhileReading(not FNetWhileReading);
+end;
+
+procedure TfrmMain.StreamCopyWasKept(const AName: string);
+var
+  T: Double;
+  Clip: Integer;
+begin
+  if (FBookFile = '') or not SameText(AName, FBookFile) then
+    Exit;
+  FBookOnDevice := True;
+  DebugLog('cache: the open book is read from this device now');
+  // its sound streamed: from the copy now, at the same moment (a pause of
+  // a moment) - played on, or opened from the copy at the next Play
+  if FAudioStreamed then
+  begin
+    FAudioStreamed := False;
+    if FPlaying and (FPlayer <> nil) and (FClip >= 0) then
+    begin
+      T := FPlayer.Position;
+      Clip := FClip;
+      FAudioPath := '';
+      if OpenClipAudio(Clip) then
+        try
+          FPlayer.Play(T);
+          DebugLog(Format('clip %d: its sound from this device''s copy now, at %.3f s', [Clip, T]));
+        except
+          on E: Exception do
+          begin
+            DebugLog(Format('clip %d: %s', [Clip, E.Message]));
+            StopPlaying;
+          end;
+        end
+      else
+        StopPlaying;
+    end
+    else
+      FAudioPath := '';
+  end;
+  UpdateNetPause;
+end;
+
+procedure TfrmMain.PadMenuShowChange(Sender: TObject);
+begin
+  UpdateNetPause;
 end;
 
 procedure TfrmMain.miFollowPageClick(Sender: TObject);

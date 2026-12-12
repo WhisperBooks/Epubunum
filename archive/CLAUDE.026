@@ -115,3 +115,121 @@ archive/INDEX.md, demos/common/uVersion.pas.
   timer's own cost (FPlayer.Position, ClipAt - 10 a second); Scroll and
   the highlight modes a redraw a clip less each.
 - Here: pasdoc_check and project_check 0 problems. No Delphi.
+
+## Zip 771 (on top of zip 770): the battery log across the device's sleep
+
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-11 14:46: battery logging on 14:37:21 with the book
+  paused (0.0.768, the Boox Go Color 7 Gen II), left a few minutes -
+  "nothing was logged after the first entry"; closed 14:44:07. No "app
+  left" line: the app stayed in front. Paused, nothing holds the CPU
+  awake (the screen kept on only while playing; the audio's own wake lock
+  gone), and the Boox sleeps with the page still on its e-ink; a TTimer
+  (an Android Handler, uptime) waits while it sleeps. Good news for the
+  battery - paused costs the device's sleep, not the app - but the log
+  showed nothing of it.
+- tmBatteryTimer: "# no line for N min - the device asleep, or the app
+  away" before a line more than 90 s after the last (FBatteryLast);
+  minutes now from the wall clock (FBatteryFrom: TDateTime, Now - it was
+  TThread.GetTickCount64, which stops while asleep).
+- A data line when logging ends (the menu, the reader closed, developer
+  mode off) and when the app is in front again: the charge used across a
+  sleep, or time away, is in the log.
+- The heading's "# a line a minute ..." says so.
+- Here: pasdoc_check and project_check 0 problems. No Delphi.
+
+## Zip 772 (on top of zip 771): Network while reading - the reader's network paused while a book is read
+
+NO PACKAGE REBUILD (demos/ only - demos/common/uLink.pas is not in a
+package). No .dproj. Files: demos/common/uLink.pas,
+demos/EpubReader/src/uMain.pas, uPadMenu.pas, uReaderMenu.pas
+(generated), uReaderSettings.pas, uReaderStreams.pas, uStreamBook.pas,
+tools/gen_reader_menu.py, notes/reader-menu.json, notes/reader-menu.md,
+notes/ui-design-3.md, notes/ui-design-4.md, CLAUDE.md,
+archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-11 19:00: "It checks /info every 20s"; 19:12: "A
+  useful switch in Reader would be No Wifi while Reading from Reader
+  itself ... As long as you have the full book downloaded play it and do
+  no wifi while playing. If new/partially cached complete cache then go
+  no-network. When you come back out or reading you can then accept
+  network again. Some menu options do use wifi - these could either be
+  disabled or allowed for brief intervals ... Running in No Reader Wifi
+  and comparing to Real no Wifi therefore accounts for the difference
+  "Other things" use".
+- Found: TReaderStreams runs all the time - its 2 s timer (a gone check,
+  WebLook), a look asking every BookManager's list each 20 s (and proofs),
+  the watcher asking every known address's /info EVERY 2 s
+  (TLinkFinder.Watch - the paired BookManagers' last addresses, zip 671),
+  the UDP finder hearing announcements. All of it while reading along.
+- TLinkFinder.SetListening (uLink): the UDP server off / on (State says).
+- TReaderStreams.Pause / Resume / Paused: the timer stopped, Watch(nil),
+  the finder deaf; Look and Rewatch do nothing while paused. Resume: the
+  finder, Rewatch, the timer (first look 2 s on); for
+  STREAM_RESUME_GRACE_MS (10 s) after it a BookManager not heard yet is
+  kept up (Look's Grace: no StreamServerLost, no proof dropped) - the
+  peers aged out while paused, and the library would flash faint.
+- TPadMenu.OnShowChange: told when the menu comes up or goes (EpubBuilder
+  sets nothing - no change there).
+- uStreamBook: StreamCopyKept (told on the window's thread when a copy is
+  whole) and CopiesKeptCount (zip 773: CopiesKept was
+  already a function there); TStreamBookStream keeps its address (FName) and,
+  when a copy was kept since it last looked, reads its blocks from the
+  copy (FCopy, TakeCopy - same size only).
+- uMain: FNetWhileReading (settings "networkWhileReading", false =
+  Paused, the default), FNetPaused, FBookOnDevice (a file, or a streamed
+  book opened from its copy - set where FBookFile is set), FAudioStreamed
+  (OpenClipAudio's OpenUrl). NetOnWhy says why the network is on ('' =
+  pause): the setting, no book / opening, the library, a pad menu
+  showing, the link running, Look on this network, the book or its sound
+  over the network. UpdateNetPause at UpdateControls' end (every clip -
+  cheap), the pad menu's OnShowChange, StopLink, SetNetWhileReading.
+  NetWake before FReaderLink.Start and FStreams.Scan (they need it before
+  NetOnWhy can say so). StreamCopyWasKept: the open book on the device
+  now; its sound, streamed and playing, opened from the copy and played
+  on at FPlayer.Position (stopped if that fails).
+- The row: MENU_NET_READING "Network while reading" (Paused / On) -
+  Reading's last (Settings would be 9, over the aim); ITEMS' end; menu
+  revision 34. The desktop: View > Network paused while reading (a tick).
+- The battery log: a "network" column (on / paused) and "# ... network
+  paused / on" at each change.
+- Not paused: a download running (its own thread), iOS's Bonjour browse,
+  the web /slice on 127.0.0.1 (local).
+- Here: pasdoc_check and project_check 0 problems; gen_reader_menu
+  --check (the page's 10-row warning as before). No Delphi.
+
+## Zip 773 (on top of zip 772): uStreamBook compiles again
+
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uStreamBook.pas, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-12 10:19 (Delphi, 0.0.772): "E2004 Identifier
+  redeclared: 'CopiesKept'" (uStreamBook 2091) and, after it, E2066 at
+  the cache's CopiesKept(Total) and E2250 "no overloaded version of
+  'Queue'" at the copy's tell and at DownloadTell - zip 772's counter took
+  the name of the function that lists the copies kept (zip 443).
+- The counter is CopiesKeptCount. The tell to the window (StreamCopyKept)
+  is a routine of its own, CopyKeptTell, as DownloadTell is - not a
+  Queue nested in the copy's anonymous thread.
+- Here: pasdoc_check and project_check 0 problems. No Delphi.
+
+## Zip 774 (on top of zip 773): "device", not "phone", in the reader's words
+
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, uReaderLink.pas, CLAUDE.md,
+archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-12 10:27: "I notice the menu refers to my Go Color as
+  a phone - this should be device universally".
+- DeviceWord on Android: 'device' (was 'phone') - the link panel's "Choose
+  this device there", the library's "the BookManager this device paired
+  with" boxes. A TV stays 'TV', an iPad / iPhone its own name (PhoneName).
+- The name BookManager lists an Android reader under when it has none
+  (StreamClientName, the link's): 'Android device' (was 'Android phone').
+- Books folders' text: "Add the device's folder, a memory card's, or
+  both" (was "the phone's folder").
+- The debug log's "this device's addresses" (was "this phone's").
+- Left: the menu tables' notes ("a phone, a tablet, a TV" - which builds
+  a row is in), comments, BookManager's own words ("a phone, tablet or TV
+  with EpubReader open").
+- Here: pasdoc_check and project_check 0 problems. No Delphi.

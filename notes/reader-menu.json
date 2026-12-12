@@ -1,5 +1,5 @@
 {
-  "revision": 33,
+  "revision": 34,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -239,6 +239,12 @@
       "text": "Follow reading",
       "book": false,
       "about": "Scroll (the line read kept in the middle, gliding) or Page turns (the page left still, turned whole when the reading leaves it - e-ink; zip 766)."
+    },
+    {
+      "id": "NET_READING",
+      "text": "Network while reading",
+      "book": false,
+      "about": "Paused (the default) or On: paused, the reader asks nothing of the network and hears no BookManager while a book read from the device shows - on again in the library, in a menu, and for Get books from BookManager (zip 772)."
     }
   ],
   "conditions": {
@@ -444,6 +450,10 @@
       },
       {
         "row": "FOLLOW",
+        "when": []
+      },
+      {
+        "row": "NET_READING",
         "when": []
       }
     ],

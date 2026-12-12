@@ -1506,28 +1506,30 @@ moved to archive/CLAUDE.026 in zip 770.)
 (Zip 770 - the play icon and the status line set only when they change:
 moved to archive/CLAUDE.026 in zip 771.)
 
-## Zip 771 (on top of zip 770): the battery log across the device's sleep
+(Zip 771 - the battery log across the device's sleep: moved to
+archive/CLAUDE.026 in zip 772.)
+
+(Zip 772 - Network while reading, the reader's network paused while a
+book is read: moved to archive/CLAUDE.026 in zip 773.)
+
+(Zip 773 - uStreamBook compiles again (CopiesKeptCount, CopyKeptTell):
+moved to archive/CLAUDE.026 in zip 774.)
+
+(Zip 774 - "device", not "phone", in the reader's words (Android):
+moved to archive/CLAUDE.026 in zip 775.)
+
+## Zip 775 (on top of zip 774): "device" on iOS too
 
 NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
-demos/EpubReader/src/uMain.pas, CLAUDE.md, archive/CLAUDE.026,
-archive/INDEX.md, demos/common/uVersion.pas.
-- The owner 2026-12-11 14:46: battery logging on 14:37:21 with the book
-  paused (0.0.768, the Boox Go Color 7 Gen II), left a few minutes -
-  "nothing was logged after the first entry"; closed 14:44:07. No "app
-  left" line: the app stayed in front. Paused, nothing holds the CPU
-  awake (the screen kept on only while playing; the audio's own wake lock
-  gone), and the Boox sleeps with the page still on its e-ink; a TTimer
-  (an Android Handler, uptime) waits while it sleeps. Good news for the
-  battery - paused costs the device's sleep, not the app - but the log
-  showed nothing of it.
-- tmBatteryTimer: "# no line for N min - the device asleep, or the app
-  away" before a line more than 90 s after the last (FBatteryLast);
-  minutes now from the wall clock (FBatteryFrom: TDateTime, Now - it was
-  TThread.GetTickCount64, which stops while asleep).
-- A data line when logging ends (the menu, the reader closed, developer
-  mode off) and when the app is in front again: the charge used across a
-  sleep, or time away, is in the log.
-- The heading's "# a line a minute ..." says so.
+demos/EpubReader/src/uMain.pas, uReaderLink.pas, CLAUDE.md,
+archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-12 10:30, after zip 774's Android "device": "Same may
+  apply to iOS".
+- DeviceWord on iOS: 'device' (was PhoneName - 'iPad' / 'iPhone'): the
+  link panel's "Choose this device there", the library's "the BookManager
+  this device paired with". A TV stays 'TV', a desktop 'computer'.
+- Unchanged: the name BookManager lists an iPad / iPhone under
+  (ReaderLinkName - PhoneName, a name, not the panel's word).
 - Here: pasdoc_check and project_check 0 problems. No Delphi.
 
-Last number used: 771
+Last number used: 775

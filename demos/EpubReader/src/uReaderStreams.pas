@@ -36,6 +36,12 @@ const
   PROOF_RETRY_MS = 10000;
   { ... one that speaks link 1, ms (it may have been updated meanwhile). }
   PROOF_OLD_RETRY_MS = 60000;
+  { After the network is on again (Resume - zip 772), a BookManager not
+    heard yet is not taken as gone for this long: the finder has not heard
+    an announcement and the watcher not asked yet (the peers aged out
+    while paused), and its books would go faint and its proof be asked
+    again for nothing. }
+  STREAM_RESUME_GRACE_MS = LINK_GONE_SECONDS * 1000;
 
 type
   { Something changed that the form shows. }
@@ -217,6 +223,12 @@ type
     FReaderId: string;
     { Backing field of OnProved. }
     FOnProved: TReaderStreamsEvent;
+    { Backing field of Paused (zip 772). }
+    FPaused: Boolean;
+    { When the network was last on again (TThread.GetTickCount64; Resume):
+      STREAM_RESUME_GRACE_MS from then a BookManager not heard yet is not
+      gone. }
+    FResumedAt: UInt64;
     { A BookManager came, went or moved. }
     procedure FinderChange(Sender: TObject);
     { A BookManager said goodbye. }
@@ -306,6 +318,22 @@ type
     procedure StopScan;
     { Look on this network is running. }
     function Scanning: Boolean;
+    { The network paused (zip 772 - the owner 2026-12-11 19:12: "No Wifi
+      while Reading from Reader itself"; Settings' Network while reading):
+      no look, no /info asked of anybody, no announcement heard - the
+      timer stopped, the watcher ended, the finder deaf. What was known is
+      kept for Resume. Nothing when paused already. Look on this network,
+      once begun, runs on (the window does not pause while it runs).
+      @param(AWhy  for the log) }
+    procedure Pause(const AWhy: string);
+    { The network on again (Pause undone): announcements heard, the known
+      addresses asked, the timer's looks from STREAM_GONE_CHECK_MS on - a
+      BookManager not heard again yet is not gone for
+      STREAM_RESUME_GRACE_MS. Nothing when not paused.
+      @param(AWhy  for the log) }
+    procedure Resume(const AWhy: string);
+    { Paused (Pause). }
+    property Paused: Boolean read FPaused;
     { What the reader says of a paired BookManager's proof (zip 690): ''
       when proved or never asked, else "checking", "needs updating", "could
       not be checked", "not answering".
@@ -767,6 +795,9 @@ var
   I, J: Integer;
   Twice: Boolean;
 begin
+  // paused (zip 772): nothing asked - Resume watches what is known then
+  if FPaused then
+    Exit;
   Hosts := nil;
   if FHost <> '' then
     Hosts := [FHost];
@@ -871,10 +902,16 @@ var
   Up: TArray<string>;
   Token, Tree, Id, Key: string;
   I: Integer;
-  Known, Came, Changed, Paired: Boolean;
+  Known, Came, Changed, Paired, Grace: Boolean;
   Heard: TArray<string>;
   Keys: TArray<string>;
 begin
+  // paused (zip 772): no look - nobody asked, nobody taken as gone
+  if FPaused then
+    Exit;
+  // just on again: a BookManager not heard yet stays (the peers aged out
+  // while paused)
+  Grace := (FResumedAt <> 0) and (TThread.GetTickCount64 - FResumedAt < STREAM_RESUME_GRACE_MS);
   Up := nil;
   Heard := nil;
   for P in FFinder.Peers do
@@ -927,6 +964,17 @@ begin
     if AAsk or Came then
       StreamRefresh(Tree, ListChanged);
   end;
+  // just on again (zip 772): the ones not heard yet kept as they were
+  if Grace then
+    for Id in FUp do
+    begin
+      Known := False;
+      for I := 0 to High(Up) do
+        if SameText(Up[I], Id) then
+          Known := True;
+      if not Known then
+        Up := Up + [Id];
+    end;
   // the ones gone: their books faint until they are back
   Changed := Length(Up) <> Length(FUp);
   for Id in FUp do
@@ -946,6 +994,8 @@ begin
   // a BookManager no longer heard proves itself again when it is heard
   // again ("every time a BookManager comes up" - 12a)
   Keys := FProofs.Keys.ToArray;
+  if Grace then
+    Keys := nil;
   for Key in Keys do
   begin
     Known := False;
@@ -1146,6 +1196,34 @@ begin
   // which way BookManager was heard, and from where (zip 429: the iPad
   // showed its books with no BookManager running)
   DebugLog('stream: heard ' + AText);
+end;
+
+procedure TReaderStreams.Pause(const AWhy: string);
+begin
+  if FPaused then
+    Exit;
+  FPaused := True;
+  if FTimer <> nil then
+    FTimer.Enabled := False;
+  // the watcher ended (its call running is waited for - a few seconds at
+  // most), the finder deaf
+  FFinder.Watch(nil);
+  FFinder.SetListening(False);
+  DebugLog('stream: network paused - ' + AWhy + ' (' + FFinder.State + ')');
+end;
+
+procedure TReaderStreams.Resume(const AWhy: string);
+begin
+  if not FPaused then
+    Exit;
+  FPaused := False;
+  FResumedAt := TThread.GetTickCount64;
+  FFinder.SetListening(True);
+  Rewatch;
+  FTicks := 0;
+  if FTimer <> nil then
+    FTimer.Enabled := True;
+  DebugLog('stream: network on again - ' + AWhy + ' (' + FFinder.State + ')');
 end;
 
 procedure TReaderStreams.TimerTick(Sender: TObject);

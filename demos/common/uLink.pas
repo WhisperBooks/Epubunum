@@ -626,6 +626,12 @@ type
       goes from Peers after LINK_GONE_SECONDS, as a silent one does. Call
       on the main thread (it may wait a few seconds for the call running). }
     procedure Watch(const AHosts: TArray<string>);
+    { Stops hearing announcements (False) or hears them again (True; the
+      first state, Create's): a reader reading along with its network
+      paused (zip 772 - the owner 2026-12-11 19:12: "No Wifi while Reading
+      from Reader itself"). State says which. Call on the main thread.
+      @param(AOn  hear them) }
+    procedure SetListening(AOn: Boolean);
     { What the watcher found last, for the panel and the log ('' = not
       watching): 'BookManager "BookManager on PC" answers at 192.168.1.91:
       47822', '192.168.1.91 does not answer (...)'. Any thread. }
@@ -4478,6 +4484,22 @@ begin
   except
     // the port taken without sharing: nothing is heard (a typed address
     // still works)
+    on E: Exception do
+      FState := Format('NOT listening on UDP %d: %s', [LINK_DISCOVERY_PORT, E.Message]);
+  end;
+end;
+
+procedure TLinkFinder.SetListening(AOn: Boolean);
+begin
+  if FUdp.Active = AOn then
+    Exit;
+  try
+    FUdp.Active := AOn;
+    if AOn then
+      FState := Format('listening on UDP %d', [LINK_DISCOVERY_PORT])
+    else
+      FState := Format('not listening on UDP %d (paused)', [LINK_DISCOVERY_PORT]);
+  except
     on E: Exception do
       FState := Format('NOT listening on UDP %d: %s', [LINK_DISCOVERY_PORT, E.Message]);
   end;

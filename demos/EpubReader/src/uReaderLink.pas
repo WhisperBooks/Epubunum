@@ -55,7 +55,8 @@ type
     { The streaming finder the link hears through (not owned; nil =
       FFinder). }
     FStreamFinder: TLinkFinder;
-    { The panel's words for this device ('TV', 'iPad', 'phone'). }
+    { The panel's words for this device ('TV', 'device', 'computer' - a
+      phone's or tablet's 'device' since zips 774 - 775). }
     FDeviceWord: string;
     { Backing field of Status. }
     FStatus: string;
@@ -125,7 +126,7 @@ type
       @param(AId  this reader's id (kept: BookManager knows it by it))
       @param(ABooksFolder  where books come (FBooksFolder))
       @param(ATokens  the BookManagers paired, token=id a line - zip 697)
-      @param(ADeviceWord  'TV', 'iPad', 'phone' - for the panel)
+      @param(ADeviceWord  'TV', 'device', 'computer' - for the panel)
       @param(AStreamFinder  the streaming finder (a TV, an iPhone / iPad),
         nil = a finder of the link's own)
       @param(AManagerHost  BookManager's typed address (for the log))
@@ -257,7 +258,7 @@ begin
       FFinder := TLinkFinder.Create;
       FFinder.OnChange := FinderChange;
       FFinder.OnBye := FOnBye;
-      DebugLog('link: the finder is ' + FFinder.State + '; this phone''s addresses: ' + LinkLocalAddresses +
+      DebugLog('link: the finder is ' + FFinder.State + '; this device''s addresses: ' + LinkLocalAddresses +
         '; announcing to 255.255.255.255 and ' + string.Join(' ', LinkBroadcastTargets));
     end
     else

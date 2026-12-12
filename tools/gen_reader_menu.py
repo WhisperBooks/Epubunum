@@ -168,7 +168,10 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #  33 - 2026-12-11 (zip 766), the owner 09:32: "build a version that does
 #       page turning rather than scrolling so we can compare" - FOLLOW
 #       (Scroll / Page turns) in READING, after Reading mode
-MENU_REVISION = 33
+#  34 - 2026-12-11 (zip 772), the owner 19:12: "A useful switch in Reader
+#       would be No Wifi while Reading from Reader itself" - NET_READING
+#       (Paused / On) in READING, after Follow reading
+MENU_REVISION = 34
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -219,6 +222,7 @@ ITEMS = [
     ("READING", "Reading", False, "A submenu of a book's menu: Speed, Text size, Reading mode (zip 734)."),
     ("BATTERY_LOG", "Battery logging", False, "A testing aid: On - the battery, the app's CPU time and what it is doing, a line a minute to logs/battery.log beside the settings, each line on the storage at once (zip 764). Never kept: Off at every start."),
     ("FOLLOW", "Follow reading", False, "Scroll (the line read kept in the middle, gliding) or Page turns (the page left still, turned whole when the reading leaves it - e-ink; zip 766)."),
+    ("NET_READING", "Network while reading", False, "Paused (the default) or On: paused, the reader asks nothing of the network and hears no BookManager while a book read from the device shows - on again in the library, in a menu, and for Get books from BookManager (zip 772)."),
 ]
 
 # The conditions a row of a menu may carry. (name, Pascal, what it means)
@@ -308,6 +312,9 @@ SUBMENUS = {
         ("LEARN", []),
         # (zip 766: whole pages or the glide)
         ("FOLLOW", []),
+        # (zip 772, the owner 19:12: "No Wifi while Reading from Reader
+        # itself" - here, not Settings: Settings would pass the aim of 8)
+        ("NET_READING", []),
     ],
     # (zip 730) - in the owner's order; in a book only the theme's rows
     "LOOK": [

@@ -125,6 +125,8 @@ type
     FOnChoose: TPadMenuChooseEvent;
     { See OnClose. }
     FOnClose: TNotifyEvent;
+    { See OnShowChange. }
+    FOnShowChange: TNotifyEvent;
     { See OnGesture. }
     FOnGesture: TPadMenuGestureEvent;
     { See OnPointer. }
@@ -383,6 +385,10 @@ type
     property OnChoose: TPadMenuChooseEvent read FOnChoose write FOnChoose;
     { Closed by a click beside the box. }
     property OnClose: TNotifyEvent read FOnClose write FOnClose;
+    { The menu came up (Show, ShowText - not a change of list while it
+      shows) or went (Hide): Showing says which (zip 772 - EpubReader's
+      network is on while a menu shows). Not set: nothing. }
+    property OnShowChange: TNotifyEvent read FOnShowChange write FOnShowChange;
     { The right mouse button pressed anywhere on the menu or its shade, or
       the wheel turned over it. The menu does not decide what they mean:
       the program asks its table of controls (EpubBuilder:
@@ -1121,6 +1127,8 @@ begin
       FShade.Opacity := 0;
       TAnimator.AnimateFloat(FShade, 'Opacity', 1, FADE_S);
     end;
+    if Assigned(FOnShowChange) then
+      FOnShowChange(Self);
   end;
   FShade.BringToFront;
   KeepVisible;
@@ -1134,12 +1142,17 @@ begin
 end;
 
 procedure TPadMenu.Hide;
+var
+  Was: Boolean;
 begin
-  if FShade.Visible then
+  Was := FShade.Visible;
+  if Was then
     FHiddenAt := TThread.GetTickCount64;
   FShade.Visible := False;
   ClearRows;
   FSelected := -1;
+  if Was and Assigned(FOnShowChange) then
+    FOnShowChange(Self);
 end;
 
 function TPadMenu.Showing: Boolean;
