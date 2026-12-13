@@ -1529,43 +1529,43 @@ moved to archive/CLAUDE.026 in zip 775.)
 (Zip 775 - "device" on iOS too (DeviceWord): moved to
 archive/CLAUDE.026 in zip 776.)
 
-## Zip 776 (on top of zip 775): notes/whisper-bugs.md - whisper.cpp's DTW abort written up
+(Zip 776 - notes/whisper-bugs.md, whisper.cpp's DTW abort written up:
+moved to archive/CLAUDE.026 in zip 777.)
 
-NO PACKAGE REBUILD (a note; no program's source but uVersion.pas). No
-.dproj. Files: notes/whisper-bugs.md (NEW), CLAUDE.md,
-archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
-- The owner 2026-12-12 18:38, EpubBuilder's debug log of 0.0.775: "had a
-  crash. This caused Builder to close without warning. Running in debug
-  FastMM5 didn't leave any report". The log's last line: `WHISPER_ASSERT:
-  ...whisper.cpp:9163: ggml_n_dims(a) == 3`, in the second pass of
-  Hogfather's part 112 of 114 (job 1 of 11).
-- THE CAUSE IS whisper.cpp's (1.9.6, 96ec4d9), not the builder's: a
-  window whose decode ends in the time stamp <|0.02|> leaves DTW one
-  audio token, and a tensor with a last dimension of 1 fails
-  median_filter's dimension assert - abort() in whisper.dll, which no
-  Delphi handler sees and which runs no finalization (no FastMM5
-  report). The whole of it - the source read line by line, what was
-  verified here on a CPU build with made-up weights, what is only
-  inferred, the ways round - is notes/whisper-bugs.md 1.
-- THE OWNER'S DECISIONS, in order: 18:47 "I want a zip of changes" (a
-  whisper-dev zip carrying a patch was begun), 18:50 "Never mind, a
-  whisper fix is beyond scope" (stopped: nothing of it was delivered,
-  whisper-dev is as it was - its last number is still 29), 18:51 "I
-  replaced the audio", 18:53 "Document the bug in notes/whisper-bugs.md.
-  I'll look at it and do a fix by hand for submission as they don't like
-  AI bug reports", 18:55 "New audio went fine". SO: no patch in the
-  repository, no text for upstream from here - the note is his working
-  note.
-- notes/whisper-bugs.md is the place for whisper.cpp / ggml faults the
-  programs meet from now on (one numbered section each, its state in
-  the heading).
-- OFFERED, NOT ANSWERED (in the note's "Until it is fixed"): a job that
-  was being built when the program died goes to the back of the queue;
-  the second pass's stretches named in the log.
-- FOUND, NOT FIXED (whisper-dev's): the Windows libraries carry the
-  build machine's source path (the assert's text) - -ffile-prefix-map is
-  set for Linux and macOS only.
-- Here: pasdoc_check and project_check 0 problems. No Delphi; nothing
-  to build but the version (0.0.776).
+## Zip 777 (on top of zip 776, 2a3e2fd): the playback timer waits for the next clip; the battery log counts frames
 
-Last number used: 776
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- First delivered as a "zip 776" on top of 775 (2026-12-12 15:40); the
+  owner 19:00: "Please redo this as a bug just forced version numbers to
+  change" - 776 went to notes/whisper-bugs.md. The same uMain change,
+  numbered 777, on top of main 2a3e2fd.
+- The battery log 2026-12-12 11:13 - 14:37 (0.0.775, the Boox, 27/32,
+  the speaker, Sentence All, Page turns, Bluetooth off, Wi-Fi on, Network
+  while reading Paused - "paused" the whole run): ~181 mA by the charge
+  counter (Wi-Fi on with the reader polling, 771: ~200; Wi-Fi off: ~174);
+  the app 5.5 s of CPU a minute, rising from ~4.5 to ~6.4 over the run
+  (every run since 770 rises ~2 s a minute in three hours - not looked
+  into yet; the owner may send dumpsys meminfo over time).
+- The owner 15:31: "I thought the plan was to reduce screen updates to
+  their minimum only changing if the frame altered".
+- Already so: the view redraws only when its marks change
+  (TEpubView.Highlight / HighlightUnit); Page turns leave the page still
+  (766); the play icon and the status line only when they change (770);
+  SyncToc only on a new chapter; Enabled / Visible are FMX's own
+  only-when-changed.
+- tmPlayTimer: the next tick when the next clip is due - (its ClipBegin -
+  the position) / FPlayer.Speed + PLAY_TICK_LATE_MS (30), else the clip's
+  ClipEnd, else PLAY_TICK_MAX_MS (1000); never under PLAY_TICK_MIN_MS
+  (20) or over 1000 (the file's end, Ended, at least each second). Play
+  and resume start it at PLAY_TICK_MS (100, the form's). A tick a little
+  early finds the same clip and waits for the rest. ~2.5 ticks a second
+  with a phrase per clip (10 before: FPlayer.Position and ClipAt each).
+- The battery log's "frames": the window's frames drawn since the line
+  before (the form's OnPaint, FormPainted - FFramesDrawn,
+  FBatteryFrames): what a minute of reading along really redraws, to
+  find anything still drawing when nothing changed.
+- Here: pasdoc_check and project_check 0 problems. No Delphi.
+
+Last number used: 777

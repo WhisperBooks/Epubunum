@@ -299,8 +299,16 @@ type
     { The page was scrolled on past an end of its document: the next or
       the previous document of the reading order is shown (zip 339). }
     procedure View1Edge(Sender: TObject; AForward: Boolean);
-    { Follows the audio. }
+    { Follows the audio: the clip heard found, the page and its marks
+      following; then the next tick set for when the next clip is due
+      (zip 777 - not every 100 ms). }
     procedure tmPlayTimer(Sender: TObject);
+    { The window has drawn a frame (its OnPaint; zip 777): counted for the
+      battery log.
+      @param(Sender  the form)
+      @param(Canvas  its canvas)
+      @param(ARect  what was drawn) }
+    procedure FormPainted(Sender: TObject; Canvas: TCanvas; const ARect: TRectF);
   private
     { Opens a book. }
     { Previous document of the reading order. }
@@ -1191,6 +1199,12 @@ type
     { The open audio file is streamed (BookManager's /slice, a web
       library's): the network needed while it plays (zip 772). }
     FAudioStreamed: Boolean;
+    { The window's frames drawn since the start (the form's OnPaint; zip
+      776): the battery log's "frames" - what a minute of reading along
+      really redraws. }
+    FFramesDrawn: Integer;
+    { FFramesDrawn at the battery log's last line. }
+    FBatteryFrames: Integer;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -2931,6 +2945,18 @@ const
   { The network now, for the battery log: False = on, True = paused
     (zip 772). }
   NET_STATE_NAMES: array[Boolean] of string = ('on', 'paused');
+  { The playback timer's first tick after Play (the form's tmPlay
+    Interval), ms - then it waits for the next clip (zip 777). }
+  PLAY_TICK_MS = 100;
+  { ... never sooner than this, ms (a clip due at once). }
+  PLAY_TICK_MIN_MS = 20;
+  { ... never later than this, ms: the audio file's end (Ended) and a
+    clip with no next one are looked at at least this often. }
+  PLAY_TICK_MAX_MS = 1000;
+  { ... and this long after the next clip's start, ms: the player's
+    position past it when the timer comes (a timer can come a little
+    early - then it waits again for the rest). }
+  PLAY_TICK_LATE_MS = 30;
   { Highlight type, as the menus name it (False = all of it). }
   HIGHLIGHT_TYPE_NAMES: array[Boolean] of string = ('All', 'Trailing');
   { FMenuMode: the main menu. }
@@ -7655,6 +7681,8 @@ begin
   // a crash in a library (Steam Deck, 2026-11-17): logged with where it was
   Application.OnException := AppException;
   OnShow := FormShow;
+  // the frames drawn, counted for the battery log (zip 777)
+  OnPaint := FormPainted;
   {$IF Defined(ANDROID) or Defined(IOS)}
   // clear of the status and navigation bars (Android 15 on draws the
   // window under them)
@@ -16174,6 +16202,8 @@ begin
   end;
   FPlaying := True;
   FClip := -2;   // the timer highlights the clip it finds
+  // soon: then it waits for the next clip (zip 777)
+  tmPlay.Interval := PLAY_TICK_MS;
   tmPlay.Enabled := True;
   UpdateControls;
 end;
@@ -16226,6 +16256,7 @@ begin
     // resume where it was paused
     FPlayer.Resume;
     FPlaying := True;
+    tmPlay.Interval := PLAY_TICK_MS;
     tmPlay.Enabled := True;
     UpdateControls;
     Exit;
@@ -16521,6 +16552,10 @@ var
   B: TEpubBook;
   T: Double;
   C, I: Integer;
+  { The next tick's wait, ms (zip 777). }
+  Next: Integer;
+  { The speed played at (1 = as recorded). }
+  Rate: Double;
   { The clip's change is in the log (the first of a play, a new document). }
   Noted: Boolean;
 begin
@@ -16571,7 +16606,31 @@ begin
       StartClip(I)
     else
       StopPlaying;
+    Exit;
   end;
+  // the next tick when the next clip is due (zip 777 - the owner
+  // 2026-12-12 15:31: "reduce screen updates to their minimum only
+  // changing if the frame altered"): ~2.5 ticks a second with a phrase
+  // per clip, 10 before; at most PLAY_TICK_MAX_MS for the file's end
+  // (the audio's seconds at the speed set: 1.5 plays them in 2/3 the time)
+  Rate := FPlayer.Speed;
+  if Rate <= 0 then
+    Rate := 1;
+  Next := PLAY_TICK_MS;
+  if (FClip >= 0) and (FClip < High(B.Clips)) and SameText(B.Clips[FClip + 1].AudioPath, FAudioPath) then
+    Next := Round((B.Clips[FClip + 1].ClipBegin - T) * 1000 / Rate) + PLAY_TICK_LATE_MS
+  else if (FClip >= 0) and (B.Clips[FClip].ClipEnd > 0) then
+    Next := Round((B.Clips[FClip].ClipEnd - T) * 1000 / Rate) + PLAY_TICK_LATE_MS
+  else if FClip >= 0 then
+    Next := PLAY_TICK_MAX_MS;
+  Next := EnsureRange(Next, PLAY_TICK_MIN_MS, PLAY_TICK_MAX_MS);
+  if FPlaying and (Integer(tmPlay.Interval) <> Next) then
+    tmPlay.Interval := Next;
+end;
+
+procedure TfrmMain.FormPainted(Sender: TObject; Canvas: TCanvas; const ARect: TRectF);
+begin
+  Inc(FFramesDrawn);
 end;
 
 procedure TfrmMain.UpdateControls;
@@ -18948,8 +19007,9 @@ const
   BATTERY_COLUMNS_BEFORE = 'time,minutes,';
   { ... the app's: its CPU time so far, playing (1 / 0), the highlight,
     the theme, the screen preview, the reading mode, Scroll or Page turns
-    (zip 766), the network on or paused (zip 772). }
-  BATTERY_COLUMNS_AFTER = ',app_cpu_s,playing,highlight,theme,preview,mode,follow,network';
+    (zip 766), the network on or paused (zip 772), the window's frames
+    drawn since the line before (zip 777). }
+  BATTERY_COLUMNS_AFTER = ',app_cpu_s,playing,highlight,theme,preview,mode,follow,network,frames';
 begin
   if AOn = FBatteryLog then
     Exit;
@@ -18970,6 +19030,7 @@ begin
   end;
   FBatteryLog := True;
   FBatteryFrom := Now;
+  FBatteryFrames := FFramesDrawn;
   FBatteryLast := Now;
   FBatteryBook := '';
   FBatteryFailed := False;
@@ -18980,7 +19041,7 @@ begin
     TOSVersion.ToString]) + sLineBreak +
     '# a line a minute while the app is in front and the device awake (asleep, its timers wait), and a line ' +
     'when back in front and when logging ends; minutes = since logging was turned on (the clock); app_cpu_s = ' +
-    'this app''s CPU time so far (user + system)' + sLineBreak + BATTERY_COLUMNS_BEFORE + BATTERY_CSV_HEADER +
+    'this app''s CPU time so far (user + system); frames = the window drawn since the line before' + sLineBreak + BATTERY_COLUMNS_BEFORE + BATTERY_CSV_HEADER +
     BATTERY_COLUMNS_AFTER + sLineBreak);
   DebugLog('battery log: on - a line a minute to ' + BatteryLogFile);
   if tmBattery = nil then
@@ -19038,7 +19099,9 @@ begin
   // (commas out of the names: a column each)
   Line := Line + ',' + IntToStr(Ord(FPlaying)) + ',' + High_ + ',' + StringReplace(ThemeName, ',', ' ',
     [rfReplaceAll]) + ',' + SCREEN_PREVIEW_NAMES[View1.ScreenPreview] + ',' + PadMenuValue(MENU_LEARN) + ',' +
-    FOLLOW_NAMES[View1.FollowPage] + ',' + NET_STATE_NAMES[FNetPaused] + sLineBreak;
+    FOLLOW_NAMES[View1.FollowPage] + ',' + NET_STATE_NAMES[FNetPaused] + ',' +
+    IntToStr(FFramesDrawn - FBatteryFrames) + sLineBreak;
+  FBatteryFrames := FFramesDrawn;
   BatteryLogWrite(Line);
 end;
 
