@@ -48,3 +48,34 @@ archive/INDEX.md, demos/common/uVersion.pas.
   pushed note (OPEN upstream, PATCHED HERE by whisper-dev zip 30).
 - TO SEE: the run again (the files there are kept): "Fetching N file(s)
   into E:\..., 4 at once", the lines' MB/s.
+
+## Zip 792 (on top of zip 791): PublicRead goes on from a part; a line of what is coming
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/README.md,
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-13 19:35: "what about partial reads - no way to stop
+  it?"; 19:50 "Is there a librivox mirror?" - told: no official one (all
+  files are the Internet Archive's); an unofficial copy on Hugging Face
+  (twangodev/librivox-mirror - NOT LOOKED INTO: whether it has the .m4b
+  files, its speed) and the archive's torrents; his 791 run needs
+  neither. 19:54 "are you stuck?" - a nine-minute test here had looked
+  it: TESTS HERE STAY SHORT (a fast item, a kill after seconds).
+- BUILT - TPublicFetcher.GetFile: a .part shorter than the size expected
+  is gone on with (THTTPClient.GetRange from its length, the stream at
+  its end; 206 taken, 200 / 416 = from the start); a connection broken
+  or a file cut short leaves the part, three tries; the old file is
+  deleted only when the part is there to take its place.
+  PublicFetchFiles: every PUBLIC_STATUS_MS (20 s) "... N of M done;
+  coming: name 45%, name 8%" from the .part files' sizes; a file's line
+  and the totals count what came NOW ("..., 12 MB of it now").
+- Here (Free Pascal, the stand-ins): Emma --popular --download killed
+  after 12 s (three .part files of 104, 129 and 29 MB), run again: the
+  three finished from their parts, their MD5 the archive's own
+  (archive.org/metadata). No Delphi: GetRange(AURL, AStart, AnEnd,
+  AResponseContent) as Delphi's documentation has it, not compiled.
+- KNOWN: two PublicRead at once on one folder write the same .part
+  files (seen here by accident) - one at a time.
+- TO SEE: Ctrl+C in a run, the .part files left, the run again - they
+  go on; the "coming" line.

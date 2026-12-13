@@ -1377,35 +1377,28 @@ BUILT AND RUN BY THE OWNER 19:48: "Fetching 180 file(s) into e:\gut, 4
 at once - the .m4b files are 24155 MB", 4 - 13 MB/s a file: moved to
 archive/CLAUDE.027 in zip 792.)
 
-## Zip 792 (on top of zip 791): PublicRead goes on from a part; a line of what is coming
+## Zip 793 (on top of zip 792): notes/supporter-packs.md - how EpubUnum pays its way
 
-NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
-demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/README.md,
-CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
-demos/common/uVersion.pas.
-- The owner 2026-12-13 19:35: "what about partial reads - no way to stop
-  it?"; 19:50 "Is there a librivox mirror?" - told: no official one (all
-  files are the Internet Archive's); an unofficial copy on Hugging Face
-  (twangodev/librivox-mirror - NOT LOOKED INTO: whether it has the .m4b
-  files, its speed) and the archive's torrents; his 791 run needs
-  neither. 19:54 "are you stuck?" - a nine-minute test here had looked
-  it: TESTS HERE STAY SHORT (a fast item, a kill after seconds).
-- BUILT - TPublicFetcher.GetFile: a .part shorter than the size expected
-  is gone on with (THTTPClient.GetRange from its length, the stream at
-  its end; 206 taken, 200 / 416 = from the start); a connection broken
-  or a file cut short leaves the part, three tries; the old file is
-  deleted only when the part is there to take its place.
-  PublicFetchFiles: every PUBLIC_STATUS_MS (20 s) "... N of M done;
-  coming: name 45%, name 8%" from the .part files' sizes; a file's line
-  and the totals count what came NOW ("..., 12 MB of it now").
-- Here (Free Pascal, the stand-ins): Emma --popular --download killed
-  after 12 s (three .part files of 104, 129 and 29 MB), run again: the
-  three finished from their parts, their MD5 the archive's own
-  (archive.org/metadata). No Delphi: GetRange(AURL, AStart, AnEnd,
-  AResponseContent) as Delphi's documentation has it, not compiled.
-- KNOWN: two PublicRead at once on one folder write the same .part
-  files (seen here by accident) - one at a time.
-- TO SEE: Ctrl+C in a run, the .part files left, the run again - they
-  go on; the "coming" line.
+NO PACKAGE REBUILD (notes only). No .dproj. Files:
+notes/supporter-packs.md (new), README.md, CLAUDE.md, archive/CLAUDE.027,
+archive/INDEX.md, demos/common/uVersion.pas.
+- Written in ReaderWebOS's session (2026-12-13 21:38 - 22:51), the owner
+  22:51: "Write this up as supporter-packs.md in Epubunum's notes
+  folder". Zip 792's section moved to archive/CLAUDE.027.
+- THE MODEL (his, 22:43): supporter status "with bonuses such as a
+  Discord and help with setting up your Private server. The public
+  server is really only there so that there's some content on day-zero";
+  Steam supporter DLCs that give "nothing other than a badge" (22:47) -
+  Steam the desktop readers' store (22:50). The note: the status on the
+  link-site account, set by any route (Steam DLC, Apple / Google tips,
+  Stripe or Patreon on the website - the TVs' route: LG has no billing
+  of its own); the public library's cost on R2 / Workers (25 GB: pennies;
+  5000 listeners at once round the clock: about $100 a month, the
+  request size and caching the levers); break-even (a couple of dozen
+  supporters at GBP 5); Valve's, Apple's, LG's rules as read; what was
+  NOT read (Apple 3.1.3, Google Play, Valve on achievements, Cloudflare's
+  terms at volume, Samsung Checkout, the TV stores' fees).
+- NOTHING BUILT. The link site's supporter flag is Link-protocol.md's
+  first, when it comes.
 
-Last number used: 792
+Last number used: 793
