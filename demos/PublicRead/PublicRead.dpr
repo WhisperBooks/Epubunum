@@ -12,8 +12,8 @@
 
   Usage:
     PublicRead <list.json> [--winner | --popular] [--download DIR]
-               [--model NAME] [--out FILE] [--cache DIR] [--only TEXT]
-               [--delay MS] [--refresh] [--verbose]
+               [--parallel N] [--model NAME] [--out FILE] [--cache DIR]
+               [--only TEXT] [--delay MS] [--refresh] [--verbose]
 
   --winner holds the popularity contest: only the text most complete
   recordings were read from, and its recordings, the winner first.
@@ -23,7 +23,8 @@
   into DIR: the text's EPUB 3 and the recording's .m4b files, and writes
   DIR\PublicRead-queue.json, a queue file for EpubBuilder that names
   every file without a path - the folder can be moved as it is (--model
-  NAME names the model in its jobs).
+  NAME names the model in its jobs). The files are fetched after the last
+  book is looked up, --parallel N at once (4; 1 to 8).
 
   Needs nothing of EpubUnum's packages: Delphi's own HTTPS and JSON. }
 program PublicRead;
@@ -53,7 +54,7 @@ procedure Usage;
 begin
   Writeln('PublicRead ', VersionText, ' - recordings, texts and registry records of a reading list');
   Writeln;
-  Writeln('  PublicRead <list.json> [--winner | --popular] [--download DIR] [--model NAME]');
+  Writeln('  PublicRead <list.json> [--winner | --popular] [--download DIR] [--parallel N] [--model NAME]');
   Writeln('             [--out FILE] [--cache DIR] [--only TEXT] [--delay MS] [--refresh] [--verbose]');
   Writeln;
   Writeln('  <list.json>   the reading list (TheLittleRead.json)');
@@ -64,6 +65,7 @@ begin
   Writeln('  --download DIR  with --winner or --popular: the chosen text''s EPUB and the recording''s');
   Writeln('                .m4b files into DIR, and DIR\', PUBLIC_QUEUE_NAME, ' for EpubBuilder - no');
   Writeln('                paths in it, so the folder can be moved; a file there already is kept');
+  Writeln('  --parallel N  files fetched at once (default: ', PUBLIC_PARALLEL, ', at most ', PUBLIC_PARALLEL_MOST, ')');
   Writeln('  --model NAME  the Whisper model the queue''s jobs name, written as given (default: none)');
   Writeln('  --out FILE    the results file (default: ', RESULTS_NAME, ' beside the list)');
   Writeln('  --cache DIR   where the sites'' answers are kept (default: ', CACHE_NAME, ' beside the results)');
@@ -230,7 +232,8 @@ end;
 function Run: Integer;
 var
   ListFile, OutFile, CacheDir, Only, Arg, Made, NoMatch, DownDir, Model, QueueFile: string;
-  DelayMs, I, K, Done, Failed, WithBoth, Won, OneEach, NotReady: Integer;
+  DelayMs, I, K, Done, Failed, WithBoth, Won, OneEach, NotReady, Parallel, FileCount, Fetched, Kept: Integer;
+  FileBytes, GotBytes: Int64;
   Refresh, Verbose, Winner, Popular: Boolean;
   Books: TArray<TPublicBook>;
   Jobs, BookJobs: TArray<TPublicJob>;
@@ -251,6 +254,7 @@ begin
   DownDir := '';
   Model := '';
   NotReady := 0;
+  Parallel := PUBLIC_PARALLEL;
   Jobs := nil;
   I := 1;
   while I <= ParamCount do
@@ -271,6 +275,15 @@ begin
     begin
       Inc(I);
       DownDir := ExpandFileName(ParamStr(I));
+    end
+    else if SameText(Arg, '--parallel') and (I < ParamCount) then
+    begin
+      Inc(I);
+      Parallel := StrToIntDef(ParamStr(I), PUBLIC_PARALLEL);
+      if Parallel < 1 then
+        Parallel := 1;
+      if Parallel > PUBLIC_PARALLEL_MOST then
+        Parallel := PUBLIC_PARALLEL_MOST;
     end
     else if SameText(Arg, '--model') and (I < ParamCount) then
     begin
@@ -377,11 +390,7 @@ begin
         BookJobs := PublicDownload(Fetcher, Books[I], DownDir, LogLine);
         for K := 0 to Length(BookJobs) - 1 do
         begin
-          if not BookJobs[K].Ready then
-          begin
-            Inc(NotReady);
-            Writeln('    NOT QUEUED: ', BookJobs[K].Title, ' - a file is missing');
-          end;
+          // fetched after the last book, several at once
           SetLength(Jobs, Length(Jobs) + 1);
           Jobs[Length(Jobs) - 1] := BookJobs[K];
         end;
@@ -416,14 +425,33 @@ begin
     begin
       QueueFile := TPath.Combine(DownDir, PUBLIC_QUEUE_NAME);
       ForceDirectories(DownDir);
+      // every book's files, Parallel at once: the archive's servers differ widely in speed
+      FileCount := 0;
+      FileBytes := 0;
+      for I := 0 to Length(Jobs) - 1 do
+        for K := 0 to Length(Jobs[I].Files) - 1 do
+        begin
+          Inc(FileCount);
+          Inc(FileBytes, Jobs[I].Files[K].Bytes);
+        end;
+      Writeln;
+      Writeln(Format('Fetching %d file(s) into %s, %d at once - the .m4b files are %d MB; those there already are kept',
+        [FileCount, DownDir, Parallel, FileBytes div (1024 * 1024)]));
+      PublicFetchFiles(Jobs, Format('PublicRead/%s (+%s)', [VersionText, AGENT_SITE]), Parallel, DelayMs, LogLine,
+        Fetched, Kept, GotBytes);
+      for I := 0 to Length(Jobs) - 1 do
+        if not Jobs[I].Ready then
+        begin
+          Inc(NotReady);
+          Writeln('NOT QUEUED: ', Jobs[I].Title, ' - a file is missing');
+        end;
       Queue := PublicQueueJson(Jobs, Model);
       try
         TFile.WriteAllBytes(QueueFile, TEncoding.UTF8.GetBytes(Queue.Format(2)));
       finally
         Queue.Free;
       end;
-      Writeln(Format('%d file(s) fetched (%d MB), %d there already', [Fetcher.FilesFetched,
-        Fetcher.BytesFetched div (1024 * 1024), Fetcher.FilesKept]));
+      Writeln(Format('%d file(s) fetched (%d MB), %d there already', [Fetched, GotBytes div (1024 * 1024), Kept]));
       Writeln(Format('%d job(s) for EpubBuilder, %d not queued (a file missing)', [Length(Jobs) - NotReady, NotReady]));
       Writeln('Queue: ', QueueFile);
     end;

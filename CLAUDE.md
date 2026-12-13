@@ -402,8 +402,10 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   `notes/whisper-bugs.md` (zip 776): faults in whisper.cpp / ggml
   themselves that a build ran into - seen, the cause in the source,
   verified / inferred, the ways round. THE OWNER REPORTS AND FIXES
-  UPSTREAM BY HAND ("they don't like AI bug reports"): no patch there,
-  no text for upstream. 1: the DTW abort on a 2-frame window (OPEN).
+  UPSTREAM BY HAND ("they don't like AI bug reports"): no text for
+  upstream; a fault that cannot wait is patched in whisper-dev (its
+  patches/ folder). 1: the DTW abort on a 2-frame window (OPEN upstream,
+  PATCHED HERE - whisper-dev zip 30).
 - `art/remotes/` - the TV remotes' 3D models (the owner's, CC0; its
   README has each model's buttons and coordinates).
 - `art/pads/` - the game pads' 3D models (zip 622; the owner's, CC0 -
@@ -586,6 +588,9 @@ The readers' state is the section below (session 33's, with what zips
     relative, the output "output/<the book's file name>"; --model NAME;
     a file there with the right size is kept (run it again after a
     break). 100 .m4b files, about 26 GB, for --popular's 52.
+    SINCE ZIP 791 the files are fetched after the last book, --parallel
+    N at once (4); since 792 a .part is gone on with (Ctrl+C
+    loses nothing).
 - EpubBuilder (788 - 789): uBuilder.LoadQueue takes a relative name from
   the queue file's folder (QueueFilePath), a bare model name from the
   models folder, and gives a job with no model the window's.
@@ -1357,18 +1362,50 @@ zip 790: archive/INDEX.md has every zip's file.)
 any relative name; uBuilder NOT COMPILED): moved to archive/CLAUDE.026
 in zip 790.)
 
-## Zip 790 (on top of zip 789): the handover of PublicRead's session
+(Zip 790 - the handover of PublicRead's session ("PublicRead - where it
+stands", "Next" 0 p; the pointer notes of zips 558 - 766 out to
+archive/CLAUDE.026): moved to archive/CLAUDE.027 in zip 791. PUSHED by
+the owner as 097a921 (2026-12-13 18:44, 0.0.790) - CHECKED 18:45: every
+file of zips 778 - 790 as delivered (the .dproj the IDE's), both
+checkers 0 problems; the push also has notes/TheLittleRead.json / .md
+(the list a second time - WHICH COPY GOES is his to say) and a newer
+notes/whisper-bugs.md (whisper-dev zip 30's patch).)
 
-NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
-CLAUDE.md, archive/CLAUDE.026, archive/INDEX.md,
+(Zip 791 - PublicRead fetches several files at once (the owner 19:23:
+"getting the m4bs is super slow"; PublicFetchFiles, --parallel N, 4) -
+BUILT AND RUN BY THE OWNER 19:48: "Fetching 180 file(s) into e:\gut, 4
+at once - the .m4b files are 24155 MB", 4 - 13 MB/s a file: moved to
+archive/CLAUDE.027 in zip 792.)
+
+## Zip 792 (on top of zip 791): PublicRead goes on from a part; a line of what is coming
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/README.md,
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
 demos/common/uVersion.pas.
-- The owner 2026-12-13 18:40: "Do handover".
-- "PublicRead - where it stands" written above the readers' "Where it
-  stands"; "Next" 0 p at its top; the layout's PublicRead entry and the
-  builder's put right.
-- CLAUDE.md was 95 KB: the pointer notes of zips 558 - 766 (16 KB) moved
-  to archive/CLAUDE.026, which is now past 60 KB - THE NEXT SECTION
-  MOVED OUT BEGINS archive/CLAUDE.027 (its first lines say what it
-  holds; its row in archive/INDEX.md in the same zip).
+- The owner 2026-12-13 19:35: "what about partial reads - no way to stop
+  it?"; 19:50 "Is there a librivox mirror?" - told: no official one (all
+  files are the Internet Archive's); an unofficial copy on Hugging Face
+  (twangodev/librivox-mirror - NOT LOOKED INTO: whether it has the .m4b
+  files, its speed) and the archive's torrents; his 791 run needs
+  neither. 19:54 "are you stuck?" - a nine-minute test here had looked
+  it: TESTS HERE STAY SHORT (a fast item, a kill after seconds).
+- BUILT - TPublicFetcher.GetFile: a .part shorter than the size expected
+  is gone on with (THTTPClient.GetRange from its length, the stream at
+  its end; 206 taken, 200 / 416 = from the start); a connection broken
+  or a file cut short leaves the part, three tries; the old file is
+  deleted only when the part is there to take its place.
+  PublicFetchFiles: every PUBLIC_STATUS_MS (20 s) "... N of M done;
+  coming: name 45%, name 8%" from the .part files' sizes; a file's line
+  and the totals count what came NOW ("..., 12 MB of it now").
+- Here (Free Pascal, the stand-ins): Emma --popular --download killed
+  after 12 s (three .part files of 104, 129 and 29 MB), run again: the
+  three finished from their parts, their MD5 the archive's own
+  (archive.org/metadata). No Delphi: GetRange(AURL, AStart, AnEnd,
+  AResponseContent) as Delphi's documentation has it, not compiled.
+- KNOWN: two PublicRead at once on one folder write the same .part
+  files (seen here by accident) - one at a time.
+- TO SEE: Ctrl+C in a run, the .part files left, the run again - they
+  go on; the "coming" line.
 
-Last number used: 790
+Last number used: 792

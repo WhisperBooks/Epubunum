@@ -47,8 +47,8 @@ language, a two-letter code) and `Year` of each entry of the file's
 
 ```
 PublicRead <list.json> [--winner | --popular] [--download DIR]
-           [--model FILE] [--out FILE] [--cache DIR] [--only TEXT]
-           [--delay MS] [--refresh] [--verbose]
+           [--parallel N] [--model NAME] [--out FILE] [--cache DIR]
+           [--only TEXT] [--delay MS] [--refresh] [--verbose]
 ```
 
 - `--winner` - hold the popularity contest (below): for each book only
@@ -204,12 +204,26 @@ processing"):
   (`ggml-large-v3-turbo.bin`). Without it the jobs name none, and
   EpubBuilder (since zip 788) gives them the model chosen in its window.
 
-A file is written as `<name>.part` and renamed when whole; one there
-already with the size the archive gives (an EPUB: any size) is KEPT, so
-a run broken off is simply run again. A job with a file missing is not
-queued and is said ("NOT QUEUED"), and the program ends with 2. There is
-no progress while one file comes - a line before it with its size, one
-after.
+THE FILES ARE FETCHED SEVERAL AT ONCE, after the last book is looked up
+(owner 2026-12-13 19:23: "getting the m4bs is super slow"): `--parallel
+N` files at a time, 4 when not given, 1 to 8. Measured that evening:
+the archive's servers differ from 0.4 to 18 MB/s by the item, so one
+file after another waits behind every slow one; four at once came at 36
+MB/s together. One file on a slow server is not made faster by this.
+Each file has a line when it is there or has failed, with its place in
+the count and its speed ("fetched m4b 207 MB ... (2 of 3, 2.0 MB/s)").
+
+STOPPING AND GOING ON (owner 2026-12-13 19:35: "what about partial
+reads - no way to stop it?"): Ctrl+C stops it at any moment. A file is
+written as `<name>.part` and renamed when whole; one there already with
+the size the archive gives (an EPUB: any size) is KEPT, and a `.part`
+shorter than its file is GONE ON WITH - a ranged request for the rest
+(HTTP 206), not the file again. So a run broken off, by Ctrl+C or a lost
+connection, is simply run again and loses nothing; a connection that
+breaks inside a run is tried three times, each from where the last
+stopped. Every 20 seconds a line says how far the files coming are
+("... 12 of 180 done; coming: X.m4b 45%, Y.m4b 8%"). A job with a file missing is not
+queued and is said ("NOT QUEUED"), and the program ends with 2. A file's own line is written when it is done.
 
 The 52 books' popular matches are 100 .m4b files, about 26 GB
 (2026-12-13). Whether a recording or a text may be used where the

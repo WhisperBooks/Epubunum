@@ -1,0 +1,50 @@
+# archive/CLAUDE.027 - zip sections moved out of CLAUDE.md, from zip 790 on
+
+Begun in zip 791 (2026-12-13), archive/CLAUDE.026 being full (61 KB).
+Holds: the handover of PublicRead's session (790) and what follows.
+archive/INDEX.md has every file's zips.
+
+## Zip 790 (on top of zip 789): the handover of PublicRead's session
+
+NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
+CLAUDE.md, archive/CLAUDE.026, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-13 18:40: "Do handover".
+- "PublicRead - where it stands" written above the readers' "Where it
+  stands"; "Next" 0 p at its top; the layout's PublicRead entry and the
+  builder's put right.
+- CLAUDE.md was 95 KB: the pointer notes of zips 558 - 766 (16 KB) moved
+  to archive/CLAUDE.026, which is now past 60 KB - THE NEXT SECTION
+  MOVED OUT BEGINS archive/CLAUDE.027 (its first lines say what it
+  holds; its row in archive/INDEX.md in the same zip).
+
+## Zip 791 (on top of zip 790 = 097a921): PublicRead fetches several files at once
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/PublicRead.dpr,
+demos/PublicRead/README.md, CLAUDE.md, archive/CLAUDE.027 (new),
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 19:23: "getting the m4bs is super slow".
+- MEASURED HERE 19:25 (curl, no log of his - his speed NOT KNOWN): the
+  archive's servers differ by the item - Pride and Prejudice v3's 0.4
+  MB/s, Emma's 18 MB/s; four files at once 18 + 15 + 1 + 1 = 36 MB/s. One
+  after another, every slow file holds up the rest.
+- BUILT: PublicDownload only LISTS a book's files now (Take records);
+  uPublicRead.PublicFetchFiles fetches every book's files after the last
+  book is looked up, --parallel N at once (PUBLIC_PARALLEL 4, most 8):
+  TFetchThread x N, each with a TPublicFetcher of its own, the next file
+  and the lines told under one TCriticalSection (System.SyncObjs), the
+  files written in place (PPublicFile into the jobs' arrays - not resized
+  meanwhile). A line per file when it is done: "fetched m4b 207 MB name
+  (2 of 3, 2.0 MB/s)". TPublicFile.Kind.
+- NOT MENDED BY IT: one file on a slow server (Pride and Prejudice #253's
+  two .m4b: 2.0 and 0.5 MB/s here, 5 min 33 s for 406 MB). OFFERED: the
+  item's other server (archive.org/metadata names d1 / d2), or one file
+  in several ranges at once - after his run says what is still slow.
+- Here (Free Pascal, the stand-ins, cthreads): Pride and Prejudice
+  --popular --download - three files, the queue, exit 0. No Delphi:
+  TThread / TCriticalSection as Delphi has them, not compiled.
+- ALSO: the layout's notes/whisper-bugs.md entry put in step with the
+  pushed note (OPEN upstream, PATCHED HERE by whisper-dev zip 30).
+- TO SEE: the run again (the files there are kept): "Fetching N file(s)
+  into E:\..., 4 at once", the lines' MB/s.

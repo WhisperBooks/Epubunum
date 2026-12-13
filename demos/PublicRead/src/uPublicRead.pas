@@ -290,8 +290,11 @@ type
     function Get(const AUrl: string; out AText: string): Boolean;
     { Fetches a file to disk: written beside itself as AFileName + '.part'
       and renamed when whole. A file there already with the size expected
-      (any size above 0 when none is expected) is kept, not fetched again
-      - so a run broken off goes on where it stopped.
+      (any size above 0 when none is expected) is kept, not fetched again;
+      a .part shorter than the size expected is GONE ON WITH (a ranged
+      request, HTTP 206) - so a run broken off, by Ctrl+C or a lost
+      connection, goes on where it stopped, inside a file too. Three
+      tries, each going on from what the one before left.
       @param(AUrl  the whole address, already percent-encoded)
       @param(AFileName  where it goes; its folder exists)
       @param(AExpect  its size as the site says, bytes; 0 = not known)
@@ -396,7 +399,11 @@ type
     Kept: Boolean;
     { Why it is not there. }
     Error: string;
+    { What it is: 'epub' or 'm4b'. }
+    Kind: string;
   end;
+  { A file of a job's Files, in place. }
+  PPublicFile = ^TPublicFile;
 
   { A job for EpubBuilder's queue: one text and the recording(s) read from it. }
   TPublicJob = record
@@ -408,7 +415,9 @@ type
     Audio: TArray<string>;
     { The EPUB EpubBuilder is to write. }
     Output: string;
-    { True when the EPUB and every .m4b are there. }
+    { After PublicDownload: True unless a recording's files could not be
+      listed. After PublicFetchFiles: True when the EPUB and every .m4b
+      are there. }
     Ready: Boolean;
     { The EPUB, then the .m4b files: what happened to each. }
     Files: TArray<TPublicFile>;
@@ -427,20 +436,45 @@ const
   @returns(the name) }
 function PublicSafeName(const AText: string): string;
 
-{ Fetches a book's chosen match (PublicPickWinner's, --winner or
-  --popular): for each text its EPUB 3 from Project Gutenberg, and the
-  .m4b files of the winning recording(s) read from it, from the Internet
-  Archive - all into AFolder itself (owner 2026-12-13 18:30: "the queue
-  and files will all be in the same folder"). A file there already is
-  kept. One job per text (a work whose parts are separate texts gives
-  several).
-  @param(AFetcher  the fetcher)
+{ Lists the files of a book's chosen match (PublicPickWinner's, --winner
+  or --popular) and FETCHES NONE: for each text its EPUB 3 at Project
+  Gutenberg, and the .m4b files of the winning recording(s) read from it,
+  at the Internet Archive - all to go into AFolder itself (owner
+  2026-12-13 18:30: "the queue and files will all be in the same
+  folder"). One job per text (a work whose parts are separate texts
+  gives several). PublicFetchFiles fetches them.
+  @param(AFetcher  the fetcher (the archive's file lists go through its cache))
   @param(ABook  the book, its winner picked)
   @param(AFolder  the download folder, made when missing)
-  @param(AOnLine  told a line per file; nil = nobody)
-  @returns(the jobs; Ready False where a file is missing) }
+  @param(AOnLine  told what could not be listed; nil = nobody)
+  @returns(the jobs, their Files to fetch) }
 function PublicDownload(AFetcher: TPublicFetcher; const ABook: TPublicBook; const AFolder: string;
   AOnLine: TPublicLogProc): TArray<TPublicJob>;
+
+const
+  { Files fetched at once when nothing else is asked. }
+  PUBLIC_PARALLEL = 4;
+  { The most files fetched at once. }
+  PUBLIC_PARALLEL_MOST = 8;
+  { Milliseconds between the lines that say how far the files coming are. }
+  PUBLIC_STATUS_MS = 20000;
+
+{ Fetches every file of the jobs, AThreads at once (owner 2026-12-13
+  19:23: "getting the m4bs is super slow" - the archive's servers differ
+  from 0.4 to 18 MB/s, and one after another the slow ones hold up the
+  rest). A file there already with the right size is kept. Each file is
+  told when it is there or has failed, with its speed. Then a job is
+  Ready when all its files are.
+  @param(AJobs  the jobs of PublicDownload; their Files and Ready are set)
+  @param(AAgent  the User-Agent to send)
+  @param(AThreads  files at once, 1 to PUBLIC_PARALLEL_MOST)
+  @param(ADelayMs  milliseconds a thread waits before each request)
+  @param(AOnLine  told a line per file, one thread at a time; nil = nobody)
+  @param(AFetched  files fetched)
+  @param(AKept  files there already)
+  @param(ABytes  bytes fetched) }
+procedure PublicFetchFiles(var AJobs: TArray<TPublicJob>; const AAgent: string; AThreads, ADelayMs: Integer;
+  AOnLine: TPublicLogProc; out AFetched, AKept: Integer; out ABytes: Int64);
 
 { The ready jobs as a queue file of EpubBuilder's (uBuilder.LoadQueue).
   Every file is named WITHOUT ITS PATH (owner 2026-12-13 18:30: "don't
@@ -460,6 +494,8 @@ uses
   System.IOUtils, System.Hash, System.Net.HttpClient, System.Net.URLClient,
   // THTTPClient's inline setters expand only with it (H2443)
   System.NetConsts,
+  // the downloads' lock
+  System.SyncObjs,
   // TJSONArray's inline Items expands only with it (H2443, zip 780)
   System.Generics.Collections;
 
@@ -1115,6 +1151,7 @@ var
   Resp: IHTTPResponse;
   Stream: TFileStream;
   Attempt, Status: Integer;
+  Have: Int64;
 begin
   Result := False;
   AKept := False;
@@ -1132,7 +1169,7 @@ begin
     end;
   end;
   Part := AFileName + '.part';
-  for Attempt := 1 to 2 do
+  for Attempt := 1 to 3 do
   begin
     if Attempt = 1 then
     begin
@@ -1141,17 +1178,38 @@ begin
     end
     else
       Sleep(PUBLIC_RETRY_MS);
+    // a part from a run broken off (or the try before) is gone on with,
+    // when the whole size is known and the part is short of it
+    Have := 0;
+    if TFile.Exists(Part) then
+    begin
+      Have := FileBytes(Part);
+      if (AExpect <= 0) or (Have <= 0) or (Have >= AExpect) then
+      begin
+        System.SysUtils.DeleteFile(Part);
+        Have := 0;
+      end;
+    end;
     Status := 0;
     ABytes := 0;
     try
-      Stream := TFileStream.Create(Part, fmCreate);
+      if Have > 0 then
+        Stream := TFileStream.Create(Part, fmOpenReadWrite or fmShareDenyWrite)
+      else
+        Stream := TFileStream.Create(Part, fmCreate);
       try
         Client := THTTPClient.Create;
         try
           Client.UserAgent := FAgent;
           Client.ConnectionTimeout := PUBLIC_TIMEOUT_MS;
           Client.ResponseTimeout := PUBLIC_TIMEOUT_MS;
-          Resp := Client.Get(AUrl, Stream);
+          if Have > 0 then
+          begin
+            Stream.Seek(Have, soBeginning);
+            Resp := Client.GetRange(AUrl, Have, -1, Stream);
+          end
+          else
+            Resp := Client.Get(AUrl, Stream);
           Status := Resp.StatusCode;
           Resp := nil;
         finally
@@ -1166,20 +1224,42 @@ begin
         FLastError := E.ClassName + ': ' + E.Message;
     end;
     if Status <> 0 then
-      Log(Format('HTTP %d, %d bytes  %s', [Status, ABytes, AUrl]))
+      Log(Format('HTTP %d, %d bytes (from %d)  %s', [Status, ABytes, Have, AUrl]))
     else
       Log(Format('failed (%s)  %s', [FLastError, AUrl]));
+    // the connection broke: what came stays in the part, the next try goes on from it
     if Status = 0 then
       Continue;
-    if Status <> 200 then
-      FLastError := Format('HTTP %d', [Status])
-    else if ABytes <= 0 then
+    if (Have > 0) and (Status <> 206) then
+    begin
+      // the server did not go on from the part (200 = the whole file again, 416 = no such range): from the start
+      FLastError := Format('HTTP %d to a request for the rest', [Status]);
+      System.SysUtils.DeleteFile(Part);
+      Continue;
+    end;
+    if (Status <> 200) and (Status <> 206) then
+    begin
+      FLastError := Format('HTTP %d', [Status]);
+      System.SysUtils.DeleteFile(Part);
+      // a 404 does not change by asking again
+      if Status = 404 then
+        Break;
+      Continue;
+    end;
+    if ABytes <= 0 then
       FLastError := 'an empty file'
-    else if (AExpect > 0) and (ABytes <> AExpect) then
+    else if (AExpect > 0) and (ABytes < AExpect) then
+    begin
+      // cut short: the part is kept and gone on with
+      FLastError := Format('%d bytes came, %d expected', [ABytes, AExpect]);
+      Continue;
+    end
+    else if (AExpect > 0) and (ABytes > AExpect) then
       FLastError := Format('%d bytes came, %d expected', [ABytes, AExpect])
     else
     begin
-      if TFile.Exists(AFileName) then
+      // the old file goes only when the new one is there to take its place
+      if TFile.Exists(Part) and TFile.Exists(AFileName) then
         System.SysUtils.DeleteFile(AFileName);
       if not RenameFile(Part, AFileName) then
       begin
@@ -1188,15 +1268,13 @@ begin
       end;
       FLastError := '';
       Inc(FFilesFetched);
-      Inc(FBytesFetched, ABytes);
+      Inc(FBytesFetched, ABytes - Have);
       Exit(True);
     end;
-    // a 404 does not change by asking again
-    if Status = 404 then
-      Break;
-  end;
-  if TFile.Exists(Part) then
+    // wrong, not short: nothing of it is of use
     System.SysUtils.DeleteFile(Part);
+  end;
+  // a short part is left for the next run to go on from
   ABytes := 0;
 end;
 
@@ -2565,40 +2643,11 @@ var
   Audio: TArray<TPublicFile>;
   T, R, K: Integer;
 
-  // fetches F (FileName the whole path), adds it to Job.Files and says so
+  // adds F (FileName the whole path) to Job.Files, to be fetched
   procedure Take(const AKind: string);
-  var
-    Kept: Boolean;
-    Got: Int64;
   begin
-    if Assigned(AOnLine) and (F.Bytes > 0) and not TFile.Exists(F.FileName) then
-      AOnLine(Format('    getting  %-5s %8s  %s', [AKind, SizeText(F.Bytes), ExtractFileName(F.FileName)]))
-    else if Assigned(AOnLine) and not TFile.Exists(F.FileName) then
-      AOnLine(Format('    getting  %-5s           %s', [AKind, ExtractFileName(F.FileName)]));
-    F.Ready := AFetcher.GetFile(F.Url, F.FileName, F.Bytes, Got, Kept);
-    F.Kept := Kept;
-    if F.Ready then
-      F.Bytes := Got
-    else
-      F.Error := AFetcher.LastError;
-    if F.Ready and (AKind = 'epub') and not BeginsAsZip(F.FileName) then
-    begin
-      // an error page in an EPUB's place
-      System.SysUtils.DeleteFile(F.FileName);
-      F.Ready := False;
-      F.Error := 'what came is not an EPUB';
-    end;
-    if Assigned(AOnLine) then
-    begin
-      if not F.Ready then
-        AOnLine(Format('    FAILED   %-5s %s: %s', [AKind, ExtractFileName(F.FileName), F.Error]))
-      else if F.Kept then
-        AOnLine(Format('    there    %-5s %8s  %s', [AKind, SizeText(F.Bytes), ExtractFileName(F.FileName)]))
-      else
-        AOnLine(Format('    fetched  %-5s %8s  %s', [AKind, SizeText(F.Bytes), ExtractFileName(F.FileName)]));
-    end;
-    if not F.Ready then
-      Job.Ready := False;
+    F.Kind := AKind;
+    F.Ready := False;
     SetLength(Job.Files, Length(Job.Files) + 1);
     Job.Files[Length(Job.Files) - 1] := F;
   end;
@@ -2639,7 +2688,7 @@ begin
       begin
         Job.Ready := False;
         if Assigned(AOnLine) then
-          AOnLine(Format('    FAILED   recording %d: %s', [ABook.Recordings[R].Id, Why]));
+          AOnLine(Format('    NOT LISTED  recording %d: %s', [ABook.Recordings[R].Id, Why]));
         Continue;
       end;
       for K := 0 to Length(Audio) - 1 do
@@ -2655,6 +2704,241 @@ begin
       Job.Ready := False;
     SetLength(Result, Length(Result) + 1);
     Result[Length(Result) - 1] := Job;
+  end;
+end;
+
+type
+  { What the threads of PublicFetchFiles share. }
+  TFetchShared = class
+  public
+    { Guards Next, the counts and the lines told. }
+    Lock: TCriticalSection;
+    { Every file to fetch, in the jobs' order. }
+    Items: TArray<PPublicFile>;
+    { The next of Items to take. }
+    Next: Integer;
+    { Files done so far (fetched, kept or failed). }
+    Done: Integer;
+    { Files fetched. }
+    Fetched: Integer;
+    { Files there already. }
+    Kept: Integer;
+    { Bytes fetched. }
+    Bytes: Int64;
+    { The User-Agent. }
+    Agent: string;
+    { Milliseconds waited before a request. }
+    DelayMs: Integer;
+    { Told a line per file; nil = nobody. }
+    OnLine: TPublicLogProc;
+    { Each of Items: 0 waiting, 1 being fetched, 2 done. }
+    State: TArray<Byte>;
+  end;
+
+  { One of PublicFetchFiles' threads: takes the next file until none is left. }
+  TFetchThread = class(TThread)
+  private
+    { The list and the counts. }
+    FShared: TFetchShared;
+  protected
+    { Fetches files with a fetcher of its own. }
+    procedure Execute; override;
+  public
+    { @param(AShared  the list and the counts; the caller's) }
+    constructor Create(AShared: TFetchShared);
+  end;
+
+constructor TFetchThread.Create(AShared: TFetchShared);
+begin
+  FShared := AShared;
+  inherited Create(False);
+end;
+
+procedure TFetchThread.Execute;
+var
+  Fetcher: TPublicFetcher;
+  P: PPublicFile;
+  Got, Before, Came: Int64;
+  WasKept: Boolean;
+  Started: TDateTime;
+  Seconds: Double;
+  Line, Speed: string;
+  N, Index: Integer;
+begin
+  Index := -1;
+  Fetcher := TPublicFetcher.Create('', FShared.Agent);
+  try
+    Fetcher.DelayMs := FShared.DelayMs;
+    while not Terminated do
+    begin
+      P := nil;
+      FShared.Lock.Enter;
+      try
+        if FShared.Next < Length(FShared.Items) then
+        begin
+          P := FShared.Items[FShared.Next];
+          Index := FShared.Next;
+          FShared.State[Index] := 1;
+          Inc(FShared.Next);
+        end;
+      finally
+        FShared.Lock.Leave;
+      end;
+      if P = nil then
+        Break;
+      Started := Now;
+      Before := Fetcher.BytesFetched;
+      Got := 0;
+      WasKept := False;
+      try
+        P^.Ready := Fetcher.GetFile(P^.Url, P^.FileName, P^.Bytes, Got, WasKept);
+        if not P^.Ready then
+          P^.Error := Fetcher.LastError;
+        if P^.Ready and (P^.Kind = 'epub') and not BeginsAsZip(P^.FileName) then
+        begin
+          // an error page in an EPUB's place
+          System.SysUtils.DeleteFile(P^.FileName);
+          P^.Ready := False;
+          P^.Error := 'what came is not an EPUB';
+        end;
+      except
+        on E: Exception do
+        begin
+          P^.Ready := False;
+          P^.Error := E.ClassName + ': ' + E.Message;
+        end;
+      end;
+      P^.Kept := P^.Ready and WasKept;
+      if P^.Ready then
+        P^.Bytes := Got;
+      // what came now: a file gone on with from its part counts only the rest
+      Came := Fetcher.BytesFetched - Before;
+      Seconds := (Now - Started) * 86400;
+      Speed := '';
+      if P^.Ready and (not P^.Kept) and (Seconds >= 1) and (Came >= 1024 * 1024) then
+        Speed := Format(', %.1f MB/s', [Came / (1024 * 1024) / Seconds]);
+      if P^.Ready and (not P^.Kept) and (Came < Got) then
+        Speed := Speed + Format(', %d MB of it now', [Came div (1024 * 1024)]);
+      FShared.Lock.Enter;
+      try
+        Inc(FShared.Done);
+        FShared.State[Index] := 2;
+        N := FShared.Done;
+        if P^.Ready and P^.Kept then
+          Inc(FShared.Kept)
+        else if P^.Ready then
+        begin
+          Inc(FShared.Fetched);
+          Inc(FShared.Bytes, Came);
+        end;
+        if not P^.Ready then
+          Line := Format('    FAILED   %-5s %s: %s', [P^.Kind, ExtractFileName(P^.FileName), P^.Error])
+        else if P^.Kept then
+          Line := Format('    there    %-5s %8s  %s', [P^.Kind, SizeText(P^.Bytes), ExtractFileName(P^.FileName)])
+        else
+          Line := Format('    fetched  %-5s %8s  %s', [P^.Kind, SizeText(P^.Bytes), ExtractFileName(P^.FileName)]);
+        if Assigned(FShared.OnLine) then
+          FShared.OnLine(Format('%s  (%d of %d%s)', [Line, N, Length(FShared.Items), Speed]));
+      finally
+        FShared.Lock.Leave;
+      end;
+    end;
+  finally
+    Fetcher.Free;
+  end;
+end;
+
+procedure PublicFetchFiles(var AJobs: TArray<TPublicJob>; const AAgent: string; AThreads, ADelayMs: Integer;
+  AOnLine: TPublicLogProc; out AFetched, AKept: Integer; out ABytes: Int64);
+var
+  Shared: TFetchShared;
+  Threads: array of TFetchThread;
+  I, K, N, Waited: Integer;
+  Line: string;
+  Part: Int64;
+  Finished: Boolean;
+begin
+  AFetched := 0;
+  AKept := 0;
+  ABytes := 0;
+  N := AThreads;
+  if N < 1 then
+    N := 1;
+  if N > PUBLIC_PARALLEL_MOST then
+    N := PUBLIC_PARALLEL_MOST;
+  Shared := TFetchShared.Create;
+  try
+    Shared.Lock := TCriticalSection.Create;
+    Shared.Agent := AAgent;
+    Shared.DelayMs := ADelayMs;
+    Shared.OnLine := AOnLine;
+    // the files in place: the jobs' arrays are not resized while the threads run
+    for I := 0 to Length(AJobs) - 1 do
+      for K := 0 to Length(AJobs[I].Files) - 1 do
+      begin
+        SetLength(Shared.Items, Length(Shared.Items) + 1);
+        Shared.Items[Length(Shared.Items) - 1] := @AJobs[I].Files[K];
+      end;
+    if N > Length(Shared.Items) then
+      N := Length(Shared.Items);
+    SetLength(Shared.State, Length(Shared.Items));
+    for I := 0 to Length(Shared.State) - 1 do
+      Shared.State[I] := 0;
+    SetLength(Threads, N);
+    for I := 0 to N - 1 do
+      Threads[I] := TFetchThread.Create(Shared);
+    // while they work: every PUBLIC_STATUS_MS a line of the files coming, by their .part
+    Waited := 0;
+    repeat
+      Sleep(250);
+      Inc(Waited, 250);
+      Shared.Lock.Enter;
+      try
+        Finished := Shared.Done >= Length(Shared.Items);
+        if (not Finished) and (Waited >= PUBLIC_STATUS_MS) and Assigned(AOnLine) then
+        begin
+          Waited := 0;
+          Line := '';
+          for I := 0 to Length(Shared.Items) - 1 do
+            if Shared.State[I] = 1 then
+            begin
+              Part := FileBytes(Shared.Items[I]^.FileName + '.part');
+              if Part < 0 then
+                Part := 0;
+              if Line <> '' then
+                Line := Line + ', ';
+              if Shared.Items[I]^.Bytes > 0 then
+                Line := Line + Format('%s %d%%', [ExtractFileName(Shared.Items[I]^.FileName),
+                  Part * 100 div Shared.Items[I]^.Bytes])
+              else
+                Line := Line + ExtractFileName(Shared.Items[I]^.FileName);
+            end;
+          AOnLine(Format('    ...      %d of %d done; coming: %s', [Shared.Done, Length(Shared.Items), Line]));
+        end;
+      finally
+        Shared.Lock.Leave;
+      end;
+    until Finished;
+    for I := 0 to N - 1 do
+    begin
+      Threads[I].WaitFor;
+      Threads[I].Free;
+    end;
+    AFetched := Shared.Fetched;
+    AKept := Shared.Kept;
+    ABytes := Shared.Bytes;
+    Shared.Lock.Free;
+  finally
+    Shared.Free;
+  end;
+  // a job is ready when it could be listed and every file is there
+  for I := 0 to Length(AJobs) - 1 do
+  begin
+    if Length(AJobs[I].Audio) = 0 then
+      AJobs[I].Ready := False;
+    for K := 0 to Length(AJobs[I].Files) - 1 do
+      if not AJobs[I].Files[K].Ready then
+        AJobs[I].Ready := False;
   end;
 end;
 
