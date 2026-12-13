@@ -1445,7 +1445,12 @@ type
       job whose output a job of the queue writes already (both still to
       build, or both done - the same file loaded twice). A job still to
       build whose output exists is added with a line saying it will be
-      replaced (nothing is asked while the queue runs). }
+      replaced (nothing is asked while the queue runs). A queue made
+      elsewhere (PublicRead --download; a folder brought from another
+      machine): a book, audio file or output named by a RELATIVE name (a
+      bare file name, "output/Book.epub") is under the queue file's own
+      folder, a model named without a path in the models folder, and a
+      job that names no model gets the window's. }
     function LoadQueue(const AFileName: string): Integer;
     { Closing while a build runs asks first (No by default): the build
       would be stopped and its work so far lost. }
@@ -6469,17 +6474,33 @@ begin
   end;
 end;
 
+{ A file a queue file names: a relative name (a bare file name, or
+  "output/Book.epub" - either slash) is under ABase, the queue file's
+  folder with its delimiter; a whole path, or '', is as it is. }
+function QueueFilePath(const ABase, AName: string): string;
+begin
+  Result := AName;
+  if (AName = '') or not IsRelativePath(AName) then
+    Exit;
+  Result := ABase + StringReplace(StringReplace(AName, '/', PathDelim, [rfReplaceAll]), '\', PathDelim,
+    [rfReplaceAll]);
+end;
+
 function TfrmBuilder.LoadQueue(const AFileName: string): Integer;
 var
   V: TJSONValue;
   Root, J: TJSONObject;
   Jobs, A: TJSONArray;
-  I, K, Dup: Integer;
+  I, K, Dup, Beside, OwnModel: Integer;
   Job: TBuildJob;
-  St, Desc: string;
+  St, Desc, Base: string;
 begin
   Result := 0;
   FEditJob := -1;
+  // names without a path are files beside the queue file
+  Base := ExtractFilePath(ExpandFileName(AFileName));
+  Beside := 0;
+  OwnModel := 0;
   V := TJSONObject.ParseJSONValue(TFile.ReadAllText(AFileName, TEncoding.UTF8));
   try
     if not (V is TJSONObject) then
@@ -6510,6 +6531,21 @@ begin
           Job.Audio := Job.Audio + [A.Items[K].Value];
       if (Job.Book = '') or (Job.Output = '') or (Length(Job.Audio) = 0) then
         Continue;
+      // a queue made elsewhere: relative names are under the queue file's
+      // folder, a model's in the models folder; no model = the window's
+      if IsRelativePath(Job.Book) then
+        Inc(Beside);
+      Job.Book := QueueFilePath(Base, Job.Book);
+      Job.Output := QueueFilePath(Base, Job.Output);
+      for K := 0 to High(Job.Audio) do
+        Job.Audio[K] := QueueFilePath(Base, Job.Audio[K]);
+      if Job.Model = '' then
+      begin
+        Job.Model := FModelPath;
+        Inc(OwnModel);
+      end
+      else if ExtractFilePath(Job.Model) = '' then
+        Job.Model := TPath.Combine(FModelsFolder, Job.Model);
       if Job.Title = '' then
         Job.Title := ChangeFileExt(ExtractFileName(Job.Book), '');
       St := '';
@@ -6556,6 +6592,13 @@ begin
   finally
     V.Free;
   end;
+  if Beside > 0 then
+    WindowLine(Format('%d job(s) name their files without a whole path: taken from %s', [Beside, Base]));
+  if (OwnModel > 0) and (FModelPath <> '') then
+    WindowLine(Format('%d job(s) name no model: given %s', [OwnModel, ExtractFileName(FModelPath)]))
+  else if OwnModel > 0 then
+    WindowLine(Format('%d job(s) name no model, and none is chosen here: choose one, click each job and ' +
+      'press Update job.', [OwnModel]));
 end;
 
 procedure TfrmBuilder.btnJobLoadClick(Sender: TObject);

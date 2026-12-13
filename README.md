@@ -39,6 +39,9 @@ overlays the same way and would draw the layout model with its own view.
 - `demos/EpubConsole` - console demo and smoke test.
 - `demos/EpubBuilder` - makes a read-along EPUB from an EPUB and its audio
   files (TWhisper transcribes and aligns; needs TWhisper installed too).
+- `demos/PublicRead` - a console program: which books of a reading list
+  LibriVox has recorded, their Project Gutenberg texts and Open Library
+  records (needs none of the packages).
 
 ## The book (`TEpubBook`)
 
@@ -214,12 +217,16 @@ would draw the same blocks.
 7. `demos/BookManager` - EpubBuilder's companion on another computer:
    send it books, audio and pictures (drop them on the window), fetch
    the books it made, follow its progress and log.
+8. `demos/PublicRead` - for every book of a reading list: its LibriVox
+   recordings, their downloads, the Project Gutenberg texts and the Open
+   Library record (a console program; its README has the usage).
 
 The demos use the runtime packages' DCUs from Delphi's Dcp folder, as any
 user project would, so build the packages first. Install `dclEpubUnumFMX`.
 EpubBuilder also uses TWhisper's runtime package `WhisperAPI` (which needs
 TFFMpegAPI's `FFmpegAPI`): build TWhisper's packages before it.
 BookManager needs none of these (only Indy, which comes with Delphi).
+PublicRead needs none either (Delphi's own HTTPS and JSON).
 
 Platforms: Win32 / Win64, macOS (x64, ARM), Linux64, Android64 for the
 packages; the demos are desktop. iOS can follow (pure Pascal).

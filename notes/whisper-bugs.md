@@ -5,18 +5,24 @@ not in TWhisper, whisper-dev or the programs - that a build has run
 into: what was seen, the cause as read in the source, what is verified
 and what is only inferred, and what the programs do until upstream has
 a fix. One numbered section per bug, its state in the heading (OPEN /
-REPORTED / FIXED IN n.n.n); a section stays when the bug is fixed.
+PATCHED HERE / REPORTED / FIXED IN n.n.n); a section stays when the bug
+is fixed.
 
 THE OWNER WRITES THE UPSTREAM REPORT AND THE FIX HIMSELF (2026-12-12
 18:53: "I'll look at it and do a fix by hand for submission as they
-don't like AI bug reports"). This file is his working note: no patch is
-kept here and nothing in it is text for upstream. Line numbers are
+don't like AI bug reports"). This file is his working note: nothing in
+it is text for upstream. A fault that cannot wait for upstream is
+mended on our side by a patch in whisper-dev (its patches/ folder,
+applied to the submodule at its configure step - whisper-dev zip 30);
+that patch is ours, not for upstream either. Line numbers are
 src/whisper.cpp at the commit named in the section.
 
-## 1. DTW word times: the process aborts on a window that advanced 2 frames - OPEN
+## 1. DTW word times: the process aborts on a window that advanced 2 frames - OPEN upstream, PATCHED HERE (whisper-dev zip 30)
 
-Not reported upstream (2026-12-12). whisper.cpp v1.9.6 = 96ec4d9, the
-submodule of whisper-dev's branch 1.9.6.
+Not reported upstream (2026-12-13). whisper.cpp v1.9.6 = 96ec4d9, the
+submodule of whisper-dev's branch 1.9.6. Patched in our builds by
+whisper-dev zip 30 ("Patched here", below) - THE WINDOWS BUILD WITH IT
+IS NOT YET SEEN.
 
 ### Seen
 
@@ -114,7 +120,8 @@ The only audio known to do it is the Hogfather file of that build, part
 112, with ggml-large-v3-turbo.bin and DTW. THE OWNER REPLACED THE AUDIO
 (2026-12-12 18:51) to get the book built, and the book then built
 (18:55: "New audio went fine"): the old file, if it is kept, is the
-reproducer. A whisper.cpp built with WHISPER_DEBUG logs every
+reproducer - and, with the patched library, the patch's test. A
+whisper.cpp built with WHISPER_DEBUG logs every
 token a decoder takes with its time stamp (7566 - 7570): the lines
 before the assert would show the `<|0.02|>`.
 
@@ -127,7 +134,38 @@ before the assert would show the `<|0.02|>`.
   (t_dtw < 0) is taken by TWhisper too - Whisper.Words uses the token's
   T1, then its segment's T1.
 
-### Until it is fixed
+### Patched here (whisper-dev zip 30, 2026-12-13)
+
+The owner 2026-12-13 00:16: "Changed my mind, we're going to have to fix
+the whisper bug after all".
+
+- whisper-dev's `patches/0001-dtw-one-audio-token.patch`, applied to the
+  submodule's sources at every configure (`cmake/apply_patches.cmake`;
+  whisper-dev's README, "Patches to whisper.cpp"). The submodule stays at
+  96ec4d9.
+- What it does: whisper_exp_compute_token_level_timestamps_dtw returns
+  before any tensor work when the window has fewer than two audio tokens
+  (n_frames / 2 < 2); each text token of the window gets the window's
+  start (seek) as its t_dtw. Nothing else is touched: a window with two
+  audio tokens or more is aligned as before.
+- TESTED (Linux x64, CPU): the patched function, compiled into a test
+  program - a 2-frame and a 3-frame window return, the text tokens timed
+  at seek, the time stamp tokens left alone; libwhisper built from the
+  patched tree. NOT TESTED: Windows, a GPU build, a model, audio.
+- WHICH LIBRARY HAS IT: `BUILD-INFO.txt` beside the libraries (whisper-dev's
+  dlls/) says `Patches: 0001-dtw-one-audio-token`. The library's version
+  text does not change, so EpubBuilder's log cannot tell.
+- TO GET IT INTO THE PROGRAMS: whisper-dev built again on every platform
+  (Windows `build.bat`, the Linux container, the Mac), then
+  `tools\redist.bat collect` / `tools/redist.sh collect` and the
+  programs built (Building-distributions.md 4 and 5).
+- THE REAL TEST is the old Hogfather audio with the patched library
+  (below): part 112 built through, where it ended the program.
+- WHEN UPSTREAM HAS A FIX and the submodule is moved to it: whisper-dev's
+  configure stops at the patch ("does not apply") - the patch is deleted
+  there, and this section's heading becomes FIXED IN n.n.n.
+
+### Without the patch (a library built before whisper-dev zip 30)
 
 - The programs cannot catch it (above). What is kept: the parts
   transcribed before, in `<book>.transcript-partial.json` beside the
@@ -149,9 +187,9 @@ before the assert would show the `<|0.02|>`.
     the function is never called. Word times then come from token time
     stamps (less accurate), and a diagnostic build starts from part 1
     (it does not read the partial transcript).
-- OFFERED, NOT TAKEN UP (2026-12-12):
-  - whisper-dev carrying a patch for the submodule - the owner, 18:50:
-    "a whisper fix is beyond scope";
+- OFFERED, NOT TAKEN UP (2026-12-12; whisper-dev carrying a patch was
+  among them - "a whisper fix is beyond scope", 18:50 - and is done
+  since: "Patched here"):
   - EpubBuilder: a job that was being built when the program died goes
     to the back of the queue (or is marked), so one book cannot hold up
     the rest - not answered;

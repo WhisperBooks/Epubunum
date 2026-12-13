@@ -1,0 +1,1061 @@
+{
+  "name": "The Little Read",
+  "generated": "2026-12-13",
+  "notes": [
+    "Source list: the public-domain titles from the BBC's The Big Read top 200 (58 books: free in the US, the UK, or both).",
+    "AuthorCountry = author's nationality as an ISO 3166-1 alpha-2 code.",
+    "AuthorBirthCountry = present-day country of the author's birthplace, as an ISO 3166-1 alpha-2 code.",
+    "Year = first publication. Language = original language as an ISO 639-1 two-letter code (en, fr, de, ru).",
+    "Each country column gives the year the work entered, or will enter, the public domain (on 1 January). 0 = already public domain before 1996 (no exact year given).",
+    "Rules applied: US = publication + 95 years. UK and EU = author's life + 70. AU = life + 50 for authors who died before 1955, otherwise life + 70. CA = life + 50 for authors who died before 1972, otherwise life + 70. IN = life + 60. CN = life + 50.",
+    "EU is the standard harmonised term; Spain keeps life + 80 for authors who died before December 1987 (add 10 years), and France adds wartime extensions in some cases.",
+    "Other life + 50 countries (for example New Zealand) match the CN column. Mexico (life + 100) is not shown.",
+    "Dates are computed from general rules and from publication and death dates recalled from memory, not individually verified. Not legal advice."
+  ],
+  "books": [
+    {
+      "Title": "Pride and Prejudice",
+      "Author": "Jane Austen",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1813,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Emma",
+      "Author": "Jane Austen",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1815,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Persuasion",
+      "Author": "Jane Austen",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1817,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Frankenstein",
+      "Author": "Mary Shelley",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1818,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Pickwick Papers",
+      "Author": "Charles Dickens",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1837,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Oliver Twist",
+      "Author": "Charles Dickens",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1838,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "A Christmas Carol",
+      "Author": "Charles Dickens",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1843,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Count of Monte Cristo",
+      "Author": "Alexandre Dumas",
+      "AuthorCountry": "FR",
+      "AuthorBirthCountry": "FR",
+      "Language": "fr",
+      "Year": 1844,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": "Modern translations have their own copyright"
+    },
+    {
+      "Title": "Jane Eyre",
+      "Author": "Charlotte Brontë",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1847,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Wuthering Heights",
+      "Author": "Emily Brontë",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1847,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Vanity Fair",
+      "Author": "William Makepeace Thackeray",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "IN",
+      "Language": "en",
+      "Year": 1848,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "David Copperfield",
+      "Author": "Charles Dickens",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1850,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Moby-Dick",
+      "Author": "Herman Melville",
+      "AuthorCountry": "US",
+      "AuthorBirthCountry": "US",
+      "Language": "en",
+      "Year": 1851,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Bleak House",
+      "Author": "Charles Dickens",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1853,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "A Tale of Two Cities",
+      "Author": "Charles Dickens",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1859,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Woman in White",
+      "Author": "Wilkie Collins",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1860,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Great Expectations",
+      "Author": "Charles Dickens",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1861,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Silas Marner",
+      "Author": "George Eliot",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1861,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Les Misérables",
+      "Author": "Victor Hugo",
+      "AuthorCountry": "FR",
+      "AuthorBirthCountry": "FR",
+      "Language": "fr",
+      "Year": 1862,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": "Modern translations have their own copyright"
+    },
+    {
+      "Title": "Alice's Adventures in Wonderland",
+      "Author": "Lewis Carroll",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1865,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Crime and Punishment",
+      "Author": "Fyodor Dostoyevsky",
+      "AuthorCountry": "RU",
+      "AuthorBirthCountry": "RU",
+      "Language": "ru",
+      "Year": 1866,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": "Modern translations have their own copyright"
+    },
+    {
+      "Title": "Little Women",
+      "Author": "Louisa May Alcott",
+      "AuthorCountry": "US",
+      "AuthorBirthCountry": "US",
+      "Language": "en",
+      "Year": 1868,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "War and Peace",
+      "Author": "Leo Tolstoy",
+      "AuthorCountry": "RU",
+      "AuthorBirthCountry": "RU",
+      "Language": "ru",
+      "Year": 1869,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": "Modern translations have their own copyright"
+    },
+    {
+      "Title": "Lorna Doone",
+      "Author": "R. D. Blackmore",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1869,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Middlemarch",
+      "Author": "George Eliot",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1871,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Far from the Madding Crowd",
+      "Author": "Thomas Hardy",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1874,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 1999,
+        "EU": 1999,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Black Beauty",
+      "Author": "Anna Sewell",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1877,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Anna Karenina",
+      "Author": "Leo Tolstoy",
+      "AuthorCountry": "RU",
+      "AuthorBirthCountry": "RU",
+      "Language": "ru",
+      "Year": 1878,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": "Modern translations have their own copyright"
+    },
+    {
+      "Title": "Heidi",
+      "Author": "Johanna Spyri",
+      "AuthorCountry": "CH",
+      "AuthorBirthCountry": "CH",
+      "Language": "de",
+      "Year": 1881,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": "Modern translations have their own copyright"
+    },
+    {
+      "Title": "Treasure Island",
+      "Author": "Robert Louis Stevenson",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1883,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Mayor of Casterbridge",
+      "Author": "Thomas Hardy",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1886,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 1999,
+        "EU": 1999,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Three Men in a Boat",
+      "Author": "Jerome K. Jerome",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1889,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 1998,
+        "EU": 1998,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Picture of Dorian Gray",
+      "Author": "Oscar Wilde",
+      "AuthorCountry": "IE",
+      "AuthorBirthCountry": "IE",
+      "Language": "en",
+      "Year": 1890,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Tess of the d'Urbervilles",
+      "Author": "Thomas Hardy",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1891,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 1999,
+        "EU": 1999,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Diary of a Nobody",
+      "Author": "George and Weedon Grossmith",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1892,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Jude the Obscure",
+      "Author": "Thomas Hardy",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1895,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 1999,
+        "EU": 1999,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Dracula",
+      "Author": "Bram Stoker",
+      "AuthorCountry": "IE",
+      "AuthorBirthCountry": "IE",
+      "Language": "en",
+      "Year": 1897,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The War of the Worlds",
+      "Author": "H. G. Wells",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1898,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 2017,
+        "EU": 2017,
+        "AU": 1997,
+        "CA": 1997,
+        "IN": 2007,
+        "CN": 1997
+      },
+      "Notes": "Spain (life+80): 2027"
+    },
+    {
+      "Title": "Heart of Darkness",
+      "Author": "Joseph Conrad",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "UA",
+      "Language": "en",
+      "Year": 1899,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Kim",
+      "Author": "Rudyard Kipling",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "IN",
+      "Language": "en",
+      "Year": 1901,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 2007,
+        "EU": 2007,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Hound of the Baskervilles",
+      "Author": "Arthur Conan Doyle",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1902,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 2001,
+        "EU": 2001,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Wind in the Willows",
+      "Author": "Kenneth Grahame",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1908,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 2003,
+        "EU": 2003,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": "Text only; E. H. Shepard's 1931 illustrations protected in UK/EU/AU until 2047"
+    },
+    {
+      "Title": "Anne of Green Gables",
+      "Author": "L. M. Montgomery",
+      "AuthorCountry": "CA",
+      "AuthorBirthCountry": "CA",
+      "Language": "en",
+      "Year": 1908,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 2013,
+        "EU": 2013,
+        "AU": 0,
+        "CA": 0,
+        "IN": 2003,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Secret Garden",
+      "Author": "Frances Hodgson Burnett",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1911,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Sons and Lovers",
+      "Author": "D. H. Lawrence",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1913,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 2001,
+        "EU": 2001,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Ragged-Trousered Philanthropists",
+      "Author": "Robert Tressell",
+      "AuthorCountry": "IE",
+      "AuthorBirthCountry": "IE",
+      "Language": "en",
+      "Year": 1914,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 0,
+        "EU": 0,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": "Applies to the 1914 abridged text; the fuller 1955 text may still be protected in the US"
+    },
+    {
+      "Title": "The Thirty-Nine Steps",
+      "Author": "John Buchan",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1915,
+      "PublicDomainYear": {
+        "US": 0,
+        "UK": 2011,
+        "EU": 2011,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Ulysses",
+      "Author": "James Joyce",
+      "AuthorCountry": "IE",
+      "AuthorBirthCountry": "IE",
+      "Language": "en",
+      "Year": 1922,
+      "PublicDomainYear": {
+        "US": 1998,
+        "UK": 2012,
+        "EU": 2012,
+        "AU": 0,
+        "CA": 0,
+        "IN": 2002,
+        "CN": 0
+      },
+      "Notes": "1922 first-edition text"
+    },
+    {
+      "Title": "The Forsyte Saga",
+      "Author": "John Galsworthy",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1922,
+      "PublicDomainYear": {
+        "US": 1998,
+        "UK": 2004,
+        "EU": 2004,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": "Collected 1922; component novels 1906-1921"
+    },
+    {
+      "Title": "The Great Gatsby",
+      "Author": "F. Scott Fitzgerald",
+      "AuthorCountry": "US",
+      "AuthorBirthCountry": "US",
+      "Language": "en",
+      "Year": 1925,
+      "PublicDomainYear": {
+        "US": 2021,
+        "UK": 2011,
+        "EU": 2011,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Winnie-the-Pooh",
+      "Author": "A. A. Milne",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1926,
+      "PublicDomainYear": {
+        "US": 2022,
+        "UK": 2027,
+        "EU": 2027,
+        "AU": 2027,
+        "CA": 2007,
+        "IN": 2017,
+        "CN": 2007
+      },
+      "Notes": "Text only; E. H. Shepard's illustrations protected in UK/EU/AU until 2047"
+    },
+    {
+      "Title": "All Quiet on the Western Front",
+      "Author": "Erich Maria Remarque",
+      "AuthorCountry": "DE",
+      "AuthorBirthCountry": "DE",
+      "Language": "de",
+      "Year": 1929,
+      "PublicDomainYear": {
+        "US": 2025,
+        "UK": 2041,
+        "EU": 2041,
+        "AU": 2041,
+        "CA": 2021,
+        "IN": 2031,
+        "CN": 2021
+      },
+      "Notes": "US date covers the German text and the 1929 Wheen translation"
+    },
+    {
+      "Title": "Swallows and Amazons",
+      "Author": "Arthur Ransome",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1930,
+      "PublicDomainYear": {
+        "US": 2026,
+        "UK": 2038,
+        "EU": 2038,
+        "AU": 2038,
+        "CA": 2018,
+        "IN": 2028,
+        "CN": 2018
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Sunset Song",
+      "Author": "Lewis Grassic Gibbon",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "GB",
+      "Language": "en",
+      "Year": 1932,
+      "PublicDomainYear": {
+        "US": 2028,
+        "UK": 2006,
+        "EU": 2006,
+        "AU": 0,
+        "CA": 0,
+        "IN": 0,
+        "CN": 0
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Gone with the Wind",
+      "Author": "Margaret Mitchell",
+      "AuthorCountry": "US",
+      "AuthorBirthCountry": "US",
+      "Language": "en",
+      "Year": 1936,
+      "PublicDomainYear": {
+        "US": 2032,
+        "UK": 2020,
+        "EU": 2020,
+        "AU": 2000,
+        "CA": 2000,
+        "IN": 2010,
+        "CN": 2000
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "The Little Prince",
+      "Author": "Antoine de Saint-Exupéry",
+      "AuthorCountry": "FR",
+      "AuthorBirthCountry": "FR",
+      "Language": "fr",
+      "Year": 1943,
+      "PublicDomainYear": {
+        "US": 2039,
+        "UK": 2015,
+        "EU": 2015,
+        "AU": 0,
+        "CA": 0,
+        "IN": 2005,
+        "CN": 0
+      },
+      "Notes": "France: about 2033 (wartime extensions); EU date is for other member states. Translations have their own copyright"
+    },
+    {
+      "Title": "Animal Farm",
+      "Author": "George Orwell",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "IN",
+      "Language": "en",
+      "Year": 1945,
+      "PublicDomainYear": {
+        "US": 2041,
+        "UK": 2021,
+        "EU": 2021,
+        "AU": 2001,
+        "CA": 2001,
+        "IN": 2011,
+        "CN": 2001
+      },
+      "Notes": ""
+    },
+    {
+      "Title": "Nineteen Eighty-Four",
+      "Author": "George Orwell",
+      "AuthorCountry": "GB",
+      "AuthorBirthCountry": "IN",
+      "Language": "en",
+      "Year": 1949,
+      "PublicDomainYear": {
+        "US": 2045,
+        "UK": 2021,
+        "EU": 2021,
+        "AU": 2001,
+        "CA": 2001,
+        "IN": 2011,
+        "CN": 2001
+      },
+      "Notes": ""
+    }
+  ]
+}

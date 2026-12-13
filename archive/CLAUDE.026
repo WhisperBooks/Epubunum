@@ -286,3 +286,842 @@ archive/CLAUDE.026, archive/INDEX.md, demos/common/uVersion.pas.
   set for Linux and macOS only.
 - Here: pasdoc_check and project_check 0 problems. No Delphi; nothing
   to build but the version (0.0.776).
+
+## Zip 777 (on top of zip 776, 2a3e2fd): the playback timer waits for the next clip; the battery log counts frames
+
+NO PACKAGE REBUILD (demos/EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- First delivered as a "zip 776" on top of 775 (2026-12-12 15:40); the
+  owner 19:00: "Please redo this as a bug just forced version numbers to
+  change" - 776 went to notes/whisper-bugs.md. The same uMain change,
+  numbered 777, on top of main 2a3e2fd.
+- The battery log 2026-12-12 11:13 - 14:37 (0.0.775, the Boox, 27/32,
+  the speaker, Sentence All, Page turns, Bluetooth off, Wi-Fi on, Network
+  while reading Paused - "paused" the whole run): ~181 mA by the charge
+  counter (Wi-Fi on with the reader polling, 771: ~200; Wi-Fi off: ~174);
+  the app 5.5 s of CPU a minute, rising from ~4.5 to ~6.4 over the run
+  (every run since 770 rises ~2 s a minute in three hours - not looked
+  into yet; the owner may send dumpsys meminfo over time).
+- The owner 15:31: "I thought the plan was to reduce screen updates to
+  their minimum only changing if the frame altered".
+- Already so: the view redraws only when its marks change
+  (TEpubView.Highlight / HighlightUnit); Page turns leave the page still
+  (766); the play icon and the status line only when they change (770);
+  SyncToc only on a new chapter; Enabled / Visible are FMX's own
+  only-when-changed.
+- tmPlayTimer: the next tick when the next clip is due - (its ClipBegin -
+  the position) / FPlayer.Speed + PLAY_TICK_LATE_MS (30), else the clip's
+  ClipEnd, else PLAY_TICK_MAX_MS (1000); never under PLAY_TICK_MIN_MS
+  (20) or over 1000 (the file's end, Ended, at least each second). Play
+  and resume start it at PLAY_TICK_MS (100, the form's). A tick a little
+  early finds the same clip and waits for the rest. ~2.5 ticks a second
+  with a phrase per clip (10 before: FPlayer.Position and ClipAt each).
+- The battery log's "frames": the window's frames drawn since the line
+  before (the form's OnPaint, FormPainted - FFramesDrawn,
+  FBatteryFrames): what a minute of reading along really redraws, to
+  find anything still drawing when nothing changed.
+- Here: pasdoc_check and project_check 0 problems. No Delphi.
+
+## Zip 778 (on top of zip 777, main f64bd5d): PublicRead - a reading list's recordings, texts and registry records
+
+NO PACKAGE REBUILD (a new program, nothing of lib/ or fmx/). A NEW .dproj:
+demos/PublicRead/PublicRead.dproj (tools/gen_projects.py made it; its
+Platform / Config lines are the generator's - Win64, Debug);
+EpubUnum.groupproj has the program last (by hand). Files:
+demos/PublicRead/ (PublicRead.dpr, PublicRead.dproj, README.md,
+src/uPublicRead.pas, TheLittleRead.json, TheLittleRead.md),
+EpubUnum.groupproj, tools/gen_projects.py, README.md, .gitignore,
+CLAUDE.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 16:25: "a new application ... it can go in demos.
+  This application needs to read the LibriVox API to find which books are
+  available in the correct versions. Next it needs to find the matching
+  text which will usually be Project Gutenberg. Finally it should find
+  information from a public ISBN registry to provide more detailed and
+  verifiable information about the title ... there may be multiple
+  recordings of a single book and possibly multiple texts. In such
+  circumstances a choice of versions should be made available - if it is
+  possible to find the numbers of downloads that would be beneficial in
+  choosing the superior version. This will very likely change but this is
+  a good starting point".
+- ANSWERED 16:40 (four questions): a CONSOLE program first; every
+  recording kept and marked ("Keep all, just mark them"); the books from
+  TheLittleRead.json; the name "PublicRead".
+- THE LIST (made in the same conversation, 15:37 - 16:04):
+  TheLittleRead.json / .md - the 58 titles of the BBC's Big Read top 200
+  in the public domain in the US, the UK or both; Title, Author,
+  AuthorCountry, AuthorBirthCountry (ISO 3166), Language (ISO 639-1),
+  Year, the public-domain year for US / UK / EU / AU / CA / IN / CN (0 =
+  before 1996). The years are from each country's general rule and from
+  dates given from memory - NOT CHECKED one by one (its notes say so).
+- WHAT IT ASKS (each address tried here first, 2026-12-13):
+  LibriVox api/feed/audiobooks?author=<last word>&extended=1&limit=500 -
+  the AUTHOR's projects, the titles matched in the program: LibriVox
+  files a title without its article and its own title search then misses
+  it (25 of the 58 by "^Title"); archive.org/advancedsearch.php for the
+  downloads (LibriVox's API has none), 30 recordings a request; Project
+  Gutenberg ebooks/search.opds and cache/epub/N/pgN.rdf (title,
+  languages, rights, downloads of 30 days); openlibrary.org/search.json.
+  GUTENDEX (the usual JSON API over Gutenberg) did not answer from here
+  and is not used.
+- THE RULES (README): a title is exact / extended / contains; a
+  recording's text is the Gutenberg number in its url_text_source; the
+  registry record is the Open Library work whose title fits with the most
+  editions; recordings and texts sorted by downloads, NOTHING CHOSEN.
+- CHECKED HERE WITHOUT DELPHI: the two sources compiled with Free Pascal
+  3.2.2 against stand-ins of System.JSON, System.Net.HttpClient,
+  System.Hash and System.IOUtils (written for the test, not in the
+  repository) and RUN on all 58 books against the real sites: 53 with
+  recordings (294, 9 not finished), 52 with a recording and a text (183
+  texts), 58 registry records; 410 requests, ~6 min the first time, 2 s
+  from the cache; the same lists as a Python trial of the same rules.
+  pasdoc_check 0 problems; project_check 0 problems (with external/FastMM5
+  fetched - a fresh clone without the submodule reports its .pas missing).
+- NOT KNOWN UNTIL DELPHI BUILDS AND RUNS IT - only Delphi's own units:
+  THTTPClient.Get of an address already percent-encoded (that TURI leaves
+  the %XX as they are - `--verbose` prints each address and status);
+  TJSONObject.GetValue(name) / TJSONString.Value on a number;
+  THashMD5.GetHashString; Root.Format(2); Writeln of accented titles on a
+  Windows console.
+- TO SEE: `PublicRead.exe <list> --only persuasion --verbose` - 7
+  requests, HTTP 200 each, 8 recordings (the most downloaded #2693, a
+  solo, text 105), 3 texts, the registry's /works/OL66544W; then the
+  whole list: the totals above, give or take what the sites changed.
+- FOUND, FOR THE NEXT STEP (README "Known limits"): Open Library's first
+  year is wrong for 25 of the 58 and its ISBNs are modern editions' - a
+  weak "verifiable" source; a translated title is not found by the
+  original's; Gutenberg asks programs not to crawl (its offline catalogue
+  for a longer list).
+- OPEN (the owner's): what "the correct versions" are, now that the marks
+  exist (which marks rule a recording out; the original language or
+  English); how the choice is made and kept (a window, a file of
+  choices); a better registry than Open Library, or its edition records
+  by ISBN; whether PublicRead then fetches the EPUB and the audio for
+  Creator.
+- THIS FILE IS ~96 KB (past the ~80 KB of the rule at its top since
+  before this zip): its older parts are due for the archive.
+
+## Zip 779 (on top of zip 778): PublicRead reads the answers' numbers
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- 778 BUILT AND RAN (the owner 2026-12-13 17:21 - 17:23, Win64 Debug, his
+  list at C:\src\epubunum\notes\TheLittleRead.json): the requests, the
+  cache, the matching, the texts and their downloads, the accents on the
+  console - all right. WRONG: "there are a lot marked NOT FINISHED" -
+  every recording, each with "?" downloads; every book's year 0; the
+  registry "first published 0, 0 editions".
+- THE CAUSE: every JSON NUMBER read as nothing (totaltimesecs, the
+  Archive's downloads, the list's Year, first_publish_year,
+  edition_count); strings read (LibriVox's ids are strings). JStr took a
+  number as a TJSONString and its Value: in Delphi that gave ''. The
+  stand-in System.JSON of 778's Free Pascal check had TJSONNumber's Value
+  working, so the check could not see it.
+- uPublicRead: ValueText - a TJSONNumber is asked ToString (its own
+  text), a TJSONString its Value; JStr and JStrings go through it.
+- Here: the stand-in changed so that a number is NOT a string and its
+  Value is empty (as Delphi's showed) - the 778 source then gives the
+  owner's output, the 779 source the right one, all 58 books; pasdoc_check
+  and project_check 0 problems. No Delphi.
+- TO SEE: `--only persuasion` - (1817, en), #2693 first with 1018940
+  downloads and 7:15, no NOT FINISHED among Persuasion's eight; Pride and
+  Prejudice's #22765 is the one NOT FINISHED there (9 in the whole list);
+  the registry "first published 1789, 1237 editions". The cache kept from
+  778 is good: nothing is asked again.
+- THE LIST'S PLACE: the owner ran it from notes\ - the zip put it in
+  demos/PublicRead. Not asked which is meant to stay.
+
+## Zip 780 (on top of zip 779): PublicRead's hints cleared; a text's "read by 0 recording(s)" reworded
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/PublicRead.dpr,
+demos/PublicRead/README.md, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 17:28: "How about 'read by 0 recording(s)'" and
+  the compile's twelve H2443 hints (TJSONArray.GetValue not expanded:
+  System.Generics.Collections not in the uses list).
+- THE HINTS: System.Generics.Collections added to uPublicRead's
+  implementation uses (TJSONArray.Items is inline over a generic list).
+- "READ BY 0": a text's count of the recordings that give it as their
+  source (LibriVox's url_text_source). 0 = a text only Gutenberg's own
+  search found - another edition or a translation of the same title; not
+  a fault. The console now says "the source of N recording(s)" or
+  "another edition: no recording names it"; the results file's
+  `recordings` number is as it was; the README says so.
+- Here: Free Pascal build and run of all 58 books (the stand-ins),
+  pasdoc_check and project_check 0 problems. No Delphi.
+- NOT TOLD YET: whether 779 put the numbers right (the lengths, the
+  downloads, the years).
+
+## Zip 781 (on top of zip 780): PublicRead - the aim is matches
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/PublicRead.dpr,
+demos/PublicRead/README.md, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 17:31: "The aim here is to find matches so 0 =
+  invalid for match. However, it is possible some books may have no
+  matching recordings + texts - this is reportable as there is no match
+  for that title at all".
+- DECIDED BY THAT - A MATCH = a finished recording + the Project
+  Gutenberg text it names (url_text_source), found in Gutenberg's
+  catalogue. A text no recording names is not a match: Gutenberg's search
+  feed is NOT ASKED any more (SearchTexts gone - 58 requests and ~100
+  catalogue records fewer); a text's `recordings` is 1 or more.
+- MINE, NOT SAID: a recording still being recorded is not a match (there
+  is nothing to fetch); the recordings that are not matches are KEPT and
+  marked ("Keep all, just mark them", 16:40) - `matched` false, on the
+  console "NOT MATCHED: names no Gutenberg text" / "NOT MATCHED: text N"
+  / "NOT FINISHED". Say if they should go altogether.
+- A BOOK WITH NO MATCH: "NO MATCH: no recording" or "NO MATCH: N
+  recording(s), none finished with a text found" under it; the last lines
+  "58 book(s) looked up, 52 matched ..." and "NO MATCH for 6: ..."; in
+  the results each book's `matched` and the list `unmatched`.
+- Here (Free Pascal, the stand-ins, the cache of the first run): 52 of 58
+  matched; 241 matches of 294 recordings, 80 texts; NO MATCH - Swallows
+  and Amazons (its one recording names another site's text), Sunset Song,
+  Gone with the Wind, The Little Prince, Animal Farm, Nineteen Eighty-Four
+  (not at LibriVox); 53 recordings not matched (9 not finished, 44 naming
+  no Gutenberg text). pasdoc_check and project_check 0 problems. No
+  Delphi.
+- FOUND: of the 44, some name Gutenberg with no number ("gutenberg.org/
+  ebooks/" - Persuasion version 7), most another site's scan (The Woman
+  in White's most downloaded recording). OFFERED: for those, the
+  book's one matched text as a PROBABLE text, marked so - not built.
+- STILL NOT TOLD: whether 779 put the numbers right; the list's place
+  (notes\ or demos/PublicRead).
+
+## Zip 782 (on top of zip 781): PublicRead lists only the matches
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/PublicRead.dpr,
+demos/PublicRead/README.md, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 17:40 (781 built and run): "Is this cached? I just
+  see Jane Austen... recording 22765 ? Pride and Prejudice [English,
+  solo, NOT FINISHED, NOT MATCHED: text 1342] which is invalid".
+- TOLD: yes, every answer is cached (PublicRead-cache beside the results;
+  --refresh asks again) - but the line is not a stale answer: LibriVox
+  lists #22765, a Pride and Prejudice still being recorded.
+- TAKEN AS: what is invalid is not listed. 781 kept such recordings,
+  marked (mine, asked in its delivery). NOW a recording that is not a
+  match is LEFT OUT of the console and of the results - not finished, or
+  no Project Gutenberg text found - and only COUNTED: the book's line
+  "left out: 1 not finished, 1 with no Gutenberg text", `notFinished` and
+  `noText` in the results. TPublicRecording.Matched and the results'
+  `finished` / `matched` on a recording are gone (every one listed is a
+  match); TPublicBook.NotFinished / NoText are new.
+- Here (Free Pascal, the stand-ins): 241 recordings listed, 9 + 44 left
+  out, 52 of 58 books matched as before; pasdoc_check and project_check 0
+  problems. No Delphi.
+- STILL NOT TOLD: the list's place (notes\ or demos/PublicRead); the
+  PROBABLE text offered in 781.
+
+## Zip 783 (on top of zip 782): PublicRead --winner, the popularity contest
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/PublicRead.dpr,
+demos/PublicRead/README.md, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 17:56: "Many recordings have multiple texts but
+  Most recordings use one specific one. We shall deem that as 'Winning'
+  the popularity contest and report that text and it's recordings" - the
+  Forsyte Saga's three volume texts (2559, 2594, 2596): "three parts are
+  read by multiple recordings while only one is a single recording. If
+  the one recording artist does all three books then that is the
+  'Winner'. Enable this via a command-line switch --winner. Some
+  recordings it may be difficult choosing a winner so pick in the order
+  solo reader, multiple readers, dramatic".
+- BUILT - uPublicRead.PublicPickWinner (the program calls it for a
+  matched book when --winner is given; without it nothing changes):
+  1. the candidates = every COMPLETE recording: a recording of the whole
+     work, or a set with every part - ReadPart reads "Vol. 1" / "Book
+     02" / "tome 3" / "Tomo IV" (PartKind volume / book / part,
+     PartNumber); per language and kind of part: each solo reader's own
+     complete set, then the set of the most downloaded recording of each
+     part, then the dramatic set;
+  2. a candidate's text = its recordings' texts together (TextKey:
+     "2559+2594+2596"); a text's VOTES = how many of the book's matches
+     were read from it; the most votes win;
+  3. a tie of votes, and the order among the winning text's candidates:
+     solo, several readers, dramatic (RANK_...), then the downloads;
+  4. kept: the winning text(s) and its candidates' recordings, the
+     winner's marked; the rest counted in NotWinning.
+- MINE, NOT SAID: the votes count RECORDINGS, not complete sets (by sets
+  Anna Karenina's one Dutch recording tied the eight English books and
+  won as a solo - wrong by his words "most recordings use one"); a work's
+  number of parts = the highest number any recording names; a set across
+  readers takes the most downloaded recording of each part; every
+  language competes alike.
+- Here (Free Pascal, the stand-ins, all 58): 52 with a winner (the 52
+  matched); The Forsyte Saga - recordings 1022 + 1140 + 1295 (several
+  readers; the solo reader has volumes 1 and 3 only), texts 2559 + 2594 +
+  2596; War and Peace - one reader's four Maude volumes over the 17
+  collaborative books (the same text 2600); Les Miserables - a TIE, 5
+  votes each, the English volumes (text 135) over the French tomes (five
+  texts) on downloads; A Christmas Carol - text 46, 12 of 15. pasdoc_check
+  and project_check 0 problems. No Delphi.
+- TO SEE: `PublicRead.exe <list> --winner --only forsyte` - "WINNER
+  (readers): recording 1022 + 1140 + 1295, text 2559 + 2594 + 2596 - the
+  text of 5 of the 5 match(es)", "left out: 2 not of the winning text or
+  of no complete set".
+- STILL NOT TOLD: the list's place (notes\ or demos/PublicRead); the
+  PROBABLE text offered in 781.
+
+## Zip 784 (on top of zip 783): PublicRead --popular, the winner alone
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/PublicRead.dpr,
+demos/PublicRead/README.md, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 18:03: "Do we have download numbers for
+  Librivox?" - told: the Internet Archive's, all-time totals (LibriVox's
+  API has none; Gutenberg's are 30 days). 18:07: "That's OK - for now
+  we're cutting the numbers down so add a --popular switch and we should
+  be able to get a single text and recording - the recording may not be
+  the best but we can work that out later".
+- BUILT: --popular = --winner's contest, then the winner alone
+  (PublicPickWinner's AOnly; the program's Popular): every other match
+  counted ("left out: 6 not the winner"); results root `popularOnly`; a
+  last line "N of them one recording and one text". --winner unchanged
+  (its results the same as 783's, compared).
+- MINE, NOT SAID: with --popular ONE RECORDING OF THE WHOLE WORK comes
+  before a set of parts (his "a single text and recording"); a set is
+  kept where the winning text has no single recording. The recording is
+  still --winner's choice (solo, several readers, dramatic, then
+  downloads) - NOT simply the most downloaded: ASK if "popular" was
+  meant so.
+- Here (Free Pascal, the stand-ins, all 58): 52 with a winner, 48 one
+  recording and one text; sets: Les Miserables (5, text 135), War and
+  Peace (4, text 2600), Anna Karenina (8, text 1399), The Forsyte Saga
+  (3 recordings, texts 2559 + 2594 + 2596). pasdoc_check and
+  project_check 0 problems. No Delphi.
+- TO SEE: `PublicRead.exe <list> --popular` - "52 with a winner", "48 of
+  them one recording and one text".
+- STILL NOT TOLD: the list's place (notes\ or demos/PublicRead); the
+  PROBABLE text offered in 781; 783's three.
+
+## Zip 785 (on top of zip 784): PublicRead --popular is the most downloaded match
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/PublicRead.dpr,
+demos/PublicRead/README.md, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 18:18: "Ahh, of course winner may not be popular
+  so yes - popular should be the most downloaded match."
+- BUILT: --popular holds NO VOTE (PublicPickWinner's AOnly): of the
+  complete recordings (a whole-work recording, or a set with every part)
+  the most downloaded, with its text, alone - whoever reads it, whatever
+  its text; CandidateTaken: a set counts as its LEAST downloaded part
+  (mine). "POPULAR (readers): recording 253, text 1342 - 10339373
+  downloads, the text of 6 of the 7 match(es)"; the mark POPULAR; the
+  results' winner.downloads. --winner unchanged (compared with 783's).
+- Here (Free Pascal, the stand-ins, all 58): 52 chosen, 49 one recording
+  and one text (sets: Les Miserables, War and Peace, The Forsyte Saga);
+  19 differ from --winner - 16 several readers for a solo, the same
+  text; Heidi (text 1448), Dorian Gray (text 4078) and ANNA KARENINA,
+  THE DUTCH RECORDING (text 13214: the English is only in eight parts,
+  the least 1/8 of it less downloaded). pasdoc_check and project_check 0
+  problems. No Delphi.
+- ASKED, NOT ANSWERED: should a LANGUAGE be asked for (English only, or
+  the list's language first)? Today every language competes alike.
+- NEXT (the owner 18:18, zip 786): "--download <Pathspec> ... downloads
+  the m4b + epub of each winner/popular into that path (it'll be on E:)
+  and additionally creates a queue file for Builder to process them in
+  the same directory ... a library of candidate recordings to make a
+  good public library out of (subject to vetting + laws)". FOUND: the
+  Internet Archive's item lists its files at archive.org/metadata/<id>
+  (format "Audiobook" = the .m4b, one or several; downloaded from
+  archive.org/download/<id>/<file>); the text's EPUB 3 is
+  gutenberg.org/ebooks/N.epub3.images; the builder's queue file is
+  uBuilder.SaveQueue / LoadQueue ("epubBuilderQueue": 1, "jobs": book,
+  title, audio [], model, device, output, chapters, useSavedTranscript,
+  cover, language, state, note).
+- STILL NOT TOLD: the list's place (notes\ or demos/PublicRead); the
+  PROBABLE text offered in 781; 783's three.
+
+## Zip 786 (on top of zip 785): PublicRead --download, the files and EpubBuilder's queue
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/PublicRead.dpr,
+demos/PublicRead/README.md, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 18:18: "Next we want to have a --download
+  <Pathspec> option which takes the list of books and downloads the m4b
+  + epub of each winner/popular into that path (it'll be on E:) and
+  additionally creates a queue file for Builder to process them in the
+  same directory. This should give us a library of candidate recordings
+  to make a good public library out of (subject to vetting + laws)".
+- BUILT (uPublicRead: TPublicFetcher.GetFile, PublicDownload,
+  PublicQueueJson, PublicSafeName; the program's --download DIR and
+  --model FILE; --download alone is refused): DIR\<title>\<title>
+  (Gutenberg N).epub (ebooks/N.epub3.images, checked to begin "PK"),
+  the item's .m4b files under the archive's names
+  (archive.org/metadata/<id>, /download/<id>/<file>; sizes checked),
+  DIR\PublicRead-queue.json (uBuilder.LoadQueue's names; one job per
+  text; output DIR\Built\<title>.epub; chapters true,
+  useSavedTranscript false, device '' - no deviceDescription). A file is
+  <name>.part until whole; one there with the right size is kept (a
+  broken run is run again). A job with a file missing is not queued;
+  exit 2.
+- MINE, NOT SAID: the folder per book and the names; Built\ for the
+  outputs; two bit rates in one item = the one with the most files
+  (NameBitrate: "Part148kb" is part 1 at 48 - the first try read 148 and
+  took Monte Cristo's four 32 kb files); a site's file name is used only
+  when plain (PlainFileName); --model.
+- OPEN - THE MODEL: a queue made outside EpubBuilder knows no model; the
+  jobs name '' unless --model is given, and uBuilder.LoadQueue takes
+  Job.Model as the file has it (what a build does with '' - NOT LOOKED
+  AT). ASKED: shall LoadQueue give a job with no model the window's
+  (FModelPath, as the drop box's JobOfPair does)? A zip of its own.
+- Here (Free Pascal, the stand-ins): A Christmas Carol --popular fetched
+  whole from the live sites (626 KB EPUB, 89 MB .m4b, 29 s), run again:
+  both "there"; the listing tried on Monte Cristo (five 48 kb), Emma,
+  Middlemarch, The Man of Property and an item that is not there; the
+  52 popular matches' items all have .m4b files - 100 files, about 26 GB
+  (38 recordings in two or more files). NOT RUN: a set (several
+  recordings / texts in one book) through --download. pasdoc_check and
+  project_check 0 problems. No Delphi: THTTPClient.Get(URL, a
+  TFileStream) is as Delphi's documentation has it, not compiled.
+- TO SEE: `PublicRead.exe <list> --popular --only christmas --download
+  E:\PublicRead` - "fetched epub 626 KB", "fetched m4b 89 MB", "1
+  job(s) for EpubBuilder"; the queue loaded in EpubBuilder.
+- STILL NOT TOLD: the list's place (notes\ or demos/PublicRead); the
+  PROBABLE text offered in 781; 783's three; 785's language.
+
+## Zip 787 (on top of zip 786): PublicRead --download, one folder and no paths in the queue
+
+NO PACKAGE REBUILD (demos/PublicRead only). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/PublicRead.dpr,
+demos/PublicRead/README.md, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner 2026-12-13 18:30: "Oh as the queue and files will all be in
+  the same folder don't include the path anywhere. This will make
+  transferring everything to the Mac easy for processing".
+- BUILT: every EPUB and .m4b goes into DIR itself (no folder per book,
+  no Built\); the queue names book, audio and output by FILE NAME ONLY
+  (output <title>.epub; the book is <title> (Gutenberg N).epub);
+  --model NAME is written as given (not expanded).
+- THE QUEUE NEEDS ZIP 788 TO LOAD: uBuilder.LoadQueue took names as the
+  file has them (a bare name = the program's current folder).
+- MINE: the output's name; one flat folder trusts the archive's .m4b
+  names to differ between items (they carry the work's name).
+- Here (Free Pascal, the stand-ins): A Christmas Carol --popular
+  --download fetched again into an empty folder - two files and the
+  queue in it, names only. pasdoc_check and project_check 0 problems.
+  No Delphi.
+- STILL NOT TOLD: the list's place (notes\ or demos/PublicRead); the
+  PROBABLE text offered in 781; 783's three; 785's language.
+
+## Zip 788 (on top of zip 787): EpubBuilder loads a queue that names no paths
+
+NO PACKAGE REBUILD (EpubBuilder only: demos/EpubBuilder/src/uBuilder.pas).
+No .dproj. Files: demos/EpubBuilder/src/uBuilder.pas,
+demos/EpubBuilder/README.md, CLAUDE.md, archive/CLAUDE.026,
+archive/INDEX.md, demos/common/uVersion.pas.
+- WHY: 787's queue (the owner 18:30, no path anywhere, the folder moved
+  to the Mac) could not load - LoadQueue took a job's names as the file
+  has them, and a model path of Windows means nothing on the Mac.
+- BUILT - uBuilder.LoadQueue: a book, audio file or output with no path
+  (ExtractFilePath = '') = the queue file's folder + the name; a model
+  with no path = FModelsFolder + the name; a job naming NO model gets
+  FModelPath, the window's (as the drop box's JobOfPair). The log says
+  "N job(s) name their files without a path: taken from <folder>" and
+  "N job(s) name no model: given <model>" (or, none chosen: choose one,
+  click each job, Update job). A queue with whole paths loads as before.
+- MINE, NOT ASKED FOR IN THESE WORDS: the model's two rules (asked in
+  786, not answered - a queue for another machine cannot name its model
+  file's place).
+- KNOWN: the queue file is saved again after each job (SaveQueue) with
+  WHOLE paths - the folder is then that machine's; the report goes
+  beside the queue file (PublicRead-queue.md / .csv in the folder).
+- NOT COMPILED (no Delphi here; uBuilder is FMX - no stand-in either):
+  read through only. pasdoc_check and project_check 0 problems.
+- TO SEE: the folder of 787 copied to the Mac, Load... its
+  PublicRead-queue.json: the two log lines, a click on a job shows the
+  folder's files and the window's model, Run queue builds
+  <title>.epub in the folder.
+- STILL NOT TOLD: the list's place (notes\ or demos/PublicRead); the
+  PROBABLE text offered in 781; 783's three; 785's language.
+
+## Zip 789 (on top of zip 788): the queue's output is output/<the book's name>
+
+NO PACKAGE REBUILD (PublicRead and EpubBuilder). No .dproj. Files:
+demos/PublicRead/src/uPublicRead.pas, demos/PublicRead/README.md,
+demos/EpubBuilder/src/uBuilder.pas, demos/EpubBuilder/README.md,
+CLAUDE.md, archive/CLAUDE.026, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-13 18:38: "make the output the same name but in a
+  subfolder called output".
+- BUILT - PublicRead: a job's output is DIR\output\<the book's own file
+  name> ("A Christmas Carol (Gutenberg 46).epub" both), written in the
+  queue as "output/<name>" (a forward slash, for Windows and the Mac);
+  the folder is made (PUBLIC_OUTPUT_FOLDER). EpubBuilder:
+  uBuilder.QueueFilePath - a RELATIVE name (IsRelativePath; either slash
+  made the machine's) is under the queue file's folder; 788 took only
+  bare names. The build makes the output's folder itself (it did).
+- Here: PublicRead under Free Pascal - the queue's "output":
+  "output/A Christmas Carol (Gutenberg 46).epub", the folder there.
+  uBuilder NOT COMPILED (no Delphi; FMX): read through. pasdoc_check and
+  project_check 0 problems.
+- TO SEE: as 788's, the built books in the folder's output\.
+- STILL NOT TOLD: the list's place (notes\ or demos/PublicRead); the
+  PROBABLE text offered in 781; 783's three; 785's language.
+
+## The pointer notes of zips 558 - 766 (moved from the end of CLAUDE.md in zip 790)
+
+(Session 28's heading - the owner's aim of 04:15, the readers to one UI:
+moved to archive/CLAUDE.025 in zip 741.)
+
+(Zips 558 - 563 - this session's first six: no limit, the scrolling grid,
+the BookManager choice, a library's whole view, the library bar, the
+files looked for - moved to the archive in zip 569; what they
+decided is in `notes/ui-design.md`.)
+
+(Zips 564 - 570 - notes/ui-design.md begun, the kept copy played, the
+look's settings proposed, FFmpeg and "Connection: close", the
+narration's start, the spinner, the pad's steps: moved to
+the archive in zip 578.)
+
+(Zips 611 - 617 - the session 28 handover, the Controls page and the
+Intel Mac into "Next", the archive in numbered files: moved to the
+archive in zip 620.)
+
+(Zips 618 - 620 - the Mac's Big Picture start covered (618, seen
+working), the desktops tested, the Intel Mac waits: moved to the
+archive in zip 622.)
+
+(Zip 621 - Settings > Controls from one table, the keyboard page drawn:
+moved to the archive in zip 624.)
+
+(Zip 622 - the pad's Controls page, render_pad.py, art/pads/, the
+staging: moved to the archive in zip 625.)
+
+(Zip 623 - render_pad.py: the frame cut to the pad, the exact amber:
+moved to the archive in zip 627.)
+
+(Zip 624 - render_pad.py: the D-pad at rest: moved to the archive in
+zip 628.)
+
+(Zip 625 - render_pad.py: square to the view, equal margins, the D-pad
+cut along its diagonals: moved to the archive in zip 629.)
+
+(Zip 626 - notes/pad-renders.md, tools/pad_logo.py: moved to the archive
+in zip 630.)
+
+(Zip 627 - the reader's logo on the pads' centre button: moved to the
+archive in zip 631.)
+
+(Zip 628 - the Controls page's picture above the rows (uPadMenu's
+NextPictureHeight / PictureArea): moved to the archive in zip 632.)
+
+(Zip 629 - the Controls page: the Deck always its own controls: moved to
+the archive in zip 634.)
+
+(Zip 630 - render_pad.py: the readers' amber exact; the pads copied with
+a hand-copied build: moved to the archive in zip 635.)
+
+(Zip 631 - render_pad.py: the D-pad's arm only: moved to the archive in
+zip 636.)
+
+(Zips 632 - 635 - the menus' whole rows, the Controls page following a pad
+swap, the owner's three hints, the pad in use with several pads: moved to
+the archive in zip 637.)
+
+(Zip 636 - code-only linking, 1 of N: the Delphi BookManager takes
+readers' tickets - SEEN WORKING 2026-12-04 12:47 ("ticket":true once
+re-claimed; the owner's first run was an old shortcut's build): moved to
+the archive in zip 638.)
+
+(Zip 637 - the session 29 handover: moved to the archive in zip 639.)
+
+(Zips 638 - 641 - code-only linking, 2 - 3 of N: the reader's site
+account, the pairing by ticket, one way on the panel and one press on the
+site - SEEN WORKING with the Mac's and the Pi's BookManager; 640
+BookManager's Library tab - seen; 641 the Steam overlay's log line: moved
+to the archive in zip 645.)
+
+(Zips 642 - 646 - the Author order by one key, one cover per book
+across editions, "Private" and the library's title, ui-design.md caught
+up, the count a book once: moved to archive/CLAUDE.022 in zip 649.)
+
+(Zips 647 - 651 - the clock and the page's foot, Download / Remove on a
+desktop, the 80 % box and "Getting books from pi5", the NICKNAME (650),
+a desktop's download taken in: moved to archive/CLAUDE.022 at session
+30's handover.)
+
+(Zip 659 - the code review of BookManager's server, its nine findings
+mended - THE LIST IS notes/book-server.md 1 and 4: moved to
+archive/CLAUDE.022 in zip 661.)
+
+(Zips 660 - 662 - the review of the reader's side of the link (THE LIST
+IS notes/book-server.md 5 and 6), link 2 decided and its design
+(notes/Link-protocol.md 12), a reader of link 2 refuses a BookManager of
+link 1: moved to archive/CLAUDE.022 in zip 664.)
+
+(Zip 663 - the hint of 659's first compile: moved to archive/CLAUDE.022 in
+zip 666.)
+
+(Zip 664 - a downloaded open book moves to its file (SEEN WORKING 12:14), the
+covers' tooltips (not enough - 667): moved to archive/CLAUDE.022 in zip 668.)
+
+(Zip 665 - a drag scrolls a desktop build's library: moved to
+archive/CLAUDE.022 in zip 669.)
+
+(Zip 666 - ui-design.md is the readers'; the offered ideas gathered; the
+reader's README keys: moved to archive/CLAUDE.022 in zip 671.)
+
+(Zips 667 - 668 - no tooltips on the Deck (the hint text gone), the storage
+rule written: moved to archive/CLAUDE.022 in zip 671.)
+
+(Zips 669 - 672 - Settings > Storage (the places, limits, order, Clear the
+cache; a cached copy checked before use; the Cached marks), its compile
+errors (670: Winapi.Windows' FindClose), a paired BookManager asked where
+it was last reached (671), 671's compile errors (672): moved to
+archive/CLAUDE.022 in zip 673 - THEIR "TO SEE" LISTS ARE STILL OPEN:
+`grep -n "## Zip 669" archive/CLAUDE.022`.)
+
+(Zips 673 - 676 - Look on this network (the system's address dialog gone),
+its compile error, the link panel a row per BookManager, Storage's Other
+drives: moved to archive/CLAUDE.023 in zip 677 - their "TO SEE" lists are
+still open: `grep -n "## Zip 67" archive/CLAUDE.023`.)
+
+(Zips 677 - 680 - downloads and offers go where the storage places say
+(SEEN 14:00: a download went), the download's box takes the pad, cached
+copies go where the places say, an empty library is left for Private or
+Public: moved to archive/CLAUDE.023 in zip 682 - their "TO SEE" lists are
+still open there.)
+
+(Zips 681 - 684 - 679's compile error, Download to (SEEN 14:19), the last
+place first in it, a book downloaded to a drive removable (SEEN 14:25):
+moved to archive/CLAUDE.023 in zip 685.)
+
+(Zips 685 - 688 - This book > Move to... (685), for the open book too
+(686), no book open behind the library (687), ui-design.md caught up
+(688): moved to archive/CLAUDE.023 in zip 690 - their "TO SEE" lists are
+still open there.)
+
+(Zip 689 - a library with books always has a cover chosen: moved to
+archive/CLAUDE.023 in zip 690 - its "TO SEE" list is still open there.)
+
+(Zip 690 - link 2, 1 of N: the BookManager proves the pairing first -
+SEEN WORKING 2026-12-06 14:55 (the Mac proved, the Pi refused): moved to
+archive/CLAUDE.023 in zip 691.)
+
+(Zip 691 - an address that is not one is never taken (LinkAddressOk;
+the settings' managerHost / linkHosts checked when read): moved to
+archive/CLAUDE.023 in zip 692 - its "TO SEE" list is still open there.)
+
+(Zip 692 - link 2, 2 of N: calls carry proofs, the token is never sent -
+SEEN WORKING 2026-12-06 15:43 (listed, opened, cached, played; no 401):
+moved to archive/CLAUDE.023 in zip 693.)
+
+(Zips 693 - 694 - the version in BookManager's caption, BookManager's Log
+tab shows its own log (the owner chose "1"): moved to archive/CLAUDE.023
+in zip 695 - their "TO SEE" lists are still open there.)
+
+(Zip 695 - link 2, 3 of N: a pairing by ticket sends no token (the link
+site's ticket secret) - SEEN WORKING 2026-12-06 16:24: moved to
+archive/CLAUDE.023 in zip 696.)
+
+(Zip 696 - link 2 on every server, notes only (bookmanagerd = fpcBookManager
+26, SEEN WORKING 16:54): moved to archive/CLAUDE.023 in zip 697.)
+
+(Zip 697 - pairings kept by the BookManager's id; /pair takes the caller's
+id - SEEN 2026-12-06 17:12 (MONSTER's reader proved to the Mac's
+BookManager, both 697): moved to archive/CLAUDE.023 in zip 698 - its "TO
+SEE" list is still open there.)
+
+(Zip 698 - BookManager's calls to a reader and to Creator prove and sign
+(no Delphi program sends a token now): moved to archive/CLAUDE.023 in zip
+699 - NOT SEEN YET: its first try (17:27) met macOS's Local Network block
+(699); its "TO SEE" list is still open there.)
+
+(Zip 699 - BookManager says when macOS keeps it off the network: moved to
+archive/CLAUDE.023 in zip 700 - its "TO SEE" list is still open there;
+0.0.699 ran 17:34 - "Asking the device for its books...".)
+
+(Zip 700 - the Reader tab offers every library folder's books: moved to
+archive/CLAUDE.023 in zip 701. SEEN 2026-12-06 17:52 ("OK, worked that
+time": a book sent to MONSTER by the Reader tab - 698's signed calls
+too); the Deck (0.0.667 then) took an offer into Books beside the program
+but did not list it in Downloaded - updated by the Steam deploy of 700.)
+
+(Zip 701 - a pairing blocked by macOS says so: moved to archive/CLAUDE.023
+in zip 702. 2026-12-06 19:04 THE SHIELD (Android TV) PAIRED with link 2,
+53 books listed (Mac Mini 4, Pi5, its own).)
+
+(Zip 702 - the cache's copy waits for the sound and keeps to 20 MB/s:
+moved to archive/CLAUDE.023 in zip 703. SEEN 2026-12-06 19:13 on the
+Shield: "OK, that's better".)
+
+(Zip 703 - notes only: Reading modes written (ui-design 6b), the devices'
+checks - the Shield and the Pixel 10a passed link 2: moved to
+archive/CLAUDE.023 in zip 704.)
+
+(Zip 704 - notes only: Reading modes, the owner's answers: moved to
+archive/CLAUDE.023 in zip 705.)
+
+(Zip 705 - Reading modes, the first cut: moved to archive/CLAUDE.023 in zip
+706 - its "TO SEE" list is still open there; the owner 20:52: "Not bad at
+all for a first try - I like it", to try it in bed tonight ON THE SHIELD.)
+
+(Zip 706 - ui-design.md caught up with the session (Bedtime, the sound
+first, the devices' checks): moved to archive/CLAUDE.024 in zip 707.)
+
+(Zip 727 - the session 32 handover ("Next" 0 a: Android's menus in line
+with Steam's): moved to archive/CLAUDE.024 in zip 730.)
+
+(Zip 728 - a TV's page menu as Steam's (Library and Download book a
+phone's only): moved to archive/CLAUDE.024 in zip 731.)
+
+(Zips 729 - 730 - Back from a row's page to its caller (About, Books
+folders, Download to, Remove; a tap beside = Back), Settings > Look and
+Feel (one level of submenu in a submenu): moved to archive/CLAUDE.024 in
+zip 734 - their "TO SEE" lists are still open there.)
+
+(Zips 731 - 732 - Books folders into Settings, no Back rows in Settings
+and Look and Feel: moved to archive/CLAUDE.024 in zip 735 - their "TO
+SEE" lists are still open there.)
+
+(Zips 733 - 734 - "Look and Feel"; Reading (Speed, Text size, Reading
+mode) and no Back rows anywhere, Bedtime's Reading mode first: moved to
+archive/CLAUDE.024 in zip 736 - their "TO SEE" lists are still open
+there.)
+
+(Zip 735 - "Closing book" (CloseToLibrary, tmClose, CLOSE_DRAW_MS 60):
+moved to archive/CLAUDE.024 in zip 737 - its "TO SEE" list is still open
+there.)
+
+(Zip 736 - the covers known shown one by one in the library's order
+(FVeiled, tmSweep, SWEEP_MS 30), the title's words clear of the clock
+(lblLibTitleText): moved to archive/CLAUDE.024 in zip 737 - its "TO SEE"
+list is still open there.)
+
+(Zip 737 - a list that comes updates the covers where they are
+(UpdateCoversInPlace, tmStreamDraw 250 ms) - SEEN 14:10 "Far nicer"; the
+Fire TV Stick 0.0.737 (14:21 - 14:27): one drawing at a start, the update in
+place 210 ms, "Closing book" 1.7 s: moved to archive/CLAUDE.024 in zip 738.)
+
+(Zip 738 - the discovery port shared on a Mac (SO_REUSEPORT): moved to
+archive/CLAUDE.025 in zip 739 - it did not compile (739).)
+
+(Zip 739 - 738 mended: TIdUDPServer.OnBeforeBind - COMPILED; the reader
+0.0.739 at 15:07 still "NOT listening on UDP 47820" (BookManager's build
+then not known): moved to archive/CLAUDE.025 in zip 740.)
+
+(Zip 740 - BookManager's log a new file every 1 MB - SEEN 15:20
+"manager has reasonable log"; 739's port SEEN 15:20 "fixed": moved to
+archive/CLAUDE.025 in zip 741.)
+
+(Zip 741 - the session 33 handover: moved to archive/CLAUDE.025 in zip
+742.)
+
+(Zip 742 - notes/book-details.md, written up for a session of its own:
+moved to archive/CLAUDE.025 in zip 743.)
+
+(Zip 743 - notes/book-server.md, the two servers side by side again
+(bookmanagerd 29 against zip 742; 4.22 - 4.33 new): moved to
+archive/CLAUDE.025 in zip 744.)
+
+(Zip 744 - what the library lists and serves, book-server.md 4.22 - 4.24
+(the path opened is the one checked, no file that is a link, no dot
+names; NOT COMPILED): moved to archive/CLAUDE.025 in zip 745.)
+
+(Zip 745 - link 2's sessions, book-server.md 4.25 (unused ones counted
+apart, SessionUse; NOT COMPILED): moved to archive/CLAUDE.025 in zip
+746.)
+
+(Zip 746 - a ticket counted before the site is asked, a range's N,
+book-server.md 4.26 and 4.30 (NOT COMPILED): moved to archive/CLAUDE.025
+in zip 747.)
+
+(Zip 747 - BookManager.ini written beside itself and put in place in
+one step, book-server.md 4.28 (uManager.SaveSettings,
+uLink.LinkReplaceFile; NOT COMPILED): moved to archive/CLAUDE.025 in zip
+748.)
+
+(Zip 748 - tokens, codes and nonces from the system's random source,
+book-server.md 4.29 (uLink.LinkRandom; NOT COMPILED): moved to
+archive/CLAUDE.025 in zip 749.)
+
+(Zip 749 - BookManager's window counts, lists and sends what the server
+lists, book-server.md 4.24 (uLink.LinkIsBookFile, uManager; NOT
+COMPILED): moved to archive/CLAUDE.025 in zip 750.)
+
+(Zip 750 - a file's link on Windows, book-server.md 4.23
+(uLink.LinkIsFileLink: FindFirstFile, the reparse tag; NOT COMPILED), and
+4.27 DECIDED, NO - the owner 2026-12-08 03:23, who WILL BUILD ON WINDOWS:
+moved to archive/CLAUDE.025 in zip 751.)
+
+(Zip 751 - the settings file synced before it is put in place, a failed
+save tried again every half minute, book-server.md 4.28's rest
+(uLink.LinkReplaceFile / LinkFsync, uManager.FUnsaved; NOT COMPILED):
+moved to archive/CLAUDE.025 in zip 752.)
+
+(Zip 752 - the reader's /slice key from the system's random source,
+book-server.md 4.29's rest (uStreamBook: FKey := LinkNonce; NOT
+COMPILED): moved to archive/CLAUDE.025 in zip 753.)
+
+(Zip 753 - two notes split: book-server.md's 1a - 1i to
+notes/book-server-built.md, Link-protocol.md's section 10 to
+notes/Web-libraries.md, a stub in each place: moved to
+archive/CLAUDE.025 in zip 754. ITS "NINE THAT HAVE MET NO COMPILER" WAS
+WRONG - see zip 754.)
+
+(Zip 754 - notes only: zips 744 - 753 built and tested, the notes put
+right; "next" after a zip means it built and was right (a standing rule
+now): moved to archive/CLAUDE.025 in zip 755.)
+
+(Zip 755 - the debug log kept to its limit when it cannot be renamed
+(Windows: another program has it open - copied to .old and emptied in
+place, MoveToOld): moved to archive/CLAUDE.025 in zip 756 - its "TO SEE"
+list is still open there.)
+
+(Zip 756 - one log line per clip played no more (the Shield's 2.6 MB log,
+35 063 "clip N: shown" lines): moved to archive/CLAUDE.025 in zip 757 - its
+"TO SEE" list is still open there.)
+
+(Zip 757 - Bonjour asks every interface for a BookManager's address (the
+iPad, cabled to the Mac, never reached the Mac's) - SEEN 15:43 "All 54
+now": moved to archive/CLAUDE.025 in zip 758.)
+
+(Zip 758 - notes only: the iPad's basic check passed, its controls (the
+Controls page on touch, an iPad keyboard) parked as "Next" 0 a1: moved to
+archive/CLAUDE.025 in zip 759.)
+
+(Zip 759 - notes only: iOS waits for the Apple TV (the owner 15:59: "do
+them all at once"); 758's misplaced line put back: moved to
+archive/CLAUDE.025 in zip 760.)
+
+(Zip 760 - notes only: ui-design.md caught up and split into four parts
+(ui-design-1.md - -4.md, ui-design.md the index): moved to
+archive/CLAUDE.025 in zip 761.)
+
+(Zip 761 - a word-level book's first open faster under Free Pascal
+(SaveIndex's PathIndex, EpubClockValue - {$ifdef FPC}; FOR DELPHI, how
+to try them): moved to archive/CLAUDE.025 in zip 762 - its "FOR DELPHI"
+is still open there.)
+
+(Zip 762 - a first open on every core under Free Pascal (TEpubJobPool,
+EpubThreads, EpubCoreCount - {$ifdef FPC}; SEEN on the Pi 5 with fpcReader
+0.0.7: The Way of Kings' first open 15.0 s -> 4.2 s): moved to
+archive/CLAUDE.025 in zip 763 - its "EPUBUNUM UNDER DELPHI DOES NOT
+MULTI-CORE" is still open there and under "Later".)
+
+(Zip 763 - the link site's code at the top of its page (web/link/index.php;
+the complete redesign still OPEN): moved to archive/CLAUDE.025 in zip
+764.)
+
+(Zip 764 - Settings > Battery logging, developer mode (logs/battery.log a
+line a minute, fsync'd; Android) - SEEN on the Boox 17:20 - 17:40, 0.0.764:
+moved to archive/CLAUDE.025 in zip 765.)
+
+(Zip 765 - Highlight Off (huOff: nothing lit, nothing drawn for it; the
+page still follows); SEEN: reading along glides the page at every line:
+moved to archive/CLAUDE.025 in zip 766.)
+
+(Zip 766 - Follow reading: Scroll / Page turns (TEpubView.FollowPage,
+`followPage`, Reading's last row, View > Page turns): moved to
+archive/CLAUDE.025 in zip 767.)

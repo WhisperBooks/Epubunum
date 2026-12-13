@@ -941,7 +941,14 @@ and run later. Loading asks nothing, so it says what it did in the log: a
 job saved as done is not queued (the book is built),
 a job whose output is its own book, or whose output a job of the queue
 writes already, is left out; a job whose output is there already is added
-with a note that it will be replaced. Each build's log is kept beside its output as
+with a note that it will be replaced. A queue file made elsewhere - by
+PublicRead's `--download`, or a folder of books and their queue brought
+from another machine - may name its files WITHOUT A WHOLE PATH: a book,
+an audio file or an output named by a bare file name or a relative one
+(`output/Book.epub`, either slash) is under the queue file's own
+folder, a model named by a bare name (`ggml-large-v3-turbo.bin`) from the models
+folder, and a job that names no model gets the one chosen in the window
+(the log says how many). Each build's log is kept beside its output as
 `<output>.log` (Create's too), and the list shows each job's state, the
 time it took or why it failed.
 

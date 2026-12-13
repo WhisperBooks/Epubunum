@@ -99,12 +99,19 @@ PROJECTS = [
                 ("uRoute", "src\\uRoute.pas"), ("uTransfers", "src\\uTransfers.pas")],
          forms=[("uManager", "src\\uManager.pas", "frmManager")],
          search="src", depends=[], prebuild=True, icon="BookManager_Icon.ico"),
+    # PublicRead (owner, 2026-12-13): a console program - which books of a
+    # reading list LibriVox has recorded, their Project Gutenberg texts and
+    # Open Library records. Delphi's own HTTPS and JSON: no EpubUnum package.
+    dict(name="PublicRead", dir="demos\\PublicRead", kind="console", framework="None",
+         platforms=APP_PLATFORMS, default="Win64",
+         units=[("uVersion", "..\\common\\uVersion.pas"), ("uPublicRead", "src\\uPublicRead.pas")],
+         forms=[], search="src", depends=[]),
 ]
 
 # OWNER'S GROUP ORDER (tiers, as TWhisper's 1cac2e7): plain runtime packages,
 # FMX runtime packages, design packages, applications.
 GROUP_ORDER = ["EpubUnum", "EpubUnumFMX", "dclEpubUnumFMX", "EpubConsole", "EpubReader", "EpubBuilder",
-               "BookManager"]
+               "BookManager", "PublicRead"]
 
 # What the IDE's Project > Enable Skia adds to a .dproj (TSteamAPI's
 # gen_projects.py, as the IDE wrote it into VirtualGamepad.dproj): the SKIA

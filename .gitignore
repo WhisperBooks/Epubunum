@@ -69,3 +69,7 @@ art/remotes/render/
 art/pads/render/
 *.blend
 *.blend[0-9]*
+
+# PublicRead's results and the sites' answers it keeps (zip 778)
+PublicRead-results.json
+PublicRead-cache/

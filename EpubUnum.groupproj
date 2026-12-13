@@ -24,6 +24,9 @@
         <Projects Include="demos\BookManager\BookManager.dproj">
             <Dependencies/>
         </Projects>
+        <Projects Include="demos\PublicRead\PublicRead.dproj">
+            <Dependencies/>
+        </Projects>
     </ItemGroup>
     <ProjectExtensions>
         <Borland.Personality>Default.Personality.12</Borland.Personality>
@@ -95,14 +98,23 @@
     <Target Name="BookManager:Make">
         <MSBuild Projects="demos\BookManager\BookManager.dproj" Targets="Make"/>
     </Target>
+    <Target Name="PublicRead">
+        <MSBuild Projects="demos\PublicRead\PublicRead.dproj"/>
+    </Target>
+    <Target Name="PublicRead:Clean">
+        <MSBuild Projects="demos\PublicRead\PublicRead.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="PublicRead:Make">
+        <MSBuild Projects="demos\PublicRead\PublicRead.dproj" Targets="Make"/>
+    </Target>
     <Target Name="Build">
-        <CallTarget Targets="EpubUnum;EpubUnumFMX;dclEpubUnumFMX;EpubConsole;EpubReader;EpubBuilder;BookManager"/>
+        <CallTarget Targets="EpubUnum;EpubUnumFMX;dclEpubUnumFMX;EpubConsole;EpubReader;EpubBuilder;BookManager;PublicRead"/>
     </Target>
     <Target Name="Clean">
-        <CallTarget Targets="EpubUnum:Clean;EpubUnumFMX:Clean;dclEpubUnumFMX:Clean;EpubConsole:Clean;EpubReader:Clean;EpubBuilder:Clean;BookManager:Clean"/>
+        <CallTarget Targets="EpubUnum:Clean;EpubUnumFMX:Clean;dclEpubUnumFMX:Clean;EpubConsole:Clean;EpubReader:Clean;EpubBuilder:Clean;BookManager:Clean;PublicRead:Clean"/>
     </Target>
     <Target Name="Make">
-        <CallTarget Targets="EpubUnum:Make;EpubUnumFMX:Make;dclEpubUnumFMX:Make;EpubConsole:Make;EpubReader:Make;EpubBuilder:Make;BookManager:Make"/>
+        <CallTarget Targets="EpubUnum:Make;EpubUnumFMX:Make;dclEpubUnumFMX:Make;EpubConsole:Make;EpubReader:Make;EpubBuilder:Make;BookManager:Make;PublicRead:Make"/>
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
 </Project>
