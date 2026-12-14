@@ -1501,55 +1501,24 @@ beside /slice); the upload done (52 books listed 12:37): moved to
 archive/CLAUDE.027 in zip 801. NOT YET DEPLOYED when 801 was written - the
 owner was deploying it 12:58.)
 
-## Zip 801 (on top of zip 800): the pad menu makes a long list's rows as they come into view - Contents closed the reader on the Shield (ANR)
+## Zip 802 (on top of zip 801): notes/sentence-ends.md - "I.F." is not a sentence's end
 
-NO PACKAGE REBUILD (program units only: uPadMenu, uMain). No .dproj.
-Files: demos/EpubReader/src/uPadMenu.pas, demos/EpubReader/src/uMain.pas,
-CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md, demos/common/uVersion.pas.
-- THE OWNER 12:52: "it crashed the shield (older reader - no 800 yet)" -
-  0.0.756 (built 2026-12-08), Public's new 52 books. OUR LOG: all fine to
-  the end - the list (0.5 s), 50 books and covers read (64 s), War and
-  Peace opened (90 s; 368 documents, 568,449 words, 561,980 clips) and
-  played from R2 at about 16 MB/s while its 1.7 GB copy was kept; the
-  last line 12:51:03, no error. ANDROID'S LOG (logcat -b main,system,
-  events): 12:50:48 OK (the page's menu), Down, OK - THE CONTENTS (a TV's
-  page menu: Play, Contents, Reading ...) - then "ANR in
-  com.epubunum.reader ... Input dispatching timed out ... Waited 5003ms
-  for KeyEvent", the reader at 239% CPU (its main thread 93%), 12:51:05
-  "Force finishing activity". The crash buffer's "crash_dump helper
-  failed to exec" is Android's own (vold), not ours. NOT the library:
-  any book of a few hundred chapters would do it, from anywhere.
-- WHY: ShowContentsMenu gives TPadMenu.Show all 385 rows, and Show made
-  every row's controls (a rectangle, labels, a layout) ALIGNED TOP - each
-  new row realigns all before it - and measured every row's text with a
-  text layout of its own: seconds of main-thread work on the Shield. The
-  code was the same in 800: a newer build would have done the same.
-- NOW (the owner 12:58 "Thorough"): a list of more than VIRTUAL_ROWS (40)
-  rows keeps its items (FItems) and makes a row (BuildRow - the old loop's
-  body, unchanged but for where its values come from) only when it comes
-  near the view: about 45 at the Show (the selected one +- 22), then
-  BuildVisible from KeepVisible (every Move / Select) and from the scroll
-  box's OnViewportPositionChange (a finger's scroll), MAX_ROWS beyond the
-  view each side; rows once made are kept until the menu closes. Its rows
-  are ALIGNED HORIZONTAL at I x RowStep (they cannot be stacked from the
-  top when not all are made); a spacer under the last row gives the scroll
-  box its whole height. FRows / FValues are nil for a row not made: Paint,
-  SetValue (the value kept in FItems for later), RowClick skip them. A
-  short list is made whole as before (aligned Top). TextW measures with
-  ONE text layout (FMeasure) for every call. A table's columns (EpubBuilder's
-  leaderboards) are set in BuildRow as the old pass after the loop did.
-  uMain logs "contents: N row(s) shown in T ms".
-- NOT COMPILED. NOT KNOWN UNTIL IT RUNS: that TAlignLayout.Horizontal
-  rows take the scroll box's content width as Top's did, and the spacer
-  its content height; OnViewportPositionChange's signature (FMX.Layouts'
-  TPositionChangeEvent) as written; a touch scroll on a phone filling rows
-  in as it goes. EpubBuilder compiles uPadMenu too (its long lists - a
-  leaderboard of more than 40 - take the same path).
-- TO SEE: the Shield (adb install of a 0.0.801 build), War and Peace from
-  Public > OK > Contents: the list at once, "contents: 385 row(s) shown in
-  ... ms" in the log; Down held to the end and Up back (rows there all the
-  way, the selected one lit); a chapter chosen. Then a short menu (the
-  page's own) as before, and on the phone a long book's Contents scrolled
-  with a finger.
+NO PACKAGE REBUILD (notes only). No .dproj. Files: notes/sentence-ends.md
+(new), README.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- Written in ReaderWebOS's session (its zip 26), the owner 15:34:
+  "Write a epubunum note". He saw (15:03) "throughout his transfer to
+  I.F. to American government" split at "I.F." on the TV, and (15:08)
+  "Same problem" on Android. Zip 801's section moved to
+  archive/CLAUDE.027.
+- The note: EpubEndsSentence (lib/Epub.Layout.pas) as it is - 14
+  abbreviations, an initial; the change - A FULL STOP WITH A LOWER-CASE
+  WORD AFTER IT ENDS NO SENTENCE ("." only; the next word's opening
+  quotes passed over; a digit not lower case); EpubEndsSentence to take
+  the next word (ANext = '' as now), uMain.pas IsUnitStartOf to pass
+  B.Words[AWord].Text; ReaderWebOS's src/Sentence.ts has it, with 15
+  cases to match; a check that B.Words[].Text holds Creator's full stop
+  after the word's tag.
+- NOTHING CHANGED IN CODE: "To do (one zip)" in the note.
 
-Last number used: 801
+Last number used: 802
