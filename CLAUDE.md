@@ -570,15 +570,18 @@ session as I won't be able to use the dashboard for upload".
   three), 46 done by 10:13 (model ggml-large-v3-turbo; 2 min 36 s for
   Alice to 58 min 55 s for War and Peace), the last 8 running. Each is
   "<title> (Gutenberg N).epub", about the size of its audio.
-- WHAT GOES UP: 50 TITLES IN 52 JOBS - the owner LEAVES OUT Anna
+- WHAT GOES UP NOW: 49 TITLES IN 51 JOBS. WINNIE-THE-POOH WAITS (the
+  owner 2026-12-14 10:43: "Winnie the Pooh will be re-done in two
+  weeks" - Milne's text is free in the UK / EU from 1 January 2027):
+  not uploaded now, built again and put up then. STILL TO SETTLE FOR
+  IT: E. H. Shepard's pictures (he died 1976 - protected to the end of
+  2046) - look into Gutenberg 67098's EPUB before it is built again; a
+  no-images EPUB is the way round. The owner also LEAVES OUT Anna
   Karenina (10:16; the Dutch recording, Gutenberg 13214) and All Quiet on
   the Western Front (10:24; Gutenberg 75011: Remarque died 1970, the
   translator A. W. Wheen 1971 - free in the US since 2025, protected in
   the UK / EU to the end of 2040 / 2041). TOLD, NOT ANSWERED:
-  Winnie-the-Pooh (67098) - Milne died 1956 (UK / EU to the end of 2026),
-  E. H. Shepard 1976 (his pictures to the end of 2046; the EPUB fetched
-  is Gutenberg's WITH images - whether it has them NOT LOOKED AT; a
-  no-images EPUB offered); Heidi (1448) - the translator Marion Edwards'
+  Heidi (1448) - the translator Marion Edwards'
   dates not found; Monte Cristo (1184) - no translator named in the
   record. The other translations (Hapgood d. 1928, Garnett d. 1946, the
   Maudes d. 1938 / 1939) are past life + 70. NOT A LAWYER'S CLEARANCE:
@@ -766,8 +769,9 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 0 p. PUBLICREAD - THE UPLOAD TO R2 (the owner 2026-12-14 10:35: "I'll
    get this done in another session"; "PublicRead - where it stands"
    above has what, which 50 and where): read notes/Web-libraries.md and
-   the archive's zips 466 - 468, ASK how the first books went up and
-   whether Winnie-the-Pooh goes, then the tool and library.json. After
+   the archive's zips 466 - 468, ASK how the first books went up, then the tool
+   and library.json (Winnie-the-Pooh NOT in it: January 2027, built
+   again - its pictures looked at first). After
    it: the takedown page; his open six (the language first: it changes
    what is downloaded). SAID FOR LATER: "This will very
    likely change but this is a good starting point" (16:20); "the
@@ -1443,25 +1447,18 @@ in ReaderWebOS's session; the supporter status, the public library's
 cost on R2 / Workers; NOTHING BUILT): moved to archive/CLAUDE.027 in zip
 794.)
 
-## Zip 794 (on top of zip 793 = 43ff45a): PublicRead's handover refreshed - the upload to R2 is next
+(Zip 794 - PublicRead's handover refreshed, the upload to R2 is next
+(the owner 2026-12-14 10:35; the first block of "PublicRead - where it
+stands"): moved to archive/CLAUDE.027 in zip 795.)
+
+## Zip 795 (on top of zip 794): notes - Winnie-the-Pooh waits for January
 
 NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
 CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
 demos/common/uVersion.pas.
-- The owner 2026-12-14 10:35: "OH, refresh the handover - I'll get this
-  done in another session as I won't be able to use the dashboard for
-  upload".
-- "PublicRead - where it stands" has a new first block (the books built,
-  the 50 that go up and why two do not, where, the cost, the takedown
-  page, what is pushed), its "built and run", "to see" and "not run"
-  lines put right; "Next" 0 p is the upload.
-- SINCE 792, ASKED AND ANSWERED (2026-12-13 20:15 - 2026-12-14 10:33; no
-  zip): where the extra book information comes from (Open Library - the
-  weak one; none of it goes into the EPUBs or the queue); which titles
-  of his queue are not English (Anna Karenina alone; six are English
-  translations); the translations' rights (Project Gutenberg's catalogue
-  records' dates); R2's price (Cloudflare's pages) and the upload's time.
-- NOT DONE HERE: nothing uploaded, no tool chosen, library.json not
-  touched; the list still in two places (notes/ and demos/PublicRead).
+- The owner 2026-12-14 10:43: "Winnie the Pooh will be re-done in two
+  weeks". The handover's "what goes up" is 49 titles in 51 jobs now;
+  Pooh is built again and uploaded from 1 January 2027, Shepard's
+  pictures in Gutenberg's EPUB looked at first.
 
-Last number used: 794
+Last number used: 795

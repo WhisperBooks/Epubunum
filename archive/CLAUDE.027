@@ -103,3 +103,24 @@ archive/INDEX.md, demos/common/uVersion.pas.
   terms at volume, Samsung Checkout, the TV stores' fees).
 - NOTHING BUILT. The link site's supporter flag is Link-protocol.md's
   first, when it comes.
+
+## Zip 794 (on top of zip 793 = 43ff45a): PublicRead's handover refreshed - the upload to R2 is next
+
+NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-14 10:35: "OH, refresh the handover - I'll get this
+  done in another session as I won't be able to use the dashboard for
+  upload".
+- "PublicRead - where it stands" has a new first block (the books built,
+  the 50 that go up and why two do not, where, the cost, the takedown
+  page, what is pushed), its "built and run", "to see" and "not run"
+  lines put right; "Next" 0 p is the upload.
+- SINCE 792, ASKED AND ANSWERED (2026-12-13 20:15 - 2026-12-14 10:33; no
+  zip): where the extra book information comes from (Open Library - the
+  weak one; none of it goes into the EPUBs or the queue); which titles
+  of his queue are not English (Anna Karenina alone; six are English
+  translations); the translations' rights (Project Gutenberg's catalogue
+  records' dates); R2's price (Cloudflare's pages) and the upload's time.
+- NOT DONE HERE: nothing uploaded, no tool chosen, library.json not
+  touched; the list still in two places (notes/ and demos/PublicRead).
