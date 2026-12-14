@@ -15563,7 +15563,8 @@ begin
     Exit(True);
   if B.Words[AWord - 1].Document <> B.Words[AWord].Document then
     Exit(True);
-  if (AUnit <> UNIT_PARAGRAPH) and EpubEndsSentence(B.Words[AWord - 1].Text) then
+  // the word after decides "I.F. to" (one sentence) from "I.F. The" (two)
+  if (AUnit <> UNIT_PARAGRAPH) and EpubEndsSentence(B.Words[AWord - 1].Text, B.Words[AWord].Text) then
     Exit(True);
   if (AUnit = UNIT_PHRASE) and EndsPhrase(B.Words[AWord - 1].Text) then
     Exit(True);

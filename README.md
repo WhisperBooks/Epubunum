@@ -312,8 +312,9 @@ copies it too (made executable). Keep it LF and executable in git.
 - `notes/Windows-on-Arm.md` - Windows on Arm (Delphi's Arm64EC): what is
   known, the risks, and the tests, with `notes/Arm64ECProbe.dpr` (compiler
   symbols, Vulkan, CUDA, which DLLs load).
-- `notes/sentence-ends.md` - where a sentence ends: EpubEndsSentence,
-  and the change owed ("I.F." before a lower-case word is not an end).
+- `notes/sentence-ends.md` - where a sentence ends, the rule of every
+  reader: EpubEndsSentence ("I.F." before a lower-case word is not an
+  end, zip 803).
 - `notes/supporter-packs.md` - how EpubUnum pays its way: supporter
   status on the account (Steam supporter packs, Apple / Google tips, the
   website), the public library's cost, break-even, the stores' rules.

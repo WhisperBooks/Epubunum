@@ -273,9 +273,17 @@ function EpubResolvePath(const ABase, AHref: string): string;
 { True when word AWord (as the walker gives it, punctuation included) ends
   a sentence: its last character before closing quotes and brackets is
   '.', '!' or '?' - unless it is a common abbreviation ('Mr.', 'Dr.',
-  'St.', ...) or an initial ('J.'). A heuristic for stepping through a
-  book; a paragraph's end ends a sentence too, which the caller knows. }
-function EpubEndsSentence(const AWord: string): Boolean;
+  'St.', ...) or an initial ('J.'), or (zip 803) a full stop with a
+  lower-case word after it: "to I.F. to American" goes on, "for I.F. The
+  next day" ends ('!' and '?' end before any word: "'Help!' he cried").
+  A heuristic for stepping through a book; a paragraph's end ends a
+  sentence too, which the caller knows. The rule of every reader:
+  notes/sentence-ends.md.
+  @param(AWord  The word.)
+  @param(ANext  The word after it, '' when unknown: its opening quotes
+    and brackets are passed over; lower case = a letter that is not its
+    own upper case (a digit is not).) }
+function EpubEndsSentence(const AWord: string; const ANext: string = ''): Boolean;
 { Narrows AFirst .. ALast (character indexes into AText, from 1, ALast
   included) to the word without the punctuation around it: quotes,
   brackets, commas, stops, dashes ('whales,' -> 'whales', 'calm' + dash ->
@@ -436,7 +444,58 @@ begin
   ALast := L;
 end;
 
-function EpubEndsSentence(const AWord: string): Boolean;
+{ True when AWord, its opening quotes and brackets passed over, starts
+  with a lower-case letter (one that is not its own upper case). }
+function StartsLowerCase(const AWord: string): Boolean;
+var
+  I: Integer;
+  {$ifdef FPC}
+  N: Integer;
+  U: UnicodeString;
+  {$else}
+  C: string;
+  {$endif}
+begin
+  Result := False;
+  I := 1;
+  {$ifdef FPC}
+  // UTF-8: U+2018 / U+201C (E2 80 98 / 9C), U+00AB (C2 AB)
+  while I <= Length(AWord) do
+    if CharInSet(AWord[I], ['"', '''', '(', '[', '*']) then
+      Inc(I)
+    else if (I + 2 <= Length(AWord)) and (AWord[I] = #$E2) and (AWord[I + 1] = #$80) and
+      CharInSet(AWord[I + 2], [#$98, #$9C]) then
+      Inc(I, 3)
+    else if (I + 1 <= Length(AWord)) and (AWord[I] = #$C2) and (AWord[I + 1] = #$AB) then
+      Inc(I, 2)
+    else
+      Break;
+  if I > Length(AWord) then
+    Exit;
+  // the whole UTF-8 character
+  N := 1;
+  if Ord(AWord[I]) >= $F0 then
+    N := 4
+  else if Ord(AWord[I]) >= $E0 then
+    N := 3
+  else if Ord(AWord[I]) >= $C0 then
+    N := 2;
+  // beyond ASCII this needs a widestring manager and a UTF-8 locale
+  // (cwstring on Linux); the reader itself is built with Delphi
+  U := UTF8Decode(Copy(AWord, I, N));
+  Result := (U <> '') and (WideLowerCase(U) = U) and (WideUpperCase(U) <> U);
+  {$else}
+  while (I <= Length(AWord)) and (CharInSet(AWord[I], ['"', '''', '(', '[', '*']) or
+    (Ord(AWord[I]) = $2018) or (Ord(AWord[I]) = $201C) or (Ord(AWord[I]) = $AB)) do
+    Inc(I);
+  if I > Length(AWord) then
+    Exit;
+  C := Copy(AWord, I, 1);
+  Result := (AnsiLowerCase(C) = C) and (AnsiUpperCase(C) <> C);
+  {$endif}
+end;
+
+function EpubEndsSentence(const AWord: string; const ANext: string): Boolean;
 const
   { Abbreviations that end with a full stop inside a sentence. }
   ABBREVIATIONS: array[0..13] of string = ('mr.', 'mrs.', 'ms.', 'dr.', 'st.', 'jr.', 'sr.', 'mt.',
@@ -482,14 +541,43 @@ begin
   if AWord[N] = '.' then
   begin
     W := LowerCase(Copy(AWord, 1, N));
-    // an opening quote before an abbreviation: '"Mr.'
-    while (W <> '') and CharInSet(W[1], ['"', '''', '(', '[']) do
-      Delete(W, 1, 1);
+    // an opening quote before an abbreviation: '"Mr.', a curly one too
+    // (zip 803: a curly quote before "Mr." ended a sentence)
+    repeat
+      Stripped := False;
+      if (W <> '') and CharInSet(W[1], ['"', '''', '(', '[']) then
+      begin
+        Delete(W, 1, 1);
+        Stripped := True;
+      end;
+      {$ifdef FPC}
+      // UTF-8: U+2018 / U+201C (E2 80 98 / 9C), U+00AB (C2 AB)
+      if (Length(W) >= 3) and (W[1] = #$E2) and (W[2] = #$80) and CharInSet(W[3], [#$98, #$9C]) then
+      begin
+        Delete(W, 1, 3);
+        Stripped := True;
+      end
+      else if (Length(W) >= 2) and (W[1] = #$C2) and (W[2] = #$AB) then
+      begin
+        Delete(W, 1, 2);
+        Stripped := True;
+      end;
+      {$else}
+      if (W <> '') and ((Ord(W[1]) = $2018) or (Ord(W[1]) = $201C) or (Ord(W[1]) = $AB)) then
+      begin
+        Delete(W, 1, 1);
+        Stripped := True;
+      end;
+      {$endif}
+    until not Stripped;
     for I := 0 to High(ABBREVIATIONS) do
       if W = ABBREVIATIONS[I] then
         Exit;
     if (Length(W) = 2) and CharInSet(W[1], ['a'..'z']) then
       Exit;   // an initial: 'J.'
+    // a lower-case word after it: 'I.F. to', 'etc. and', 'e.g. the'
+    if StartsLowerCase(ANext) then
+      Exit;
   end;
   Result := True;
 end;
