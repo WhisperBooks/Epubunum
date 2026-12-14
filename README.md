@@ -1,405 +1,342 @@
-# ReaderWebOS
+# epubunum - EPUB books for Delphi (FMX)
 
-epubunum's reader for LG TVs (webOS): read-along books (EPUB 3 with media
-overlays) streamed from BookManager on the home network - the headless
-[fpcBookManager](https://github.com/WhisperBooks/fpcBookManager) or the
-Delphi BookManager - and later from the Public library, read aloud with
-each word lit as it is spoken.
+Reads EPUB 2 and EPUB 3 books - metadata, reading order, contents, cover,
+the text word by word, and **media overlays** (EPUB 3 synced audio) - and
+shows them with **`TEpubView`**, a page view drawn with Skia that
+highlights the words as they are read. It is the base of the WhisperBooks
+reader (the end-user application) and of the tools that make synced books
+(TWhisper aligns a narration with a book's text through it).
 
-The other readers: one Delphi program in
-[WhisperBooks/Epubunum](https://github.com/WhisperBooks/Epubunum)
-(desktops, Steam Deck, Android, iPhone and iPad), Swift on the Apple TV
-(ReaderTVOS) and React Native on Vega Fire TV sticks
-([ReaderVega](https://github.com/WhisperBooks/ReaderVega)). An LG TV runs
-none of them: its apps are WEB APPS - HTML, CSS and JavaScript in a
-package - so this one is a web page, and it talks to BookManager as the
-others do: Epubunum's `notes/Link-protocol.md`, link 2 from the start.
+**Delphi with Skia, Free Pascal without.** `lib/` (everything but
+rendering) compiles with both; `fmx/` - the components and the Skia view -
+is Delphi. A Free Pascal / Lazarus program reads books, text and media
+overlays the same way and would draw the layout model with its own view.
 
-## Status
+- `lib/` - framework-free units:
+  - `Epub.Zip` - the ZIP container: reading, and writing with the
+    `mimetype` entry first and stored.
+  - `Epub.Xml` - a tolerant XML / XHTML parser (EPUB 2 books carry HTML
+    habits: `&nbsp;`, unclosed `<br>`, stray end tags).
+  - `Epub.Css` - the part of CSS a reflowing reader needs (italic, bold,
+    small caps, alignment, indent, margins, size, display: none, ...).
+  - `Epub.Layout` - one walker per document: the **words** (with element
+    ids and roles) and, for a renderer, the **blocks** (paragraphs,
+    headings, list items, table cells, preformatted text, pictures, rules)
+    with styled runs and the character span of every word.
+  - `Epub.Book` - `TEpubBook`: package, spine, contents (EPUB 3 nav,
+    EPUB 2 NCX), cover, text, media overlays, copy-protection refusal.
+  - `Epub.Writer` - `TEpubWriter`: a copy of a book with **media overlays
+    written** from timed words (what TWhisper makes synced books with).
+  - `Epub.Mobi` - a DRM-free **MOBI** (Mobipocket / Kindle, the old
+    MOBI 6 text) written as an EPUB 3 that `TEpubBook` reads; copy-
+    protected books are refused, never decrypted.
+  - `Epub.Components` - `TCustomEpub`, the base of the component.
+- `fmx/` - `TEpubUnum` (the book), `TEpubView` (Skia page view) and their
+  design-time registration (palette page "epubunum").
+- `demos/EpubReader` - the reader (FMX, Skia): contents, pages, play with
+  highlighting; its sound is TFFMpegAPI's player (FFmpeg streamed to
+  WASAPI / PulseAudio), so the reader also needs TFFMpegAPI installed.
+- `demos/EpubConsole` - console demo and smoke test.
+- `demos/EpubBuilder` - makes a read-along EPUB from an EPUB and its audio
+  files (TWhisper transcribes and aligns; needs TWhisper installed too).
+- `demos/PublicRead` - a console program: which books of a reading list
+  LibriVox has recorded, their Project Gutenberg texts and Open Library
+  records (needs none of the packages).
 
-**The reader's first steps (zips 04 - 07).** It starts on the TV as the
-reader now (run there 2026-12-12: three BookManagers paired from the TV,
-67 books in one list): it keeps its BookManagers between starts, finds them on the
-network, pairs by the 6-digit code, has each prove the pairing (link 2)
-at every start and lists their books. THE LIBRARY READS ITS BOOKS (zip
-07, run on the TV 2026-12-13: 67 books read in 7 s the first time, none
-at the next start): each book's title and author come from the book
-itself, are kept on the TV, and a book that several BookManagers have
-is ONE entry. THE LIBRARY IS A GRID OF COVERS (zip 08, run on the TV:
-the covers are kept there between starts). A BOOK OPENS ON ITS PAGE
-(zip 09, run on the TV), at the place it was left - its text, stepped
-through by paragraph and by sentence; the text's size is set in the
-page's menu (zip 10). SINCE ZIP 11 (not run on a TV yet) THE BOOK IS
-READ ALOUD, the word being spoken lit (run on the TV: it plays, and a
-Bluetooth headset's Play / Pause works; it read for eight hours
-unbroken). The page's menu has the book's Contents and what is lit
-(zip 13). SINCE ZIP 14 (not run on a TV yet): BEDTIME - every button
-only marks the place, for whoever falls asleep listening - and Recall.
-Still to come: the Public library (`CLAUDE.md`, "Next"). THE TV'S
-SCREEN SAVER comes over a page after 30 minutes without a key (the
-sound goes on; any key brings the page back): LG gives an app no way
-to stop it - three tries (a moving frame, the sound as a video, a
-silent video beside it) all failed (zip 18). SINCE ZIP 19: Settings >
-KEEP THE SCREEN ON - every 28 minutes without a key, while a book
-plays, the book pauses at a sentence's end for 80 ms of video hidden
-under the page (LG: a full-screen video starting resets the count),
-then plays on from the next sentence. SEEN ON
-HIS TV (0.0.19): 84 minutes without a key, three refreshes, no screen
-saver; hidden (0.0.22) and 80 ms long (0.0.24) seen to do as well.
-ON BY DEFAULT since zip 20; not reading - the screen saver as always. THERE IS NO READING SPEED: this TV plays any
-speed but its own without sound.
+## The book (`TEpubBook`)
 
-**The probe (zips 01 - 03)** is still in the package, behind the
-reader's Menu: the small app that asked the TV the questions the reader
-hangs on. It ran three times on an LG TV of 2023 (2026-12-12): three
-bookmanagerd found, one paired by its code and proved (link 2), books
-listed and read by signed calls, narration played from `/slice` and
-from the Public library - WITH NO CHANGE TO BOOKMANAGER: that TV does
-not hold a packaged app to a browser's cross-origin rules. What it also
-said: the player's clock moves in 0.2 s steps, and A SPEED OTHER THAN 1
-PLAYS NO SOUND there. `notes/webOS.md` section 9 has everything.
+```pascal
+Book := TEpubBook.Create('book.epub');      // EEpubError when not an EPUB / protected
+// or, for a list of books (title, creators, cover; no timings, much faster):
+// Book := TEpubBook.CreateHeader('book.epub');
+// or, to open a long book quickly a second time: Book.SaveIndex(Stream) once,
+// then TEpubBook.CreateIndexed('book.epub', Stream) - words and clips come from
+// the index, not from the book's XML (Book.FromIndex says whether it fitted)
+try
+  WriteLn(Book.Title, ' by ', Book.Creators.CommaText);
+  for I := 0 to High(Book.Toc) do            // contents
+    WriteLn(Book.Toc[I].Title);
+  for I := 0 to Book.WordCount - 1 do        // the text, word by word
+    if Book.Words[I].Role = ewrBody then ...
+  C := Book.ClipAt('OEBPS/audio/ch1.m4a', 12.5);   // what is read at 12.5 s
+  if Book.ClipWords(C, First, Last) then ...       // its words
+finally
+  Book.Free;
+end;
+```
 
-| Folder | What it is |
-|---|---|
-| `src/` | THE READER, in TypeScript: `main.ts` (the start), `Servers.ts` (the BookManagers known, asked all the time), `Link.ts` (link 2 as a reader speaks it), `Sha256.ts`, `Http.ts`, `Store.ts` (what is kept), `Tv.ts` (the TV's own services), `Log.ts`, `LogSend.ts`; THE BOOKS: `Books.ts` (each listed book's package read once and kept), `Covers.ts` (each cover read, made small and kept), `Book.ts` (an open book: its chapters, its place - ReaderVega's), `Sound.ts` (the book's sound: the page's one audio element), `Shelf.ts` (one entry for one book across BookManagers), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts`, `Slice.ts` (an EPUB read by ranges - ReaderVega's sources); and the screens: `Ui.ts` (layers, the remote's keys, the pointer), `Library.ts`, `Page.ts` (the open book), `LinkPanel.ts`, `PadBox.ts`, `Box.ts`, `MenuBox.ts` |
-| `app/` | the app as it is packaged: `appinfo.json`, `index.html` (the reader - its script `js/reader.js` is BUILT from `src/`, not tracked), `css/reader.css`, `probe.html` with `js/*.js` and `css/probe.css` (the probe, plain ES5 scripts), the icons |
-| `tools/` | `build.js` - builds `app/js/reader.js`; `tv.js` - builds, packages, installs, starts, shows the log; `check.js` - what is checked before a delivery; `logcatch.js` - takes the TV's log on the computer; `make_icons.py` - draws the icons |
-| `notes/` | `webOS.md` - the platform: LG's own pages, and what the TV itself said |
+- **Words** keep their document, the innermost element id around them and
+  a **role**: body, heading, caption, note, table, preformatted, nav. Roles
+  come from markup only - `epub:type`, ARIA roles (`doc-endnotes`, ...) and
+  class names containing `caption`, `footnote`, `endnote` or `note` - never
+  from the words. An aligner leaves captions and notes out of what it
+  expects to hear (Hobbit: 509 fewer unspoken words, the same exact matches).
+- **Media overlays**: `Clips` (text element, audio file, clip begin / end),
+  `ClipAt`, `ClipWords`, `AudioFiles`, `ActiveClass`, `MediaDuration`.
+- **Audio chapter marks** (books written by `TEpubWriter` with
+  `AddAudioChapter`): `AudioChapters` (title, audio file, start) and
+  `AudioChapterWords` (the first word read at each mark).
+- **Books that are not files of a path**: `Epub.Zip`'s
+  `EpubStreamOpener`, when set, gives `TEpubZipReader` a stream for a
+  book's name (EpubReader on Android reads the books of the folders the
+  user chose from the handle Android opened).
+- **Laid-out documents kept**: `TEpubBook.LayoutCache` (a file name
+  without extension) has `DocumentLayout` keep each document's layout
+  (`TEpubDocLayout.SaveToStream`) and read it back next time
+  (`CreateFromStream`) for this book as it is - no parse, no walk.
+- **Layout for a renderer**: `DocumentLayout(Doc)` gives the blocks with
+  their runs and word spans; `BlockOfWord` finds a word's block. Character
+  offsets are 0-based UTF-16 (what Skia's paragraph ranges use).
+- **Copy protection**: `META-INF/encryption.xml` naming anything but font
+  obfuscation, `META-INF/rights.xml` (Adobe) or `META-INF/sinf.xml` (Apple
+  FairPlay) - the book is refused with a message. Nothing is ever decrypted.
 
-THE BUILD: the reader is TypeScript, bundled by esbuild into ONE classic
-script (a packaged webOS app cannot load module scripts) written for
-Chromium 68 and later - webOS TV 5.x, LG's TVs of 2020, and newer. Only
-the owner's TV (Chromium 108) has run it.
+## Writing media overlays (`TEpubWriter`)
 
-## Once: the computer
+The caller gives, for each word it heard, the word's index in
+`Book.Words`, the audio file and the clip's start and end. Matching a
+transcript to the book's words is the caller's job (TWhisper's): the
+writer takes word indexes only, so they always agree with the reader's.
 
-Node.js 20 or later, with npm (LG's page still names Node 14 - 16; the
-tools' own package refuses anything below 20 - seen working: 22). On
-Windows:
+```pascal
+W := TEpubWriter.Create(Book);                // Book stays open while saving
+try
+  A := W.AddAudioFile('narration.m4a');       // copied into the book (stored)
+  // or A := W.AddBookAudio('OEBPS/audio/ch1.mp4');   audio already inside
+  for I := 0 to High(Heard) do
+    W.AddWord(Heard[I].Word, A, Heard[I].Start, Heard[I].Stop);
+  W.Level := eolWord;                         // default; eolBlock = a clip per paragraph
+  W.Narrator := 'A. Narrator';
+  W.SaveToFile('book-synced.epub');           // never over the book itself
+  WriteLn(W.Report.Clips, ' clips, ', W.Report.Skipped, ' words left out');
+finally
+  W.Free;
+end;
+```
 
-    winget install OpenJS.NodeJS.22
+`SaveToFile` writes to `book-synced.epub.tmp` and gives the book its name
+only when it is complete: an error leaves a file that was there before
+untouched, and no half written one.
 
-and a NEW terminal after it. Then LG's command-line tools:
+- **Word level** (default): every timed word gets `<span id="eu-wN">`
+  (a word already alone in an element with an id keeps that id, so writing
+  a book again adds nothing); **block level**: the paragraph, heading or
+  list item gets an id and one clip covers its words.
+- Only **inserted**: the documents keep every byte of their markup,
+  comments and entities. Each tagged document is **checked** before it is
+  written: parsed and laid out again it must give the same words, and every
+  new id must hold exactly its word.
+- One SMIL file per document, in document order; the package gets the
+  SMIL and audio items, `media-overlay`, `media:duration` (each overlay and
+  the total), `media:active-class`, `media:narrator`, `dcterms:modified`.
+  A document's overlay is replaced as a whole; documents without timed
+  words, and every other file, are copied unchanged (not even unpacked).
+- A book without an active class gets a small style sheet with a
+  highlight rule, so other readers show the highlight too.
+- **Marked as made here**: `<meta name="epubunum:writer" content="...">`
+  in the package (`WrittenBy`, default `EpubUnum`; EpubBuilder and
+  EpubConsole write their names). `TEpubBook.WrittenBy` reads it back, so a
+  program can tell a book it already made (EpubBuilder warns before
+  building from one).
+- **Audio chapter marks** (`AddAudioChapter(Title, Audio, Start)`): an
+  audiobook's chapters, written to `epubunum-audio-chapters.xml` (manifest
+  id `eu-audio-chapters`, epubunum's own format - other readers ignore
+  it). They mark places in the audio, not the text, so they survive any
+  re-alignment.
+- **Differences** (`AddDifference(Kind, Audio, Start, Words, Heard)`):
+  where the text and the narration disagree - text not read (`edkText`)
+  and narration not in the text (`edkAudio`, with what was heard) - in
+  `epubunum-differences.xml` (manifest id `eu-differences`, the same kind
+  of file: outside the spine, other readers and older ones ignore it).
+  Each place is an audio file and a time; `TEpubBook.Differences` reads
+  them and `DifferenceWords` gives each one's word (the word before the
+  extra narration, the first word of the text not read).
+- **EPUB 2 books become EPUB 3** (overlays are EPUB 3 only): version 3.0,
+  a nav document made from the NCX, `opf:role` / `opf:file-as` turned into
+  `refines` metadata, extra `dc:date` dropped, the HTML5 doctype with named
+  entities as character references.
+- Audio: MP3 or AAC in MP4 (what every EPUB 3 reader must play); other
+  types are written with a warning in `Report.Warnings`.
+- Checked with epubcheck 5.2.1: Moby-Dick (IDPF sample) with every one of
+  its 212,881 words timed, 142 overlays - no errors, no warnings.
 
-    npm install -g @webos-tools/cli
-    ares -V
+## The view (`TEpubView`)
 
-**Windows PowerShell** may answer `npm` - and every `ares-...` command -
-with "running scripts is disabled on this system". Either allow your own
-user's scripts, once:
+Link it to a `TEpubUnum` (`Epub` property), call `ShowDocument` or
+`ShowFragment`; `Highlight(First, Last)` + `ScrollToWord` follow the
+narration (`HighlightUnit(First, Last)` adds a second, paler highlight
+under it in `UnitHighlightColor` - the phrase or sentence being read,
+the word standing out over it); `OnWordClick` gives the word under a click. Text size, line
+height, paragraph spacing, page margin and colours are properties. It lays out
+each block with Skia's paragraph engine (`TSkParagraph`) and draws the
+highlight from the paragraph's range rectangles. Only the blocks near the
+view are laid out - the rest of the document is estimated and laid out as
+it comes near, without the text on the screen moving - so a long chapter
+shows its first page as fast as a short one; `ContentHeight` is therefore
+an estimate until the whole document has been seen, and `LaidOutBlocks`
+says how many blocks are laid out so far. Scrolled on past an end of
+the document (a drag, the wheel, keys, `Page`, `ScrollBy`), the view
+calls `OnEdge`, and the program shows the next or the previous document
+(EpubReader: the whole book can be scrolled through without the sound).
+A quick drag glides on when the finger lets go, slowing to a stop - the
+faster the flick, the farther (`Fling`, default on); it stops at the
+document's ends, at a touch, and when the program moves the page.
+`ShowProgress` adds a
+strip under the text with how far through the book the view is
+(`Progress`, by words - the text size does not change it); `FooterLeft`
+and `FooterRight` put words either side of the percentage in it, cut
+with "..." where they would reach it (EpubReader: the book's title and
+author, and the time).
+`ChapterBreaks` (book word indexes) draws a short centred rule, with room
+around it, above the paragraphs that start chapters the book itself does
+not mark (EpubReader: an audiobook's chapters). When the component opens
+another book the view notices (`TEpubUnum.BookSerial`): it draws an empty
+page until `ShowDocument` is called for the new book, and never the old
+book's text. A picture that cannot be read is left out; the text goes on.
 
-    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+**Skia:** `TEpubView` derives from `TSkCustomControl` and draws with Skia
+whatever FMX's own canvas is. Enable Skia (Project > Enable Skia) on
+`EpubUnumFMX` and on any program that uses the view: the IDE adds Skia and
+deploys its library (`sk4d.dll`, `libsk4d.so`, ...). In a program, **do not
+keep the `GlobalUseSkia := True;` line** the IDE writes into the .dpr (see
+EpubReader).
 
-or use a Command Prompt, which has no such rule.
+The layout model is renderer-neutral: a VCL, LCL or web-view renderer
+would draw the same blocks.
 
-## Once: the TV
+## Packages and demos
 
-LG's page: "App Testing with Developer Mode App"
-(webostv.developer.lge.com, Develop > Getting Started).
+`EpubUnum.groupproj` builds, in order:
 
-1. An LG developer account: sign in at https://webostv.developer.lge.com
-   to see that you have one (or make one there).
-2. On the TV, in the LG Content Store, find **Developer Mode** and
-   install it. Open it and sign in with that account.
-3. **Dev Mode Status** on - the TV restarts. Open Developer Mode again:
-   **Key Server** on. The app shows the TV's address (both, when it has
-   a cable and Wi-Fi: take the cable's) and, at the bottom left, a
-   6-character passphrase.
-4. On the computer, TV-ADDRESS being that address:
+1. `packages/EpubUnum` - runtime, rtl only: all of `lib/`.
+2. `packages/EpubUnumFMX` - runtime: `TEpubUnum`, `TEpubView` (Skia).
+3. `packages/dclEpubUnumFMX` - design time (Win32 / Win64): registers both.
+4. `demos/EpubConsole`
+5. `demos/EpubReader`
+6. `demos/EpubBuilder`
+7. `demos/BookManager` - EpubBuilder's companion on another computer:
+   send it books, audio and pictures (drop them on the window), fetch
+   the books it made, follow its progress and log.
+8. `demos/PublicRead` - for every book of a reading list: its LibriVox
+   recordings, their downloads, the Project Gutenberg texts and the Open
+   Library record (a console program; its README has the usage).
 
-       ares-setup-device -a tv -i "username=prisoner" -i "host=TV-ADDRESS" -i "port=9922"
-       ares-setup-device -f tv
-       ares-novacom --device tv --getkey
+The demos use the runtime packages' DCUs from Delphi's Dcp folder, as any
+user project would, so build the packages first. Install `dclEpubUnumFMX`.
+EpubBuilder also uses TWhisper's runtime package `WhisperAPI` (which needs
+TFFMpegAPI's `FFmpegAPI`): build TWhisper's packages before it.
+BookManager needs none of these (only Indy, which comes with Delphi).
+PublicRead needs none either (Delphi's own HTTPS and JSON).
 
-   `prisoner` is the name LG gives the account on every TV - not yours
-   to choose. The last line asks for the passphrase - as the app shows
-   it, capitals matter. Then
+Platforms: Win32 / Win64, macOS (x64, ARM), Linux64, Android64 for the
+packages; the demos are desktop. iOS can follow (pure Pascal).
 
-       ares-device --system-info --device tv
+## Redistributables (deploying the programs)
 
-   answers with the TV's model and its `sdkVersion`.
+EpubReader and EpubBuilder need whisper.cpp's libraries (built by
+whisper-dev; the reader does not) and FFmpeg's (built by ffmpeg-dev) at
+run time. `tools/redist.sh` (Linux, macOS) and `tools\redist.bat`
+(Windows) collect both sets into `redistributable_bin/<platform>/` and
+deploy them next to a built program, or into a macOS app's
+`Contents/Frameworks` - see `redistributable_bin/README.md`.
 
-**"Failed to get ssh private key"** from the third line: the Key Server
-was not on. It hands the key out on port 9991 (the webOS homebrew
-project's word, and seen: closed while Key Server was off), the tools
-talk to the TV on 9922. In PowerShell:
+```
+tools/redist.sh collect ../whisper-dev ../ffmpeg-dev
+```
 
-    Test-NetConnection TV-ADDRESS -Port 9991
-    Test-NetConnection TV-ADDRESS -Port 9922
+```
+tools/redist.sh deploy Linux64 demos/EpubBuilder/Linux64/Release
+```
 
-`TcpTestSucceeded : True` for 9922 and `False` for 9991 = switch Key
-Server on in the app, leave the app open, and ask for the key again.
-To give the entry another address: `ares-setup-device -m tv -i
-"host=TV-ADDRESS"`.
+## Steam builds
 
-**Developer Mode runs out.** The app shows the time left ("Remain
-Session"); **EXTEND** gives more, while there is still some. If it runs
-out and the TV restarts, Developer Mode goes off and THE APPS INSTALLED
-WITH IT ARE REMOVED - sign in, switch it on and install again.
+EpubReader and EpubBuilder can be built for Steam (AppIDs 5639840 and
+5639910, `STEAM_APP_ID` in each `.dpr`). To make a Steam build, choose its
+configuration in the IDE. The rest of each program is the same:
 
-## Once: this repository
+| Configuration | Parent | Steam |
+|---|---|---|
+| Debug, Release | - | none: TSteamAPI is not needed at all |
+| **SteamDebug** | Debug | started with the AppID from the environment (no `steam_appid.txt`, no relaunch): run from the IDE with Steam running |
+| **Steam** | Release | started outside Steam, the program ends and Steam launches it (Steam starts first if needed) |
 
-In the repository's root, once - and again whenever a zip's summary says
-`package.json` changed:
+Both define `STEAMBUILD`. All the Steam code is in `demos/common/uSteam.pas`
+and compiles to nothing without that define. When Steam cannot be started,
+the program carries on without it and says so in its log; neither program
+uses a Steam feature yet. A Steam build needs:
 
-    npm install
+- TSteamAPI's runtime packages `Steamworks` and `SteamworksFMX`, built for
+  the platform (their units come from Delphi's Dcp folder, as epubunum's
+  do). See TSteamAPI's `docs/Install-Delphi.md`.
+- The Steam library in `redistributable_bin/steam/` (see
+  `redistributable_bin/README.md`). The Win64 build copies it next to the
+  .exe; Deploy puts it next to the Linux program or into the Mac bundle.
 
-It fetches the build's three tools (esbuild, TypeScript, acorn) into
-`node_modules/` (not tracked).
+Every Win64 build also copies the program's other libraries next to it
+(`tools\postbuild.bat`): FFmpeg for EpubReader; for EpubBuilder,
+whisper.cpp with the CPU and Vulkan backends in the Steam configurations
+(CUDA and ROCm are to be free DLC) and every backend in Debug / Release.
+On macOS `tools/redist.sh deploy` gives EpubBuilder the CPU and Metal
+backends.
 
-## Each time: build, install, start, read the log
+## SteamOS, Linux and Proton
 
-In the repository's root:
+Both programs carry TSteamAPI's platform fixes (see
+`demos/EpubReader/README.md`): GTK made global in Steam's Linux runtime
+(`FmxLinuxGtkGlobal`), the ICU launcher script for SteamOS
+(`EpubReader.sh`, `EpubBuilder.sh` - identical but for the name; each
+starts the program it is named after), the Wine canvas switch for a
+Windows build under Proton (`FmxWineCanvas`), and on Linux a menu bar
+drawn by FMX instead of GTK's (which shows only first letters).
 
-    npm run tv
+The launcher has one addition of ours: Skia crashes with Steam Linux
+Runtime 3's FreeType (2.10.4), so the programs ship FreeType 2.11.1 next
+to them (`tools/redist.sh collect` fetches it from an Ubuntu 22.04
+container) and the script puts their folder first on `LD_LIBRARY_PATH`
+when it is there.
 
-That builds the reader, packages `app/` into `build/` (not tracked),
-installs the package on the TV named `tv`, starts it - and then stays,
-showing the TV's log as the reader writes it (below), UNTIL THE READER
-IS LEFT BY ITS MENU'S EXIT (or Ctrl+C; leaving by the Home key only
-hides the reader, which can then say nothing).
-The app is on the TV's home row as "epubunum".
+On Linux the **launcher script is what Steam starts**: set each app's
+Linux launch command on the Steamworks site to `EpubReader.sh` /
+`EpubBuilder.sh`, not the program. Delphi's Deploy puts the script next
+to the program in every configuration, and `tools/redist.sh deploy`
+copies it too (made executable). Keep it LF and executable in git.
 
-The steps one by one, when one of them is wanted alone:
+## Layout
 
-    npm run build
-    ares-package --no-minify app -o build
-    ares-install --device tv build/com.epubunum.reader_0.0.4_all.ipk
-    ares-launch --device tv com.epubunum.reader
+- `lib/Epub.inc` - compiler and platform defines.
+- `redistributable_bin/` - the libraries the programs need, per platform
+  (not tracked; `tools/redist.sh` / `redist.bat` fill and deploy them).
+- `notes/Building-distributions.md` - step by step from fresh clones:
+  building, collecting and deploying every library and file, for every
+  platform, and the Steam depots.
+- `notes/Windows-on-Arm.md` - Windows on Arm (Delphi's Arm64EC): what is
+  known, the risks, and the tests, with `notes/Arm64ECProbe.dpr` (compiler
+  symbols, Vulkan, CUDA, which DLLs load).
+- `notes/supporter-packs.md` - how EpubUnum pays its way: supporter
+  status on the account (Steam supporter packs, Apple / Google tips, the
+  website), the public library's cost, break-even, the stores' rules.
+- `tools/gen_projects.py` - generates the .dproj files and the groupproj
+  (missing files only; `--force` rewrites them). Once the IDE has saved a
+  file, the IDE's version is authoritative.
 
-(the number in the file's name is the zip's; `npm run pack` is the first
-two). To end the app from the computer, and to take it off the TV:
+## Versions
 
-    ares-launch --device tv --close com.epubunum.reader
-    ares-install --device tv --remove com.epubunum.reader
+The programs' version is major.minor.build (`demos/common/uVersion.pas`):
+the build is the number of the change set that last changed the
+repository, an integer - versions are compared part by part as numbers
+(0.0.99 before 0.0.343). Major and minor go up when a release is
+declared. The debug logs' first lines and EpubReader's About show it.
 
-### The TV's log on the computer
+## Checks before delivery
 
-ONCE: with `npm run tv` (or `npm run log`) running, it prints this
-computer's addresses (Windows asks once whether Node may be reached
-from the network: yes, on private networks). On the TV: **Menu >
-Settings > Send the log to a computer**, one of those addresses on the
-pad, OK. (A TV that sent the probe's log there before knows the address
-already.)
+```
+python3 tools/pasdoc_check.py      # every declaration documented, ASCII, hygiene
+python3 tools/project_check.py     # projects, packages and build order agree
+```
 
-FROM THEN ON the reader remembers the computer: at every start it asks
-it once, and when it listens, every line of the log goes there as it is
-written - printed in that window and written to `reader.txt` (not
-tracked). A new start begins the file anew AND KEEPS THE LAST ONE in
-`logs/` as `reader-<its start>.txt` (the newest 50; zip 22). When nothing listens,
-nothing is sent. So nothing has to be waiting before the TV is started:
-`npm run tv` listens by itself, and `npm run log` (only the listening)
-can be started before or after the reader.
+## Not covered (yet)
 
-Other ways: the inspector,
-
-    ares-inspect --device tv --app com.epubunum.reader --open
-
-opens a page with the TV's screen beside the inspector; in its Console
-`Reader.log()` prints the reader's log (`copy(Reader.log())` puts it on
-the clipboard; in the probe: `Log.text()`).
-
-## The reader
-
-Its screens follow the other readers' (Epubunum's `notes/ui-design-*.md`
-and `notes/reader-menu.md`).
-
-- **The library** is the first screen. Its title line: "Library :
-  Private - 60 Books", the time, and the **Menu** button. Under it the
-  books of every paired BookManager, one shelf, as COVERS IN A GRID: 8
-  to a row, about three rows on the screen, by title (a leading The / A
-  / An not counted). The chosen cover has a frame; the arrows move it
-  and the grid follows, just enough to keep it whole in view; the
-  pointer chooses the cover under it and its wheel moves the grid a
-  row; a key that sends 33 or 34 (PageUp / PageDown) moves two rows. A
-  book that has no cover - and each book until its cover has come -
-  shows its title and author on a plain colour. A BOOK THAT SEVERAL
-  BOOKMANAGERS HAVE IS ONE COVER - the same identifier and title, or
-  the same title by the same first author (another edition; a curly
-  quote in one file's title and a straight one in the other's count as
-  the same) - read from one that answers; the title line counts books,
-  not copies. A book whose BookManager is not answering has
-  "Unavailable" over a dark shade. **OK** on a book opens it on its
-  page (one that cannot be opened now says why); **OK held** on a book
-  (or the pointer's button held) opens that book's menu - Open book
-  first. **Back** does nothing here.
-- **The page** - an open book, read aloud. It opens where it was left
-  (a new book: at its first chapter that is read aloud) AND PLAYS BY
-  ITSELF: the word being spoken is lit, its sentence shaded, and that
-  line is kept about a third down the screen. "Starting the sound"
-  shows while the first sound is on its way (a long book's can take
-  some seconds). **OK** opens the page's menu with **Pause** (or
-  **Play**) chosen - so OK, OK pauses or plays: LG's remote has no Play
-  key. A BLUETOOTH HEADSET'S PLAY / PAUSE BUTTON WORKS (a remote or
-  keyboard that sends Play / Pause is taken too). **Up / Down**: the paragraph before / after (held: it goes on;
-  past a chapter's top or foot, into the chapter before / after).
-  **Left / Right**: the sentence before / after - Left first goes to
-  the start of the sentence being read. (A sentence ends as in the
-  other readers - Epubunum's EpubEndsSentence: not after Mr., Dr.,
-  St. and the like, nor an initial - and, since zip 26, not at a full
-  stop with a lower-case word after it: "to I.F. to American" is one
-  sentence. src/Sentence.ts.) Playing, the reading goes on
-  from there; paused, the place moves, its paragraph marked by a bar at
-  the left, and Play starts from it. **Back**: the library, the book's
-  cover still chosen. A key that sends 33 / 34: the chapter before /
-  after. THE MENU'S OTHER ROWS: **Contents** - the book's chapters,
-  the one being read chosen; OK on one goes there (a long list scrolls
-  with the choice). **Reading > Text size** (Left / Right on its row:
-  smaller / larger, 8 to 68; kept). **Highlighting** - what is lit as
-  the book is read: *Highlight* Word, Phrase, Sentence or Off (nothing
-  lit; the page still follows); *Highlight type* All or Trailing (only
-  up to the word being read); *Highlight word* On or Off (the word in
-  its own colour) - Left / Right on a row change it, the page behind
-  shows it at once, kept. **Settings > Controls** says what each key
-  does. Then About, Exit.
-- **Bedtime** (the page's menu: **Reading > Reading mode > Bedtime**) -
-  for listening in bed. The book plays as normal and EVERY BUTTON ONLY
-  MARKS THE PLACE: an arrow, Back, a short OK, a headset's Play /
-  Pause - nothing pauses, nothing moves, so a press half asleep does no
-  harm, and the last press says where you still were. The top left
-  shows "Bedtime" and when the place was last marked. Presses within 2
-  minutes move the same bookmark; later ones make a new one; the newest
-  20 of the book are kept. **OK HELD** opens the menu - Reading mode,
-  About, Exit - and only choosing another mode there (Normal) leaves
-  Bedtime. **Recall**, in the same list, shows the bookmarks, the
-  newest first, each with its time and chapter: OK on one goes there
-  and plays. Choosing Bedtime again starts its bookmarks anew. The mode
-  is never kept: a book opened is Normal. (Learning, the third mode of
-  the other readers, is not in this one yet.)
-  The pointer's wheel moves the text by hand while paused; a click does
-  nothing. At the top right the chapter's name; at the foot the title
-  and authors, how far through the book, the time. THE PLACE IS KEPT as
-  the reading goes, by the book (not by its file): the same book from
-  another BookManager opens at the same place. Leaving the reader by
-  the TV's Home key pauses the book. If the TV's player cannot play the
-  sound the book is paused and a box says so.
-- **The menu** (Up from the first book, OK; or a click): Select library,
-  Settings, About, Exit - a book's menu has Open book first. A submenu
-  opens over the menu; Back steps back one level, to the row that
-  opened it.
-- **Getting the books' details**: each book a BookManager lists is
-  read once - a few small pieces of it (its ZIP's directory, its
-  package), one book at a time - and what it says is KEPT ON THE TV,
-  so the next start reads only books that are new or were changed. A
-  BookManager's FIRST loading shows a box, "Getting books from <its
-  name>", with a bar and "Book n of N - fetching <file>"; no key does
-  anything until it is done, and the titles appear together. Later
-  books are read behind the list (the title line says "Reading new
-  books from ..."). A book the BookManager has not the whole of (still
-  being copied there) is passed over and read once it has stopped
-  changing;
-  a copy-protected book, or a file that is no EPUB, stays under its
-  file's name - OK on it says why.
-- **The covers** come after the details, one at a time, those on the
-  screen first: each is read from its book, made small, and KEPT ON THE
-  TV, so the next start shows them at once (on a TV that will not keep
-  them they are read again at each start - the log says which). The
-  remote works meanwhile.
-- **Select library**: Private - "From your own server (if installed)" -
-  and Public (not in this version yet). PRIVATE CHOSEN WHILE IT IS
-  SHOWN OPENS THE LINK PANEL.
-- **The link panel, "Private library"**: a row per BookManager with its
-  state - "paired - 12 books", "paired - not answering", "not paired"
-  ... - then "Look on this network" and "Done". OK on one that is not
-  paired asks it for a code: six digits, shown on that BookManager's
-  own panel or in the admin program WHILE IT IS CONNECTED TO THAT
-  SERVER (its Devices tab; a server older than build 65 is refused by
-  the admin program of today and shows its code nowhere - update it),
-  typed on the pad that opens. The panel opens by itself while nothing
-  is paired and closes by itself when a pairing is made; Done closes
-  it and the menus.
-- **Settings**: Controls; **Keep the screen on** (On / Off, kept, On
-  by default; Left / Right: while a book plays, every 28 minutes
-  without a key, a pause of under a second just after a sentence's end
-  for a video in the page's colour - nothing seen - which
-  holds off the TV's screen saver - since zip 25: 80 ms of video hidden
-  under the page, nothing seen, the gap under a second); Send the log
-  to a computer, The probe - rows for the making of the reader.
-- **By itself**: every BookManager known is asked every 10 s (a paired
-  one must PROVE the pairing before anything else is sent to it), its
-  books every 20 s; the network is looked over at the first start, when
-  a paired one stops answering (it may have another address), and from
-  its row. A BookManager that says it no longer holds the pairing is
-  believed: it is "not paired" again.
-- **Exit** (the menu's last row) ends the reader - and `npm run tv` on
-  the computer with it.
-
-## The probe
-
-The reader's **Menu > Settings > The probe**; its row "Back to the
-reader" returns.
-It and the reader are ONE reader to a BookManager: the same id, the
-same pairings. Start it with a BookManager running on the network (bookmanagerd build
-30 or later, or a Delphi BookManager of link 2). By itself it writes
-down what the TV is and looks for BookManagers; the rest is one press:
-
-1. **At the start**: the engine (which Chromium), the page's origin, what
-   JavaScript it takes, the TV's model, webOS version and address, then
-   "Look on this network" - every address of the TV's network asked for
-   `/info` on port 47821 (about 11 s). Only a BookManager is listed:
-   Creator answers `/info` too while it runs, and is said and left out.
-2. **Choose a BookManager** (the remote's Down and OK, or point at the
-   row and click): the first time it is asked for a pairing code - shown
-   on bookpanel's screen or in BookManagerAdmin's Devices tab - which is
-   typed on the pad that opens. Then by itself: link 2's proof, the book
-   list by a signed call, a book's block and ZIP directory, where its
-   sound's index lies, and its narration through ONE `<audio>` element
-   by `/slice`. THE SOUND TEST takes about 40 s and is meant to be
-   heard jumping: the first sound, speed 1, how finely the clock moves,
-   a seek to the middle, speeds 1.25, 1.5 and 0.75, a pause, a seek
-   back - then it plays on. It ends with a block "FINDINGS so far".
-   "Its books" plays another book; "Sound: speed" steps the playing
-   book through 1.25, 1.5, 0.75 and back to 1 - ON THE OWNER'S TV EVERY
-   SPEED BUT 1 IS SILENT (the test's speeds too: its 20 s of them are
-   the "gap" heard). A book the server lists while it is still being
-   copied there is "not a ZIP" and is passed over.
-3. **Press every key of the remote once**, and hold one (each key code
-   is written down the first time), move the pointer, turn its wheel,
-   press Back. Leave it alone for a while to see when the TV's screen
-   saver comes (a line a minute says how long no key came).
-4. **Public library**: its list, a book by HTTPS ranges, its sound by the
-   web's `/slice` (https://public.libunum.com/slice). A sound the TV's
-   player refuses is asked for again by the page, and what the address
-   really answers is written down.
-
-**Left / Right** scroll the log. **Back** leaves a list, stops the
-sound, and never leaves the probe - its last row, Exit, does.
-
-`SOMETHING ANSWERS at ... BUT THE PAGE MAY NOT READ IT` would mean a TV
-that does hold the page to a browser's cross-origin rules (CORS), which
-BookManager does not answer. The TV of zip 01's run does not; a TV that
-says it is news - send its log.
-
-### The probe's log
-
-Its own "Send the log to a computer" sends the whole log in one piece to
-the same listener (`npm run log`): it is written to `probe.txt` (not
-tracked). Or the inspector, as above, with `Log.text()`.
-
-### Without a TV
-
-`app/index.html` opens in Chrome on a computer as a file once `npm run
-build` has made its script. There is no TV to tell the network, so the
-page's address names a BookManager: `index.html?bm=ADDRESS` (or
-`?bm=ADDRESS:PORT`). Chrome, being a browser, refuses to read
-BookManager's answers where the TV does not: it must be started with
-`--disable-web-security` (and a `--user-data-dir` of its own) for that.
-`npm run check` is what is checked before a delivery. The icons are
-drawn by `python3 tools/make_icons.py` (Pillow).
-
-## Privacy
-
-The reader keeps on the TV: an id made at its first start, each
-BookManager's id, name, address and pairing token, the address of
-the computer the log last went to, and of each book its BookManagers
-list: its path there, size and date, its title, authors and identifier,
-where its cover is, and a small copy of that cover (forgotten when the
-BookManager no longer lists the book or is no longer paired); and of
-each book opened: where it was left and when it was last opened; and
-the text size, what is lit, and Bedtime's bookmarks. It calls only the BookManagers on
-your network (and, looking for them, every address of the TV's own
-network on port 47821), the Public library when the probe's row is
-chosen, and the computer you typed for the log - which it asks once at
-every start from then on. The log holds addresses on your network,
-BookManager's name and id, and book names, paths, titles and authors -
-no token.
+- Writing a new EPUB from a transcript (make-your-own books) - next.
+- Sentence-level overlays (a sentence can cross inline markup: needs
+  splitting into several spans).
+- Paged (rather than scrolled) view; fonts embedded in books; SVG pictures.

@@ -1,1679 +1,1555 @@
 # CLAUDE.md - working rules for this repository
 
 Read README.md first, then this file. Keep both up to date with every
-change. The rules follow Epubunum's CLAUDE.md (same owner, same
-conventions) as ReaderVega's and fpcBookManager's do; where this file is
-silent, that one applies.
+change. The rules follow TWhisper's and TFFMpegAPI's CLAUDE.md (same
+owner, same conventions); where this file is silent, theirs apply.
 
-## What this is
+THE HISTORY IS IN `archive/`: every zip's section (the owner's words,
+what was measured, what went wrong), the old handovers and the plans
+parked on the way - in numbered files (`archive/CLAUDE.NNN`) of about
+60 KB each, SMALL ENOUGH TO READ ONE WHOLE, and `archive/INDEX.md`, a
+table of which zips and handovers each holds. Find a zip: the table, or
+`grep -n "## Zip 392" archive/CLAUDE.*`. This file holds what every
+session needs: the rules, the map, where things stand, what is next.
+Zip sections go at the end of THIS file; when it grows past ~80 KB, move
+the older ones to the archive (owner 2026-11-28 11:11: "put important
+information in CLAUDE.md and rename the current one to
+archive/CLAUDE.NNN" - he said .001, the first).
+EVERY FILE STAYS A SIZE THAT IS EASY TO READ (owner 2026-12-03 20:23 -
+20:27: "The whole reason for it is to avoid overloading context window
+... this is why they're numbered"; "Make everything sensibly sized for
+easy access by Claude"): sections moved out of this file go on at the
+end of the LAST numbered archive file until it passes ~60 KB, then the
+NEXT NUMBER is begun (its first lines say what it holds) and
+archive/INDEX.md gets its row in the same zip - never one file growing
+for ever. A note under notes/ that passes ~60 KB is split by subject
+the same way - EXCEPT notes/ui-design.md (owner 2026-12-05 10:26: "can
+grow a little more if needed but warn urgently if it gets to 128k - it's
+an important document"): kept whole; AT 128 KB IT IS SPLIT (owner
+2026-12-07 10:49: "At 128k split ui-design into 64k or smaller blocks"):
+by its sections into notes/ui-design-1.md, -2.md ..., each 64 KB or less,
+ui-design.md then only saying which sections each holds - in the zip that
+takes it past 128 KB, the owner told at the top of the reply
+(tools/project_check.py warns from 112 KB, fails at 128 KB and fails a
+block past 64 KB). SPLIT IN ZIP 760 (2026-12-08, at 131 KB): four parts,
+notes/ui-design-1.md - -4.md, ui-design.md their index; a part that
+would pass 64 KB is split again.
+A FINDING OR AN ITEM CLOSED AND THEN OPEN AGAIN is marked RE-OPENED with
+the zip and WHY (owner 2026-12-05 10:26: "anything that was earlier
+closed but that is now open again has been re-opened for some unexplained
+reason (a reason would be nice)"); one still open without that mark was
+never closed - only a part of it was, and it says which.
 
-ReaderWebOS: epubunum's reader for LG TVs (webOS) - a packaged WEB APP
-(`app/`; the reader's sources in `src/`), streaming only, written from
-Epubunum's notes/Link-protocol.md with ReaderVega's behaviour as the
-model (its plain TypeScript - Zip, Inflate, Xml, Epub, Book, Settings,
-Log - is what the reader is being made from; Epubunum's
-notes/OtherPlatforms.md 5: Zip, Inflate, Xml, Slice and Epub's
-archive and package are here since zip 07; all of Epub and Book since
-zip 09, Sound since zip 11 - Settings and the menus' rows are still
-to come). It speaks LINK 2 from
-its first line (Link-protocol 12: "A reader written now writes section
-12's calls, not the token's"). Its servers: fpcBookManager's
-bookmanagerd and the Delphi BookManager; later the Public library.
-Samsung's TVs (Tizen) are meant to take the same code with another
-packaging (OtherPlatforms 4 - 5) - nothing of that here yet.
+## Standing rules - the owner's, every one of them has bitten
 
-Started 2026-12-12 (the owner, 16:32: "I want to create a streaming
-reader for LG SmartTVs ... it will also be fed by the sever at
-fpcBookManager. I have a LG TV and think I have a dev account but have
-never written a webapp for it").
-
-## Rules
-
-- THE SCREENS ARE THE OTHER READERS': Epubunum's notes/ui-design-*.md
-  and notes/reader-menu.md ARE READ BEFORE A SCREEN OR A MENU IS MADE -
-  where a row is, what it is called, what Back does. What a TV cannot
-  have is left out, nothing is put elsewhere (zip 04 put "Private
-  library" beside Menu; the owner looked for it in the menu, three
-  starts running).
+### Working with the owner
 - NEVER commit or push, and never offer to. The owner applies the zips,
-  packages, installs on his TV and pushes.
-- Zips: ReaderWebOS-NN-topic.zip, only the files changed since the one
-  before, paths from the repository's root, each saying what it goes on
-  top of. A number is never reused. No unzip commands with a delivery.
-  A zip's summary BEGINS with "NO PACKAGE CHANGE" or with what changed
-  in package.json (then: `npm install`). What is built is never in a
-  zip (`app/js/reader.js`, its map, `build/`, `node_modules/`): he
-  builds. A command he knows is not repeated; a new or changed one is
-  given in full.
-- VERSIONS 0.0.N: every zip sets VERSION_BUILD in `app/js/version.js`
-  (the probe's) AND "version" in `app/appinfo.json` (LG wants three
-  numbers, no leading zeros; the reader's own version is built from it)
-  to its own number, and "Last number used" at the end of this file.
-  Major / minor only when the owner says.
-- "NEXT" AFTER A ZIP MEANS IT RAN AND WAS RIGHT; what is wrong he says.
-  Each zip says ONCE, in its summary, what is not known until the TV
-  has run it.
-- THE LOG FIRST: never a cause before the TV's log is read (README:
-  "Getting the log off the TV"); its first line has the version that
-  ran. A command given to the owner is given in full, every time -
-  never "the command from earlier".
-- THE OWNER'S EAR IS A FINDING, THE CLOCK IS NOT ITS JUDGE: what he
-  hears or sees is written as he says it and is not explained away by
-  what the test was doing (zips 01 - 03 put his "keeps cutting out"
-  down to the test's seeks; it was the TV playing every speed but 1
-  silent - the clock ran, so the log said "real").
-- NOTHING ABOUT webOS FROM MEMORY: LG's own pages, named in
-  notes/webOS.md with the day they were read; a third party's word is
-  marked so; what only the TV can say is TO PROBE until a log says it.
-  A fact learnt goes into notes/webOS.md in the same zip.
-- THE OLDEST TV DECIDES THE JAVASCRIPT: CHROMIUM 68 (webOS TV 5.x,
-  2020) and later - the owner, 22:08: "that base sounds good". THE
-  READER is TypeScript in `src/`, bundled by esbuild into ONE classic
-  script, `app/js/reader.js`, target chrome68 (tools/build.js); never a
-  module script (notes/webOS.md 1). esbuild writes the language down,
-  not what the engine lacks: nothing in `src/` or `app/css/reader.css`
-  that Chromium 68 has not (notes/webOS.md 1 names them; tools/check.js
-  looks for each - what is met is added to its list). No framework, no
-  package that goes into the bundle, without the owner. THE PROBE
-  (`app/probe.html`, `app/js/*.js`, `app/css/probe.css`) stays plain
-  ES5 scripts. CHECKED BEFORE A DELIVERY: `npm run check` says "all
-  right", and the page has run in Chrome (below).
-- ONE media element (notes/webOS.md 5) - src/Sound.ts's, for the
-  reader's life. SEEN (0.0.16 - 0.0.17, notes/webOS.md 9n, 9p): THE TV PAUSES ONE
-  MEDIA ELEMENT WHEN ANOTHER STARTS - a second one stops the book. SO
-  Keep the screen on's video (src/ScreenOn.ts, zip 19) plays ONLY
-  while the book is paused for it, and is let go before it plays on. ONE SESSION PER SERVER (zip 11, Link-protocol 12b): a
-  server that has proved is NOT asked to prove again while it answers
-  (each proof is a new session, the server keeps a caller's newest
-  four, and a playing book's /slice address holds one) - src/Servers.ts's
-  check. A /slice ADDRESS IS NEVER LOGGED (it holds a proof).
-- A KEY'S DOING CHANGED IN Library.ts OR Page.ts IS CHANGED IN
-  MenuBox.ts's openControls (Settings > Controls) AND IN THE README IN
-  THE SAME ZIP. Every screen works by the
-  5-way keys AND by the pointer; a held key is one press where a press
-  acts (OK, Back). The choice stands where the next press is wanted
-  (the first book once there are books; OK once a code's six digits
-  are typed; the address kept, OK chosen): the owner counts presses.
-- ASCII-only sources; a comment on every declaration.
-- SECRETS: a pairing's token is never logged, never shown, never in an
-  address but link 1's - and link 1 is not spoken here. A /slice
-  address's proof is cut from what is logged.
-- WHAT A SERVER SAYS IS CHECKED BEFORE IT IS USED: lengths of a ZIP are
-  never added before they are checked; a proof is compared before
-  anything else goes to that address; a name of the other end is one
-  line before it is shown. A BOOK IS THE SERVER'S WORD TOO (zip 07):
-  its directory must lie within it, a file of its package is refused
-  over 16 MiB before it is asked for and is never inflated past that
-  (src/Zip.ts, Epub.ts, Inflate.ts's `most`), what it says of itself
-  is cut to 300 characters and made one line before it is kept or
-  shown - and what the storage gives back is checked the same.
-- THE READER SENDS ITS LOG TO THE OWNER'S COMPUTER BY ITSELF
-  (src/LogSend.ts: the address typed once, asked at each start) - for
-  the making of it. OUT, or behind a setting, before any store.
-- A change to what the reader sends is a change to the link: Epubunum's
-  notes/Link-protocol.md first (its repository, its zips - ONE
-  REPOSITORY'S ZIPS AT A TIME; what is owed to another repository's
-  notes is listed here until its zip is made).
-- No absolute paths, user names, machine names or addresses of the
-  owner's network in tracked files.
+  builds, runs and pushes.
+- NOTHING IS COMPILED HERE (no Delphi; FPC only for lib/ when set up).
+  The owner builds and runs every zip, often within minutes, at any
+  hour: small zips, one thing each; say in the delivery what is not
+  known until it runs.
+- THE LOG FIRST: never guess a cause before the debug log is read; read
+  both logs' times before naming a delay. A stale build looks like a
+  bug: the log's second line ("Version: 0.0.N") and "Build:" say which
+  build ran - ask which build ran and whether the zip is in the folder
+  before looking for a fault.
+- Answer simple questions directly and briefly first. A message that
+  arrives mid-task is answered in the same turn.
+- A COMMAND GIVEN TO THE OWNER IS GIVEN IN FULL: every argument, with his
+  real folders where known (C:\src\epubunum, C:\src\whisper-dev,
+  C:\src\Whisper = TWhisper; Linux ~/src/whisper-dev; the Mac's
+  whisper-dev on its SN770 volume). A folder not known is asked for.
+- Ask one precise question where a wrong guess would cost a zip.
+- ONE REPOSITORY'S ZIPS AT A TIME (owner 2026-11-29 11:39: "Don't send
+  both every time - we're working on TVOS right now so I only need
+  those. If anything changes in Manager then, OK but otherwise wait until
+  end for epubunum claude/version updates"): while the work is in
+  ReaderTVOS, only ReaderTVOS zips - unless BookManager / the link
+  changes; Epubunum's notes owed are listed in ReaderTVOS's CLAUDE.md and
+  go in one EpubUnum zip at the end (zip 469 for session 21).
+- NO UNZIP COMMANDS with a delivery (owner 2026-11-29 11:31: "I know
+  how to unzip") - name the zip, what it goes on top of, nothing more.
 
-## What the workspace can do (and did for zips 01 - 05, 07 - 14)
+### Deliveries
+- Zips: EpubUnum-NN-topic.zip (other repos: TWhisper-NN-, FFmpegAPI-NN-,
+  ffmpeg-dev-NN-, whisper-dev-NN-), only the files changed since the
+  previous zip, paths from the repository root, each saying what it goes
+  on top of. A number is never reused (a corrected zip gets the next).
+- THE OWNER BUILDS AND TESTS EACH ZIP AS IT COMES (2026-12-08 03:32: "I
+  build and test incrementally - all up to 753 are tested" - said after
+  he had been asked for a build four times in a night of "next"s): "NEXT"
+  AFTER A ZIP MEANS IT BUILT AND WAS RIGHT; what is wrong he says. Never
+  ask him for a build before going on, never count "zips not compiled",
+  never hold work back for one. Each zip still says what is not known
+  until it is built - once, in its own summary.
+- THE SUMMARY'S FIRST LINE says "NO PACKAGE REBUILD" or the banner, and
+  names any .dproj in the zip. The banner, exactly - a blank line, then
 
-- `npm run check` (tools/check.js): the compiler, the build, the built
-  script as ES2018, the probe's seven as ES5 (acorn), nothing newer
-  than Chromium 68 in `src/` or the reader's CSS, ASCII, the versions.
-- THE PAGE RUNS IN CHROME THERE: `app/index.html` as a file in headless
-  Chrome (Playwright, a kept profile so what is kept stays between
-  runs), against a bookmanagerd built in the workspace (fpcBookManager's
-  CLAUDE.md says how: apt's fp-compiler-3.2.2 and fp-units-rtl / -base
-  / -fcl / -net-3.2.2; `fpc -Fu../common bookmanagerd.lpr`; a book
-  folder with an EPUB whose audio is STORED, made with ffmpeg and
-  Python's zipfile). The pairing code is read from the server's own
-  state as the command line reads it (/admin/status with the settings
-  file's local token, from 127.0.0.1). Chrome as it is refuses to read
-  the server's answers (no CORS there yet): `--disable-web-security`.
-  No TV there to tell the network: `index.html?bm=127.0.0.1`, or a
-  stand-in for the TV's service bridge (window.PalmServiceBridge)
-  giving 127.0.0.9 - every 127.0.0.x answers there, so a look finds
-  the server at once. A pairing forgotten by the server: its settings
-  file's "paired" emptied while it is stopped. A server away: killed
-  and started again. ZIP 07'S WAY: `apt-get update` first (the
-  packages are not found without); the server built with `-FE` / `-FU`
-  into a folder outside the clone; TWO SERVERS at once, each with its
-  own `--config FILE` (set before the first start: `--add-folder`,
-  `--nick`, `--port 47841` for the second), the page loaded once with
-  `?bm=127.0.0.1:47821` and once with `?bm=127.0.0.1:47841` (both are
-  kept from then on); the code is "pairing"."code" in the JSON of GET
-  /admin/status with the header `X-Link-Token: <the settings file's
-  localToken>`; test EPUBs by Python's zipfile (a package of 700 KB:
-  9000 manifest items; "not whole": the first 2.5 MB of a book with a
-  600 s sound; a lying size: the directory's field patched). A SLOW
-  SERVER: XMLHttpRequest's `send` put off by an init script IN THE
-  PAGE (200 ms for "/book?", 1.5 s for "/books") - Playwright's own
-  page.route with a sleep holds the Python that sends the keys, and
-  the keys then come late. ZIP 08'S: covers drawn by Pillow (1200 x
-  1800 JPEG and PNG, stored and deflated; one 4000 x 6000, one wide,
-  an SVG, a JPEG's first bytes with nonsense after); THE TV'S STATE
-  AFTER 0.0.7 by an init script that takes the four "cover..." numbers
-  out of each kept book and calls indexedDB.deleteDatabase('reader')
-  BEFORE the reader's script runs (from the running page it is held up
-  by the open database); a TV without a database: `indexedDB` made a
-  getter that throws. Background servers do not outlive a reply: start
-  them again. ZIP 09'S: a READ-ALONG test book by Python (a title page
-  without a voice; chapters whose every word is a span with an id, a
-  SMIL clip for each; a br, an em, an entity, an h3, an aside footnote;
-  a nav; one chapter of 700 paragraphs); A HELD KEY is keydown events
-  dispatched in the page with `repeat: true` (Playwright's
-  keyboard.down sends one); THE POINTER LEFT OVER A COVER chooses that
-  cover when the library shows again - move it away before judging
-  which cover is chosen. ZIP 11'S: Chrome with
-  `--autoplay-policy=no-user-gesture-required` (headless Chrome plays:
-  its clock runs); a SPOKEN test book - 300 s of ffmpeg's sine as
-  audio/a.m4a STORED, a clip of 0.3 s for each word one after the other
-  through the chapters; THE TV'S STEPPED CLOCK by an init script that
-  gives HTMLMediaElement.prototype.currentTime a getter flooring to 0.2
-  s (the true time kept aside to judge the lit word by); a player's
-  error: an "error" event dispatched on the element. NOT THERE: a
-  sound too large for Chrome to have whole (a server killed under a
-  2 MB sound is not heard: it plays on from memory). ZIPS 12 - 14'S: a
-  file GROWING on the server (written longer every 6 s by the test)
-  for a book being copied; a contents list of 41 entries (a book of 40
-  two-paragraph chapters); A MEDIA KEY or a held OK: keydown events
-  dispatched on `document` with the keyCode (19, 415, 179; 13 with
-  `repeat: true` every 80 ms, then a keyup); TWO MINUTES LATER without
-  waiting: an init script that wraps Date.now with an offset the test
-  moves on (Bedtime's 2 minutes; the log's stamps move with it); what
-  the test reads back: `.pagemode`, `.lit`, `.w.unit`, the element
-  `audio,video` (its `paused`, `currentTime`), localStorage's
-  "readerBedMarks".
-- THE TEST SCRIPTS ARE A SESSION'S OWN (never in the repository, gone
-  with the session): a small Python driver over Playwright (start
-  Chrome with a kept profile so pairings, details and covers stay; the
-  page's `Reader.log()` read back; keys pressed; screenshots LOOKED AT
-  - a wrong class name and a row out of its window were both found by
-  the eye, not by a number), the books' maker, one script a question.
-  A new session writes them again from this section; half an hour.
-- PACKAGING: `npm i @webos-tools/cli`, then `npm run pack` with its
-  .bin on the PATH.
-- A stand-in Creator (a few lines of Python answering /info with
-  "app":"EpubBuilder" on 47822) for what a look must not list; a sound
-  whose index is at its end: `ffmpeg -i in.m4a -c copy -movflags
-  -faststart out.m4a` (the ffmpeg there writes it first by itself).
-- THE WEB IS REACHED FROM THERE: curl and the headless Chrome (with
-  `--ignore-certificate-errors`) reach public.libunum.com - the Public
-  library's row runs to its end there; Playwright's page.route can
-  answer an address with a 404 to see what the probe makes of it. A
-  book "still being copied": the first 2.5 MB of a test book under
-  another name. LG's forum is read by WebFetch.
-- THE TEST SCRIPTS ARE NOT IN THE REPOSITORY (Playwright, Python; a
-  session writes its own from the lines above): what each zip saw is
-  in its "SEEN HERE" - enough to write them again. The repository is
-  cloned read-only there (`git fetch` works; a push is refused, and is
-  never tried): what the owner pushed is compared with the zip's tree
-  by `git archive origin/main`.
-- NOT there: a TV, its engine, its player (CHROME PLAYS EVERY SPEED
-  WITH SOUND - the TV does not), its remote, its Luna bus, Chromium 68.
+      =====> PACKAGE REBUILD NEEDED <=====
 
-## Where it stands (2026-12-13 23:50, zip 20 - A HANDOVER; zip 15's brought up to date)
+  then a blank line and which packages in build order (EpubUnum ->
+  EpubUnumFMX -> dclEpubUnumFMX; TWhisper: WhisperAPI -> WhisperAPIFMX ->
+  dclWhisperAPIFMX), the unit changed, what to rebuild after. Only when a
+  PACKAGE unit (lib/, fmx/) changed; a program-only change is "NO
+  PACKAGE REBUILD". Android / iOS need the packages built for that
+  target too ("Unit not found: Epub.Zip" = not built for it).
+- A STEAM REBUILD is flagged the same way (`=====> STEAM REBUILD NEEDED
+  <=====` + the programs) when a delivery changes more than the one
+  program under test - a unit another Steam program compiles
+  (demos/common, uPadMenu, uReaderInput, uCovers ...), the Steam Input
+  definitions, staged or redistributed files. ONLY WHILE THE WORK IS ON
+  WINDOWS, MAC OR LINUX (owner 2026-11-28 13:14: "the steam rebuild
+  notice is only when we're working on Win, Mac or Linux") - not while
+  it is iOS or Android. Otherwise say nothing about Steam builds.
+- VERSIONS major.minor.build: EVERY ZIP sets VERSION_BUILD in
+  demos/common/uVersion.pas to its own number and "Last number used" at
+  the end of this file (tools/project_check.py fails when they differ).
+  Major / minor change only when the owner says. Compare versions part
+  by part as integers (VersionCompare). NOT YET in the .dproj version
+  info (Android versionCode 1 / versionName 1.0.0, Windows 1.0.0.0).
+- Before delivering: `python3 tools/pasdoc_check.py` and
+  `python3 tools/project_check.py` (both 0 problems); an FPC build of
+  lib/ and EpubConsole when lib/ changed and FPC is set up.
 
-THE READER READS BOOKS ALOUD ON THE TV, AND KEEPS THE SCREEN ON WHILE
-IT DOES. In one day (zips 07 - 14) it went from a list of file names
-to: a grid of covers, a book opened on its page at its kept place, read
-aloud with the word lit, its menu (Contents, Text size, Highlighting,
-Reading mode), Bedtime with Recall. THE EVENING (zips 15 - 20) WAS THE
-SCREEN SAVER: three tries failed (a moving frame, the sound through a
-<video>, a silent video beside the book - the TV plays one media
-element at a time, 9l - 9p), the test came out (18), and KEEP THE
-SCREEN ON (19) WORKED: every 28 minutes without a key, a second of
-video with the book paused - three refreshes in 84 minutes, no screen
-saver (9r). Zip 20 tunes it (On by default, the pause at a sentence's
-end, a temporary test row) and asks the TV's settings - NOT RUN (9s).
-He asked for this handover at 23:45 ("May as well do handover as
-well"), with zip 20.
+- EVERY UI CHANGE GOES INTO notes/ui-design.md - ITS PART, ui-design-N.md
+  since zip 760 (ui-design.md says which holds which section) - IN THE SAME ZIP (owner
+  2026-12-04 15:46: "All UI changes belong in notes/ui-design.md - I hope
+  you're updating this" - zips 640, 642 and 643 had not; 645 caught up):
+  the readers' AND BookManager's (its section 9), with DECIDED / BUILT and
+  the owner's words. NOT CREATOR'S (owner 2026-12-05 11:31: "This is only
+  for Reader though, Creator will have it's own design later"): its own
+  note when its design is begun. An idea offered and not answered goes
+  into ui-design.md 8 ("Offered, not answered"), not only into "Next".
+  ui-design.md MAY GROW TO 128 KB (the owner 11:31), then is split into
+  64 KB blocks (2026-12-07 10:49) - the rule at the top; split in zip 760.
 
-WHAT THE APP IS, by its files (src/, one bundle by `npm run build`):
-- main.ts - the start. Servers.ts - the BookManagers kept, found, each
-  proved ONCE and then asked whether it is there (one session a
-  server), its books every 20 s. Link.ts, Sha256.ts, Http.ts - link 2.
-  Store.ts, Tv.ts, Log.ts, LogSend.ts.
-- Books.ts - each listed book's package read once by /book calls and
-  kept (localStorage "readerBooks"); a book not whole waits. Shelf.ts -
-  one entry a book across servers. Covers.ts - each cover read, made
-  small, kept (IndexedDB). Epub.ts, Zip.ts, Inflate.ts, Xml.ts,
-  Slice.ts - ReaderVega's, an EPUB read by ranges.
-- Library.ts - the grid, the title line, the first loading's box.
-  LinkPanel.ts, PadBox.ts, Box.ts - pairing. Ui.ts - layers, keys, the
-  pointer. MenuBox.ts - EVERY MENU (the library's, a book's, the
-  page's and its submenus, Settings, Controls).
-- Book.ts - an open book (ReaderVega's, nearly whole): chapters, clips,
-  the place, the sound's steering. Sound.ts - the ONE media element,
-  its time reckoned between the TV's 0.2 s steps. Page.ts - the page:
-  the text drawn, the lit word, the keys, the text size, what is lit,
-  Bedtime. Bedtime.ts - its bookmarks. ScreenOn.ts - Keep the screen
-  on (zip 19). (Awake.ts, the screen saver test of zips 14 - 17: OUT
-  in zip 18.)
-WHAT IS KEPT ON THE TV (all forgotten by the probe's "Forget
-everything kept"): localStorage "reader" (the id, the servers, the
-log's computer), "readerBooks", "readerPlaces", "readerOpened",
-"readerTextSize", "readerHighlight", "readerBedMarks",
-"readerKeepScreen" (zip 19) ("readerAwakeTest" is left on a TV that ran 0.0.14 - 0.0.17: unread,
-the probe still forgets it); IndexedDB "reader" / "covers".
+### Project files
+- PULL BEFORE CHANGING A .dproj (fetch again right before - zip 507's
+  was made on a file an hour old, zip 508), make the change on the
+  repository's file; its `<Platform Condition="'$(Platform)'==''">` and
+  `<Config Condition=...>` lines are the owner's and go back as they
+  came (zip 275: two zips reset his build to Linux64 and he tested the
+  wrong program three times). Say in the delivery that a .dproj is in
+  the zip.
+- Never run gen_projects.py --force on existing projects; group projects
+  are edited by hand; deploy_redist.py edits only its own DeployFile
+  entries. A new unit: add it to the .dpr AND the .dproj (DCCReference),
+  or say the IDE will.
+- The IDE writes "GlobalUseSkia := True;" into a .dpr: never keep it.
+- Shell scripts need the executable bit in git (`git update-index
+  --chmod=+x`); *.bat are CRLF (.gitattributes), .sh LF.
+- The build output folders are ignored (iOSDevice64/, *.dSYM, *.ipa
+  since zip 408 - a push once carried 157 MB of iOS output).
 
-WHAT THE TV HAS SAID OF THE READER, shortest (each in notes/webOS.md):
-67 books' details in 7.2 s the first time, none after (9e); covers
-kept by IndexedDB, 4 - 5 s to fill the grid at a start (9f, "Later");
-a chapter read and drawn in 1 - 3.7 s by its words (9g); the sound's
-first 1 - 1.6 s from the Pi 5, 8.1 s from the Pi Zero (a 1.1 GB .m4b);
-"the sync seems good - possibly not as good as others (but it is a new
-book I'm less used to)"; 7 h 55 min unbroken, one session (9h, 9j); a
-headset's Pause / Play are KEYS 19 / 415 (9j); THE SCREEN SAVER COMES
-30 MINUTES TO THE SECOND AFTER THE LAST KEY over a playing page, no
-setting, LG gives an app no call (9j) - the sound goes on under it
-(9l); THE VOLUME'S KEYS NEVER REACH THE PAGE (9l); A SECOND MEDIA
-ELEMENT STOPS THE OTHER - the newest takes the player (9n, 9p); A 1 s
-FULL-SCREEN VIDEO RESETS THE SAVER'S COUNT, the book back 0.1 s after
-it, no index read again (9r); the TV is a 2023 43QNED756RA on webOS TV
-9.2.2 (2024's), not an OLED - an OLED's timeout is "a few minutes"
-(9q).
+### Code
+- ASCII-only sources; PasDoc on every declaration.
+- NEVER '}' inside a { } comment, NEVER '*)' inside a (* *) comment (no
+  "x.*)", no "(see {...})"); a multi-line comment ends at the end of its
+  line. pasdoc_check.py catches it (zip 400: "Embedded comments - you
+  keep doing this...").
+- In a class section every FIELD comes before the first method or
+  property: new fields after the last field, new methods (accessors
+  too) after the last method (E2169, zips 199, 287). The E2250 "no
+  overloaded version of Queue / ForceQueue" errors that follow an
+  earlier error are its cascade.
+- A unit-level const OR VAR is visible only BELOW its declaration (put a
+  method that uses it after the const block). An array constructor
+  cannot be indexed (['A', 'B'][I]): use a typed const. A nested
+  function must not share a name with a const or field (Pascal ignores
+  case: Rows / ROWS).
+- A TThread.Queue / ForceQueue closure copies everything it uses into
+  ITS OWN locals first: never a field of an object that may be freed
+  before it runs, never a captured variable another closure of the same
+  method uses (captured variables are shared). A queued event reads
+  its handler into a local before calling it.
+- A record built field by field starts as Default(T) (zip 269: a new
+  field left unset made menu rows invisible in both programs).
+- Never Low, High, TypeOf, AS ... as identifiers.
+- A routine's declaration never goes between two types of a type section:
+  it ends the section, and the next type has no "type" (zip 716 - the
+  package did not compile; 718 mended it).
+- dlopen / dlsym in Delphi: the handle is a NativeUInt, the symbol a
+  Pointer (zip 415). A unit that uses TEpubBook carries
+  {$WARN DUPLICATE_CTOR_DTOR OFF} (W1029, zip 417).
+- In uMain - and in ANY unit that uses Winapi.Windows (uBookStore, zip
+  670: its FindClose hid SysUtils') - names Winapi.Windows also has
+  (TBitmap, DeleteFile, FindClose) are written qualified (FMX.Graphics.TBitmap, System.SysUtils.DeleteFile).
+  A unit using FMX.Objects writes System.IOUtils.TPath (FMX.Objects has
+  a TPath shape). Hints on the owner's compile are cleared in the next
+  zip.
+- Never build a file name on disk from a path inside a book.
+- A BOX OVER THE WINDOW (a progress box, a chooser) is routed in BOTH
+  PadPress (Steam Input's buttons) and FormKeyDown (the keys): zip 678 -
+  the download's box took the keys and not the pad for 30 zips.
+- Never free a TLinkServer inside one of its own events: it queues
+  OnPaired BEFORE it writes the pairing's answer (zip 432).
+- A change to the link (uLink, uBonjour, uStreamBook, uReaderStreams,
+  uReaderLink) changes notes/Link-protocol.md in the same zip - the Apple
+  TV reader is written from it (zip 458).
+- No absolute paths, user names, machine names or e-mail addresses in
+  tracked files (the archive has some from the past - do not add more).
+- WHAT A FILE OR A CALLER SAYS IS CHECKED BEFORE IT IS USED (zip 557,
+  notes/code-audit-20261202.md): two lengths from a file are never ADDED
+  before they are checked (range and overflow checks are off: write
+  `K <= Length - P`, not `P + K <= Length`); nothing is allocated by a
+  size a file gives before the size is checked against the file; a
+  search goes on in the text itself (`Pos(X, S, From)`), never in
+  `Copy(S, From, MaxInt)`; whatever needs no token (/pair) is limited
+  for everybody together, not per try.
+- A change to what Epub.Xml's tree or the walker makes raises
+  INDEX_VERSION and LAYOUT_CACHE_VERSION (Epub.Book): the saved indexes
+  and layouts are stamped by the ZIP's entries and do not notice.
 
-WHAT HE IS IN THE MIDDLE OF, AND WHAT WAITS FOR HIS WORD:
-- KEEP THE SCREEN ON IS DONE (9w, 9x; 0.0.25 to 12:35, 2026-12-14:
-  "the hidden screen saving pause works well"): hidden, 80 ms, the
-  test row OUT (zip 26). ZIP 26 TO RUN: the one sentence rule - "to
-  I.F. to American" one sentence (Left / Right, the sentence's
-  shading, the refresh's pause).
-- BEDTIME has never had its night: zip 14's Bedtime and Recall are
-  built, not run (9k) - the headset's button as the "still awake" mark.
-- THREE BAD BOOKS: his "HP 3 Prisoner of Azkaban" (and two others)
-  hold U+FFFD for every curly quote and dash IN THE SOURCE (13 712 in
-  one book) - "I'll just replace them" (23:17). Nothing for the reader
-  to do. A strict UTF-8 decoder (a stray byte of a Windows-1252 book
-  swallows the two after it today) was built and DROPPED that evening -
-  a hardening for later, at his word.
-- KEY 424, once, from the headset: "possibly = volume up" - not
-  confirmed; the reader ignores it. Keys 33 / 34 (the chapter before /
-  after) are likely the remote's CH + / - - he was asked to try them
-  (20:49); no answer.
-- NOT ANSWERED: whether OK on a page should play / pause at once (it
-  opens the menu with Play / Pause chosen: OK, OK) - "Open".
-- OWED AT HIS WORD: Epubunum's notes/WebOS.md ("later ... after the
-  reader is nearer final", 16:11) - "Owed". THE DELPHI READER'S CRASH
-  ON DOWN ARROW (19:04) - "Owed".
-- FUNDING (talked over 22:06 - 23:31; EpubUnum zip 793 wrote it up as
-  Epubunum's notes/supporter-packs.md): supporter status on the
-  link-site account, perks outside the apps (a Discord, help with a
-  private server), Steam supporter packs on the desktop, tips on
-  phones, the website for everyone - A TV READER SELLS NOTHING (LG's
-  own billing is gone: Paymentwall). His last idea (23:31): read-along
-  editions of public-domain books (Lady Chatterley's Lover, LibriVox's
-  2024 recording) as a supporters' shelf - content unlocked in an app
-  is then the stores' in-app purchase; NOT YET IN supporter-packs.md -
-  "Owed".
-HE PUSHED UP TO ZIP 17 ("Bedtime mode", 2cb952e - its tree is zip 17's:
-0.0.17, Awake.ts, media/awake.mp4). Zips 18 - 20 were delivered after:
-ZIP 18 DELETES src/Awake.ts AND app/media (he was given the command) -
-look (`git fetch`) first, as the rules ask.
+### Product and content
+- THE READER needs no TWhisper, whisper.cpp, models or GPU (EpubUnum and,
+  on desktops, FFmpegAPI). Output is standard EPUB 3 media overlays.
+- Copy-protected books are refused with a clear message; never offer
+  DRM removal, never hint how.
+- Copyrighted test books (Night Watch, Death's End, The Sword of
+  Shannara ...) stay local: never committed, uploaded or quoted; the
+  owner sends logs only.
+- ONLY CHAPTER MATERIAL IS TIMED OR SCORED: 30 s clear of both ends of
+  every LibriVox section (and any recording's start / end).
+- Anything that keeps or compares a TIME or a SPEED keeps whisper.cpp's
+  version with it and compares within one version (zips 293 - 297).
+- THE NAME is written "epubunum" wherever the public reads it (sites,
+  READMEs' prose, messages); folders, identifiers and program names are
+  not renamed.
+- Cloud storage (iCloud, Google) is only ever OPTIONAL - privacy and
+  subscriptions (owner 2026-11-27). It must NEVER be possible to run a
+  device out of storage (uBookStore: 1 GiB always left).
 
-HOW HE WORKS (learnt today, beyond the rules): he sends the log and a
-line; "next" is the next step as "Next" has it; a remark that
-something would help ("size will help", "Reading modes would be nice
-...") IS a request - built at once as a small zip of its own; he says
-when to wait ("Wait", "We can worry about it later") and that is kept
-to; he corrects a wrong guess in a few words ("The bad one will have
-been done with an earlier builder") - then the work-around comes OUT.
-He tests for real: a night's listening with a headset. He reads the
-summary, not the notes: what is his to decide goes in the summary,
-once, plainly. (The evening's:) he thinks out loud in questions ("Maybe
-our frame rate is too low?", "Could we fake user interaction?", "what
-if every 29 mins we played 1 second ...") - answered straight, the
-idea taken up when it is his; he times his own tests ("22:30 is
-pass/fail time", "it either works or doesn't - if it works we can
-fine-tune later") and sends the log mid-test; side questions come
-between (R2's price, Patreon, a book's copyright) - answered briefly,
-from sources, the work then goes on.
+### Steam builds
+- EVERY BUTTON AND KEY MAPPING IS DEFINED VIA STEAM INPUT:
+  tools/gen_reader_input.py's tables (never the .vdf files or
+  uReaderInput.pas by hand); keys and the pointer are tabled beside the
+  actions (MENU_KEYS, MENU_POINTER) and a program asks which ACTION a key
+  means - no key named in a program's own code. A table change raises
+  LAYOUT_REVISION; an interaction added raises LAYOUT_MAJOR. The reader's
+  own FormKeyDown still breaks the rule (open, zip 217).
+- EVERY BUTTON IS SHOWN AS STEAM'S GLYPH with a pad and as its KEY with
+  the keyboard, in ALL menus (uPadMenu TPadHint / SetHints); never a
+  button's letter or name in a text (a PlayStation pad has no A or B).
+- A Steam product must NEVER need an outside service or account; the
+  sites (link.epubunum.com, the leaderboard) are optional extras.
+- A non-Steam build must neither show nor call anything of Steam's (go
+  through every SteamRunning / SteamBuild use when the non-Steam version
+  is done; SDL3 pad fallback parked until then).
 
-UP TO ZIP 06 (the day before; notes/webOS.md 9c, 9d): the bundle
-runs; the probe's pairing stayed; ALL THREE of his BookManagers paired
-from the TV (two of them once updated - an old server's code shows
-nowhere, "Owed"); every start proves and lists within 0.45 s; the log
-comes to his computer by itself; the menu where the other readers
-have it ("All seems OK"); a held arrow repeats (0.5 s to the first);
-OK held on a book opens its menu ("works"); Exit ends `npm run tv`.
-The probe is `probe.html`, a row of Settings.
+### UI
+- A NEW PAGE OR BOX in the builder is WIDE (a share of the window), with
+  set column widths, the benchmarks' YELLOW FRAME and a CENTRED title -
+  the first time ("Bad layout (again)").
+- The pad / touch menu: Left / Right never move the row (TPadMenu.Select
+  after a re-show, zip 398); dead rows faded (Dim); TouchStyle buttons on
+  phones; text fills the width (no value column when empty).
+- A TV: Back never leaves the app (the menu's Exit does), held keys are
+  one press, OK held = the menu in the library.
 
-THE PROBE HAS RUN THREE TIMES ON THE OWNER'S TV, an LG 43QNED756RA
-(0.0.1 at 17:37, 0.0.2 at 19:24, 0.0.3 at 22:15): notes/webOS.md 9, 9a
-and 9b have every finding. In short, what the reader is built on:
-- Chromium 108 (a 2023 set on the table's 2024 engine): modern
-  JavaScript throughout. The build's floor is Chromium 68 all the same.
-- NO CROSS-ORIGIN RULE BIT: bookmanagerd as it is (builds 46, 50, 66)
-  was found, paired by its code, proved (link 2), listed and read by
-  signed calls, its /slice played. NO SERVER CHANGE IS NEEDED for this
-  TV. What is kept (the id, the pairing) survives restarts and an
-  install over.
-- THE SOUND: plays from /slice and from the Public library's route,
-  seeks in about a second. ITS CLOCK MOVES IN 0.2 s STEPS (currentTime
-  and timeupdate alike): the lit word needs the time reckoned between
-  steps. THE FIRST SOUND of an .m4b with its index at the end, from a
-  Pi Zero 2 W: 3.6 - 11.2 s, growing with the sound (11.2 s for 15.7
-  hours); 1.1 s from the Public library, index first.
-- SPEED: ANY playbackRate BUT 1 IS SILENT (the clock runs at it). LG's
-  forum: so for every packaged app. No reading speed by playbackRate.
-- THE REMOTE: arrows 37 - 40, OK 13, Back 461, 33 once by mistake (a
-  key by the volume's), and a pointer with a wheel; no media or colour
-  key has come from it. The page stands still while hidden;
-  `webOSRelaunch` when it comes back.
-NOT YET SAID: how fast a held key repeats after its first 0.5 s; a
-sound with its index first from BookManager (is the index the wait?);
-whether the sound returns at once when a speed goes back to 1; what
-powers the TV off hours into a book (9j); anything of an older TV.
+### The websites (web/)
+- https://www.epubunum.com, https://leaderboard.epubunum.com,
+  https://link.epubunum.com - Plesk, PHP + MySQL; the owner uploads and
+  runs SQL in phpMyAdmin. Settings files outside the repository.
+- PHP written so tools/test_leaderboard.py / tools/test_link.py run it
+  against SQLite (no ON DUPLICATE KEY, no window functions); run them
+  before a delivery that touches web/.
+- A database change is an ALTER the owner runs BEFORE the PHP that needs
+  it is uploaded; it goes in that site's README. The leaderboard's
+  `benchmarks` table IS the list of boards - never emptied.
+- "From one place" (every limit) is PHP's REMOTE_ADDR; only behind a
+  proxy of the site's own is `trusted_proxies` set in the settings file
+  (zip 557). A `steam_id` proves nothing until Steam tickets are
+  checked: it joins no other machine's person. On the link site a
+  sign-in button and a code's "Yes, add it" are the two steps another
+  site must not be able to take for a visitor.
+- The boards can be read from a session: WebFetch
+  https://leaderboard.epubunum.com/api/board.php?benchmark=benchmark_long_fast&whisper=1.9.6&rows=N
+  (cached 15 min per address: change rows= to read again).
 
-THE OWNER'S SET-UP: Windows, PowerShell, the repository in
-C:\src\ReaderWebOS, Node 22.24, LG's tools 3.2.6 (global), the TV
-named `tv` in them (by its cable's address). From zip 04: `npm install`
-once, then `npm run tv` each time - it ends showing the TV's log
-(reader.txt, which he uploads; the probe's is probe.txt). He had not
-used npm or the tools before: every step met is in README. HE FOUND
-THE PROBE "horrible to use" (22:21): few presses, nothing that waits
-on him, nothing that takes the sound over.
+## The project
+
+EpubUnum (github.com/WhisperBooks/Epubunum; clones without a key): EPUB
+reading and writing for Delphi FMX, and the programs built on it.
+Started 2026-11-15. Product line (owner): the END-USER READER is the
+main application; EpubBuilder (paid DLC on Steam, planned) makes
+read-along books from an EPUB + its audiobook with Whisper; BookManager
+moves books between machines and streams them. THE BUILDER'S PUBLIC NAME
+IS "Creator" (owner 2026-11-30 07:31: "new title for Builder -
+interchangable except when displayed in apps"): what users read says
+Creator; the program, folders and identifiers stay EpubBuilder; the
+texts that name it are changed when the owner says ("No rush over the
+title, just a note").
+
+Related repositories (each with its own CLAUDE.md): WhisperBooks/ReaderTVOS
+(the Apple TV reader, Swift - session 20), WhisperBooks/TWhisper
+(whisper.cpp for Delphi), WhisperBooks/whisper-dev (whisper.cpp builds,
+1.9.6; branches 1.9.5 / 1.9.6), G3DGames/TFFMpegAPI and ffmpeg-dev
+(FFmpeg), G3DGames/TSteamAPI (Steamworks; the owner's copy is
+..\Steamworks).
+
+Rendering: NATIVE WITH SKIA (TEpubView draws lib/Epub.Layout's model).
+lib/ compiles with Delphi AND FPC (keep compiler differences in small
+{$ifdef FPC} branches); Skia only in fmx/.
+
+### Layout
+- `lib/` - framework-free (no FMX / VCL / LCL ever): Epub.Zip
+  (EpubStreamOpener hook for Android content:// books), Epub.Xml
+  (source positions), Epub.Css, Epub.Layout (THE ONE WALKER: words and
+  blocks; never split words anywhere else), Epub.Book (TEpubBook:
+  package, overlays, words, CreateHeader, the index SaveIndex /
+  CreateIndexed version 3, LayoutCache), Epub.Writer (TEpubWriter:
+  media overlays, spans inserted into the source, EPUB 2 -> 3, chapter
+  marks, SetCover, written to .tmp then renamed), Epub.Mobi (MOBI ->
+  EPUB 3), Epub.Components (TCustomEpub, Adopt).
+- `fmx/` - Epub.FMX (TEpubUnum), Epub.FMX.View (TEpubView: lazy layout,
+  ShowPreview, DragScroll, fling, two highlights, ChapterBreaks,
+  progress footer, one font provider per view - the Linux hang fix),
+  Epub.FMX.Reg.
+- `packages/` - EpubUnum, EpubUnumFMX (requires Skia.Package.RTL / FMX),
+  dclEpubUnumFMX. Group order: runtime, FMX runtime, design, programs.
+- `demos/EpubReader` - the reader (desktop, Steam Deck / Big Picture,
+  Android phone / tablet / TV, iOS): uMain (everything), uPlayer
+  (TReaderPlayer) + uPlayerFFmpeg / uPlayerAndroid (MediaPlayer, JNI) /
+  uPlayerIOS (AVPlayer by raw ids), uPadMenu (shared with EpubBuilder),
+  uReaderInput (GENERATED), uBookImport (Android SAF folders, PhoneName,
+  KeepScreenOn, WifiAwake, IsTelevision), uBookPrep (background
+  preparation thread), uBookStore (storage budget), uStreamBook
+  (bookmanager://ID/path books read by blocks; since zip 471 the web
+  libraries' library://public/path by HTTPS ranges), uLicences; uMain's plain
+  routines since zip 416: uReaderFiles (folders, SettingsFile,
+  BookIndexFile, TempNameFor / ReplaceWith / SaveWhole, OpenBookIndexed,
+  AudioInBook, SameBook, BuilderOutputFolder), uChapters (TChapterList,
+  MakeChapters, Save / LoadChaptersFile, BookPrepared, PrepareBook),
+  uReaderCovers (CoverFile, EnsureCover, SaveCoverFrom, COVER_ASPECT),
+  uOpenWith (RegisterOpenWith), uReaderUtil (TouchBuild, MenuLayout,
+  LibraryTitle, sort keys, EndsPhrase, FindKey, LogWifi,
+  CleanManagerHost, LogFontProbe); since zip 420 uReaderSettings
+  (TRecentBook, TLibrarySort, THighlightUnit, the KEYS,
+  TReaderSettings + Read / WriteReaderSettings = EpubReader.json,
+  SetBookMeta, LibraryOrderOf, RecentIndexOf); since zip 427
+  uReaderStreams (TReaderStreams: the streaming finder, the watcher,
+  Look = StreamLook, STREAM_LOOK_MS; the form's FStreams); since zip
+  430 uReaderLink (TReaderLink: the link server and its finder, the
+  panel's state, IOS_BROADCAST; the form's FReaderLink, kept for the
+  form's life); since zip 552 uDifferences (the desktop's Differences
+  window: a grid, rows given by uMain, a double-click calls back).
+- `demos/EpubBuilder` - uBuilder (window, queue, Big Picture pad flow,
+  benchmarks, link server), uCalibration (calibration on the clearest
+  120 s of a reference text, diagnostics), uHistory (build history and
+  estimates), uModels (catalogue, downloads, Core ML encoders),
+  uCovers / uCoverPick, uBenchProgress, uMacWindow, EpubBuilder.sh;
+  since zip 546 uBookMatch (folders dropped: TBookScan walks them on a
+  thread, MatchFind pairs EPUBs with .m4b audiobooks - the rules in its
+  header and the builder's README); since zips 788 - 789 LoadQueue takes
+  a queue file's relative names from its own folder (PublicRead's).
+- `demos/BookManager` - uManager (window, tabs, Send to phone, serves
+  its books to readers), uTransfers (worker, poller), uRoute.
+- `demos/EpubConsole` - the command-line tool (--words, --overlay ...).
+- `demos/PublicRead` - a console program (zip 778): for every book of a
+  reading list (TheLittleRead.json beside it) the LibriVox recordings,
+  their Internet Archive downloads, the Project Gutenberg texts and the
+  Open Library record; --winner / --popular choose one match a book
+  (783 - 785), --download DIR fetches its EPUB and .m4b files into DIR and
+  writes EpubBuilder's queue file there, every name relative (786 - 789); src/uPublicRead (the lookups, TPublicFetcher and
+  its cache - no console or window code). Delphi's own HTTPS and JSON:
+  no package, no demos/common but uVersion. Its README has the usage, the
+  matching rules, the results file's names and the known limits.
+- `demos/common` - uLink (UDP discovery 47820, HTTP 47821-47830,
+  pairing, /books /book /slice /upload /bye, TLinkFinder.Watch for typed
+  addresses), uLinkSite (link.epubunum.com client), uDebugLog, uVersion,
+  uMachine, uEpubUnum (shared folders), uProgressFrame ("Opening book" /
+  "Adding books" frames), uSteam / uSteamPad / uSteamBoard, uWebBoard,
+  uGpuPower, uInhibit (keep awake, Game Mode sleep), uQuitSignal,
+  uRedraw, uCards (memory cards).
+- `tools/` - pasdoc_check, project_check, gen_projects, gen_reader_input
+  (needs TSteamAPI's gen_input_mapping.py), deploy_redist (--platform,
+  --skip-rocm, --skip-cuda, --media-only), redist.sh / redist.bat,
+  postbuild.bat, buildstamp.bat, steam_stage.py, make_icons.py,
+  make_ios_icons.py (zip 478: the iPhone / iPad icons in the Apple TV's
+  design, demos/EpubReader/ios/<class>.png), render_remote.py (zip 502:
+  run BY BLENDER - a TV remote's model, one PNG per button pressed),
+  render_pad.py (zip 622: run BY BLENDER - a game pad's GLB, one PNG
+  per button pressed, for the reader's Controls page), pad_logo.py (zip
+  626: the pads' centre-button picture swapped in the GLBs; the
+  picture itself: make_ios_icons.py --pad-logo, zip 627),
+  test_leaderboard.py, test_link.py. (make_bookmanager_icon.py is
+  replaced by make_icons.py: to delete.)
+- `notes/Building-distributions.md` (how every library and file of a
+  distribution is made - keep in step), `notes/Windows-on-Arm.md`,
+  `notes/Link-protocol.md` (zip 458: BookManager's link as the readers
+  speak it - the tvOS reader's reference; KEEP IN STEP with uLink,
+  uBonjour, uStreamBook, uReaderStreams, uReaderLink),
+  `notes/book-server.md` (zip 659: the code review of both book servers
+  - TLinkServer and fpcBookManager's bookmanagerd; zip 660: the reader's
+  side of the link - every finding, what was changed, what is OPEN; a
+  finding closed moves out of its "Open", one re-opened says why; its
+  1a - 1i, what zips 744 - 752 built, are `notes/book-server-built.md`
+  since zip 753, and Link-protocol's section 10 is
+  `notes/Web-libraries.md`),
+  `notes/Vega.md` (zip 532: Vega OS - the devices, the decision, the SDK
+  on the Mac, Developer Mode, the stick by TCP/IP, what a Vega reader
+  needs read in Amazon's docs first), `notes/ui-design.md` (zip 564:
+  THE READERS' UI - every decision on the library, its checks, its
+  layout, pairing and the menus, marked DECIDED / BUILT / PROPOSED /
+  OPEN, and where each reader stands; for ReaderTVOS and ReaderVega
+  too. A CHANGE TO A READER'S UI OR LIBRARY RULES CHANGES IT IN THE
+  SAME ZIP; since zip 760 in four parts, ui-design-1.md - -4.md, by
+  section - 1 - 3b / 3b2 - 4 / 5 - 6b / 7 - 9 - ui-design.md their index). OWED (owner 21:34 "I really should
+  have a TVOS one too"): notes/tvOS.md - the Apple TV reader's notes.
+  `notes/book-details.md` (zip 742): the book page - narrator, genres,
+  synopsis - DECIDED, nothing built; "Next" 0 a2.
+  `notes/whisper-bugs.md` (zip 776): faults in whisper.cpp / ggml
+  themselves that a build ran into - seen, the cause in the source,
+  verified / inferred, the ways round. THE OWNER REPORTS AND FIXES
+  UPSTREAM BY HAND ("they don't like AI bug reports"): no text for
+  upstream; a fault that cannot wait is patched in whisper-dev (its
+  patches/ folder). 1: the DTW abort on a 2-frame window (OPEN upstream,
+  PATCHED HERE - whisper-dev zip 30).
+- `art/remotes/` - the TV remotes' 3D models (the owner's, CC0; its
+  README has each model's buttons and coordinates).
+- `art/pads/` - the game pads' 3D models (zip 622; the owner's, CC0 -
+  "pads = mine = CC0"): xbox.glb, ps5.glb, steamcontroller.glb, one
+  armature and a press animation per button; its README says how they
+  are rendered (art/pads/render, git-ignored) and staged (pads/ beside
+  the reader: postbuild.bat on Windows, deploy_redist.py --media-only
+  for Linux / macOS). THE ROUND TRIP (render, check, deploy, the logo,
+  a new model): notes/pad-renders.md (zip 626) - keep it in step with
+  render_pad.py, pad_logo.py, postbuild.bat, deploy_redist.py.
+- `media/` - the reference texts (A Scandal in Bohemia = calibration and
+  the Short benchmark, A Christmas Carol = Long; the .m4b git-ignored).
+- `web/` - www, leaderboard, link (see above).
+- `external/FastMM5` - a GIT SUBMODULE (github.com/pleriche/FastMM5,
+  zip 548; GPL v3 or commercial): EpubBuilder's Windows DEBUG builds use
+  it for leak stacks, never a release build. tools/project_check.py
+  skips external/. A fresh clone needs `git submodule update --init`.
+
+### Folders the programs use
+- Shared: Documents/EpubUnum (Books, Audio, Transcribed, Covers, Queues)
+  and one settings folder EpubUnum (%APPDATA% / ~/Library/Application
+  Support / ~/.config), uEpubUnum. Steam builds: Books beside the program
+  (on the Mac beside the .app).
+- Android: everything in Android/data/com.epubunum.reader/files/EpubUnum
+  (Books, index, covers, EpubReader.json, EpubReader-debug.log + .old).
+  Books folders chosen by the user are read in place (SAF tree).
+- iOS: books anywhere in the app's Documents (Files / Finder); the log
+  in Library/Application Support/EpubUnum.
+- Debug logs: <program>-debug.log beside the settings, the run before as
+  .old; past 8 MB (BookManager 1 MB, zip 740) it goes to .old and a new
+  one starts with the version and build again. A file that cannot be
+  renamed (Windows: another program has it open) is copied to .old and
+  emptied in place (zip 755 - before, it grew without limit).
+
+### Platform notes
+- LINUX / STEAM RUNTIME 3: the .sh launchers (ICU, FreeType 2.11 beside
+  the program first - SLR 3's FreeType crashes Skia, DISABLE_GAMESCOPE_WSI
+  for the builder, ROCm hidden when there are no kernels for the GPU);
+  FmxLinuxGtkGlobal in the .dpr; FMX's TMainMenu shows first letters
+  only on GTK, so the reader draws a TMenuBar; gamescope needs the
+  window redrawn after display sleep (uRedraw). In Game Mode Steam's
+  sleep is let through (logind delay) and the builder pauses for it.
+- macOS: App Nap slowed builds with the display off (NSProcessInfo
+  activity under Power = Fastest); Big Picture: the window covers the
+  display before it is shown (uMacWindow.MacCoverAtStart, zip 618 - FMX's
+  FullScreen and Cocoa's toggleFullScreen both showed a window first);
+  the owner codesigns.
+- ANDROID: package com.epubunum.reader (owner's manifest template in
+  demos/EpubReader, LEANBACK_LAUNCHER + banner for TV,
+  usesCleartextTraffic for BookManager's http). Release builds are signed
+  with another key than the IDE's debug ones: switching means an
+  uninstall (wipes the app's books, pairing, settings). Delphi's Android
+  target SDK is below 37 today; at 37 ACCESS_LOCAL_NETWORK must be asked
+  for or the link stops. The .dproj asks for permissions the reader does
+  not use (location, camera, phone): trim before a store release.
+- FIRE TV (owner 2026-11-30 10:50): a Fire TV Stick 4K (Fire OS)
+  ordered, and an Amazon Ember 32" 2-Series TV with Fire TV (newest -
+  Fire OS) at hand. Fire OS 8 = Android 11 (as the Shield), Fire OS 7 =
+  Android 9. Set up: Settings > My Fire TV > About - click the name 7
+  times; Developer options > ADB debugging; adb connect <IP>:5555. Its
+  remote has a real Menu button (the Shield's is Settings) - the first
+  log's "tv: remote key" lines; Your Apps shows the app (LEANBACK
+  entry); the TV's small storage tests the 1 GiB kept free. FIRE OS IS
+  32-BIT: the 2-Series TV's ro.product.cpu.abilist = "armeabi-v7a,
+  armeabi" (2026-11-30 11:32; the 64-bit .apk: "does not support the
+  selected target platform architecture") - every Fire TV needs the
+  ANDROID 32-BIT build: EpubUnum and EpubUnumFMX built for Android
+  32-bit, then EpubReader (Base_Android = Base_Android64's icons and
+  splash, the TV banner deployed for both - zip 495). No TWhisper or
+  FFmpegAPI on Android (uPlayer takes uPlayerAndroid). For the Play
+  Store: the Android 64-bit target can generate both ABIs into one
+  bundle (item 1d). THE LOG ON A FIRE TV: adb pull and run-as cat of
+  Android/data are both "Permission denied" - since zip 496 every log
+  line goes to logcat too (tag epubunum):
+    cmd /c "adb -s <IP>:5555 logcat -d -v raw -s epubunum > C:\video\EpubReader-debug-ember32.log"
+  (the 2-Series TV is 192.168.1.190).
+- ANDROID TV (NVIDIA Shield P2897, Android 11; 192.168.1.60 - the owner
+  2026-12-14): the Shield's "menu"
+  button is its Settings button (Android keeps it): OK on the page opens
+  the menu, Up from the library's top row too, OK held in the library.
+  ITS LOGS (zip 801): ours,
+    cmd /c "adb -s 192.168.1.60:5555 logcat -d -v raw -s epubunum > C:\video\EpubReader-debug-shield.log"
+  and when the reader is closed with no line of ours saying why, Android's
+  own (an ANR, a native crash, the low-memory killer):
+    cmd /c "adb -s 192.168.1.60:5555 logcat -d -b crash -v time > C:\video\shield-crash.log"
+    cmd /c "adb -s 192.168.1.60:5555 logcat -d -b main,system,events -v time > C:\video\shield-all.log"
+  (adb connect 192.168.1.60:5555 first if adb has lost it).
+  DPAD_CENTER / MENU are mapped through FMX's key mapping service.
+- iOS (learnt in zips 403 - 410, keep):
+  - APPLE APIs ARE CALLED BY RAW IDS THROUGH objc_msgSend (dlsym in
+    /usr/lib/libobjc.A.dylib), NOT through Delphi's Objective-C bridge:
+    through the bridge, and with CMTime by value, every AVPlayer seek
+    raised an access violation try/except did not catch. A record over
+    16 bytes is passed as a POINTER to a copy (AAPCS64 written out);
+    times read by valueForKey: + NSValue getValue:size:; objects as
+    Pointer, retained / released by message. Same for every other API
+    with structs. A block with nothing captured = a GLOBAL block literal
+    in a unit-level variable (isa _NSConcreteGlobalBlock, flags
+    BLOCK_IS_GLOBAL); a CGSize / CGPoint by value = two Double arguments
+    (zip 440, the lock screen's artwork).
+  - Broadcast UDP needs Apple's multicast entitlement; unicast does not.
+    Until the Local Network question is answered connections fail with
+    "No route to host"; the question makes the app INACTIVE, so the link
+    stops only at EnteredBackground (zip 410). Auto-lock would end a
+    batch: idleTimerDisabled while the link panel is open.
+  - A reinstall moves the app's container: the library drops the old
+    path and finds the book again (its reading place is lost).
+  - DEBUGGING through PAServer is broken: RUN WITHOUT DEBUGGING. "Can't
+    connect to the Mac": restart PAServer (a reboot fixed it once).
+  - Provisioning: Xcode's "iOS Team Provisioning Profile: *" PICKED in
+    Project > Options > Deployment > Provisioning (Auto pointed at a
+    deleted file). Bundle com.epubunum.reader, SDK iPhoneOS27.0, Mac mini
+    M4 with PAServer.
+  - The 12 iOS build warnings are the owner's global library path (BOSS
+    entries), not the project.
+  - Files to / from the iPad from the Mac (Finder's Files tab does not
+    open the app's folders) - the device's id from `xcrun devicectl list
+    devices`:
+      xcrun devicectl device copy to --device <id> --domain-type appDataContainer --domain-identifier com.epubunum.reader --source <file> --destination Documents/<name>.epub
+      xcrun devicectl device copy from --device <id> --domain-type appDataContainer --domain-identifier com.epubunum.reader --source "Library/Application Support/EpubUnum/EpubReader-debug.log" --destination ~/Desktop/EpubReader-debug.log
+    (the log before the app is started again - each start begins a new
+    one). The archive's session 18 handover has the owner's device id.
+
+### How the link works (phones, TVs, iPad)
+- THE READER STARTS IT: "Get books from BookManager" (main menu, the
+  empty library's menu, the Folders menu; on an iPhone / iPad Select
+  library > BookManager since zip 471); it runs only while its panel
+  is open (TLinkServer on 47821+, TLinkFinder on 47820, screen kept on,
+  low-latency Wi-Fi lock on Android). Ends at Cancel, Done, leaving the
+  app, or BookManager's goodbye (POST /bye + a "bye" broadcast).
+- BookManager: beacon every 2 s, asks to pair by itself when the chosen
+  device is heard unpaired (6-digit code shown on the device); /books +
+  /space every 20 s; EPUBs one at a time; the queue held while the
+  device's link is off. Pairings persist (the reader's linkId /
+  linkTokens; BookManager's [Paired]).
+- STREAMING (a TV, and the iPad): BookManager serves its fetch folder to
+  paired readers (/books, /book by 512 KB blocks, /slice with HTTP
+  ranges for the audio; the token may come as ?token=). The reader's
+  library lists them as bookmanager://ID/path, faint "Unavailable" when
+  BookManager is away; the audio plays from /slice by URL.
+- iOS (and the Apple TV): no UDP taken in (zip 438 - UDP reached the iPad
+  13 - 40 s late); BookManager advertises itself by Bonjour
+  (_epubunum._tcp, TXT app / id / v - uBonjour, zip 433) and the reader
+  finds it so (zips 434 - 438: a new browse every 10 s while nothing has
+  an address), or by a TYPED ADDRESS (Address... in the link panel, kept
+  as "managerHost"); both are asked GET /info every 2 s (TLinkFinder.Watch)
+  and the announcements go unicast to them.
+- THE APPLE TV READER is WhisperBooks/ReaderTVOS (Swift, its own
+  CLAUDE.md; built from notes/Link-protocol.md): streams only, as the
+  iPad's streaming; paired and read on the owner's Apple TV 4K. Since
+  its zip 37 it also reads the PUBLIC LIBRARY (notes/Link-protocol.md
+  section 10): Select Library (BookManager / Public) replaces Get books
+  from BookManager there; the iPhone / iPad reader has it since zip 471,
+  Android (phone, tablet, TV) since zip 480 - and an Android PHONE
+  streams BookManager's books since zip 480 too.
+- Finding each other: usually 1 - 3 s; ~60 s on the first run of a
+  freshly built BookManager.exe (Windows Defender / firewall suspected,
+  not proved).
+
+## PublicRead - where it stands (2026-12-14 12:42: THE 51 BOOKS ARE ON R2 AND LISTED; the Worker as the cap - zip 800) - READ THIS FIRST FOR PublicRead
+
+UPLOADED 2026-12-14 (zips 796 - 799, the owner's runs; zip 800's section
+has it all): 51 books (49 titles, the Forsyte Saga three) in the bucket,
+library.json 52 with A Scandal in Bohemia - read from
+https://public.libunum.com/library.json at 12:37. NEXT HERE: the Worker
+deployed as the library's only way in and its route FAIL CLOSED (zip 800,
+web/public-slice/README.md); a reader's look at Public's 52; then the
+takedown page and his open six (below). The block that follows is the
+handover as it was BEFORE the upload.
+
+THE NEXT SESSION'S WORK (the owner 2026-12-14 10:28 - 10:35): "In just
+over an hour Builder will have finished this batch. They then need
+uploading to R2"; "refresh the handover - I'll get this done in another
+session as I won't be able to use the dashboard for upload".
+- WHAT THERE IS: E:\Gut on his Windows machine - PublicRead --popular
+  --download's folder (180 files, the .m4b files 24155 MB) and
+  E:\Gut\output, the read-along books EpubBuilder built from
+  E:\Gut\PublicRead-queue.json: 54 jobs = 52 titles (The Forsyte Saga
+  three), 46 done by 10:13 (model ggml-large-v3-turbo; 2 min 36 s for
+  Alice to 58 min 55 s for War and Peace), the last 8 running. Each is
+  "<title> (Gutenberg N).epub", about the size of its audio.
+- WHAT GOES UP NOW: 49 TITLES IN 51 JOBS. WINNIE-THE-POOH WAITS (the
+  owner 2026-12-14 10:43: "Winnie the Pooh will be re-done in two
+  weeks" - Milne's text is free in the UK / EU from 1 January 2027):
+  not uploaded now, built again and put up then. STILL TO SETTLE FOR
+  IT: E. H. Shepard's pictures (he died 1976 - protected to the end of
+  2046) - look into Gutenberg 67098's EPUB before it is built again; a
+  no-images EPUB is the way round. The owner also LEAVES OUT Anna
+  Karenina (10:16; the Dutch recording, Gutenberg 13214) and All Quiet on
+  the Western Front (10:24; Gutenberg 75011: Remarque died 1970, the
+  translator A. W. Wheen 1971 - free in the US since 2025, protected in
+  the UK / EU to the end of 2040 / 2041). TOLD, NOT ANSWERED:
+  Heidi (1448) - the translator Marion Edwards'
+  dates not found; Monte Cristo (1184) - no translator named in the
+  record. The other translations (Hapgood d. 1928, Garnett d. 1946, the
+  Maudes d. 1938 / 1939) are past life + 70. NOT A LAWYER'S CLEARANCE:
+  the catalogue's dates and the general rules.
+- WHERE: the public library's R2 bucket and its list -
+  notes/Web-libraries.md (the bucket librivox-library, library.json,
+  what a reader asks, the /slice Worker under web/public-slice) and the
+  archive's zips 466 - 468. DECIDED 2026-12-14 10:56 (ZIP 796): rclone
+  with an R2 API token, run by tools/r2_upload.py (Python on the Windows
+  machine) on E:\Gut\output; the keys are the titles' slugs ("Slug
+  only"), the Forsyte Saga's three -1 / -2 / -3; library.json made by the
+  tool from the web's list (path, downloadable, streamable, size) and
+  uploaded last. His upload is 110 Mbps: 23 GB in about half an hour.
+- THE COST (10:28 "I imagine the cost here is trivial"; 10:33 "Anything
+  under 10GBP is nothing to worry about"): R2 $0.015 a GB-month, 10 GB
+  free, no egress charge - about $0.20 - $0.35 a month for 23 GB; "for
+  the next few months myself and a tester or two will be the only users".
+  notes/supporter-packs.md (zip 793) has the cost at volume.
+- A TAKEDOWN PAGE (the owner 10:24: "something similar to a DMCA takedown
+  page for any problem titles that slip thru") - told: worth having as
+  the backstop, but no safe harbour for books he chooses and publishes
+  himself (the DMCA's is for users' uploads, and is US law). NOT BUILT:
+  a page on www.epubunum.com, and a way to take a title out (the
+  bucket's object and its line in library.json).
+- PUSHED: 778 - 790 as 097a921, 791 - 792 as 998feaf (2026-12-13 20:18),
+  793 (notes/supporter-packs.md, written in ReaderWebOS's session) as
+  43ff45a; the clone here was reset to 43ff45a before this zip.
+
+THE SESSION AS IT WAS HANDED OVER ON 2026-12-13 18:40 (still true but
+where the block above says otherwise):
+
+ONE SESSION, 2026-12-13 (16:00 - 18:40, three contexts): zips 778 - 790,
+all here, nothing in the other repositories. The clone here was
+origin/main f64bd5d (= zip 777); NOTHING OF 778 - 790 WAS SEEN PUSHED.
+The readers' state is the section below (session 33's, with what zips
+742 - 777 added in their own sections - archive/CLAUDE.025 - .026).
+- WHAT IT IS (the owner 16:20): the public-domain titles of the BBC's
+  Big Read (TheLittleRead.json / .md: 58 books; title, author, language,
+  author's country and birth country, year, the year each enters the
+  public domain in US, UK, EU, AU, CA, IN, CN - FROM THE GENERAL RULES,
+  NOT CHECKED BOOK BY BOOK) looked up for a free recording AND its text:
+  "a library of candidate recordings to make a good public library out
+  of (subject to vetting + laws)" (18:18).
+- demos/PublicRead (console; src/uPublicRead has every lookup; its
+  README has the usage, the rules, the results file's names):
+  - a MATCH = a finished LibriVox recording + the Project Gutenberg text
+    it names (781 - 782); 52 of the 58 have one; NO MATCH: Swallows and
+    Amazons, Sunset Song, Gone with the Wind, The Little Prince, Animal
+    Farm, Nineteen Eighty-Four;
+  - --winner (783): the text most matches were read from, its complete
+    recordings, solo / several readers / dramatic, then downloads;
+  - --popular (785): no vote - the most downloaded complete recording
+    and its text, alone (downloads = the Internet Archive's all-time
+    figure; a set of parts counts as its least downloaded part);
+  - --download DIR (786 - 789): the chosen text's EPUB 3
+    ("<title> (Gutenberg N).epub") and the recording's .m4b files, ALL
+    IN DIR, and DIR\PublicRead-queue.json for EpubBuilder - every name
+    relative, the output "output/<the book's file name>"; --model NAME;
+    a file there with the right size is kept (run it again after a
+    break). 100 .m4b files, about 26 GB, for --popular's 52.
+    SINCE ZIP 791 the files are fetched after the last book, --parallel
+    N at once (4); since 792 a .part is gone on with (Ctrl+C
+    loses nothing).
+- EpubBuilder (788 - 789): uBuilder.LoadQueue takes a relative name from
+  the queue file's folder (QueueFilePath), a bare model name from the
+  models folder, and gives a job with no model the window's.
+- WHAT THE OWNER HAS BUILT AND RUN: ALL OF IT. 778 - 781 (his output
+  quoted); 791 (19:48: "Fetching 180 file(s) into e:\gut, 4 at once",
+  4 - 13 MB/s a file); the queue he sent 2026-12-14 10:13 shows 786 -
+  789 at work in Delphi - PublicRead's files and queue, EpubBuilder's
+  LoadQueue (the files found, the window's model given), 46 books built.
+  792 (the .part gone on with) was pushed; whether a Ctrl+C was tried is
+  not known.
+- HOW IT WAS CHECKED HERE (not in the repository; a new session makes it
+  again): Free Pascal 3.2.2 (apt: fp-compiler, fp-units-rtl / fcl / net /
+  base), `fpc -Mdelphiunicode`, with STAND-IN units for System.JSON
+  (over fpjson - ITS TJSONNumber MUST NOT BE A TJSONString WITH A VALUE:
+  778's bug hid behind that), System.Net.HttpClient (fphttpclient +
+  opensslsockets; Get(URL) and Get(URL, stream)), System.Net.URLClient,
+  System.NetConsts, System.Hash, System.IOUtils and a uVersion stub; the
+  sources go through sed (System.SysUtils -> SysUtils, System.Classes ->
+  Classes, System.DateUtils -> DateUtils, the Generics.Collections line
+  out, " in '...'" out of the .dpr). All 58 books run in about 2 s from
+  the cache once the sites have answered (about 250 requests).
+- OPEN, THE OWNER'S (asked, not answered):
+  1. the list's place - he runs C:\src\epubunum\notes\TheLittleRead.json,
+     the zips put it in demos/PublicRead;
+  2. a LANGUAGE for --popular / --winner: every language competes alike,
+     so --popular's Anna Karenina is the DUTCH recording (the English is
+     only in eight parts) - he dropped the title by hand (2026-12-14);
+     an English-only (or named-language) rule OFFERED twice;
+  3. a PROBABLE text for the 44 finished recordings that name no
+     Gutenberg text (781);
+  4. --winner's rules that are mine: votes count recordings; a work's
+     number of parts = the highest any recording names;
+  5. a better registry than Open Library (first year wrong for 25 of 58;
+     its ISBNs are modern editions');
+  6. Project Gutenberg asks programs not to crawl its pages: PublicRead
+     asks one catalogue record a text, and --download one EPUB a text -
+     a mirror or the catalogue feed if that grows.
+- TO SEE (SEEN on Windows 2026-12-13 / 14 but the last step - the folder
+  copied to the Mac and loaded there, NOT REPORTED; the queue file he
+  sent has WHOLE E:\Gut paths, as KNOWN below says it will after a job):
+    C:\src\epubunum\demos\PublicRead\Win64\Debug\PublicRead.exe C:\src\epubunum\notes\TheLittleRead.json --popular --only christmas --download E:\PublicRead
+  "fetched epub 626 KB", "fetched m4b 89 MB", "1 job(s) for EpubBuilder";
+  E:\PublicRead\PublicRead-queue.json loaded in EpubBuilder (Load...):
+  "1 job(s) name their files without a whole path", "name no model:
+  given ..."; the book built into E:\PublicRead\output; then the folder
+  copied to the Mac and the same there.
+- A SET THROUGH --download RAN RIGHT (his queue): Les Miserables one job
+  of ten files, War and Peace one of eight in the volumes' order, The
+  Forsyte Saga three jobs. NOT RUN ANYWHERE: --download with --winner; two items' .m4b
+  files of one name in the one folder (not looked for among the 100).
+- KNOWN: EpubBuilder saves the queue file again after each job WITH
+  WHOLE PATHS - a folder moved after that carries the first machine's
+  paths (copy it before the first job, or keep the queue file's
+  original); no progress while one file downloads; the rights of a text
+  or a translation where the library is offered are NOT checked
+  (LibriVox's recordings are public domain; TheLittleRead's years are
+  the general rules).
+
+## Where it stands (2026-12-07 15:35, END OF SESSION 33 - the menus one set for every reader; Closing book; covers in place; the Mac's discovery port; BookManager's log) - READ THIS FIRST
+
+SESSION 33 (2026-12-07 13:10 - 15:35, two contexts): zips 728 - 741 here;
+nothing in the other repositories. PUSHED by the owner as 144554a (0.0.737;
+checked against 728 - 737). 738 - 741 NOT PUSHED YET (the clone here was
+reset to origin/main after the check, then 738 - 741 made on it).
+(Session 32's "Where it stands": archive/CLAUDE.025.)
+- THE MENUS (728 - 734; ui-design 6; notes/reader-menu.md, MENU REVISION
+  30): one set of tables for EVERY reader, Steam too ("This applies to
+  Steam too..."). A TV's page menu as Steam's (728: Library and Download
+  book a finger's only); Back from a row's page goes to its caller -
+  About, Books folders, Download to, Remove; a tap beside a box = Back
+  (729); Settings > Look and Feel - one level of submenu in a submenu
+  (730, 733); Books folders into Settings (731); no Back rows anywhere,
+  Reading = Speed, Text size, Reading mode (732, 734) - "nearly all menus
+  non-scrolling".
+- "CLOSING BOOK" (735): Back to the library shows the "Opening book" box
+  saying Closing book while the library is drawn (1.7 s on the Fire TV
+  Stick).
+- THE LIBRARY'S COVERS (736 - 737): the covers known shown one by one in
+  the library's order (no "stall"), the library title clear of the clock;
+  a list that comes later updates the covers WHERE THEY ARE (one drawing
+  at a start; SEEN 14:10 "Far nicer").
+- THE MAC'S DISCOVERY PORT (738 - 739): a reader and BookManager on one
+  Mac share UDP 47820 (SO_REUSEPORT by TIdUDPServer.OnBeforeBind; macOS /
+  iOS code only) - SEEN 15:20 "fixed".
+- BOOKMANAGER'S LOG (740): a new file every 1 MB, the first lines again -
+  SEEN 15:20 "manager has reasonable log".
+
+THE DEVICES (2026-12-07 15:35): the FIRE TV STICK (AFTSS, Fire OS 7, the
+Android 32-bit build) 0.0.737 PASSED (pairing, listing, opening, closing)
+and is the FIRE OS TEST DEVICE now (the logcat command under FIRE TV with
+its IP; the Ember waits - "it involved climbing stairs"); the Shield
+0.0.737; Steam: Windows and Linux / the Deck 0.0.737 (fine), the Mac's
+reader and BookManager 0.0.740 (fine); the Pi's bookmanagerd 26; THE iPAD
+NOT CHECKED YET - session 34.
+
+(The notes owed to ui-design.md here - section 6's two stale lines,
+section 7's rows for 728 - 740 - DONE in zip 760 with its split, and the
+iPad's findings of 2026-12-08 with them.)
+
+THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
+15:05): nothing is tried on it until he says it is back.
+
+A BOOX IS COMING: the owner is getting a second-hand Onyx Boox Go Color 7
+(Gen II) - Android 13, E Ink Kaleido 3 (colour 150 ppi, black and white
+300 ppi). Until it comes, Settings' Screen preview stands in for it (SEEN
+12:12: "really effective at simulating the difference. Naturally there
+will be issues with refresh"). When it comes: Themes part 3 (it found,
+E-ink light at the first start), the moving highlight's ghosting / lag in
+Boox's refresh modes, the library's redraws.
+
+OPEN (the owner's): as session 31 left them (Account...'s place in
+BookManager; the link site's pages; Windows / macOS auto-start of
+bookmanagerd; the reader listing all its books to BookManager; which
+devices keep Bedtime besides the TVs; "Normal" or "Reading"); "Modify
+Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
+713 - 726 (archive/CLAUDE.024) and 729 - 736 (archive/CLAUDE.024).
 
 ## Next, in this order
 
-0. ZIP 26 ON HIS TV: a sentence through "I.F." (Right passes it, the
-   sentence shading holds it). An OLED's try of Keep the screen on
-   (preferredType 2): whoever has one.
-1. Bedtime's night and Recall (zip 14, never run - 9k): the
-   "bedtime:" lines, OK held told from a short OK, Recall in the
-   morning. THE SYNC: "seems good"; a lit word evenly late or early is
-   one number in Sound.update (Bluetooth headphones add their own
-   delay).
-2. AT HIS "next": THE LIBRARY'S OWN FOR A BOOK READ: the book
-   read last DOUBLE at the top left (ui-design-1 3.3 - Covers.ts's
-   small pictures are already its size; Book.openedAt has the times),
-   back from a book: that cover chosen (it is), the order (Recent /
-   Title / Author - 3.8; ui-design-3 6b moved it to SETTINGS for every
-   reader), "Show unavailable books?" (1.6a) - Settings > Look and
-   Feel: reader-menu.md first. LEARNING (the third reading mode: learn
-   to read) is faint in Reading mode's list - what it is in the Delphi
-   reader (grep LearnToRead in uMain.pas, ui-design-3 6) before a word
-   of it here; ask him whether a TV wants it. Reading's other rows
-   (Follow reading, Network while reading) when they can do something.
-3. Code-only linking (Link-protocol 6b) - the link site called from
-   the page (by https; no cross-origin rule on this TV).
-4. The Public library's books and sound in the reader (its route plays
-   on the TV).
-5. Other TVs: an LG of another year (does it hold the page to CORS?
-   does Chromium 68 run the bundle?), Tizen's packaging and keys -
-   BookManager's CORS only if one asks (notes/webOS.md 7); the stores
-   (LG's rules to read then - Back on the first page, notes/webOS.md 3;
-   whether a store install behaves as a Developer Mode one; the log's
-   sending out).
-
-## Later (the owner: "We can worry about it later")
-
-- THE KEPT COVERS TAKE SOME 4 s TO FILL THE GRID at a start (9f: one
-  at a time - IndexedDB read, blob, a drawing of the grid each). To
-  mend when he raises it: those on the screen read in one transaction
-  and drawn once.
-
-## Open, the owner's
-
-- ON A PAGE, OK IS THE MENU (zip 09, ui-design-2 3c: a remote's Select
-  / OK = the page's menu; Play is a remote's own key, which LG's does
-  not have). Since zip 11 its first row is Play / Pause, chosen when
-  the menu opens: OK, OK. If he would rather OK played and paused at
-  once (and the menu were elsewhere - OK held?): his to say (asked
-  03:30; no answer yet - he looked for Text size, "Found it").
-- A BOOK PLAYS BY ITSELF WHEN OPENED (zip 11, ui-design-2 3a, DECIDED
-  for every reader; ReaderVega has an Autoplay row for it - not here).
-- THE TEXT SIZE'S ROW by the pointer only goes up (a click is OK: a
-  step up); Left / Right are the remote's. And its sizes: ReaderVega's
-  8 - 48 and 54, 60, 68 more for a TV; "pt" as ReaderVega words it.
-- NO "Closing book" BOX (ui-design-2 3a has one for a notable pause):
-  closing is at once here.
-
-- THE FIRST LOADING'S BOX TAKES NO KEY (zip 07, as ui-design-1 has it
-  for every reader). On his TV it held the screen 7.2 s for 67 books,
-  once; he has not complained. Open only if he does.
-- NOTHING UNDER A COVER (zip 08, as ui-design-1 3 has the grid: covers
-  only - the title is the cover's). ReaderVega, the other TV reader,
-  has a line of title and one of author under each. His to say.
-- THE LOG'S LINES ARE OFF THE LIBRARY SCREEN (zip 08). Back - a row of
-  Settings to show them - if he misses them.
-- AN AUTHOR "Unknown" (four of the Pi 5's books, 9e): the file's fault,
-  "done with an earlier builder" (00:11) - the reader does nothing
-  about it; those books are two covers until they are built again.
-- A BOOK THAT CANNOT BE READ AS ONE (not whole on its server, copy-
-  protected, no EPUB) is still a row, under its file's name, as zips
-  04 - 06 listed everything; OK on it says why. Left out instead:
-  his to say (fpcBookManager's Proposal A is the server's side of it).
-- OF TWO COPIES THAT CAN BOTH BE READ the one shown - and opened - is
-  the one that names its author, then the first by its BookManager's
-  name (the Delphi reader takes the one read last; here the place is
-  the book's, so either copy opens at it - but the Pi Zero's first
-  sound is 8 s and the Pi 5's 1 s: the quicker server first would be a
-  reason of its own. His to say).
-- IN BEDTIME THE TOP LEFT SAYS "Bedtime - marked HH:MM:SS" (zip 14):
-  not in ui-design-3 6b ("nothing else happens"; "don't darken - just
-  leave alone") - added as the only sign a press was taken. Out, if he
-  says so.
-- BEDTIME CHOSEN STARTS A PAUSED BOOK (zip 14): 6b has the book
-  "play as normal" and no button to start it in Bedtime; mine.
-- LEARNING, the third reading mode, is a faint row (zip 14): whether a
-  TV wants it - ask before building.
-
-- READING SPEED ON LG: playbackRate is silent there (notes/webOS.md 5,
-  9b). Either the LG reader has no speed, or another way is probed
-  first - none tried: `preservesPitch = false`, a `<video>` element,
-  Media Source Extensions, the sound decoded by the page and played
-  through Web Audio (the page then stretches it itself: the largest of
-  them). Told him 22:27; the reader has NO speed row (README says so);
-  his to say if he wants one probed.
-- Back on the first screen: the readers' rule or LG's (notes/webOS.md 3).
-- The app's id `com.epubunum.reader` (the other readers') and its title
-  "epubunum" - both cannot change once published.
-- The first sound of a book whose .m4b has its index at the end (up to
-  11.2 s from the Zero for 15.7 hours): Creator could write the sound
-  with its index first - Epubunum's, not this repository's. Likely the
-  wait, not shown. SEEN IN THE READER (9j): 8.1 s from the Pi Zero for
-  a 1.1 GB .m4b, 1 - 1.6 s from the Pi 5 for a 157 MB one - the server
-  and the size both in it.
-- A log sent to BookManager and shown by its admin program (he asked
-  19:21 "Can we use bookmanager in pc to see log?"; told: not in the
-  link today - a proposal if he wants one). Since zip 04 the reader's
-  log shows on his computer as it is written: perhaps answered.
-- This repository has no licence file (as the others).
-
-## Owed to other repositories' notes
-
-- Epubunum, lib/Epub.Layout.pas EpubEndsSentence and its caller
-  (demos/EpubReader/src/uMain.pas, the unit's end - it has the next
-  word): A FULL STOP WITH A LOWER-CASE WORD AFTER IT ENDS NO SENTENCE
-  (the owner, 2026-12-14 15:03 / 15:08: "throughout his transfer to
-  I.F. to American government" is split at "I.F." - "Same problem" on
-  Android). ReaderWebOS has it since zip 26 (src/Sentence.ts) - so all
-  the readers split alike.
-
-- Epubunum, notes/supporter-packs.md (written in EpubUnum zip 793):
-  the owner's idea of 23:31 - a SUPPORTERS' SHELF of read-along
-  editions of public-domain books ("it would make a great supporter
-  perk"; the read-along timing is the project's own work - the text and
-  the recording are free elsewhere): books unlocked in an app are the
-  stores' in-app purchase (Apple, Google), a Steam DLC on the desktop,
-  shown by the account on a TV; explicit titles and the stores' age
-  ratings; UK age checks for text / audio erotica NOT READ. Under its
-  "Open". With Epubunum's next zip.
-
-- Epubunum, THE DELPHI READER: it CRASHES on Down Arrow on a book's
-  page (the owner, 19:04, 2026-12-13: "Delphi player has issues with
-  Down Arrow - played without issue" otherwise; found on "HP 3
-  Prisoner of Azkaban"). Steps beyond that: his to give. (The same
-  book's U+FFFD are its source's, not Creator's - nothing owed.)
-
-- Epubunum, A NEW notes/WebOS.md beside its notes/Vega.md (the owner,
-  2026-12-13 16:11: "it seems wise it also have a WebOS.md - this can
-  come later though after the reader is nearer final"): Vega.md's
-  shape (what it is, which devices, his, the decision, the tools,
-  Developer Mode, connecting, what a reader needs, sources), drawn
-  from this repository's notes/webOS.md. A zip for Epubunum, at his
-  word.
-- fpcBookManager: the Pi Zero, while books were being copied onto it,
-  once answered a signed /book with HTTP 401 "not paired - pair with
-  this BookManager ..." and was right a minute later (notes/webOS.md
-  9j; the reader's log of 0.0.12 at 2004 s) - the settings read while
-  they were being written?
-- Epubunum, notes/OtherPlatforms.md: its map (LG TVs: WhisperBooks/
-  ReaderWebOS, the probe run, the reader begun - since zip 07 it reads
-  its books by ReaderVega's Zip / Inflate / Xml / Epub, one entry a
-  book by the Delphi reader's EditionKey); section 3 - CORS NOT
-  enforced on the owner's TV (so section 7's order: no BookManager zip
-  before the web reader), the origin "file://<app id>-webos", the
-  engine by the log not the year, webOS TV 26's ACG, no cookies in a
-  packaged app, module scripts, THE CLOCK'S 0.2 s STEPS, NO SOUND AT
-  ANY SPEED BUT 1 (LG's forum: every packaged app); section 5 - the
-  build as chosen (TypeScript, esbuild, ONE classic script, Chromium
-  68); section 6 - only if a TV asks. With its next zip.
-- Epubunum, notes/Web-libraries.md and web/public-slice/README.md: THE
-  WORKER'S workers.dev ADDRESS IS OFF (404, "error code: 1042") since
-  the deploy that gave it its route; https://public.libunum.com/slice
-  answers (206, the right headers - asked 2026-12-12) AND PLAYS ON THE
-  TV (9b). Both notes still give the workers.dev address as the one
-  that works; its CLAUDE.md's "zip 545's route and the curl test - not
-  reported back" is answered. ReaderVega already uses the route.
-- Epubunum, notes/Link-protocol.md 4.3 / 4.5: a look meets Creator's
-  /info on the link's port ("app":"EpubBuilder") - a reader lists only
-  "app":"BookManager" (it says so already; the probe did not do it).
-  Its section 7: the paragraph on books not whole, written out in
-  fpcBookManager's notes/books-not-whole.md 8.
-- Epubunum (Creator): a book's sound written with its index FIRST -
-  the first sound of a long book waits up to 11 s on a TV for an index
-  at the end (notes/webOS.md 9b; likely, not shown).
-- fpcBookManager: its deliveries 73 (notes/books-not-whole.md) and 74
-  (kickstarter 5.5) took what this repository had found; its Proposal
-  A (leave out a book with no end record) is the owner's to say there.
-  NEW (notes/webOS.md 9c): a reader asked a server of BUILD 50 for a
-  6a code, the server took the call, and the code did not show in the
-  admin program (the owner 22:52) - its delivery 65 has the admin
-  program refuse a server before 65: if that is it, the admin program
-  should SAY so where the code would be, and a reader's /pair to such
-  a server leaves a code nobody can read. (That server updated to 74:
-  its code showed and the TV paired - 23:00.) AND: the admin program
-  0.0.74 on Windows, "Find": "2 heard" - the two Linux servers, NOT
-  the Mac's (build 74, restarted two minutes before, running, on the
-  same network; the TV's look finds it) - his screenshot of 23:12.
-  KNOWN of that computer since Epubunum's zip 671 (ui-design-3 5: it
-  never hears the Mac's announcements by UDP; the Mac's address answers
-  by TCP - why the readers got "Look on this network"). THE ADMIN
-  PROGRAM HAS NO LOOK: its "Find" only hears; an address typed is its
-  only way to such a server. To offer there.
-
-## Zip 01 (on top of the empty repository): the probe
-
-Files: everything - README.md, CLAUDE.md, .gitignore, app/ (appinfo.json,
-index.html, css/probe.css, js/version.js, sha256.js, ui.js, link.js,
-zip.js, sound.js, probe.js, icon.png, largeIcon.png), tools/make_icons.py,
-notes/webOS.md.
-- WHAT IT IS: README.md's "The probe". One screen: a list of rows (the
-  5-way keys or the pointer), the log, a pad for digits (the pairing
-  code, an address). js/link.js is link 2 as a reader speaks it (/pair
-  and /pair/confirm with client=NAME&id=UUID, /info?client=&nonce= and
-  its proof against the address called, signed calls, the signed /slice
-  address); js/sha256.js checks itself at each start against FIPS's and
-  RFC 4231's vectors and Link-protocol's 12a and 12c ones; js/zip.js is
-  ReaderVega's Zip.ts in ES5 (the directory from the tail, a stored
-  entry's data offset); js/sound.js the one <audio> and its test.
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.72 built here): all
-  seven scripts parse as ES5; the hashes agree with Node's crypto (12
-  lengths, 5 keys) and the link's vectors. As a browser is: /info "the
-  server answers but the page may not read it" (found by a second,
-  no-cors question), and the log sent to `nc -l 8099` arrives whole
-  with the call's own lines (`Origin: null` from Chrome). With Chrome's
-  cross-origin checks off: a wrong code refused, paired by the code,
-  the pairing PROVED, /books signed (a book whose name has accents, an
-  apostrophe, "&" and brackets among them), a 512 KiB block, the
-  directory, the sound by the signed /slice - played, speeds 1 / 1.25 /
-  1.5 / 0.75 measured as asked, two seeks, a pause; the server's log
-  "LG TV (webOS) paired by the code". The look round a network (a
-  stand-in bridge): found once, its other addresses said once. The pad
-  and the rows by keys and by the pointer. ares-package 3.2.6 made
-  com.epubunum.reader_0.0.1_all.ipk from `app/`.
-- NOT KNOWN UNTIL THE TV: everything of the TV's - that the app
-  installs and starts; that the service bridge answers as written (the
-  model, the version, the TV's address) and that webOS 26's ACG lets it;
-  whether `requiredACG` troubles an older TV's installer; the layout on
-  the TV's screen; every key code; and all that notes/webOS.md marks TO
-  PROBE. The Public library's row has met only this workspace's proxy:
-  nothing is known of it.
-
-## Zip 02 (on top of zip 01): what the TV said; only BookManagers; the clock; the sound's index
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, probe.js, sound.js, link.js (comments only).
-- THE OWNER'S FIRST RUN (the logs of 17:52 and 17:59) is written up:
-  notes/webOS.md 9 and its "SEEN" marks, README's Status and its
-  Windows steps (Node 20 or later - the tools' own floor; PowerShell's
-  execution policy; the Key Server and port 9991; which address;
-  "prisoner"; the log by the inspector).
-- probe.js: only "app":"BookManager" with an id is listed (the owner's
-  look listed Creator, running on his PC: "Builder is running ATM");
-  the others are said in one line. mp4Index: an MP4 sound's first 4
-  KiB read by /book, its boxes walked - the index (moov) before the
-  sound (mdat) or after it - said before the sound starts (the 5.4 s
-  to the first sound of his .m4b: to be explained or not by it). The
-  pointer's button down and up said once each (he "tried clicking" a
-  row and no click came; later clicks did).
-- sound.js: the test says it begins and names its seeks ("the gaps and
-  jumps heard are the test's" - the owner 17:59: "a clip started
-  playing then keeps cutting out"); after speed 1, currentTime is read
-  every 20 ms for 3 s: how often it changes and its largest step (the
-  lit word follows the sound by it; timeupdate comes every 200 ms).
-- A comment on every function, the inner ones too.
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.72): ES5 parse of
-  all seven; the stand-in Creator said and not listed; mp4Index on two
-  real files (index first, index last) and on nonsense; the whole run
-  as zip 01's with the new lines - "index ... at its END", "currentTime
-  read 150 times in 3 s: it changed 150 times, its largest step 22 ms"
-  (Chrome's own clock: the TV's is the question); the package made.
-- NOT KNOWN UNTIL THE TV: what the two new questions answer there; that
-  an install over 0.0.1 keeps the pairing.
-
-## Zip 03 (on top of zip 02): run 2's findings; the Public sound's address; a book that is not a ZIP; the speed row; the log taken by Node
-
-Files: README.md, CLAUDE.md, notes/webOS.md, .gitignore (as zip 01's -
-see below), app/appinfo.json, app/js/version.js, probe.js, sound.js,
-tools/logcatch.js (new).
-- THE LOG OF 0.0.2 (the owner's probe.txt, 19:35) is written up:
-  notes/webOS.md 9a and the "SEEN" marks it moves.
-- "Nothing happening" (the owner 19:28, after OK on the paired row):
-  the log - the smallest book was "not a ZIP (no end record)" and the
-  probe stopped there, twice; he was copying books onto that server.
-  Now the chain goes on to the next book and says what such a book
-  looks like.
-- THE PUBLIC SOUND: the TV's player gave error 4 at once. Not the TV:
-  the workers.dev address answers 404 "error code: 1042" (curl, from
-  here), the route answers as it should. PUBLIC_SLICE is the route now.
-  And a sound the player refuses is asked for again by the page (16
-  bytes): its status, type, Content-Range and first bytes are logged -
-  the 404 would have been in the log.
-- "Sound: speed 1 > 1.25 > 1.5 > 0.75" in both lists (Sound.speed): the
-  playing book at the next speed at each OK - for the owner's ear (the
-  pitch), not said yet: the test's 5 s a speed among its jumps is no
-  way to judge it.
-- tools/logcatch.js (Node): takes the POSTed log into probe.txt, prints
-  the computer's addresses and each log's size, sender and Origin -
-  what the one-line listener given in the chat at 19:21 did (he used
-  it: this probe.txt came by it). README's "Getting the log" leads with
-  it.
-- .gitignore (the owner 19:35: "Add probe.txt to gitignore"): it has
-  named probe.txt since zip 01; the same file is in this zip again in
-  case that one did not land.
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.72): ES5 parse of
-  all seven; the chain past a 2.5 MB "partial copy" to the next book;
-  the Public row to its end by the route (first sound 1.6 s); its
-  /slice made to answer 404: the same two error lines as the TV's log,
-  then "HTTP 404 ... its first bytes "error code: 1042""; the speed row
-  1.25, 1.5; logcatch.js taking the probe's log ("sent - HTTP 200");
-  the package made.
-- NOT KNOWN UNTIL THE TV: that its player takes the route's /slice
-  (https, the Worker's headers).
-
-## Zip 04 (on top of zip 03): the reader begins - the build, the link kept, the BookManagers and their books; run 3's findings; the log by itself
-
-PACKAGE CHANGE: package.json is NEW (esbuild 0.28.2, typescript 7.0.2,
-acorn 8.19.2 - the build's and the check's, nothing that goes onto the
-TV) - `npm install` once.
-
-Files: README.md, CLAUDE.md, .gitignore, notes/webOS.md, package.json
-(new), package-lock.json (new), tsconfig.json (new), src/ (new: main,
-Servers, Link, Sha256, Http, Store, Tv, Log, LogSend, Version, Ui,
-Library, LinkPanel, PadBox, Box, MenuBox), app/appinfo.json,
-app/index.html (now the reader's page), app/probe.html (new: the
-probe's page, index.html as it was), app/css/reader.css (new),
-app/js/version.js, app/js/probe.js, tools/build.js (new), tools/tv.js
-(new), tools/check.js (new), tools/logcatch.js.
-- THE BUILD (the owner 22:08: "OK, going to do #3 now and that base
-  sounds good"): tools/build.js - esbuild bundles src/main.ts into
-  app/js/reader.js, one classic script for Chromium 68, its version
-  from appinfo.json. `npm run tv` (tools/tv.js): build, ares-package,
-  ares-install, ares-launch, then the TV's log in the same window.
-- THE READER SO FAR (Next 2a): Store.ts keeps the id and each
-  BookManager (id, name, nick, where it answered, other addresses, the
-  token) under ONE key; the probe's "readerId" and "linkTokens" are
-  read over it and written with it, so the probe and the reader are
-  one reader to a server and the pairing made by the probe on the
-  owner's TV stays. Servers.ts: each known server asked every 10 s (a
-  paired one to PROVE - nothing else is sent before; one not paired
-  only /info), /books every 20 s, the look round the TV's /24 (32 at a
-  time, 1.5 s each) at the first start, when a paired one has failed
-  twice, every 5 minutes while one is away, and from its row; another
-  address of its own tried first; "not on the network" after a whole
-  look; a server that says it holds no pairing is believed (the token
-  forgotten); one only ever found and gone thrice is dropped. Ui.ts:
-  layers, the arrows / OK / Back (461, and Esc / Backspace on a
-  keyboard), 1536 / 1537 never keys, a held OK or Back one press, the
-  pointer's hover, click and wheel. Library.ts: the list (9 rows, the
-  arrows past its ends, 33 / 34 a screenful, the wheel), "Unavailable"
-  for a book whose server is away. LinkPanel.ts: ui-design-3 5's
-  "Private library" - opens by itself while nothing is paired, closes
-  by itself on pairing. PadBox.ts: the code or an address by the pad's
-  keys, the pointer or number keys. MenuBox.ts: the log, the probe, the
-  version, Exit.
-- THE LOG BY ITSELF (the owner 22:25: "Your log instructions make it
-  stay waiting for log before we try launching it"): LogSend.ts - the
-  computer's address typed once and kept; asked once at each start (and
-  once 8 s later); while it answers, new lines are POSTed to
-  /reader-log?at=N as they are written. tools/logcatch.js prints them
-  and writes reader.txt (at=0 begins it anew); the probe's whole log
-  still goes to probe.txt. `npm run log` is the listener alone.
-- THE PROBE: its page is probe.html; a row "Back to the reader" before
-  Exit; "Forget everything kept" forgets the reader's too.
-- RUN 3 (0.0.3, his probe.txt of 22:21) is written up: notes/webOS.md
-  9b, 5 (SPEED), 3 (key 33), 8 (LG's forum). What it corrects: zips 01
-  - 03 called the speeds "real" by the clock; they are silent.
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.72): `npm run
-  check` all right. A first start with ?bm=: the panel opens by
-  itself, OK asks for a code, a wrong code "Not paired: wrong code
-  (HTTP 403)", the right one by the arrows and OK alone - PAIRED,
-  proved, 5 books, the panel closed, the choice on the first book. A
-  second start: proved and listed in 40 ms with no code. THE TV'S
-  STATE AFTER ZIP 03 (only the probe's "readerId" and "linkTokens"
-  kept, a stand-in bridge): "1 pairing(s) taken from the probe", the
-  look finds where it is, proved, listed - no code, no panel. The probe
-  from the menu: it finds the server "PAIRED with this reader", proves,
-  lists; "Back to the reader": proved again. With the stand-in bridge:
-  the look (253 addresses; the server once, its other addresses said).
-  19 books: Down past the 9th row, PageDown / PageUp, the wheel, Up to
-  the buttons. The server killed: "no answer", the look, "not on the
-  network", its books "Unavailable"; started again: back in 8 s. Its
-  pairings emptied: "holds no pairing ... forgotten here", the panel
-  open by itself, no token kept. The log: asked for once from the menu
-  - the listener prints the lines; a second start sends by itself.
-  `npm run pack` made com.epubunum.reader_0.0.4_all.ipk.
-- NOT KNOWN UNTIL THE TV: all of it there - that the bundle runs; that
-  the probe's pairing is taken over (the server paired at once, no
-  code); the look's 11 s with three BookManagers of two addresses
-  each and Creator; the layout and the size of the letters on the
-  screen; the list by the remote and the pointer; that the log reaches
-  the computer from `npm run tv` on Windows (the listener and LG's
-  tools in one window).
-
-## Zip 05 (on top of zip 04): the library's menu as the other readers'; a book's menu by OK held; the pairing box says what happens; Exit ends `npm run tv`
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/css/reader.css, src/Library.ts, MenuBox.ts,
-LinkPanel.ts, PadBox.ts, Ui.ts, LogSend.ts, main.ts, tools/logcatch.js,
-tools/tv.js.
-- THE MENU WHERE HE LOOKS FOR IT (the owner 23:17: "I'm used to opening
-  the menu to change library - see ui-design.md"; zip 04 had a "Private
-  library" button beside Menu, and his first presses in three starts
-  were Up, Right, OK - the Menu). As ui-design-1 1 / 3.12, ui-design-3
-  5 - 6 and reader-menu.md: the title line "Library : Private - N Books
-  (m unavailable)" with the ONE Menu button; the library's menu Select
-  library (its value the library shown), Settings, About, Exit; a
-  submenu over the menu, Back one level back to the row that opened it
-  (Ui.ts: a box under another is not drawn); no Back rows. Select
-  library: Private ("From your own server (if installed)") and Public
-  (faint - "not in this version yet"); PRIVATE CHOSEN WHILE SHOWN
-  OPENS THE LINK PANEL (1.6c). The panel's Done, and a pairing made,
-  close every box; its Back only itself. Settings: Send the log to a
-  computer, The probe (the making's rows; the real ones with what they
-  set). About: the version, the TV's model and webOS. Back does
-  nothing in the library.
-- A BOOK'S MENU BY OK HELD (3.12: "A TV: OK held on a cover opens its
-  menu, OK opens the book"; ReaderVega's LibraryMenu): its title the
-  book's ("... - unavailable"), Open book first when it can be opened,
-  then the library's rows. This book is left out (no files kept: none
-  of its rows can do anything). Ui.ts: an item with a `hold` acts on
-  OK's "up"; 0.6 s down is the hold; the pointer's button held too.
-- THE PAIRING BOX SAYS WHAT HAPPENS IN IT (22:43's two requests left
-  nothing in the log but "asking"): "the pad is open", "the pad says
-  ...", "the pad closed with nothing sent (N typed)"; its words say
-  where the code shows (the server's panel, or the admin program WHILE
-  CONNECTED TO THAT SERVER). A failure inside a promise is logged
-  ("unhandledrejection"). A held key is said once ("key: N held - it
-  repeats"). WHICH number key came is never logged (a code is typed
-  with them: the first-seen lines of 0.0.4 would have held its digits
-  on a remote with number keys).
-- EXIT ENDS `npm run tv` (the owner 23:15: "Why doesn't npm run tv exit
-  when I exit the TV app?"): the menu's Exit sends the last lines with
-  "&end=1" (LogSend.sayEnd, a second at most), then window.close();
-  tools/logcatch.js says "the reader has ended", tools/tv.js ends
-  there (`npm run log` goes on listening). Home only hides the reader:
-  nothing can be sent then.
-- THE LOGS OF 0.0.4 (22:38, 22:59, 23:13) and what was learnt of the
-  servers' side are written up: notes/webOS.md 9c; "Owed" here.
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.72): `npm run
-  check` all right. A first start: the panel by itself; Back, then
-  Menu > Select library > Private > the server > the pad; Back in the
-  pad ("closed with nothing sent"); two digits and OK ("Six digits,
-  please."); the code - PAIRED, every box closed, the first book
-  chosen. OK short on a book: its box; OK held 0.9 s: its menu while
-  the key is still down, Open book; the pointer held and clicked the
-  same. Up to Menu, OK, OK, OK: the panel; Back x3: Select library on
-  Private, the Menu on Select library, the library; a fourth Back:
-  nothing. Settings and Back; About and Close: the menu again on their
-  rows; the panel's Done: the library. 19 books: 10 rows, the arrows,
-  33 / 34, the wheel. The probe's pairing taken over; a pairing the
-  server forgot: the panel by itself. Exit with a listener that ends
-  as tools/tv.js does: "the reader has ended", the listener gone.
-- NOT KNOWN UNTIL THE TV: that OK's "up" comes from LG's remote as from
-  a keyboard (if it does not, OK on a book does nothing for 0.6 s and
-  then opens its MENU - the log will say "menu: of ..."); whether a
-  held key repeats; that window.close() still ends the app after the
-  wait for the listener; how the title line and the boxes look there.
-
-## Zip 06 (on top of zip 05): a handover - notes only
-
-NO PACKAGE CHANGE. No code changed: the version's number only.
-
-Files: CLAUDE.md, notes/webOS.md, app/appinfo.json, app/js/version.js.
-- The owner, 23:36: "you want to switch session?" - yes: this file and
-  notes/webOS.md carry what the session knew.
-- notes/webOS.md 9d: zip 05 on the TV (23:31 - 23:36) - OK's "up"
-  comes; a held arrow repeats, 0.5 s to the first; OK held on a book
-  opens its menu ("works"); Exit; "All seems OK".
-- This file: where it stands, what zip 07 is (Next 1), that the test
-  scripts are a session's own.
-- NOT KNOWN UNTIL THE TV: nothing new - 0.0.6 is 0.0.5 with another
-  number.
-
-## Zip 07 (on top of zip 06): the library reads its books - titles and authors, kept; one entry for one book; "Getting books from ..."
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/js/probe.js, app/css/reader.css, src/Books.ts
-(new), Shelf.ts (new), Epub.ts (new), Zip.ts (new), Inflate.ts (new),
-Xml.ts (new), Slice.ts (new), src/Library.ts, MenuBox.ts, Servers.ts,
-main.ts, tools/check.js.
-- FROM READERVEGA: Slice.ts and Xml.ts as they are; Inflate.ts with a
-  `most` its output may not pass; Zip.ts with the directory and each
-  entry checked to lie within the book before any length is used (and
-  bytes that are no UTF-8 give U+FFFD, not an exception); Epub.ts -
-  EpubArchive and readPackage, for what the library wants: title,
-  EVERY dc:creator, the unique dc:identifier, the cover's path, type
-  and which rule found it (only when the book holds that file). The
-  chapters, the contents and the overlays are not taken over yet.
-- Books.ts: each listed book's package by signed /book calls
-  (Servers.readBook; 512 KiB at most a call, the answer must be
-  exactly what was asked) - 3 calls a book: its last 64 KiB,
-  container.xml, the OPF (4 with an encryption.xml). ONE BOOK AT A
-  TIME, the thread given back every 40 ms. KEPT in localStorage
-  "readerBooks" by "<server id> <path>" with the size and "modified"
-  it was listed with: another size or date reads it again; a book no
-  longer listed, a server no longer paired: forgotten. NOT A ZIP: kept
-  as that, one log line, read when it is listed anew. A book's own
-  fault (copy-protected, no container.xml, too large to be a package):
-  kept with its problem. A CALL'S fault keeps nothing: this book again
-  in a minute; the server's (no answer, 401, 403) - its books wait
-  until it has proved anew.
-- Shelf.ts: ONE ENTRY FOR ONE BOOK (ui-design-1 1.3, 1.6a) - copies
-  joined by dc:identifier + title, or by the Delphi reader's
-  EditionKey (the title cut at ':', ' (' or ' [', no leading The / A /
-  An; the first author surname first - AuthorSortOf's particles and Jr
-  / II too); by the file's name until a book is read; never by a title
-  alone. The copy shown: one that can be read now, then one whose
-  package is read, then by its BookManager's name.
-- Library.ts: the rows are the shelf's - title, the author at the
-  right, by TitleSortOf; the count is of entries. OK on a book: its
-  authors, the BookManagers that have it, why it cannot be read. THE
-  FIRST LOADING'S BOX (1.6d; "Phones, tablets and TVs"): 80 % wide,
-  "Getting books from <name>", a bar, "Book n of N - fetching <file>",
-  no key and no click until it is done; the list stays as it was under
-  it and is drawn from its top after, the first book chosen; the box
-  goes at once when its BookManager stops answering; with a menu open
-  there is no box - the title line says "Getting books from <name>: n
-  of N". Later books: "Reading new books from <name>: n of N" there.
-- The probe's "Forget everything kept" forgets "readerBooks" too.
-  tools/check.js looks for DecompressionStream, Object.hasOwn,
-  findLast.
-- SEEN HERE (Chrome 158 headless, two bookmanagerd 0.0.74 built here -
-  "Pi5" with 25 books, "Mac mini" with 6): `npm run check` all right.
-  A first start: paired by the code, the box from "Book 1 of 25" to
-  "Book 25 of 25", 3 calls a book in 8 - 25 ms, the list by title with
-  authors, the first book chosen. Read rightly: a title with entities,
-  accents and a character beyond U+FFFF; two creators; an OPF with a
-  BOM; EPUB 2's meta cover, a cover by name, a cover named and not in
-  the book ("no cover"); a package of 700 KB stored (two /book blocks)
-  and deflated; no title (the file's name stands). Kept with their
-  problem: rights.xml, an AES encryption.xml (a font-only one is
-  read), no container.xml, an end record of nonsense, an OPF of 20 MB
-  ("too large" - not asked for), the same with its size written as
-  100 ("inflate: more than 16777216 bytes"). Passed over: an empty
-  file, the first 2.5 MB of a book - and read at the next list (20 s)
-  after the whole book replaced it. A second start: no "books:" line at all. THE
-  SECOND SERVER paired from the menu: its box, then 31 files = 28
-  books - Ender's Game three times (the same file on both; "Ender's
-  Game (Special Edition) [2010]" by "Card, Orson Scott") one row, "The
-  Left Hand of Darkness" and "Left Hand of Darkness: A Novel" one row,
-  two "Poems" without an author two rows; OK on the merged one: "From
-  Mac mini, Pi5"; OK held: its menu under its title. A book removed on
-  the server: its row and its kept details gone. A pairing the server
-  forgot: its books' details forgotten. EVERY /book CALL 250 ms LATE:
-  the box up 19 s for 24 books, a /books list coming in between - the
-  count went on; Up, OK, Back, OK held, a click on Menu did nothing
-  and the list under it did not change. The server KILLED in its
-  loading: the box gone within the 10 s it takes to say "not
-  answering", "Pi5: not answering" in the title line, the menu at
-  once; started again: read from its first book some 5 s later, once
-  it had proved.
-  With the menu open first: no box, the title line counting, the menu
-  moving; the menu closed: the box. The pointer's hover, wheel, click
-  and hold as before. 9 KB kept for 30 books. `npm run pack` made
-  com.epubunum.reader_0.0.7_all.ipk.
-- NOT KNOWN UNTIL THE TV (notes/webOS.md 9e): how long a book takes
-  there (the TV's engine, a Pi Zero's answers) and so how long the box
-  holds the screen at the first start of 0.0.7 - EACH OF HIS THREE
-  BOOKMANAGERS IS A FIRST LOADING THEN, 67 books; that the remote
-  answers at once after it; that a second start reads nothing (the
-  storage keeping some 20 KB); how the box, its bar and the rows with
-  authors look; which of his books come out as one row that should be
-  two, or two that should be one - the log names every book read.
-
-## Zip 08 (on top of zip 07): the covers and the grid; a curly quote is a plain one; 0.0.7's log written up
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/js/probe.js, app/css/reader.css, src/Covers.ts
-(new), src/Books.ts, Library.ts, Shelf.ts, tools/check.js.
-- THE LOG OF 0.0.7 (00:05), "straight back in" (00:09), his screenshot
-  (00:10) and how a screen is grabbed: notes/webOS.md 9e.
-- Shelf.ts: a typographic quote is the plain one in the keys and in
-  the order ("Foundation's Edge", two rows on his TV). "Unknown" is
-  left alone - "Open".
-- Books.ts: a book's details now hold WHERE ITS COVER LIES (offset,
-  bytes, size once inflated, stored or deflated) - one call of 30
-  bytes more while the book is open (4 calls a book with a cover). A
-  cover that does not lie right in the book is no cover. readAt,
-  CallFailed and coverPlace are Covers.ts's too; keepCoverPlace takes
-  a place found later.
-- Covers.ts: ONE COVER AT A TIME, in the order the library asks (the
-  screen's first). From the kept ones (IndexedDB "reader" / "covers",
-  by server id + path + size + modified) with no call; else read by
-  /book (512 KiB a call; 12 MiB at most in the book, 24 MiB inflated),
-  inflated when deflated, taken for what its first bytes say (JPEG,
-  PNG, GIF, WebP - else no cover), decoded by the engine from a blob:
-  address, drawn on a canvas of 444 x 666 at most (the double cover
-  space - never larger than the picture), written as JPEG 0.86, kept,
-  shown from a blob: address. A book whose details 0.0.7 kept without
-  a place: its directory and the cover's local header first (2 calls),
-  the place then kept. A cover that cannot be shown is kept as "none".
-  A call's failure: again in a minute. No IndexedDB: said once, made
-  again each start. Kept covers of books no longer listed are
-  forgotten once every paired BookManager has listed. NOT the player's
-  way (/slice in an <img>): a picture of another origin closes the
-  canvas, and 67 full-size covers are too much to hold.
-- Library.ts: THE GRID (ui-design-1 3.1 - 3.7, 3.9, 3.10): 8 columns,
-  a cover's space 222 x 333, 16 between and round; the frame round the
-  chosen cover (a shadow in the gap); the grid scrolled just enough
-  for the chosen cover by a key, not by the pointer's hover; the wheel
-  a row, 33 / 34 two rows; a made cover (title, author, one of eight
-  colours by the title) until the picture has come and where there is
-  none; "Unavailable" over a dark shade; the time HH:MM:SS left of
-  Menu. A cover's element is kept while its book is as it was;
-  pictures are in the page only within 4 rows of what shows. The log's
-  lines and the version are off this screen.
-- The probe's "Forget everything kept" forgets the covers too.
-  tools/check.js looks for OffscreenCanvas, createImageBitmap and
-  Blob.arrayBuffer().
-- SEEN HERE (Chrome 158 headless, two bookmanagerd 0.0.74 - 30 and 47
-  books): `npm run check` all right. A first start: the box, then the
-  grid, the first cover framed, covers coming one by one - 46 read and
-  made small at 34 ms each; JPEG and PNG, stored and deflated, a 4000
-  x 6000 PNG, a wide one fitted inside its space; a JPEG that is
-  nonsense ("the engine cannot show it") and an SVG ("not a JPEG ...")
-  as made covers. A second start: "65 from the kept ones, 0 read" at
-  0.3 s. THE TV'S STATE AFTER 0.0.7 (details kept without places, no
-  covers kept, every /book call 60 ms late): no box, the titles on
-  colours at once, the arrows moving the frame while covers came, 63
-  covers in 15 s (255 ms each), 65 places kept after. No database: one
-  line, then all read (32 ms each). Down x3, Right x2: the grid 448
-  down, the frame whole at the screen's foot; to the last row and back
-  up to Menu. The pointer over the cut third row: chosen, nothing
-  moved; the wheel: one row; a key after it: the grid follows again;
-  click: the book's box; held: its menu. A server killed: 43 covers
-  under "Unavailable", "(43 unavailable)"; back: none. The curly
-  "Foundation's Edge" and the straight one: one cover. `npm run pack`
-  made com.epubunum.reader_0.0.8_all.ipk.
-- NOT KNOWN UNTIL THE TV (notes/webOS.md 9f): whether a packaged app
-  there has IndexedDB and keeps it (the log says: "NO PLACE TO KEEP
-  THEM", or at the SECOND start "N from the kept ones, 0 read"); that
-  its engine decodes a blob: picture and gives the canvas back; how
-  long a cover takes (the log's "ms each" - 67 covers, the first time
-  or every time); how the grid looks and moves there - the size of a
-  cover from the sofa, the frame, the made covers, a held arrow.
-
-## Zip 09 (on top of zip 08): a book opens on its page at its kept place; 0.0.8's log written up
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/js/probe.js, app/css/reader.css, src/Book.ts
-(new), Page.ts (new), Sound.ts (new), src/Epub.ts, Library.ts,
-MenuBox.ts, main.ts, tools/check.js.
-- THE LOG OF 0.0.8 (00:33) and his words: notes/webOS.md 9f; "Later".
-- Epub.ts: the rest of ReaderVega's, as it is - a chapter's XHTML as
-  blocks (chapterBlocks), a media overlay's clips (overlayClipsFromBytes
-  - the quick way, the byte way, the old parser), the contents
-  (readContents: EPUB 3's nav, EPUB 2's NCX), audioType; the package
-  has its `chapters`, `navPath`, `ncxPath` again; the archive its
-  `lastTimes`.
-- Book.ts: ReaderVega's Book, nearly whole. Changed: what is kept is
-  localStorage's ("readerPlaces", "readerOpened" - checked when read);
-  `open` takes a SliceFor OR NULL (null: no audio file is looked for,
-  no autoplay - the book is always paused); a call's failure while a
-  chapter is read is a problem said ("could not be read from its
-  BookManager just now ... Back, and open it again"), not the next
-  chapter tried. Everything of the sound is in it and asleep.
-- Sound.ts: ReaderVega's Sound as the book sees it, with nothing
-  behind it.
-- Page.ts: the page (ReaderVega's Page in HTML): one element a block,
-  one a word, one a part of a word; the lit word, its sentence, the
-  cursor's bar - only what changes is touched; the text moved by a
-  transform so the lit word's line is 0.35 down, else the cursor's
-  block 0.2 down; "Opening <title>" / "Reading <chapter>" in a box
-  after 0.4 s; the chapter's name top right; the foot (ui-design-2
-  3c0): title - authors, the percentage, the time, a line for how far.
-  Keys: Up / Down Book.move, Left / Right Book.sentence, 33 / 34
-  Book.go, OK the page's menu, Back closes (the place is kept at every
-  step and at the close). The wheel moves the text by hand; a click
-  does nothing.
-- MenuBox.ts: openPageMenu - the book's title, Settings, About, Exit
-  (the rows of reader-menu.md's Page that can do something yet).
-  Library.ts: OK on a cover opens it (one that cannot be opened says
-  why); the book's menu's Open book the same.
-- The probe's "Forget everything kept" forgets the places too.
-- SEEN HERE (Chrome 158 headless, two bookmanagerd 0.0.74, a read-along
-  test book of 5 chapters): `npm run check` all right. OK on the first
-  cover: the first chapter that is read aloud, its heading under the
-  cursor's bar; Down: the first word of the next paragraph lit, its
-  sentence shaded; Right x2, Left: the sentences; Down x6: the lit
-  line a third down, the text 563 px up; a br, an em, an entity, a
-  smaller heading, a note set apart as they should be. Up past a
-  chapter's top: the chapter before at its end; Down past its foot:
-  the next. 34 x2: the chapter of 703 paragraphs - read and made in
-  166 ms, 16 103 words drawn in 68 ms; Down held (120 repeats at 40
-  ms): kept up; 700 at 10 ms: 17 ms a step, on into the next chapter;
-  the book's end: stays. OK: the menu under the book's title; Back
-  from it: the book. The wheel: 138 px; a click: nothing. Back: the
-  library, the cover chosen; OK again: "its place kept", the same word
-  lit; the same after the reader was started again. OK held, Open
-  book: the same. The server killed, then 34: the problem's words at
-  once, OK still the menu, Back the library. `npm run pack` made
-  com.epubunum.reader_0.0.9_all.ipk.
-- NOT KNOWN UNTIL THE TV (notes/webOS.md 9g): how long a book takes to
-  open and a chapter to be read and drawn there (the log times each
-  step) - one of his own word-by-word books has a SMIL of megabytes;
-  whether a held arrow keeps up on a long chapter; whether the text's
-  0.2 s move is smooth; the size of the letters from the sofa; that
-  his own books' chapters, contents and notes come out right - built
-  by Creator, none of them was read here.
-
-## Zip 10 (on top of zip 09): the text size; 0.0.9's log written up
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/js/probe.js, app/css/reader.css, src/Page.ts,
-src/MenuBox.ts.
-- THE LOG OF 0.0.9 (01:11) and "Text is legible but size will help":
-  notes/webOS.md 9g.
-- MenuBox.ts: a row can hold a VALUE ("<  32 pt  >"): Left / Right on
-  it step it, OK steps it up. The page's menu: Reading > first (reader-
-  menu.md's order), its submenu Reading with Text size (its other rows
-  when they can do something).
-- Page.ts: the text size - the paragraph's px, one of 8 ... 48
-  (ReaderVega's) and 54, 60, 68; kept ("readerTextSize") at each step,
-  DRAWN 350 ms after the stepping rests (every word is laid out again:
-  the log says how long), the reading kept where it is on the screen.
-  The CSS's sizes are ems of it (at 32: ReaderVega's). And the text's
-  end may come up to the reading line (0.7 of the window empty under
-  it, ReaderVega's foot): in a short chapter the lit line sat lower.
-- The probe's "Forget everything kept" forgets the text size too.
-- SEEN HERE (Chrome 158 headless): `npm run check` all right. OK on a
-  page: Reading, Settings, About, Exit; Reading: "Text size  <  32 pt
-  >", "Left / Right: smaller / larger" under it; Right x3: 44 pt, the
-  page drawn at 44 px with the lit word still at its line; OK: 48;
-  Left x30: 8; Right x40: 68; Back, Back: the page; the steps at the
-  new size; the size kept over a restart. The lit line 0.35 down in a
-  short chapter too. `npm run pack` made
-  com.epubunum.reader_0.0.10_all.ipk.
-- NOT KNOWN UNTIL THE TV: which size he settles on, and how long the
-  TV takes to lay a long chapter out again (1.5 s to draw 13 000 words
-  the first time - 9g).
-
-## Zip 11 (on top of zip 10): the sound and the lit word; one session per server
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/css/reader.css, src/Sound.ts, src/Link.ts,
-Servers.ts, Book.ts, Page.ts, MenuBox.ts.
-- Sound.ts: ReaderVega's Sound on the page's ONE <audio> element (the
-  probe's): an address given, the seek made when the index is here,
-  played after the seek (never the file's start first); a clip in the
-  file loaded is a seek. THE TIME IS RECKONED BETWEEN THE ELEMENT'S 0.2
-  s STEPS (looked at every 25 ms while it plays; from the moment a
-  step is seen, by performance.now(), 0.25 s ahead at most). `moving`:
-  sound is really coming (the page's "Starting the sound" until then).
-  The log: "its index is here after N ms", "the first sound N ms after
-  its address was given", each seek, pause, waiting, stalled, ERROR
-  with its code - never an address.
-- Link.ts: sliceUrl (12b: id, session, proof in the address).
-  Servers.ts: sliceOf; AND ONE SESSION PER SERVER - a server that has
-  proved and lists is asked /info (nothing of ours in it) every 10 s
-  and its books by signed call every 20 s; it proves again when it
-  does not answer, answers as another, or refuses its books (a pairing
-  forgotten there is found so). Before: a proof - a NEW session -
-  every 10 s; bookmanagerd keeps a caller's newest four used sessions
-  (uServer.pas, LINK_SESSIONS_PER_CLIENT), so a playing book's /slice
-  address would have been refused at its next seek within the minute.
-- Book.ts: the audio's addresses found in one place (findAudio) and
-  made anew on asking (renewAudio); a chapter that cannot be read from
-  the server while the sound plays on stops the sound.
-- Page.ts: a book is opened WITH its sound and plays by itself
-  (ui-design-2 3a); "Starting the sound" in the page's box while
-  asked and not moving; the text moves at once while playing (the CSS
-  transition off); the server's session changed - the addresses made
-  anew; a player's error - the book paused, the addresses made anew, a
-  box "The sound stopped"; the page hidden while playing - paused.
-- MenuBox.ts: the page's menu's first row Play / Pause, chosen at its
-  opening, closing the menu.
-- SEEN HERE (Chrome 158 headless, its media clock made to step by 0.2
-  s; a spoken test book - a clip of 0.3 s a word): `npm run check` all
-  right. OK on the cover: "sound: autoplay", the first sound 73 ms
-  after the address; 21 words lit in 6 s, 0.28 - 0.30 s apart, each
-  within 22 ms of its clip's start. OK: the menu, Pause chosen; OK:
-  paused, the time still, the cursor's bar back; Down x2: the place
-  moved, silent; OK, OK: plays from there. Right, Down while playing:
-  a seek, played on. Over a chapter's end: "read on without a seek",
-  the next chapter's words lit; Down at a chapter's foot: the next
-  from its first clip. A seek 70 s after the only proof: played (no
-  new session in between). The page hidden: paused, and still paused
-  when shown; OK, OK: plays. An error on the element: "The sound
-  stopped", the book paused, Play after it plays. A book opened at its
-  kept place: "prepared at 154.20 s", plays from there. The book's
-  end: "sound: the book's end", paused. The server restarted: "has
-  given another session - the sound's addresses made anew". Back: the
-  element's address taken away. `npm run pack` made
-  com.epubunum.reader_0.0.11_all.ipk.
-- NOT KNOWN UNTIL THE TV (notes/webOS.md 9h): EVERYTHING HEARD - that
-  the lit word is with the voice there (the reckoning takes the
-  element's stepped time to be true when it changes: if not, the words
-  are evenly late - his eye and ear, then one number); how long the
-  first sound of each of his books takes; a seek's second; a long
-  chapter read while the sound plays on (the lit word behind for up to
-  3.7 s, then caught up); the screen saver over a playing page; the
-  sound when Home is pressed; that the one session holds through a
-  long reading on his three servers (two of them older builds? - the
-  log names a refusal).
-
-## Zip 12 (on top of zip 11): a headset's Play / Pause tried; a book being copied waits; 0.0.11's log written up
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, src/Page.ts, src/Books.ts, src/Ui.ts.
-- THE LOG OF 0.0.11 (03:15) and his words: notes/webOS.md 9h.
-- Page.ts: PLAY / PAUSE FROM OUTSIDE THE MENU - the engine's media
-  session asked for play, pause and stop (said in the log at the
-  start: asked, or there is none); keys 415 (Play), 19 (Pause), 413
-  (Stop), 179 (the web's Play/Pause) taken whatever is on top of the
-  page. Each asking is a log line with the way it came. A TRY: his
-  headset's button gave the page no key in 0.0.11, and nothing of
-  LG's says the media session gets it.
-- Books.ts: a book that was NOT WHOLE when last read waits until the
-  server has listed it with the same size and date for 25 s; any other
-  changed book is read at once as before.
-- Ui.ts: KEY's PLAY, PAUSE, STOP, PLAY_PAUSE.
-- SEEN HERE (Chrome 158 headless): `npm run check` all right. The
-  start's line "the engine's media session is asked for play, pause,
-  stop". On a playing page: 179 pauses, 179 plays, 19 pauses (again:
-  stays), 415 plays (again: stays), 413 pauses - with the page's menu
-  open too. A file growing every 6 s for a minute, then whole: read
-  once at first ("not a ZIP"), NOT AT ALL while it grew, and once
-  after it had been whole for the wait - its title then. `npm run
-  pack` made com.epubunum.reader_0.0.12_all.ipk.
-- NOT KNOWN UNTIL THE TV (notes/webOS.md 9i): whether the headset's
-  button comes at all - the log's line at the press, or none.
-
-## Zip 13 (on top of zip 12): the page's menu - Contents, Highlighting, Settings > Controls; menus that scroll
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/js/probe.js, app/css/reader.css, src/MenuBox.ts,
-src/Page.ts.
-- "Headset play/pause work" (03:50): notes/webOS.md 9i.
-- MenuBox.ts: A MENU SCROLLS - 11 rows show; with more the list moves
-  just enough to keep the chosen row in view, the wheel a row; a row
-  has its own key where words may repeat, a level (set in), and a
-  value's row can be FADED by another row's value (its steps then do
-  nothing). The page's menu, reader-menu.md's order: Play / Pause,
-  Contents > (not in a book without contents), Reading >, Highlighting
-  >, Settings >, About, Exit. CONTENTS: every entry, set in by its
-  level, the one being read chosen ("here") in the middle of what
-  shows; OK goes there (Book.goTo) and closes both menus.
-  HIGHLIGHTING: Highlight, Highlight type, Highlight word - the last
-  two faint with Word or Off. SETTINGS > CONTROLS: what each key does
-  in the library and on a page (11 rows, read not chosen; the rule
-  above keeps it true).
-- Page.ts: WHAT IS LIT. Highlight Sentence (as it was), Phrase (the
-  sentence's words between two words ending in a comma, semicolon,
-  colon or dash - a closing quote may follow), Word (the word alone,
-  in its colour), Off (nothing; the page still follows). Highlight
-  type Trailing: the shading stops at the word. Highlight word Off:
-  the word not in its own colour (the class "nolit" on the text). Kept
-  ("readerHighlight", checked when read), shown at once behind the
-  menu. The probe's "Forget everything kept" forgets it.
-- SEEN HERE (Chrome 158 headless, a spoken test book of 41 contents
-  entries): `npm run check` all right. The page's menu: Pause,
-  Contents, Reading, Highlighting, Settings, About, Exit. Contents: 41
-  rows, the entry being read chosen in the middle; Down to the last,
-  Up to the first: the chosen row always whole in the list's window;
-  the wheel a row; OK on "Chapter 9": both menus closed, chapter 9
-  read aloud; Contents again: "here" at Chapter 9. Highlighting:
-  Sentence / All / On as the page was; Phrase: fewer words shaded;
-  Trailing: only up to the word; the word Off: no colour of its own;
-  Word: nothing shaded, the two rows under it faint and their steps
-  nothing; Off: nothing lit, the page still moving. Controls: its 11
-  rows whole in the box, from the library's menu and the page's. The
-  library's menus, Select library (Public still faint), a book's menu
-  as before. `npm run pack` made com.epubunum.reader_0.0.13_all.ipk.
-- NOT KNOWN UNTIL THE TV: how his own books' contents read (27 - 37
-  entries, Creator's levels); a held arrow down a long contents list;
-  whether the highlighting's change can be SEEN behind the menu's
-  shade - the menu's box lies over the middle of the page and the
-  shade is dark: if not, his to say (the box could stand aside, or
-  the shade lighten, while Highlighting is open).
-
-## Zip 14 (on top of zip 13): Bedtime and Recall; the screen saver test; a copying book waits longer; two logs written up
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/js/probe.js, app/css/reader.css, src/Awake.ts
-(new), src/Bedtime.ts (new), src/Book.ts, Books.ts, MenuBox.ts,
-Page.ts, Sound.ts.
-- THE LOGS OF 0.0.12 (the night) AND 0.0.13, the screen saver's 30
-  minutes, LG's words on it: notes/webOS.md 9j.
-- Bedtime.ts: the bookmarks as the Delphi reader's since 0.0.708 - the
-  current one moved by a press less than 2 minutes after it was BEGUN,
-  else a new one; the newest 20 of a book, by its identity
-  ("readerBedMarks", checked when read; 40 books' kept); Bedtime chosen
-  resets the book's and begins with no current one.
-- Page.ts: READING MODE (never kept). Bedtime: every key on the page -
-  arrows, Back, 33 / 34, a headset's or a remote's 19 / 415 / 413 /
-  179, the pointer's click - is only a mark; OK waits for its coming
-  up (a mark at the place it came DOWN), HELD 700 ms it is the menu
-  and no mark; Bedtime chosen plays the book when it is paused; the
-  top left says "Bedtime - marked HH:MM:SS". Recall: Book.goTo to the
-  mark's chapter and text, played. THE SCREEN SAVER TEST: Colour - a
-  frame of 8 px round the screen while a book plays, a degree of hue a
-  second; Video - Sound.useVideo at a book's opening.
-- Sound.ts: the one element may be a <video> the size of the screen
-  under everything (class "soundvideo"); the other kind's element is
-  let go first; an element let go is no longer listened to.
-- Awake.ts: the test's value, kept ("readerAwakeTest").
-- MenuBox.ts: Reading > Reading mode > Normal, Learning (faint: not in
-  this version), Bedtime, Recall - N bookmarks > its list (time,
-  chapter). IN BEDTIME THE MENU IS Reading mode, About, Exit. Settings
-  > Screen saver test (a value's row). Controls: 14 rows that can be
-  chosen (so the list scrolls) and do nothing; Bedtime's keys in it.
-- Book.ts: identityNow, placeNow (the text and clip being read).
-  Books.ts: a book that was not whole waits 25 s of unchanged listing,
-  then 50, 100 ... 300 s each time it is still not whole.
-- The probe's "Forget everything kept" forgets the bookmarks and the
-  test.
-- SEEN HERE (Chrome 158 headless, the page's clock moved on by
-  script): `npm run check` all right. Reading mode's list, Down from
-  Normal skipping Learning; Bedtime chosen: playing, "Bedtime" top
-  left. Down, Right, Back, 33: the page still open, still playing, the
-  place not moved, ONE bookmark moved four times; key 19: still
-  playing, the same bookmark moved; 2 minutes later key 415: a second
-  bookmark; a short OK: a third, no menu; OK held with its repeats:
-  the menu (Reading mode, About, Exit), no bookmark, and its coming up
-  none either; Back from the menu: Bedtime goes on; a click: a mark.
-  Recall: four rows, the newest first, time and chapter; the oldest
-  chosen: the sound 11 s back, playing, Bedtime still on. Normal
-  chosen: key 19 pauses again, Back closes the book. The book opened
-  again: Normal, Recall still "4 bookmarks". THE TEST: Colour - the
-  frame shown while playing, its colour moving, gone when paused;
-  Video (set from the page's Settings, the book opened again): "the
-  player is a <video> element", the sound and the lit word as before,
-  pause and play; Off: an <audio> again. `npm run pack` made
-  com.epubunum.reader_0.0.14_all.ipk.
-- NOT KNOWN UNTIL THE TV (notes/webOS.md 9k): whether either try keeps
-  the screen saver away - and whether his TV's player plays the sound
-  through a <video> element at all; whether OK held is told from a
-  short OK on his remote in Bedtime, and found half asleep; a night's
-  bookmarks and the morning's Recall.
-
-## Zip 15 (on top of zip 14): a handover - notes only
-
-NO PACKAGE CHANGE. No code changed: the version's number only.
-
-Files: CLAUDE.md, app/appinfo.json, app/js/version.js.
-- The owner, 17:05: "OK, write session handover".
-- This file: "Where it stands" written anew as a handover (the app by
-  its files, what is kept, what the TV has said, what he is in the
-  middle of, how he works); the test rig of zips 12 - 14 and that the
-  scripts are a session's own; "Open" brought up to date (which copy
-  is opened, Bedtime's top-left words, Bedtime starting a paused book,
-  Learning, the speed, the first sound as seen).
-- NOT KNOWN UNTIL THE TV: nothing new - 0.0.15 is 0.0.14 with another
-  number; zip 14's list stands.
-
-## Zip 16 (on top of zip 15): the screen saver test's Silent video; 0.0.15's log written up
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/css/reader.css, app/media/awake.mp4 (new),
-src/Awake.ts, MenuBox.ts, Page.ts.
-- THE LOG OF 0.0.15 and his words (18:29): Colour and Video both
-  failed; the <video> element plays the .m4b; the sound went on under
-  the screen saver; the volume's keys never reach the page -
-  notes/webOS.md 9l.
-- Awake.ts: a fourth try, SILENT VIDEO - app/media/awake.mp4 (the
-  ffmpeg line is in Awake.ts's head), a muted looping <video> the size
-  of the screen, the page's bottom-most child, played while a book
-  plays, paused while it is paused, hidden when no book is open; its
-  events in the log ("awake: the silent video ..."; the loop's wrap
-  said once). With any try on, "awake: N minutes without a key or the
-  pointer ... the screen saver is due" once, while a book plays.
-- Page.ts: awake() drives it; watchIdle. reader.css: .page has
-  z-index 0 (its own stack), .awakevideo under its text. MenuBox.ts:
-  the row's words.
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.74, a two-chapter
-  spoken test book): `npm run check` all right. Silent video: "the
-  player is a <audio> element", the video playing beside it (both
-  clocks moving, video 1920 wide, muted, under the page); key 19 pauses
-  both, 415 plays both; Back: the video gone with the page; the book
-  opened again: one video, playing; the loop said once in 35 s; the
-  page's clock moved 31 minutes on: the "due" line once; the page the
-  same to the eye (looked at). Off: one <audio>; Video: one <video>;
-  Colour: the frame - as before.
-- NOT KNOWN UNTIL THE TV (notes/webOS.md 9m): whether the screen saver
-  stays away; whether the TV lets the book's sound play on beside a
-  second media element; whether the volume's keys reset the TV's 30
-  minutes.
-
-## Zip 17 (on top of zip 16): the silent video waits for the sound and is asked again; 0.0.16's log written up
-
-NO PACKAGE CHANGE.
-
-Files: CLAUDE.md, notes/webOS.md, app/appinfo.json, app/js/version.js,
-src/Awake.ts, src/Page.ts.
-- THE LOG OF 0.0.16 (notes/webOS.md 9n): the silent video was paused
-  90 ms after the book's <audio> was given its address, its play() cut
-  short (AbortError), and 0.0.16 gave it up - NO FRAME PLAYED; the
-  screen saver came as due ("the screen saver is due" was right to the
-  minute). Something of the TV's hid the page 6.7 s at 19:18:53.
-- Page.ts: the video is asked to play only while the book's sound
-  PLAYS (Sound.current.playing), not while it loads. Awake.ts: a play
-  cut short is asked again 10 s on; a pause not the reader's is said
-  "NOT BY THE READER" and played again; five of them a book and it is
-  given up.
-- A NUMBER NOT DELIVERED BEFORE: none - the encoding work of 19:05 (a
-  decoder that honours a chapter's declared encoding, Windows-1252 when
-  it is plainly not UTF-8, strict UTF-8) was DROPPED when his chapter
-  proved to hold U+FFFD itself; strict UTF-8 is a hardening for later,
-  at his word.
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.74): `npm run
-  check` all right; the video plays after the first sound; with an
-  init script pausing the video 90 ms after any <audio>.load() (the
-  TV as 0.0.16 saw it) the video still plays (it starts after); the
-  video paused from outside six times: "NOT BY THE READER (n of 5)",
-  played again each time, the fifth given up; key 19 / 415 pause and
-  play both.
-- NOT KNOWN UNTIL THE TV (notes/webOS.md 9o): whether the TV lets the
-  video play beside the book's sound at all; whether a playing video
-  keeps the screen saver away.
-
-## Zip 18 (on top of zip 17): THE SCREEN SAVER TEST OUT - every try failed
-
-NO PACKAGE CHANGE. DELETED: src/Awake.ts, app/media/awake.mp4 (and the
-folder app/media) - a zip cannot delete; he is told to.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/css/reader.css, src/MenuBox.ts, Page.ts,
-Sound.ts.
-- THE LOG OF 0.0.17 (notes/webOS.md 9p): the silent video started
-  once the book's sound played - and 6 ms later the TV paused the
-  book's sound ("paused by the system"), the reader followed, the
-  video was paused with it. With 0.0.16's (the <audio> loading paused
-  the video) the TV's one player at a time is seen both ways round:
-  the newest takes it. The owner, 21:33, to taking the test out: "y".
-- Out: Settings > Screen saver test, the frame (Colour), the sound's
-  <video> (Video - Sound.ts is zip 12's again, to the byte), the
-  silent video, the "screen saver is due" line, their CSS. The
-  reader is as zip 13 had it in these.
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.74): `npm run
-  check` all right; Settings: Controls, Send the log to a computer,
-  The probe; a book opened with "readerAwakeTest" still kept as
-  "Silent video": one <audio>, playing, no video, no "awake:" line.
-- NOT KNOWN UNTIL THE TV: nothing new - the reader as before the
-  test.
-
-## Zip 19 (on top of zip 18): KEEP THE SCREEN ON - a second of video every 28 minutes
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/css/reader.css, app/media/screen.mp4 (new),
-src/ScreenOn.ts (new), src/MenuBox.ts, Page.ts, app/js/probe.js (its
-Forget forgets "readerKeepScreen").
-- The owner, 21:44: "what if every 29 mins we played 1 second
-  (possibly less) of full screen video?"; 21:48: "We can add it as a
-  feature specific to LG TVs that once every 30 you get a brief
-  refresh". LG: the count is reset when full-screen playback starts
-  (notes/webOS.md 9q). He asked whether a video of the screen could be
-  made on the fly: not needed - the video is the page's colour UNDER
-  its text, the screen the same (looked at here).
-- ScreenOn.ts: the steps in its head; "readerKeepScreen" (Off by
-  default). Page.ts lends it the page, the lit word, pause and play;
-  show() looks at each change (a sentence's end is the lit word ending
-  in . ! ? or an ellipsis, closing marks after, giving way). MenuBox:
-  Settings > Keep the screen on (Off / On). reader.css: .page z-index
-  0 again, .screenvideo.
-- He asked (21:52): "Could we fake user interaction?" - a page's own
-  key event never leaves the page; LG has no call (9q). And: an OLED's
-  timeout is "a few minutes" - 28 minutes is for his LCD; "Later".
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.74, a book of
-  sentences, the page's clock moved on by script): `npm run check` all
-  right; On: 29 minutes on, the refresh at "dog." giving way - the
-  book paused, the video playing 43 - 103 ms later, let go after 1 s,
-  the book again from the next word ("the", not lost): THE GAP 1.4 s;
-  21 minutes later none; 29 minutes later the second; the screen the
-  same while the video played (looked at); Off set from the menu: none
-  at 40 minutes; the row: "< Off >" with its words.
-- NOT KNOWN UNTIL THE TV: whether a 1 s video resets the TV's count;
-  the gap there (the TV may make the sound come from the server
-  again); whether the screen shows anything of the video.
-
-## Zip 20 (on top of zip 19): Keep the screen on tuned - On by default, the pause at a sentence's end, a test row; the settings asked
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, src/ScreenOn.ts, Book.ts, MenuBox.ts, Page.ts, Tv.ts,
-main.ts.
-- 0.0.19 RAN AND WORKED (notes/webOS.md 9r): three refreshes in 84
-  minutes, no screen saver; gaps 2.5 / 1.6 / 1.7 s; the sentence's end
-  never found (Creator's full stop is after the word's tag).
-- The owner, 23:37: "On by default / A temp menu option that will
-  trigger the video interrupt. When triggered it should calculate the
-  next available video point and replace the clock temporarily with a
-  countdown in seconds returning to clock after it's done. / The video
-  is in-reader only. If not reading then screen saver as normal. / Add
-  the rest too".
-- ScreenOn.ts: On unless set Off. A refresh due (or the test): Book.
-  nextSentenceEnd finds, within 20 s ahead, the end of the next clip
-  whose page word ends a sentence (Page.endsSentence: the whole word -
-  the full stop drawn in it - or the last word of its block); the book
-  is paused when the sound's clock passes that end + 0.08 s (a look
-  every 0.1 s; none found: in 20 s); paused or closed meanwhile: no
-  refresh (the screen saver as always). The test (screenTest): a paused
-  book played first, then the same, the clock "Refresh in N s" /
-  "Refreshing", then the clock. The log gives the sound's time and the
-  pause's.
-- MenuBox: the page's menu > Test the screen refresh (after
-  Highlighting; FOR THE MAKING). The Settings row's words.
-- Tv.ts askScreenSettings (main.ts, not waited for): getSystemSettings
-  for "general", "option", "picture" without keys (LG's page has that
-  case; no key of the timeout is written down): the keys' names, and
-  the values of those named like the screen, saver, timeout, standby,
-  sleep, energy, power. Only logged.
-- appinfo.json "screenSaverProperties": {"preferredType": 2} (LG: OLED
-  TVs of webOS 5.0 and later only - their timeout 30 minutes, the UI
-  dimmed meanwhile; an LCD's 30 already).
-- NOT DONE - "load the video before pausing": the video given its
-  address while the book plays may itself pause the book (9n: the
-  <audio> given its address paused the video), mid-sentence, before the
-  refresh; and the slow start was the first time only (1331 ms, then
-  445 / 468). Told him.
-- SEEN HERE (Chrome 158 headless, bookmanagerd 0.0.74, a book in
-  Creator's way - the full stop after the word's tag): `npm run check`
-  all right; nothing kept: On; the menu's row: "Refresh in 1 s",
-  "Refreshing", the clock again; four tests: the next sentence's end
-  found (0.6 - 2.7 s ahead), the pause 0.0 - 0.1 s past it, the book
-  again from the next sentence's first word, the gap 1.1 s (once, the
-  first test after an opening, it played again from the word before the
-  sentence's last - not seen again in four); paused at 29 minutes: none;
-  a key, then 29 minutes on: the refresh at a sentence's end.
-- NOT KNOWN UNTIL THE TV: the gap there and where it falls; what the
-  settings service answers; anything of preferredType on an LCD.
-- AND A HANDOVER (the owner, 23:45: "May as well do handover as
-  well"): "Where it stands" written anew (the evening's screen saver
-  work, what the TV has said, what waits for him, how he works),
-  "Next" put in order (0.0.20's log, Bedtime's night, the library),
-  "Owed" (the supporters' shelf for Epubunum's supporter-packs.md).
-
-## Zip 21 (on top of zip 20): the refresh's video hidden under the page (the grey differed)
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/css/reader.css (a comment), src/ScreenOn.ts,
-MenuBox.ts.
-- The owner, 23:52, of zip 20's test row: "The test shows the
-  background colour change - it's noticable but not a show-stopper.
-  Could we possibly make the colour the same as background?" - the TV's
-  picture processing, not the value (notes/webOS.md 9t).
-- ScreenOn.ts refreshVideo / stepRefreshVideo ("readerRefreshVideo",
-  Hidden by default): Hidden - the video the body's first child (under
-  the page's stack, its background over it); Shown - the page's
-  bottom-most child (as before). The log says which. MenuBox: Settings
-  > Refresh video (FOR THE MAKING).
-- SEEN HERE (Chrome 158 headless): `npm run check` all right; the test
-  row with Hidden: the video playing in the BODY, the gap 1.1 s; the
-  row set Shown: the video in the page, the gap 1.1 s; the Settings
-  row "< Hidden >" with its words (looked at).
-- NOT KNOWN UNTIL THE TV: whether a hidden video resets the screen
-  saver's count (a 35-minute run); whether the grey is then unseen.
-
-## Zip 22 (on top of zip 21): logcatch keeps the last log; the night and the settings' refusal written up
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, .gitignore, tools/
-logcatch.js, app/appinfo.json, app/js/version.js.
-- The owner, 09:37 - 09:39 (2026-12-14): "Full night without
-  screensaver - next test is hidden video"; "it created a new log when
-  I switched on TV this morning - bye,bye overnight log as no rotation".
-- logcatch.js keepLast: before a new start's log is written, the
-  reader.txt there is moved to logs/reader-<its "started:" time,
-  YYYY-MM-DD_hh-mm-ss>.txt (the file's own time if no such line; -2,
-  -3 ... if the name is taken), the newest 50 kept; said in the window.
-  .gitignore: logs/.
-- notes/webOS.md 9u: the night (0.0.20, no screen saver, its log lost);
-  the settings service "Access denied" for all three categories - the
-  timeout cannot be read: the 28 minutes stay; askScreenSettings to come
-  OUT with the test row.
-- SEEN HERE: `npm run check` all right; logcatch on a port, three
-  starts POSTed (at=0, then a later line each): logs/ held the first two
-  by their start times, reader.txt the third whole.
-- NOT KNOWN UNTIL HIS COMPUTER RUNS IT: nothing new (Node's own
-  rename / mkdir on Windows).
-
-## Zip 23 (on top of zip 22): Refresh length - is a frame or two enough?
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, src/ScreenOn.ts, MenuBox.ts.
-- The owner, 09:57: "Actually there is one other thing to test here.
-  Making the hidden video shorter. We know one sec works but what about
-  a frame or two?" - notes/webOS.md 9v. He was told to install it only
-  after the hidden-video run (begun 09:53:45, its verdict about 10:26).
-- ScreenOn.ts refreshLength / stepRefreshLength ("readerRefreshLength",
-  '1 s' unless set; 1 s, 0.5 s, 0.2 s, 2 frames); countFrames: frames
-  counted by requestVideoFrameCallback where the engine has it (a
-  callback of an earlier refresh not counted - refreshNo), "2 frames"
-  ended at the second counted, 80 ms at the most; end() logs the
-  engine's getVideoPlaybackQuality count and the count. MenuBox:
-  Settings > Refresh length (FOR THE MAKING).
-- SEEN HERE (Chrome 158 headless): `npm run check` all right (the
-  callback felt for, not assumed: Chromium 68 clean); 1 s: the gap 1.1
-  s, 26 frames counted; 0.5 s: 0.6 s, 13; 2 frames, three in a run: 2
-  counted each, let go 19 - 34 ms after the start, the gap 0.10 s (a
-  first try counted an earlier refresh's frames too - mended by
-  refreshNo, then seen right).
-- NOT KNOWN UNTIL THE TV: whether 2 frames (or 0.2, 0.5 s) still resets
-  the count; the gap there (its start 0.45 - 1.3 s).
-
-## Zip 24 (on top of zip 23): the pause just into the next sentence (the last word was played again); the hidden video written up
-
-NO PACKAGE CHANGE.
-
-Files: CLAUDE.md, notes/webOS.md, app/appinfo.json, app/js/version.js,
-src/ScreenOn.ts, Book.ts, Page.ts.
-- 0.0.22's log (notes/webOS.md 9w): THE HIDDEN VIDEO RESET THE COUNT
-  (no screen saver past 10:23:34; "All good"); the sentence's end found;
-  the reading went on from the sentence's last word again (the silence
-  between sentences).
-- Book.nextSentenceEnd -> nextSentencePause: the next sentence's first
-  clip's start + 0.15 s (the clip after the sentence's last, in the
-  same file, starting within 3 s of its end); else the last clip's end
-  + 0.08 s. ScreenOn.ts: PAST_END_S gone - the pause is Book's; the log
-  "the next sentence ends: the pause in N s".
-- SEEN HERE (Chrome 158 headless, a book with 0.6 s of silence after
-  each sentence): three tests - paused 0.02 - 0.03 s past the moment,
-  the reading on from the next sentence's first word (or the next
-  paragraph's - a block's last word counts as a sentence's end), none
-  played again; the gap 1.1 s.
-- NOT KNOWN UNTIL THE TV: the same there (0.15 s into the word - the
-  TV's clock steps 0.2 s, its reckoning between).
-
-## Zip 25 (on top of zip 24): Keep the screen on settled - 80 ms, hidden, on from the next sentence by its clip; the rows for the making out
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, notes/webOS.md, app/appinfo.json,
-app/js/version.js, app/js/probe.js, app/css/reader.css (a comment),
-src/ScreenOn.ts, Book.ts, Page.ts, MenuBox.ts, Tv.ts, main.ts.
-- 0.0.24's log (notes/webOS.md 9x): "2 frames was OK" - 80 ms of
-  hidden video reset the count; the TV counts no frames (its own
-  plane); the reading went on a word late.
-- ScreenOn.ts: PLAY_MS 80; the video always the body's first child
-  (hidden); OUT: Refresh video, Refresh length, the frame counting.
-  MenuBox: their rows OUT. probe.js's Forget forgets their keys
-  ("readerRefreshVideo", "readerRefreshLength" - left on his TV).
-  Tv.ts askScreenSettings OUT (refused, 9u), main.ts's call with it.
-- Book.nextSentencePause -> {at, next}: in the silence after the
-  sentence's last clip (its end + 0.15 s, but before the next clip's
-  start - 0.02 s; no silence: at its end), next = the next sentence's
-  first clip; Book.resumeAt(index) plays from it (startClip). Page lends
-  it: resumeClip kept from nextEnd, used by resume.
-- STILL FOR THE MAKING: the page's menu > Test the screen refresh - out
-  when he says the resume is right on the TV.
-- SEEN HERE (Chrome 158 headless, the book with silences): `npm run
-  check` all right; the video in the BODY; three tests: paused in the
-  silence (16.05 s after a sentence ending 15.90; 22.65 after 22.50; at
-  a paragraph's end with no silence, at the end), on from the next
-  sentence's first clip (c0w45 at 16.50, c0w63 at 23.10, c0w25), let
-  go after 81 ms, THE GAP 0.20 s.
-- NOT KNOWN UNTIL THE TV: the same there; the gap (its video's start
-  0.45 - 1.1 s).
-
-## Zip 26 (on top of zip 25): one sentence rule - Epubunum's, and "I.F." not an end; the test row out
-
-NO PACKAGE CHANGE.
-
-Files: README.md, CLAUDE.md, app/appinfo.json, app/js/version.js,
-src/Sentence.ts (new), Book.ts, Page.ts, MenuBox.ts, ScreenOn.ts.
-- The owner, 2026-12-14 15:03: "There is a small issue with sentence
-  split ... throughout his transfer to I.F. to American government ....
-  This does a sentence split at I.F. which is a made-up acronym ...
-  Other than that the hidden screen saving pause works well" (0.0.25,
-  run to 12:35); 15:08, of Android: "Same problem". Epubunum's
-  EpubEndsSentence (lib/Epub.Layout.pas) has 14 abbreviations and
-  initials, not "I.F."; THIS READER HAD NEITHER (".", "!", "?" only - it
-  split at "Mr." and "J." where the others do not).
-- Sentence.ts endsSentence(word, next): EpubEndsSentence to the letter
-  (closers passed over, the 14 abbreviations, an opening quote before
-  one, an initial) AND: a full stop with a lower-case word after it ends
-  nothing (owed to Epubunum - "Owed").
-- Book.makeSentences asks it (the clip's text and what follows it, the
-  next clip's); Book.nextSentencePause takes a sentence's last clip from
-  the sentences (makeSentences') - Page.endsSentence and its own pattern
-  OUT: ONE RULE for Left / Right, the sentence's shading and Keep the
-  screen on.
-- OUT: the page's menu > Test the screen refresh, its countdown
-  (Page.clockWords), ScreenOn's test.
-- SEEN HERE: `npm run check` all right; endsSentence, 15 cases (I.F.
-  before "to" / "The", Mr., a curly-quoted Mr., J., "etc. and",
-  "dog." with a curly quote, "?" before "he", "1990." before "2",
-  U.S.A. before "then") - right; Chrome 158 headless, a book of
-  "throughout his transfer to I.F. to American government. Next came
-  Mr. Smith." (its full stops after the words' tags): Right went to the
-  next sentence's start past "I.F." and "Mr."; a refresh at 29 minutes
-  paused after "government." (not at "I.F.") and went on from "Next",
-  the gap 0.20 s; the built reader holds no "Test the screen refresh".
-- NOT KNOWN UNTIL THE TV: nothing new - the same rule.
-
-Last number used: 26
+0 p. PUBLICREAD - UPLOADED 2026-12-14 (51 books, the list 52). THE
+   SHIELD's ANR on War and Peace's Contents: zip 801 (TO SEE there). OPEN: zip
+   800's Worker deployed by the owner (`npx wrangler deploy` on the Mac,
+   the route public.libunum.com/* FAIL CLOSED, the curl that shows the
+   Worker answering - web/public-slice/README.md); Public's 52 seen in a
+   reader, a big book (War and Peace) played; then the takedown page and
+   his open six. WAS: THE UPLOAD TO R2 (the owner 2026-12-14 10:35: "I'll
+   get this done in another session"; "PublicRead - where it stands"
+   above has what, which 50 and where): TOOL WRITTEN IN ZIP 796
+   (tools/r2_upload.py; its section has his commands) - RUN for A
+   Christmas Carol 11:31 (zip 798's section), the rest waits for the
+   batch; costs / cap / cache in notes/Web-libraries.md (Winnie-the-Pooh NOT in it: January 2027, built
+   again - its pictures looked at first). After
+   it: the takedown page; his open six (the language first: it changes
+   what is downloaded). SAID FOR LATER: "This will very
+   likely change but this is a good starting point" (16:20); "the
+   recording may not be the best but we can work that out later"
+   (18:07); the vetting and the law of each book before anything is
+   offered (18:18).
+0 a. iOS - SESSION 34, BY ITSELF (the owner 2026-12-07 15:35: "ios can be
+   by itself") - the iPad (the iPhone too if he has it at hand: ASK). The
+   last of the test order of 14:12 (the Fire TV Stick, Steam, iOS). Build:
+   the packages EpubUnum and EpubUnumFMX for iOS, then EpubReader; RUN
+   WITHOUT DEBUGGING (PAServer); the log copied off by the devicectl
+   command under iOS (before the app is started again).
+   1. THE BASIC CHECK (ui-design 7's ORDER): link 2 has NEVER RUN on iOS
+      (690 - 698: proofs, signed calls, pairings by id, tickets): the
+      Local Network question; BookManager found by Bonjour (the Mac's) or
+      a typed address (the Pi's: Look on this network / Address...);
+      paired - by the link site's ticket (the reader in the account) and
+      by the 6-digit code; both BookManagers' books listed; a book
+      opened, played (/slice), closed; Public too. The 738 code is under
+      MACOS, so it is in the iOS build - harmless (iOS takes no UDP in,
+      zip 438), but the finder's log line says whether it bound.
+   2. THEN SESSION 33's UI ON A TOUCH BUILD (ui-design 6, 3, 3a): the
+      menus as the tables give them with "touch" / "finger" (Resume,
+      Library, Download book on the page's menu; no Exit - not_ios); NO
+      SYSTEM BACK on iOS: every submenu, Look and Feel inside Settings,
+      About, Download to, Remove (Books folders is Android's only -
+      "folders") left by a TAP BESIDE THE BOX (729)
+      - the one way out, so it must work everywhere; Closing book; the
+      covers one by one and updated in place; Themes and Reading modes
+      (never run on iOS); the library title's own clock rule (none on
+      iOS - the system's).
+   3. THEN ui-design 7's "Android, iOS" column for the iPad as a
+      checklist, the "not run" rows first; every difference mended, small
+      zips. (The Android devices' own run of the column - the phone, the
+      Shield, the Fire TV Stick - after iOS, before ReaderVega.)
+   WAITS FOR THE APPLE TV (the owner 2026-12-08 15:59: "iOS will be a
+   chore. May as well wait for AppleTV to be available again and do them
+   all at once"): steps 2 - 3 and 0 a1 with ReaderTVOS's next work, the
+   iPad and the Apple TV together. Step 1 is done (below). Until then the
+   Android devices' run of the column comes first.
+   SO FAR (2026-12-08 15:31 - 15:57, 0.0.756 - 757): STEP 1 PASSED on
+   the iPad - Bonjour finds both BookManagers (the Mac's since 757),
+   paired with both (the Pi by the link site's ticket; the Mac "paired
+   it last run"), "All 54 now", a book plays from both servers, Public
+   fine. STEP 2 begun: Settings > Controls is WRONG on a touch build
+   ("Controls menu mesed up - needs some thought though anyway") - with
+   no pad it falls to the keyboard and mouse's page and its drawn
+   keyboard (ShowControlsMenu: FPad = nil); Android's phones / tablets
+   the same - PARKED, below.
+0 a1. PARKED - iOS'S OWN CONTROLS (the owner 2026-12-08 15:57: "Park -
+   the iOS ecosystem has very specific UI control requirements anyway"),
+   with iOS's interface rules, its own design:
+   - THE CONTROLS PAGE ON A TOUCH BUILD (offered 15:49, not answered): a
+     touch page (a tap opens a book, a hold its menu, a drag scrolls; the
+     bar at the foot; a tap beside a box closes it), and / or Controls
+     left out on touch builds as Exit is on iOS. Today it shows the
+     keyboard's page there.
+   - AN iPAD KEYBOARD: NO KEY REACHES THE READER ("No keyboard at all",
+     15:54) - FMX on iOS takes a hardware keyboard's keys only into a
+     focused text box. The way found, nothing built: UIKit's
+     pressesBegan:withEvent: added to FMX's view by raw objc calls (as
+     AVPlayer), UIKey's keyCode turned into FormKeyDown's vk codes - then
+     every key of the table works, the keyboard's Controls page when a
+     key was used last, and Cmd+. (Apple's Esc where a keyboard has
+     none) as Menu beside Esc. The owner's keyboard has no Esc: a HOME
+     key in its place (a square - iPadOS keeps it, the app never sees
+     it). Meanwhile iPadOS can make Caps Lock an Escape (Settings >
+     General > Keyboard > Hardware Keyboard > Modifier Keys).
+   - IN ui-design 7 and 8 since zip 760 (Controls on touch, the
+     keyboard, a tap beside a box on the iPad).
+   (0 a of session 33 - ANDROID'S MENUS IN LINE WITH STEAM'S - DONE in
+   728 - 734 as far as the owner asked; its text as it stood:
+   archive/CLAUDE.025. Of 0 b's touch-build items below, Library / Download
+   book (728) and Books folders into Settings (731) are DONE; the emptied
+   library's words on a touch build, Columns' Auto on a phone / TV and
+   the submenus' Back on Android (729 routes it - not run there) are
+   still to see.)
+0 a2. BOOK DETAILS - ITS OWN SESSION (the owner 2026-12-07 19:01 "All that
+   including synopsis", 19:02 "We'll do this in a new session"): the
+   narrator, genres and synopsis from the EPUB and the .m4b, written by
+   Creator, read by lib/, shown on a book page in every reader, sent by
+   BookManager for streamed books. EVERYTHING IS IN notes/book-details.md
+   (what exists, the four steps, the zips, what to ask) - read it first.
+   DECIDED - LAST (the owner 2026-12-08 15:25: "Everything will want the
+   full details. May as well just add it once at the end in case any
+   other design issues occur"): after iOS and every other design change,
+   once, for every reader.
+0 b1. THEMES - DONE but PART 3 (an e-ink device found, E-ink light at its
+   first start): WAITS FOR THE BOOX (b2). Their item as it stood:
+   archive/CLAUDE.024.
+0 c. ReaderVega: link 2 + code-only linking (its own repository and
+   CLAUDE.md; one repository's zips at a time), then ReaderTVOS when the
+   Apple TV is back. NEXT (the owner 2026-12-08 16:05: "can move to vega,
+   boox may arrive tomorrow (or day after)") - attach WhisperBooks/
+   ReaderVega and read its CLAUDE.md first. When the Boox comes: 0 b1's
+   Themes part 3 (and b2). The Android devices' run of ui-design 7's
+   column (0 a step 3's note) - with the Boox or after Vega: ASK.
+
+(DONE in session 31 - their text as it stood: archive/CLAUDE.024: 0 a5
+STORAGE (669 - 689) and 0 a4 LINK 2 (690 - 698, bookmanagerd 26). Left of
+them: tools/test_link.py against BOTH servers (book-server.md 4.21);
+Android's own Download to and the TVs' storage rows (ui-design 7). SINCE
+ZIP 743: what bookmanagerd's deliveries 28 - 29 mended and uLink's server
+still has - book-server.md 4.22 - 4.30; ZIPS 744 - 752 BUILT THEM ALL, AND
+THE OWNER HAS BUILT AND TESTED EVERY ONE (2026-12-08 03:32; each zip's
+section: notes/book-server-built.md); 27 is DECIDED, NO (03:23).
+fpcBookManager's delivery 30 (4.31, 4.32) he pushed as delivered
+(b112a72). NOTHING OF THE COMPARISON IS LEFT TO DO but 4.33, the
+features bookmanagerd lacks by design.)
+
+0. SESSION 29 (the owner, 2026-12-03 20:18): "Assuming no issues next
+   time Android, if issues - fix those then Android."
+   a. / a2. DONE - the desktops' Steam deploy tested (597 - 619) and THE
+      CONTROLS PAGE (621 - 635, seen): the items as they stood moved to
+      archive/CLAUDE.022 in zip 661.
+   a3. CODE-ONLY LINKING, THE DELPHI READER (desktops first) - BEFORE
+      ANDROID. The design: notes/Link-protocol.md 6b (DECIDED 01:15: the
+      site's code FIRST, the 6-digit code second; Sign out of the link
+      site = the reader forgets the tokens it got by ticket; tested
+      against the Pi's fpcBookManager - takes tickets already - AND the
+      Delphi BookManager - 636). 636 ANSWERED 12:47 (seen working). ZIP
+      638 = (1) below, the site account - SEEN WORKING 13:16 (code,
+      Open in browser, claimed). 639 = (2), the pairing by ticket, and
+      the owner's 13:09 - 13:15 simplification (one way on the panel;
+      one press on the site). (what was found for it - uLinkSite, the model in
+      uManager, the ids, where the pairing happens, the UI, the zips: moved
+      to archive/CLAUDE.023 in zip 690; built in 638 - 639, seen working.)
+   b0. MOVED UP - "0 b0" at the top of this list (2026-12-06).
+   b. THEN ANDROID (a phone, a tablet, the Shield / Fire TV) with the
+      whole of 558 - 610 - none of it has run there. To look at, said
+      or asked during the session:
+      - the menus on a touch build: Library and Back to the book are
+        STILL in a book's menu there ("touch" / "finger" - MINE; is
+        there another way back to the library on a phone / iPad?), a
+        TV's Play / Pause row, Books folders (Android) in the library's
+        own list - into Settings?; a book's menu is up to 9 - 11 rows;
+      - OWED: omit_off on the page's Download book (the Shield has it -
+        "valid for some Android devices"), so it is not shown faint;
+      - an empty library that Show unavailable books emptied says
+        nothing of the hidden ones on a touch build (583);
+      - Columns' Auto on a phone / a TV (a TV's own default is OPEN,
+        6 was proposed); Font's list there;
+      - the Cached library, the labels, the spinner, "Getting books"
+        (the phones' own "Adding books", reworded), the 60 % box;
+      - a remote / the system's Back in the submenus (the stack).
+   b2. WAITS FOR HARDWARE - THE BOOX GO COLOR 7 (Gen II) (2026-12-07):
+      Themes part 3 (Android's maker "ONYX" - to check on it), the
+      highlight's refresh / ghosting, Screen preview's Colour e-ink against
+      the real screen. AND (the owner 22:24: "MacIntel can wait - I've
+      decided to obtain a old, cheap, MacIntel Mini and an updated
+      AppleTV. This will take over a week to arrange") - an Intel Mac
+      mini to build and try on, and a newer Apple TV (ReaderTVOS's next
+      test device: ask its model and tvOS when it comes).
+      THE MAC ON INTEL (OSX64) - THE READER ONLY (the owner, 20:42
+      "How easy / hard would MacIntel be?", 20:43 "Reader only for
+      MacIntel"; not EpubBuilder - Whisper has no Metal there). After
+      Android unless he says otherwise. FOUND, nothing built:
+      - every .dproj lists OSX64 already; notes/Building-distributions.md
+        has dccosx64 and redistributable_bin/OSX64/ (parts 4c, 5, 13);
+        no CPU-specific code in the reader, demos/common, lib/ or fmx/;
+      - NEEDED: FFmpeg's libraries built for x86_64 (tools/redist.sh
+        collect uses the machine's OWN architecture - an Intel Mac, or
+        a cross build that is not set up); TSteamAPI's packages for
+        OSX64; the deployment's OSX64 entries (his .dproj /
+        .deployproj); on Steam ONE UNIVERSAL APP, not a second depot
+        (DECIDED 20:44: "Universal") - the program and every library in
+        the bundle holding both architectures (lipo joins an arm64 and
+        an x86_64 file; FFmpeg's dylibs each need it, and Steam's own
+        library must be universal too - LOOK). Delphi is believed to
+        have a project option that makes the universal program when
+        both platforms are built ("Generate macOS universal binary
+        file", under the OSXARM64 platform) - NOT CHECKED: look it up
+        in his Delphi 13 before planning round it;
+      - TO CHECK: the least macOS the app says it runs on (Intel Macs
+        stop at an older macOS than his 27); a real Intel Mac to try it
+        (Rosetta on his shows only that it starts and plays);
+        uMacWindow's full screen there.
+      - "MAYBE MANAGER" (20:43): BookManager for the Intel Mac too -
+        NOT DECIDED, and which one not said: demos/BookManager (Delphi;
+        its .dproj lists OSX64) or fpcBookManager's bookmanagerd + admin
+        (FPC / Lazarus, its own repository - built on the Mac itself).
+        What either needs there has NOT been looked at. ASK.
+   c. OWED OR OFFERED, his to choose (none urgent):
+      - a settings version + a "Reset settings" row (a changed default
+        never reaches an old settings file - the Deck's Highlight word);
+      - "Storage" as a submenu (books here, cached + Clear, working
+        files, free) in place of "Book storage 2.0 GB, 0 MB used";
+      - ReaderTVOS: one cover per book, Show unavailable books, the
+        paused highlight - its own zips, its own repository;
+      - code-only pairing (the third step of the order agreed);
+      - EpubBuilder's F5 / F6 (its Menu / Queue keys - the shared table;
+        the reader has none now): to change too?
+      - a mouse's DRAG still moves a page while playing; Learn to
+        read's "say it again" has no key (R went in 607), its click on
+        a word was kept; Ctrl+O / Ctrl+F / F3 / Ctrl+Plus / Minus kept
+        as a windowed desktop's menu-bar commands;
+      - "back to where I was" after a jump (a free key: Insert / Delete);
+      - a desktop preparing books in the background as a phone does;
+      - the Steam overlay's log line every 6 s (uSteam - both programs).
+   The builder's open ends below (1) are as session 26 left them.
+
+
+1. THE BUILDER'S OPEN ENDS (session 26, zips 546 - 555) - the owner is
+   running a big queue made by the drop box (00:35); read what he sends
+   FIRST (the debug log's "drop:" lines, the .differences.txt files):
+   a. WOOL DID NOT MATCH (00:30, before 555) - the owner drops the
+      folder again. If it stays in the box: ask for the .m4b's file name
+      and its title tag (the debug log), then a zip: the audio's MAIN
+      title (cut at "_ " / ':' as TitleFileName does) counted for the
+      half-of-the-audio's-words rule, and a "drop: not matched - X: best
+      Y (book cover a, audio cover b, score s)" line per file left, so
+      the next miss explains itself. MATCH_MARGIN and "if in doubt don't
+      match" stay.
+   b. THE DIFFERENCES (550 - 554): a book built again with 554 (Use
+      saved transcript - quick): are the places real; send the wrong
+      .differences.txt lines; DIFF_MIN_WORDS (3) / DIFF_CHANGED_MIN_WORDS
+      (6) tuned from them. 551 (lib/, the package rebuild) and 552 - 553
+      (the desktop reader's window) - built? a built book opens in the
+      Shield / iPad / Apple TV as before (backward compatible)?
+   c. OFFERED, NOT ANSWERED: the drop box's rows showing titles (the
+      file name as the hint); Book / Audio's own drops limited to .epub
+      / .m4b; a pad / TV way to step through the differences (Steam
+      Input actions - gen_reader_input.py) and the lists in the other
+      readers (ReaderTVOS, ReaderVega, Android); the drop box in a Steam
+      build (today created only when NOT SteamBuild - the owner: "non-
+      Steam for now").
+   d. FASTMM5: a git SUBMODULE (external/FastMM5, Debug + Windows only);
+      FastMM_FullDebugMode64.dll beside the Debug exe. 549's run should
+      end with no box and no new event-log entry - not confirmed yet.
+
+2. (WAS 1) A VEGA READER - WhisperBooks/ReaderVega (owner 2026-11-30 22:46
+   "next vega"; the decision and the devices: notes/Vega.md). A NEW
+   APP, as ReaderTVOS is: React Native for Vega (TypeScript), written
+   from notes/Link-protocol.md, STREAMING ONLY (BookManager and the
+   Public library), the Apple TV reader's behaviour as the model.
+   STARTED IN SESSION 25 - ITS OWN CLAUDE.md IS THE STATE (attach it,
+   add_repo WhisperBooks/ReaderVega; pushes are the owner's): zips 01 -
+   21 by 2026-12-01 13:00 - pairing itself on BookManager (EpubUnum 539),
+   the stick plays /slice (a cleartext policy in its manifest), seeks,
+   speed, places kept by identity, the word lit, every page reachable
+   (its zip 21). The owner builds on the Mac mini
+   (his ReaderVega folder on the SN770 volume; the .vpkg under
+   build/private/kepler/...). PUBLIC'S SOUND: the
+   Worker (544 - 545) deployed 20:05 at
+   https://epubunum-public-slice.libunum.workers.dev; zip 545's route
+   (public.libunum.com/slice*) and the curl test - not reported back:
+   ask, then the ReaderVega zip that uses it. ONE REPOSITORY'S ZIPS AT
+   A TIME: Epubunum's notes owed by ReaderVega are listed in its
+   CLAUDE.md.
+
+3. (WAS 2) THE ANDROID TV SHELF - the books being read on the TV's home screen,
+   as the Apple TV's Top Shelf ("Continue reading": ReaderTVOS's
+   TopShelf.swift and its TopShelf extension) - the owner 2026-12-01
+   11:31: the next Epubunum task, after the Vega work. Read 2026-12-01
+   (Amazon's and Android's pages - to be read again before the code):
+   - FIRE TV (Fire OS): no shelf of the app's own. Apps send
+     recommendations to ONE shared "Recommended By Your Apps" row
+     (Amazon's "Recommendations Overview (Fire TV)"); it shows only when
+     at least 5 recommendations exist from all apps together; Fire TV
+     orders it; not on the Fire TV Stick Basic Edition. The API by
+     version (Amazon's "Send Recommendations that Include Amazon
+     Extras"): before Android 14 the Android recommendations classes
+     (Fire OS 5 / 6 / 7 - notification-based, with Amazon's extras);
+     Android 14 and later the TV Provider library (channels).
+   - ANDROID TV / GOOGLE TV (the Shield): the TV Provider's channels -
+     the app's first ("default") channel is a row of its own on the
+     home screen (Android's "Recommend content on the home screen").
+   - EACH CARD: the cover, the title (and author), a deep link that
+     opens the book at its place - the Recent list, kept by the book's
+     identity (dc:identifier + '|' + title).
+   - NOT KNOWN: what Delphi's Androidapi units reach of these classes
+     (JNI imports of NotificationCompat / TvContractCompat, or a small
+     Java .jar), and where the cover's picture must live for the
+     launcher to read it (a content:// provider?). Ask before a zip
+     that needs Java.
+   - VEGA: NO HOME-SCREEN SHELF for a book app - Amazon's Vega 2.0 pages
+     have only Content Personalization (Continue Watching / Next Up for
+     movies and TV shows) and Live TV (channels, the Recent and On Now
+     rows) - recorded in ReaderVega's CLAUDE.md too.
+
+4. (WAS 3) EVERY PAGE REACHABLE IN EVERY READER - the owner 2026-12-01 13:00
+   ("this needs to go in epubunum too"). The pages before a book's first
+   narrated chapter (title page, epigraph, preface - files with no media
+   overlay) cannot be reached on the Apple TV (owner 12:55, Death's End):
+   ReaderTVOS opens at the first file with an overlay and its Up / Down
+   stop at a file's ends; only Left at the very first sentence goes back.
+   ReaderVega zip 21 is the model: Up at a file's top = the file before,
+   at its last block; Down at its foot = the next file; Play on a file
+   without a voice = the next file with one, from its start; the waiting
+   line named by the contents, else the book's title. To do: ReaderTVOS
+   the same (a ReaderTVOS zip, its own session); check the Delphi readers
+   on a TV remote / game pad (EpubReader's chapters list and Prev / Next
+   go by FChapterWord - whether a TV's keys reach those files) and on the
+   phones; copy what is missing.
+
+5. (WAS 4) THE FIXUPS - ALL DONE BUT e (group 5) - notes/Code-audit.md's
+   groups, in its order, ONE ZIP EACH,
+   no behaviour change unless said, the owner's Shield build (and its
+   log) after each:
+   a. DONE IN ZIP 529 (to build and log on the Shield) - GROUP 4 - ONE
+      WHOLE-BOOK FETCH (uStreamBook): FetchWhole(ABook,
+      ATarget, AOnBytes) from the cache's copy, BookManager's /book or a
+      web library's ranges, used by TakeOffers' TakeOne, StreamCacheBook
+      ("cache: keeping a copy" - so a big book's cache copy gets
+      progress lines, stall logging and a cancel) and StreamDownloadBook;
+      ONE counting, never-sized-ahead stream in uLink (TLinkGrowStream
+      gains the count; uStreamBook's TCountingStream goes); ONE "a client
+      for this book's BookManager" in place of four TLinkClient.Creates.
+      notes/Link-protocol.md: only the routine's name. Risk medium.
+   b. DONE IN ZIPS 531 (files) AND 533 (matching) - to build and log.
+      ANSWERED 20:27 - dc:identifier (the file name when a book has
+      none; the indexes and covers on devices re-keyed once). The catch:
+      the index is opened BEFORE the book is read (OpenBookIndexed), so
+      the id must be known from the file name first - TRecentBook keeps
+      it (learnt at the first open / preparation), BookIndexFile /
+      CoverFile take the id when known, the old MD5-of-name files moved
+      over once; streamed books learn it from their first open (or later
+      from /books - a protocol change, ReaderTVOS too). Two zips: the
+      keys, then RehomeBooks / DropDoubleBooks / RecentIndexOf by id.
+      WAS: A BOOK'S IDENTITY - the owner's decision BEFORE group 2 (the
+      audit's group 6, = item 4c below, the lending library's need):
+      today the FILE NAME keys the index, the covers' MD5, RehomeBooks,
+      DropDoubleBooks and RecentIndexOf; the alternative is dc:identifier
+      (with the file name when a book has none). Ask; write nothing
+      until answered.
+   c. FIRST HALF DONE IN ZIP 534 (ShowLibrary = RefreshBooks +
+      DrawLibrary, no change, NO new unit - see notes/Code-audit.md);
+      ZIP 535: RedrawLibrary (order, a book not opened) and no second
+      listing when the app comes back in front within 3 s of one.
+      LEFT OF GROUP 2: RefreshBooks' slow parts (ListBooksFolders' SAF
+      queries, EnsureCover) off the window's thread - after the
+      Shield's log of 534 - 535 shows where the time goes.
+      WAS: GROUP 2 - THE LIBRARY: first uMain's split stage 4 (TLibraryView,
+      a new unit - in the .dpr AND the .dproj: PULL FIRST, the IDE's
+      Platform / Config lines as they are), NO change; then RefreshBooks
+      (listing, re-homing, dropping - once per event: a start, a folder
+      chosen, a download in, a library chosen, the app in front again;
+      the slow parts off the window's thread) out of ShowLibrary, which
+      only draws. Mends "the library shown twice / five times at a
+      start" (Known, not done) and the slow covers during a download.
+      Built for Android64, Android 32, iOS, Win64 and a Steam build.
+      Risk higher: two zips.
+   d. DONE IN ZIP 536 (TDownWatch list, DownDialogHide).
+      WAS: GROUP 6 - the small ones left: one "download view" for the dialog
+      (514) and the bar at the foot (512) (ShowStartMenu's old texts:
+      done in 524).
+   e. GROUP 5 - LAST, with the Steam Input work: keys turned into
+      actions in one place (uReaderInput's tables), one dispatch by mode
+      (FormKeyDown, TvKey, PadPress, PadMenuChoose - zip 217's open rule).
+   OFFERED, NOT ANSWERED (19:10): a "Clear the cache" row under Book
+   storage (the streaming copies of 443 - the budget keeps them now).
+6. (WAS 5) ANDROID - THE LOGS, READ FIRST WHENEVER THEY COME: the PIXEL with
+   537 (the owner building it at 22:40) and the EMBER 32" with the
+   32-bit build of 537 (tomorrow; the logcat command under FIRE TV):
+   streaming and Download to on a phone, one "library: showing" at a
+   start then "listed N ms ago - not again", "heard - shown when its
+   list comes", 531's "kept by its identifier now" once at a book
+   read before, the touch menu's rows, the Ember's Menu key on the
+   empty box. THE SHIELD'S LOGS OWED for 520 - 527 (each zip's TO SEE, archive):
+   the empty box = Select library with Choose a books folder last;
+   Downloaded faded when empty; the cover chooser's Back; the cover
+   chosen kept after a download / removal; BookState's notes (Not there
+   now, Not on the network, Not there any more); Remove the copy only in
+   Downloaded. Then the PIXEL with today's zips (streaming on a phone,
+   Download to on a phone, the touch menu's rows), and a FIRE TV with
+   the 32-bit build of today's zips (its real Menu key: the empty box's
+   Menu opens the main menu since 524). The Play Store when the owner
+   says: the icons (make_icons.py's Android set or the Apple TV's
+   design - ask), versionCode / versionName from the zip (1 / 1.0.0 -
+   VerInfo_Keys Android64), the release key (an uninstall when
+   switching), the unused permissions out (location, camera, phone),
+   target SDK 37's ACCESS_LOCAL_NETWORK.
+7. (WAS 6) iOS, OPEN: TestFlight's processing result (the privacy manifest -
+   above); before App Review: NSAllowsArbitraryLoads out (BookManager by
+   IP and 127.0.0.1 need no ATS exception - an
+   NSAppTransportSecurity key the IDE writes: find where it comes from),
+   the launch image (still Delphi's FM_LaunchImage - the Apple TV's
+   launch logo on navy), the store page (screenshots, privacy policy URL
+   on www.epubunum.com, the public books' rights - Carol is Project
+   Gutenberg #46). "Open in" (CFBundleDocumentTypes) - ask.
+8. (WAS 7) THE iOS READER vs THE APPLE TV'S, still to check (session 22 did a -
+   b): c. a book's identity by dc:identifier (RecentIndexOf, the index's
+   and covers' MD5 still key by FILE NAME - one entry per file name is how
+   471's library and 474's download move a book between libraries); d. a
+   re-made book (same name, another size) read again; e. a held Up / Down
+   that does not move the sound does not restart it (ReaderTVOS zip 40).
+9. (WAS 8) THE PUBLIC LIBRARY'S SITE: library.epubunum.com (web/, Plesk PHP:
+   library.json with "downloadable" / "streamable", counts by country
+   only); WEB_LIBRARIES' ListUrl (uStreamBook) and the Apple TV's
+   Libraries.directory change with it. The bucket and its address:
+   the archive, zips 466 - 468, and ReaderTVOS's CLAUDE.md.
+10. (WAS 9) A BUILD OF EVERY OTHER READER and BookManager with today's zips (Win64
+   desktop, a Steam build; the Mac when used) - the log first.
+- Then the plan's order (owner 21:04; Vega moved up 22:46): Android
+  finished (its logs, 3) -> A VEGA READER (1) (Fire TV Sticks) -> a headless BookManager -> Fire OS TVs ->
+  Kindle Fire 8 last; the reader free + EpubBuilder a paid DLC on Steam.
+- OTHER PLATFORMS after the Vega work (the owner 2026-12-01 17:32 -
+  17:43; notes/OtherPlatforms.md): BookManager's CORS, then ONE web
+  reader for LG webOS (the owner's TV and developer account) and Samsung
+  Tizen (a ~GBP 160 F6000 test set). The public library's /slice: zip 544.
+- Later: BookManager's index sent ahead of a stream; family / local
+  users; place sync through BookManager; a Storyteller interop test.
+- FOR DELPHI, LATER (owner 2026-12-08 23:27): zip 761's two first-open
+  speedups are {$ifdef FPC} only - why they would probably help Delphi
+  too, and how to try them, in its section (archive/CLAUDE.025).
+- EPUBUNUM UNDER DELPHI DOES NOT MULTI-CORE (owner 23:49): zip 762's
+  first open on every core is {$ifdef FPC} only - how Delphi could have
+  it, in zip 762's section.
+- AN IDEA (owner 2026-11-30 07:31): a BookManager on a Shield with
+  storage, or on a RASPBERRY PI through FPC (wiki.freepascal.org/Skia:
+  skia4delphi 6.1.0's sk4d for Win64 / macOS / Linux64 only, FPC 3.3.1,
+  LCL controls - no aarch64 build, no FMX). Told: the Pi fits a HEADLESS
+  BookManager (no Skia, no window; lib/ compiles with FPC already; uLink
+  is the port - System.JSON and Indy -> fpjson and Indy for FPC or
+  fphttpserver); a Pi READER needs an sk4d built for aarch64 and an LCL
+  view and UI in place of fmx/ and uMain - a project of its own. A
+  Shield as BookManager: the reader's link server exists on Android,
+  but serving needs a foreground service.
+- VEGA OS - FULL NOTES IN notes/Vega.md (zip 532; keep both in step).
+  (owner 2026-11-30 10:56: "Make a note about vega os for
+  future"): Amazon's Linux-based OS, first on the Fire TV Stick 4K
+  SELECT (2025-10; the other Fire TVs - Stick 4K / 4K Plus / 4K Max, the
+  2 / 4 Series and Omni TVs - stay Fire OS = Android). NOT ANDROID: no
+  .apk, no sideloading; apps are React Native for Vega (TypeScript,
+  React Native 0.72 - 0.83 by SDK 0.24) or web apps, native code only as
+  C++ Turbo Modules; the Vega SDK + Vega Studio (a VS Code extension)
+  run an app on a Vega stick in developer mode; the Amazon Appstore
+  publishes. USB drives mount but are not usable for media yet. So the
+  Delphi reader cannot run there: A VEGA READER = A NEW APP, as
+  ReaderTVOS is - written from notes/Link-protocol.md, streaming
+  (BookManager, Public) like the Apple TV's. lib/ through FPC as an
+  aarch64 .so behind a C++ Turbo Module is possible in principle but
+  saves only the EPUB parsing (the view is FMX + Skia). Decided: Fire OS
+  first; Vega only if Amazon moves more devices to it.
+  UPDATE 2026-11-30 20:44 (the owner: "Aargh - FireTV Stick is a Vega
+  OS"): the Fire TV Stick 4K ordered is the 3rd gen (2026, AFTCR001,
+  Vega OS 2.0) - Amazon: every Fire TV Stick from the 4K Select on runs
+  Vega; the Stick HD (2026) too. FIRE OS STILL SOLD: Fire TV Stick 4K
+  Max (2nd gen), Fire TV Cube, and the TVs with Fire TV built in (the
+  Ember 32" 2-Series = Fire OS 8, our Fire OS test). Settings > My Fire
+  TV > About: an OS version starting 1 or 2 = Vega. Told: return it for
+  a 4K Max or a Cube; a Vega reader is a new app.
+  DECIDED 2026-11-30 21:04 (owner: "This means after Android it'll be
+  Vega"): A VEGA READER IS THE NEXT PLATFORM AFTER ANDROID - a new app
+  and repository (as ReaderTVOS), written from notes/Link-protocol.md,
+  streaming BookManager and Public as the Apple TV's does; the Vega
+  stick he has is its test device (keep it). Before starting: read
+  Amazon's Vega SDK docs (React Native for Vega, the media player for
+  the book's audio by /slice, text layout and the word highlight,
+  developer mode on the stick) - nothing assumed from memory.
+  21:07 the owner: an OLDER Fire Stick (Fire OS - a second Fire OS test,
+  likely 32-bit) is somewhere too; "limited Vega apps so a smaller pond
+  to play in"; installing the Vega SDK on the Mac. Asked: SDK version,
+  Vega Studio, the stick seen in developer mode, the repository's name
+  (WhisperBooks/ReaderVega suggested).
+  21:20 THE VEGA SDK on the Mac mini: Vega CLI 1.4.9, SDK 2.0.15159
+  (main channel; components on the SN770 volume, vega/sdk), the Vega
+  Virtual Device with it; VS Code not installed (Vega Studio skipped -
+  the CLI is enough). The owner sets up WhisperBooks/ReaderVega after
+  the stick is connected. DEVELOPER MODE (Amazon's Vega 2.0 page): on the
+  stick Settings > My Fire TV > About > the device's name, centre button
+  x7, Back, Developer options > Developer Mode > Continue (a 6-character
+  code); on the Mac `vega devmode login` (browser, Allow), `vega devmode
+  enable-device --code <code>`, the stick reboots; `vega device list`,
+  `vega device shell`. Not listed: `adb kill-server` (an adb server
+  conflicts), or by network `vega exec vda connect <IP>:5555` and
+  `vega exec vda devices`.
+  21:32 THE VEGA STICK CONNECTED by TCP/IP (Developer Options >
+  Connection Mode > TCP/IP, port 5555): 192.168.1.225:5555 -
+    vega exec vda connect 192.168.1.225:5555
+    vega device list     (then vega device shell)
+  (no adb on the Mac). Next: the owner makes WhisperBooks/ReaderVega;
+  read the Vega docs (audio by URL with seeking, text + word highlight,
+  the remote's keys) and give a plan before its first zip.
+- 3D REMOTES (owner 2026-11-30 10:56: 3D models of the Fire TV, Shield
+  and Siri remotes "would make for a nicer control display"): told -
+  Android and FMX do 3D (TViewport3D / TModel3D load .obj, .dae, .ase;
+  OpenGL ES), tvOS has SceneKit; advised PRE-RENDERED images instead
+  (Blender: one picture per remote, the button lit per action) - the
+  same look on every reader (Vega too), no 3D cost on a TV stick's small
+  memory and GPU; the models' licences and the makers' trademark rules
+  to check (Apple gives its remote's artwork in its design resources).
+  STARTED IN ZIP 502: the owner's models (commissioned, CC0 - "This and
+  the ones following are mine"), art/remotes/ and tools/render_remote.py
+  (Blender: a PNG per button; all 13 right at zip 505; rendered on
+  demand, not tracked - zip 506). Shown at each press on a TV (zip 507)
+  and on the Remote page, a TV's Controls (509) - the Fire TV's on every TV for now;
+  the Shield's and the Siri remote's models when they come (each its
+  own button layout in the script; ReaderTVOS needs its own copy).
+- LATER, BUT DESIGN FOR IT NOW - A LENDING LIBRARY (owner 2026-11-28
+  12:41): a book's identity is not its file name (a title id and a copy
+  id); BookManager the lending desk (rights, copies, loans in /books -
+  "downloadable" / "streamable" of zip 473 are the first of these
+  fields: owner 19:04 "more options may happen in future if
+  restrictions are encountered"); the reader's TRecentBook gains rights,
+  copy id, due date; a lent copyrighted book streamed only (downloadable
+  never) or its copy is the loan; OPEN, THE OWNER'S: protection of a lent
+  copy is a policy decision; the older-reader use overlaps Learn to read.
+
+### Reminders for the owner
+- THE MULTICAST ENTITLEMENT: the form
+  developer.apple.com/contact/request/networking-multicast can be sent
+  before alpha (give https://www.epubunum.com as the URL and say why).
+  Granted, it needs an EXPLICIT App ID com.epubunum.reader with
+  Multicast Networking, a profile made for it by hand, the entitlement
+  in demos/EpubReader/Entitlement.TemplateiOS.xml and IOS_BROADCAST =
+  True in uReaderLink (uMain's until zip 430). A request has been refused with "use Bonjour instead".
+- Before App Store review: Delphi's unused usage strings are out (zip
+  478); NSAllowsArbitraryLoads (written by the IDE) still to go.
+- Before anything goes on a store page under a feature name ("Recito" is
+  the favourite, archive: "A NAME FOR THE FEATURE"): the UK IPO search,
+  classes 9 and 41.
+
+### Open, the owner's to decide or answer
+- ABOUT_COPYRIGHT is a placeholder; the repository has no licence file;
+  Skia4Delphi's exact copyright line to check; Android libraries' Apache
+  2.0 given as a notice, not the full text.
+- The .dproj version info: iOS is 0.0.N / N since zip 478 (set by the
+  zip before an upload); Android (1 / 1.0.0) and Windows (1.0.0.0) not yet.
+- The reader's page keys under the Steam Input rule (zip 217).
+- Offered, not taken up: the ISBN lookup (Open Library) in the READERS
+  (demos/PublicRead asks Open Library since zip 778); a "remove from
+  library" on the phone; a narrower indent in a narrow column; the
+  Defender exclusion test; the website's boards inside the program;
+  names on the leaderboard (three tiers, archive zip 284); one speed for
+  listening and another for read-along.
+
+### Known, not done
+- The desktop copies a book's audio out at the first Play (FFmpeg's
+  subfile protocol could play it in place); "library: layout" 50 times
+  in a row on the desktop.
+- Compressed audio inside a book is copied out in the window's thread
+  (phones).
+- The library is shown twice per book received (the start's second
+  showing: gone in zip 535).
+- gen_projects.py writes no Android64 group.
+- EpubBuilder still calls EpubUnumMove.
+- The calibration log says "no graphics card here could run it" when
+  the CPU is simply fastest (Mac).
+- uInhibit takes desktop Big Picture (SteamGamepadUI=1) for Game Mode.
+- TWhisper's aligner front / back edges (a lone match at the book's
+  edges; archive Later tests 6).
+- whisper.cpp 1.9.6 aborts the process in DTW on a window that advanced
+  2 frames (EpubBuilder gone without a message, the queue stuck on that
+  book): notes/whisper-bugs.md 1 - upstream's, the owner's to report.
+
+(Zip 767 - the touch bar in the theme's colours (FTouchFaces,
+ApplyTouchFaces) - SEEN on the Boox 2026-12-11 10:47: moved to
+archive/CLAUDE.026 in zip 768.)
+
+(Zip 768 - the menus framed on e-ink (the theme table's eInk,
+TPadMenu.EInkFrames) - SEEN on the Boox 2026-12-11 10:55: moved to
+archive/CLAUDE.026 in zip 769.)
+
+(Zip 769 - page turns: a whole line at the foot (TEpubView.WholeLinesBottom):
+moved to archive/CLAUDE.026 in zip 770.)
+
+(Zip 770 - the play icon and the status line set only when they change:
+moved to archive/CLAUDE.026 in zip 771.)
+
+(Zip 771 - the battery log across the device's sleep: moved to
+archive/CLAUDE.026 in zip 772.)
+
+(Zip 772 - Network while reading, the reader's network paused while a
+book is read: moved to archive/CLAUDE.026 in zip 773.)
+
+(Zip 773 - uStreamBook compiles again (CopiesKeptCount, CopyKeptTell):
+moved to archive/CLAUDE.026 in zip 774.)
+
+(Zip 774 - "device", not "phone", in the reader's words (Android):
+moved to archive/CLAUDE.026 in zip 775.)
+
+(Zip 775 - "device" on iOS too (DeviceWord): moved to
+archive/CLAUDE.026 in zip 776.)
+
+(Zip 776 - notes/whisper-bugs.md, whisper.cpp's DTW abort written up:
+moved to archive/CLAUDE.026 in zip 777.)
+
+(Zip 777 - the playback timer waits for the next clip; the battery log
+counts frames: moved to archive/CLAUDE.026 in zip 778.)
+
+(Zip 778 - PublicRead, a new console program: a reading list's LibriVox
+recordings, Project Gutenberg texts and Open Library records
+(demos/PublicRead; what it asks, the rules, what was checked without
+Delphi, what was found): moved to archive/CLAUDE.026 in zip 779 - its
+OPEN list (what "the correct versions" are, how a choice is made and
+kept, a better registry, fetching the files for Creator) is still open
+there.)
+
+(Zip 779 - PublicRead reads the answers' numbers (ValueText: a JSON
+number asked ToString - in Delphi TJSONString's Value gave nothing for
+one, so every recording was NOT FINISHED with "?" downloads): moved to
+archive/CLAUDE.026 in zip 780 - THE LIST'S PLACE (the owner runs it from
+notes\, the zip put it in demos/PublicRead) is still not answered.)
+
+(Zip 780 - PublicRead's twelve H2443 hints cleared
+(System.Generics.Collections in uPublicRead's uses); a text's "read by 0
+recording(s)" reworded: moved to archive/CLAUDE.026 in zip 781 - that
+wording is gone again with 781's matches.)
+
+(Zip 781 - PublicRead, the aim is matches (the owner 17:31: "0 = invalid
+for match"; a match = a finished recording + the Gutenberg text it names;
+Gutenberg's search not asked; a book with no match reported; 52 of 58
+matched): moved to archive/CLAUDE.026 in zip 782 - its OFFERED (a
+PROBABLE text for a recording that names none) is not answered.)
+
+(Zip 782 - PublicRead lists only the matches (the owner 17:40 on a
+project still being recorded: "which is invalid"; the others only
+counted - "left out: 1 not finished, 1 with no Gutenberg text"): moved
+to archive/CLAUDE.026 in zip 783.)
+
+(Zip 783 - PublicRead --winner, the popularity contest (the owner 17:56:
+the text most recordings use wins; only a complete recording - the whole
+work or a set with every part - can win; solo, several readers, dramatic,
+then downloads; uPublicRead.PublicPickWinner; 52 of 52 with a winner):
+moved to archive/CLAUDE.026 in zip 784 - its MINE, NOT SAID (votes count
+recordings; every language competes alike; a work's parts = the highest
+number named) is not answered.)
+
+(Zip 784 - PublicRead --popular, the winner alone (--winner's choice
+kept by itself - NOT what he meant: 785): moved to archive/CLAUDE.026 in
+zip 785.)
+
+(Zip 785 - PublicRead --popular is the most downloaded match (the owner
+18:18; no vote; a set counts as its least downloaded part; 19 of 52
+differ from --winner; Anna Karenina's is the DUTCH recording): moved to
+archive/CLAUDE.026 in zip 786 - its ASKED (a language asked for?) is not
+answered.)
+
+(Zip 786 - PublicRead --download DIR, the files and EpubBuilder's queue
+(the owner 18:18; GetFile, PublicDownload, PublicQueueJson; a folder per
+book and whole paths in the queue - changed in 787; A Christmas Carol
+fetched whole here; 100 .m4b files, about 26 GB, for the 52): moved to
+archive/CLAUDE.026 in zip 787.)
+
+(Zip 787 - PublicRead --download, one folder and no paths in the queue
+(the owner 18:30: "don't include the path anywhere ... transferring
+everything to the Mac easy"; book, audio and output by file name only):
+moved to archive/CLAUDE.026 in zip 788.)
+
+(Zip 788 - EpubBuilder loads a queue that names no paths
+(uBuilder.LoadQueue: a bare name = the queue file's folder, a bare model
+= the models folder, no model = the window's; NOT COMPILED here): moved
+to archive/CLAUDE.026 in zip 789 - its TO SEE (the folder on the Mac)
+is still open there.)
+
+(The pointer notes of zips 558 - 766 that stood here - one paragraph a
+zip, each saying where its section went - moved to archive/CLAUDE.026 in
+zip 790: archive/INDEX.md has every zip's file.)
+
+(Zip 789 - the queue's output is output/<the book's name> (the owner
+18:38; PublicRead writes "output/<name>", uBuilder.QueueFilePath takes
+any relative name; uBuilder NOT COMPILED): moved to archive/CLAUDE.026
+in zip 790.)
+
+(Zip 790 - the handover of PublicRead's session ("PublicRead - where it
+stands", "Next" 0 p; the pointer notes of zips 558 - 766 out to
+archive/CLAUDE.026): moved to archive/CLAUDE.027 in zip 791. PUSHED by
+the owner as 097a921 (2026-12-13 18:44, 0.0.790) - CHECKED 18:45: every
+file of zips 778 - 790 as delivered (the .dproj the IDE's), both
+checkers 0 problems; the push also has notes/TheLittleRead.json / .md
+(the list a second time - WHICH COPY GOES is his to say) and a newer
+notes/whisper-bugs.md (whisper-dev zip 30's patch).)
+
+(Zip 791 - PublicRead fetches several files at once (the owner 19:23:
+"getting the m4bs is super slow"; PublicFetchFiles, --parallel N, 4) -
+BUILT AND RUN BY THE OWNER 19:48: "Fetching 180 file(s) into e:\gut, 4
+at once - the .m4b files are 24155 MB", 4 - 13 MB/s a file: moved to
+archive/CLAUDE.027 in zip 792.)
+
+(Zip 793 - notes/supporter-packs.md, how EpubUnum pays its way (written
+in ReaderWebOS's session; the supporter status, the public library's
+cost on R2 / Workers; NOTHING BUILT): moved to archive/CLAUDE.027 in zip
+794.)
+
+(Zip 794 - PublicRead's handover refreshed, the upload to R2 is next
+(the owner 2026-12-14 10:35; the first block of "PublicRead - where it
+stands"): moved to archive/CLAUDE.027 in zip 795.)
+
+(Zip 795 - Winnie-the-Pooh waits for January (the owner 10:43: "Winnie
+the Pooh will be re-done in two weeks"; 49 titles in 51 jobs go up now):
+moved to archive/CLAUDE.027 in zip 796.)
+
+(Zip 796 - tools/r2_upload.py, the books into the public library on R2
+(rclone, slug names, library.json last; the owner's commands in it): moved
+to archive/CLAUDE.027 in zip 797.)
+
+(Zip 797 - r2_upload.py counts a title's parts among the texts
+(the-forsyte-saga-1.epub with only 2559 built): moved to archive/CLAUDE.027
+in zip 798.)
+
+(Zip 798 - notes: R2's costs, cap and cache (notes/Web-libraries.md
+"Costs, a cap and caching"); the upload so far - token and rclone set up
+11:22, A Christmas Carol and library.json up 11:31 / 11:37, the full run
+waiting for the last books with $env:RCLONE_BWLIMIT="8M": moved to
+archive/CLAUDE.027 in zip 799.)
+
+(Zip 799 - notes: the kill switch's real wording, DISABLE DOMAIN on
+public.libunum.com's "..." (not Remove domain), and the Worker it does not
+stop: moved to archive/CLAUDE.027 in zip 800.)
+
+(Zip 800 - the Worker is the library's only way in, the cap
+(public.libunum.com/* FAIL CLOSED; library.json and the books served
+beside /slice); the upload done (52 books listed 12:37): moved to
+archive/CLAUDE.027 in zip 801. NOT YET DEPLOYED when 801 was written - the
+owner was deploying it 12:58.)
+
+## Zip 801 (on top of zip 800): the pad menu makes a long list's rows as they come into view - Contents closed the reader on the Shield (ANR)
+
+NO PACKAGE REBUILD (program units only: uPadMenu, uMain). No .dproj.
+Files: demos/EpubReader/src/uPadMenu.pas, demos/EpubReader/src/uMain.pas,
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md, demos/common/uVersion.pas.
+- THE OWNER 12:52: "it crashed the shield (older reader - no 800 yet)" -
+  0.0.756 (built 2026-12-08), Public's new 52 books. OUR LOG: all fine to
+  the end - the list (0.5 s), 50 books and covers read (64 s), War and
+  Peace opened (90 s; 368 documents, 568,449 words, 561,980 clips) and
+  played from R2 at about 16 MB/s while its 1.7 GB copy was kept; the
+  last line 12:51:03, no error. ANDROID'S LOG (logcat -b main,system,
+  events): 12:50:48 OK (the page's menu), Down, OK - THE CONTENTS (a TV's
+  page menu: Play, Contents, Reading ...) - then "ANR in
+  com.epubunum.reader ... Input dispatching timed out ... Waited 5003ms
+  for KeyEvent", the reader at 239% CPU (its main thread 93%), 12:51:05
+  "Force finishing activity". The crash buffer's "crash_dump helper
+  failed to exec" is Android's own (vold), not ours. NOT the library:
+  any book of a few hundred chapters would do it, from anywhere.
+- WHY: ShowContentsMenu gives TPadMenu.Show all 385 rows, and Show made
+  every row's controls (a rectangle, labels, a layout) ALIGNED TOP - each
+  new row realigns all before it - and measured every row's text with a
+  text layout of its own: seconds of main-thread work on the Shield. The
+  code was the same in 800: a newer build would have done the same.
+- NOW (the owner 12:58 "Thorough"): a list of more than VIRTUAL_ROWS (40)
+  rows keeps its items (FItems) and makes a row (BuildRow - the old loop's
+  body, unchanged but for where its values come from) only when it comes
+  near the view: about 45 at the Show (the selected one +- 22), then
+  BuildVisible from KeepVisible (every Move / Select) and from the scroll
+  box's OnViewportPositionChange (a finger's scroll), MAX_ROWS beyond the
+  view each side; rows once made are kept until the menu closes. Its rows
+  are ALIGNED HORIZONTAL at I x RowStep (they cannot be stacked from the
+  top when not all are made); a spacer under the last row gives the scroll
+  box its whole height. FRows / FValues are nil for a row not made: Paint,
+  SetValue (the value kept in FItems for later), RowClick skip them. A
+  short list is made whole as before (aligned Top). TextW measures with
+  ONE text layout (FMeasure) for every call. A table's columns (EpubBuilder's
+  leaderboards) are set in BuildRow as the old pass after the loop did.
+  uMain logs "contents: N row(s) shown in T ms".
+- NOT COMPILED. NOT KNOWN UNTIL IT RUNS: that TAlignLayout.Horizontal
+  rows take the scroll box's content width as Top's did, and the spacer
+  its content height; OnViewportPositionChange's signature (FMX.Layouts'
+  TPositionChangeEvent) as written; a touch scroll on a phone filling rows
+  in as it goes. EpubBuilder compiles uPadMenu too (its long lists - a
+  leaderboard of more than 40 - take the same path).
+- TO SEE: the Shield (adb install of a 0.0.801 build), War and Peace from
+  Public > OK > Contents: the list at once, "contents: 385 row(s) shown in
+  ... ms" in the log; Down held to the end and Up back (rows there all the
+  way, the selected one lit); a chapter chosen. Then a short menu (the
+  page's own) as before, and on the phone a long book's Contents scrolled
+  with a finger.
+
+Last number used: 801
