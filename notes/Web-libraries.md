@@ -53,6 +53,12 @@ chooser may use the same words.
   while it is the library shown (nothing goes to the web for a user who
   never chooses it), again every minute until it answers; the list is
   kept between runs, its books faint until it has answered this run.
+  THE FIRST REAL BOOKS (EpubUnum zip 796, 2026-12-14): tools/r2_upload.py
+  puts EpubBuilder's books for PublicRead's list into the bucket with
+  rclone, each named by its title's slug (`war-and-peace.epub`; a title
+  of several books `-1`, `-2` ... - `the-forsyte-saga-1.epub`), and
+  writes `library.json` from the list already there, every book with
+  its `size`, uploaded after the last book.
 - A BOOK's name: `library://public/PATH` (PATH URL-encoded), beside
   BookManager's `bookmanager://ID/PATH`.
 - THE CHOICE kept: the Apple TV's ReaderSettings.library, the Delphi
@@ -94,3 +100,65 @@ chooser may use the same words.
   Delphi readers still key by file name (RecentIndexOf, the index's and
   covers' MD5 of the name).
 - HTTPS only (Apple's ATS allows plain http on the local network only).
+
+## Costs, a cap and caching (EpubUnum zip 798, 2026-12-14)
+
+Read from Cloudflare's pages and the owner's dashboard 2026-12-14 12:00 -
+12:23, with the first real books going up (zips 796 - 797). Nothing here
+is set up but the budget alerts.
+
+- WHAT IT COSTS NOW: storage about 24 GB (51 books) - 10 GB-months free,
+  the rest $0.015 a GB-month: about $0.21 a month. The dashboard's banner
+  (the R2 page): $0.0185 for NEW pay-as-you-go subscriptions from 1
+  January 2027; existing ones (his) keep $0.015 until 15 March 2027.
+  Reads: one 512 KiB block = one Class B read; 10 M a month free (about
+  5 TB streamed - War and Peace read through is about 3,600), then $0.36
+  a million. Egress free. The owner (10:33): "Anything under 10GBP is
+  nothing to worry about".
+- NO HARD CAP ON R2: Cloudflare's spending limits (Billing > Spend limits,
+  beta) cover only Workers and Durable Objects; a BUDGET ALERT only
+  e-mails. SET: Billing > Billable usage > Budget alerts - one there
+  already (Cloudflare's default, $10 = about GBP 8, the owner's line);
+  a second at $5 offered. Workers stays on the FREE plan: its 100,000
+  requests a day is a free cap on /slice ("leave Workers on Free").
+- THE KILL SWITCH (the owner's menu, 2026-12-14 12:34): R2 > the bucket
+  librivox-library > Settings > Custom Domains > the "..." at the end of
+  public.libunum.com's row > DISABLE DOMAIN (the menu: Manage Cloudflare
+  DNS, Configure options, Disable domain, Remove domain). Public is off
+  at once - every book and library.json refused, no read made - and
+  turned on again from the same menu, the domain, its DNS record and
+  minimum TLS 1.2 untouched. NOT "Remove domain": that deletes the
+  domain and its DNS record (connected again: Add, wait for Active - the
+  page reloaded before Continue turns blue - TLS 1.2 set again; zip 467).
+  It does NOT stop the /slice Worker (it reads the bucket by its binding,
+  at its workers.dev address and the route public.libunum.com/slice*):
+  for everything off, also Workers & Pages > epubunum-public-slice >
+  Settings > Domains & Routes - workers.dev off, the route removed (the
+  Free plan's 100,000 requests a day cap it meanwhile; no reader under
+  test uses it). Also the way to take everything down while a takedown
+  is looked at.
+- A REAL CAP, LATER (web/public-slice/README.md already says it): the
+  Worker as the library's only way in (public access off) with a
+  Workers spending limit - a new address, so a release of every reader.
+- CACHING - NOT NOW (nothing to save inside the free 10 M reads), and
+  limited: .epub is not among Cloudflare's default cached extensions and
+  JSON is never cached by default, so every read is an R2 read today;
+  the Free plan caches a file only up to 512 MB - 17 of the 51 books are
+  bigger (War and Peace 1.8 GB, Les Miserables 1.9 GB). Origin Range
+  Requests (a Cache Rule setting, all plans, new in 2026) fetches large
+  files from the origin in ranges; whether it gets past the 512 MB limit
+  is NOT said on its pages - try it before counting on it.
+  WHEN THERE ARE USERS: one Cache Rule on public.libunum.com - *.epub
+  eligible for cache, a long edge TTL, Origin Range Requests on;
+  library.json NOT cached. Names are titles only (zip 796, "Slug
+  only"), so A BOOK BUILT AGAIN UNDER ITS OLD NAME (Winnie-the-Pooh in
+  January, a-christmas-carol.epub already) NEEDS ITS ADDRESS PURGED from
+  the cache after the upload, or readers get the old bytes - and a
+  reader's own kept copy of the old book must be removed too.
+- STORYTELLER (asked 11:58): its apps read EPUB files ON THE DEVICE or
+  from a Storyteller server - not an address or a bucket. A book can be
+  tried in it by downloading it (https://public.libunum.com/<name>) and
+  opening it from Files. Its author has said its player finds the
+  narrated place by Storyteller's own markup, not only the Media Overlays
+  rules - our word-level overlays (eu-wN spans) may play with the
+  highlight wrong: NOT TRIED.

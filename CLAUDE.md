@@ -589,14 +589,12 @@ session as I won't be able to use the dashboard for upload".
 - WHERE: the public library's R2 bucket and its list -
   notes/Web-libraries.md (the bucket librivox-library, library.json,
   what a reader asks, the /slice Worker under web/public-slice) and the
-  archive's zips 466 - 468; READ THEM FIRST, and ASK what he used to put
-  the first books there. NOT DECIDED / NOT LOOKED AT HERE: the tool (the
-  dashboard is out - "I won't be able to use the dashboard"; rclone,
-  wrangler or the S3 API were named, none tried), the keys' names in the
-  bucket, how library.json gets the 50 (title, author, language, size,
-  "downloadable" / "streamable" - PublicRead-results.json and
-  TheLittleRead.json have the facts), whether PublicRead should write
-  that list. His upload is 110 Mbps: 23 GB in about half an hour.
+  archive's zips 466 - 468. DECIDED 2026-12-14 10:56 (ZIP 796): rclone
+  with an R2 API token, run by tools/r2_upload.py (Python on the Windows
+  machine) on E:\Gut\output; the keys are the titles' slugs ("Slug
+  only"), the Forsyte Saga's three -1 / -2 / -3; library.json made by the
+  tool from the web's list (path, downloadable, streamable, size) and
+  uploaded last. His upload is 110 Mbps: 23 GB in about half an hour.
 - THE COST (10:28 "I imagine the cost here is trivial"; 10:33 "Anything
   under 10GBP is nothing to worry about"): R2 $0.015 a GB-month, 10 GB
   free, no egress charge - about $0.20 - $0.35 a month for 23 GB; "for
@@ -768,9 +766,10 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 
 0 p. PUBLICREAD - THE UPLOAD TO R2 (the owner 2026-12-14 10:35: "I'll
    get this done in another session"; "PublicRead - where it stands"
-   above has what, which 50 and where): read notes/Web-libraries.md and
-   the archive's zips 466 - 468, ASK how the first books went up, then the tool
-   and library.json (Winnie-the-Pooh NOT in it: January 2027, built
+   above has what, which 50 and where): TOOL WRITTEN IN ZIP 796
+   (tools/r2_upload.py; its section has his commands) - RUN for A
+   Christmas Carol 11:31 (zip 798's section), the rest waits for the
+   batch; costs / cap / cache in notes/Web-libraries.md (Winnie-the-Pooh NOT in it: January 2027, built
    again - its pictures looked at first). After
    it: the takedown page; his open six (the language first: it changes
    what is downloaded). SAID FOR LATER: "This will very
@@ -1451,14 +1450,33 @@ cost on R2 / Workers; NOTHING BUILT): moved to archive/CLAUDE.027 in zip
 (the owner 2026-12-14 10:35; the first block of "PublicRead - where it
 stands"): moved to archive/CLAUDE.027 in zip 795.)
 
-## Zip 795 (on top of zip 794): notes - Winnie-the-Pooh waits for January
+(Zip 795 - Winnie-the-Pooh waits for January (the owner 10:43: "Winnie
+the Pooh will be re-done in two weeks"; 49 titles in 51 jobs go up now):
+moved to archive/CLAUDE.027 in zip 796.)
+
+(Zip 796 - tools/r2_upload.py, the books into the public library on R2
+(rclone, slug names, library.json last; the owner's commands in it): moved
+to archive/CLAUDE.027 in zip 797.)
+
+(Zip 797 - r2_upload.py counts a title's parts among the texts
+(the-forsyte-saga-1.epub with only 2559 built): moved to archive/CLAUDE.027
+in zip 798.)
+
+(Zip 798 - notes: R2's costs, cap and cache (notes/Web-libraries.md
+"Costs, a cap and caching"); the upload so far - token and rclone set up
+11:22, A Christmas Carol and library.json up 11:31 / 11:37, the full run
+waiting for the last books with $env:RCLONE_BWLIMIT="8M": moved to
+archive/CLAUDE.027 in zip 799.)
+
+## Zip 799 (on top of zip 798): notes - the kill switch's real wording
 
 NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
-CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md, notes/Web-libraries.md,
 demos/common/uVersion.pas.
-- The owner 2026-12-14 10:43: "Winnie the Pooh will be re-done in two
-  weeks". The handover's "what goes up" is 49 titles in 51 jobs now;
-  Pooh is built again and uploaded from 1 January 2027, Shepard's
-  pictures in Gutenberg's EPUB looked at first.
+- The owner 12:26 "Kill Switch?", 12:34 the row's menu "for wording":
+  notes/Web-libraries.md's kill switch is DISABLE DOMAIN on
+  public.libunum.com's "..." (zip 798 said "disconnect" - that reads as
+  Remove domain, which deletes the domain and its DNS record), and the
+  /slice Worker, which it does not stop, turned off in Workers & Pages.
 
-Last number used: 795
+Last number used: 799

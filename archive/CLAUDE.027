@@ -124,3 +124,90 @@ demos/common/uVersion.pas.
   records' dates); R2's price (Cloudflare's pages) and the upload's time.
 - NOT DONE HERE: nothing uploaded, no tool chosen, library.json not
   touched; the list still in two places (notes/ and demos/PublicRead).
+
+## Zip 795 (on top of zip 794): notes - Winnie-the-Pooh waits for January
+
+NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-14 10:43: "Winnie the Pooh will be re-done in two
+  weeks". The handover's "what goes up" is 49 titles in 51 jobs now;
+  Pooh is built again and uploaded from 1 January 2027, Shepard's
+  pictures in Gutenberg's EPUB looked at first.
+
+## Zip 796 (on top of zip 795): tools/r2_upload.py - the books into the public library on R2
+
+NO PACKAGE REBUILD (a Python tool and notes; uVersion's number). No
+.dproj. Files: tools/r2_upload.py (new), CLAUDE.md, archive/CLAUDE.027,
+archive/INDEX.md, notes/Web-libraries.md, demos/common/uVersion.pas.
+- The owner 2026-12-14 10:52 - 10:56: "PublicRead will be finished in <
+  1 hour so we have a load of books to get onto R2"; rclone with an R2
+  API token (made in the dashboard once), Python 3 on the Windows
+  machine, "Slug only" names, "but forsyte has 3 parts".
+- tools/r2_upload.py FOLDER [--upload] [--only TEXT]: every
+  "<title> (Gutenberg N).epub" of EpubBuilder's output checked (a whole
+  ZIP, mimetype first, an .opf, .smil overlays; a .tmp still being built
+  is not seen), named by its title's slug (accents off, apostrophes out:
+  alices-adventures-in-wonderland.epub; the Forsyte Saga's three texts
+  the-forsyte-saga-1 / -2 / -3.epub in Gutenberg order 2559, 2594, 2596),
+  Pooh (67098), Anna Karenina (13214) and All Quiet (75011) HELD BACK;
+  with --upload `rclone copyto` each to r2:librivox-library/<name>
+  (Content-Type application/epub+zip; rclone skips what is there with
+  the same size and time, so it is run again after the last books), then
+  - ONLY WHEN EVERY BOOK WENT - library.json: the web's list with each
+  book added or replaced by its path and its "size", the others kept (A
+  Scandal in Bohemia), written to FOLDER\library.json and uploaded last.
+  A-CHRISTMAS-CAROL.EPUB IS REPLACED by the new build (slug only): a
+  reader that kept a copy of the old one should have it removed.
+- CHECKED HERE: 56 stand-in books (every job's name, Forsyte's three,
+  the three held back, a .tmp, a book without overlays) - 51 named, 3
+  held back, 1 refused, the list 52; the upload's commands through a
+  stand-in rclone, one failure keeping library.json back; the web's
+  list read. NOT KNOWN UNTIL IT RUNS: rclone against R2 itself (the
+  token, the endpoint, Content-Type on a multipart upload), Python on
+  his Windows machine.
+- THE OWNER'S COMMANDS (Windows, PowerShell):
+    winget install Rclone.Rclone
+    rclone config create r2 s3 provider=Cloudflare access_key_id=KEY_ID secret_access_key=SECRET endpoint=https://ACCOUNT_ID.r2.cloudflarestorage.com acl=private no_check_bucket=true
+    py C:\src\epubunum\tools\r2_upload.py E:\Gut\output
+    py C:\src\epubunum\tools\r2_upload.py E:\Gut\output --upload --only christmas
+    py C:\src\epubunum\tools\r2_upload.py E:\Gut\output --upload
+
+## Zip 797 (on top of zip 796): r2_upload.py - a title's parts counted among the texts
+
+NO PACKAGE REBUILD (a Python tool and notes; uVersion's number). No
+.dproj. Files: tools/r2_upload.py, CLAUDE.md, archive/CLAUDE.027,
+archive/INDEX.md, demos/common/uVersion.pas.
+- The owner's first look (2026-12-14 11:27, NOTHING UPLOADED): 48 books,
+  24.0 GB in E:\Gut\output, every name right but the Forsyte Saga's -
+  only 2559 built, so zip 796 named it the-forsyte-saga.epub, and it
+  would have become -1 when 2594 / 2596 were built (the plain name left
+  in the bucket and the list). Still building then: The Great Gatsby,
+  the Forsyte Saga 2594 and 2596. None of the three held back was in the
+  folder.
+- Now a title's parts are counted among PublicRead's downloaded TEXTS
+  (--texts DIR, default the folder above the books: E:\Gut) as well as
+  the books built: the-forsyte-saga-1.epub from the start. CHECKED HERE
+  with only part 1 built, a .tmp and a log beside it; the full stand-in
+  set still -1 / -2 / -3.
+
+## Zip 798 (on top of zip 797): notes - R2's costs, cap and cache; the upload so far
+
+NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md, notes/Web-libraries.md,
+demos/common/uVersion.pas.
+- The owner 12:14: "R2 - limit costs + cache?"; 12:23 "add to notes":
+  notes/Web-libraries.md "Costs, a cap and caching" - about $0.21 a
+  month now; no hard cap on R2 (spending limits are Workers' and Durable
+  Objects' only), budget alerts e-mail only ($10 default there, $5
+  offered), the custom domain as the kill switch, Workers kept on Free;
+  caching not now (512 MB a file on Free: 17 books bigger) and, when it
+  comes, a purge after every book built again under its old name;
+  Storyteller reads device files or its own server only.
+- THE UPLOAD SO FAR (2026-12-14): the R2 token made (Account API token,
+  Object Read & Write, librivox-library only) and rclone's remote r2 set
+  up on his Windows machine 11:22; zip 797 RUN: --only christmas put
+  a-christmas-carol.epub up (94.81 MB, 11:31) and library.json (249 B,
+  11:37 - the dashboard shows both); the full run WAITS for the last
+  books (Gatsby, Forsyte 2594 / 2596), with $env:RCLONE_BWLIMIT="8M"
+  (about 67 of his 110 Mbps) in the same PowerShell window.
