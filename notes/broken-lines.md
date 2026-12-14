@@ -1,97 +1,76 @@
-# Broken lines - a book with a line break every few words
+# Broken lines - a newline in the source is a space, not a line break
 
-Written 2026-12-14 from ReaderWebOS's session (its zips 26 - 27).
-NOTHING IS CHANGED HERE YET: this note says what EpubBuilder could do
-about books whose paragraphs are broken into short lines.
+Written 2026-12-14 in ReaderWebOS's session (its zips 26 - 27) as a plan
+for EpubBuilder; REWRITTEN in Epubunum's zip 805 once the book was
+opened: the book holds no such breaks. THE FIX IS READERWEBOS'S (below).
+Nothing in Epubunum changes: its readers already do it right, and
+EpubBuilder needs nothing.
 
 ## What the owner saw
 
-"Ender in Exile" (Orson Scott Card), on the TV, two screenshots (15:39,
-15:46): paragraphs broken every few words -
+A retail book (a calibre conversion, read for research only - never
+quoted here), on the TV, two screenshots (15:39, 15:46): its paragraphs
+broken every few words, lines ending where nothing in the text asks for
+it, and once the TV reader justified paragraphs (its zip 27) still "Not
+justified..." - only a line that ran on to the edge was stretched.
 
-    "Theresa, be
-    reasonable," said John Paul. "I want Ender home as much as you do."
+## What the book really holds
 
-    "No you don't," said
-    Theresa fiercely. "You don't ache with the need for him every day." Even as she said it
-    she knew she was being unfair to him, and she
-    covered her eyes and shook her head.
+Opened in zip 805 (the EPUB the owner gave, kept out of the repository):
 
-15:39: "This should be fully justified"; 15:46, with the TV reader's
-paragraphs justified (its zip 27): "Not justified...". Only the one line
-that runs on was stretched to both edges; every other line ends at a
-break THE BOOK HOLDS.
+- 4225 paragraphs; only 78 hold a `<br/>` - an e-mail's header lines,
+  a chapter heading's number, the title page. NONE in the prose.
+- Its source is WRAPPED: the converter wrote each paragraph's text over
+  several source lines of about 70 characters, ending each with a plain
+  newline character. The shape (made-up words):
 
-## Why every reader shows it so
+      <p class="calibre7">"Wait for me by
+      the gate," she said. "I will not be long."</p>
 
-- The book's paragraphs hold `<br/>`s where its source's lines ended (a
-  scan, or a conversion that kept the printed page's lines).
-- EpubBuilder keeps them: lib/Epub.Writer.pas wraps each timed word in
-  `<span id="eu-wN">` IN the source document and leaves its markup as
-  it is.
-- Every reader honours a `<br/>`: lib/Epub.Layout.pas TWalker.LineBreak
-  (a #10 in the block's text), ReaderWebOS Epub.ts / Page.ts (a "\n", a
-  `<br>`) - rightly: poems, songs, letters and addresses need theirs.
-- A line ended by a forced break is never justified - Skia (the Delphi
-  readers' Justify, fmx/Epub.FMX.View.pas), CSS (the TV reader's, zip
-  27), every browser. So justifying cannot mend it.
+- In HTML that newline is white space like any other: a browser, and
+  every reader that follows CSS's `white-space: normal`, joins the lines
+  and lays the paragraph out whole. The breaks on the TV fell exactly
+  where the source lines end.
 
-## What Builder could do - join a prose paragraph's lines
+## Why Epubunum's readers are right
 
-When it writes the book, a `<br/>` inside an ordinary paragraph of a
-book whose paragraphs are broken so becomes a space. The reader then
-lays the paragraph out whole, and justifies it.
+lib/Epub.Layout.pas TWalker turns a run of white space (SpaceAt: space,
+tab, CR, LF, the Unicode spaces) into ONE space in the block's text,
+except inside `<pre>` or under `white-space: pre*` (lib/Epub.Css.pas sets
+Pre for any value starting "pre": pre, pre-wrap, pre-line). Only
+`<br/>` (TWalker.LineBreak) puts a #10 in a block's text. Checked in zip
+805 with Free Pascal: the chapter the screenshot came from lays out as
+184 blocks with exactly 3 line breaks - its 3 `<br/>`s - and none in its
+prose. So Android, the desktop, the Steam Deck and the iPad show the
+book's paragraphs whole and justified (the owner to confirm on one).
 
-### Telling such a book from one with real line breaks
+## The fix - ReaderWebOS (src/Epub.ts, src/Page.ts)
 
-A book, not a paragraph, is "line-broken" when most of its paragraphs
-are - a poem or a letter here and there has breaks, a broken book has
-them everywhere. A test to try (on this book and on a book of poems):
+The TV reader keeps the source's newlines in a block's text, and uses
+"\n" for a line break (a `<br>`) - so every wrapped source line became a
+forced break, and a forced break is never justified (CSS, as Skia).
 
-- count, over the book's `<p>`s with text, those holding a `<br/>`;
-- and over those breaks, how many come in mid-sentence: the text
-  before the break does not end in . ! ? : ; or a closing quote after
-  one, OR the word after it starts with a lower-case letter
-  ("reasonable," said / "she knew");
-- line-broken when, say, more than a third of the paragraphs hold breaks
-  and most breaks (three quarters) are mid-sentence. The numbers are to
-  be set by trying.
+1. When a text node's text goes into a block, outside `<pre>` and
+   outside `white-space: pre / pre-wrap / pre-line / break-spaces`:
+   every run of white space - space, tab, CR, LF, and the Unicode
+   spaces EpubPlainSpaces lists - becomes ONE space, as TWalker does; a
+   space at the start of a block, after a "\n", or after another space
+   is dropped; trailing space at a block's end is trimmed.
+2. Only a `<br>` makes a "\n" (and a `<pre>`'s own newlines).
+3. The words are unchanged (white space already ended a word), so the
+   clips and the words' numbers stay as they are - nothing to rebuild.
+4. If the page puts block text into the DOM with `white-space: pre-line`
+   or `pre-wrap` to show "\n", that stays right once (1) is done: no
+   stray newline is left to show.
+5. TO SEE on the TV: the same book's paragraphs whole and justified; a
+   poem (Gutenberg's Sonnets, 1041) still line by line - its lines are
+   real `<br/>`s; a `<pre>` (a letter set out by line) as written.
 
-### Joining
+## What was planned before, and why it is dropped
 
-In a line-broken book:
-
-- a `<br/>` directly in a `<p>` (or in a span in it) becomes one space
-  (no space doubled; none before a closing quote or punctuation);
-- NOT in what is plainly verse or set out by line: `<pre>`, `<code>`,
-  a `<p>` or `<div>` whose class or the book's CSS says poem / verse /
-  stanza / line / address / letter / signature, a `<blockquote>` whose
-  lines are short and mostly start with a capital, a table cell;
-- two `<br/>`s together (a blank line) stay one paragraph break - the
-  paragraph split there, or the pair kept.
-
-### Where
-
-- EpubBuilder: a setting "Join broken lines" - Auto (the test above;
-  the default), On, Off - in Settings, kept like the others; the log /
-  output says when a book was found line-broken and how many breaks were
-  joined.
-- In the writer (lib/Epub.Writer.pas), where it already walks each
-  document wrapping words - the same walk can drop a `<br/>` for a
-  space; EpubConsole --overlay gets the same option.
-- The words' timing does not change: a break is no word.
-
-## The readers stay as they are
-
-Every reader keeps honouring `<br/>` - only a book Builder made line-
-broken changes. A book made before this keeps its breaks until it is
-built again.
-
-## To do (one zip)
-
-1. The test (line-broken or not), tried on "Ender in Exile" and on a
-   book of poems (Gutenberg has many) - its numbers set.
-2. The joining in the writer, its exceptions.
-3. EpubBuilder's setting, EpubConsole's option; the output's line.
-4. "Ender in Exile" built again: on Android, the desktop and the TV, its
-   paragraphs whole and justified.
+The first version of this note had EpubBuilder join a paragraph's lines
+in a "line-broken" book (most paragraphs holding `<br/>`s, most of them
+mid-sentence), with a setting and an EpubConsole option. A book whose
+prose really is broken by `<br/>`s may turn up one day; until one does,
+there is nothing to join - and a reader that collapses white space
+needs no help from the book.

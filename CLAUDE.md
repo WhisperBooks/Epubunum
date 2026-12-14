@@ -1510,24 +1510,36 @@ Shield is still owed.)
 I.F. to American" split at "I.F."; the change owed: moved to
 archive/CLAUDE.027 in zip 803.)
 
-## Zip 804 (on top of zip 803): notes/broken-lines.md - a book broken into short lines
+(Zip 803 - a full stop before a lower-case word ends no sentence:
+EpubEndsSentence(AWord, ANext), "I.F. to" one sentence; a curly quote
+before "Mr." passed over: moved to archive/CLAUDE.027 in zip 804. TO SEE
+on Android and the desktop.)
 
-NO PACKAGE REBUILD (notes only). No .dproj. Files: notes/broken-lines.md
-(new), README.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+(Zip 804 - notes/broken-lines.md as first written in ReaderWebOS's
+session: EpubBuilder to join a "line-broken" book's <br/>s: moved to
+archive/CLAUDE.027 in zip 805, which found the plan's cause wrong.)
+
+## Zip 805 (on top of zip 804): notes/broken-lines.md rewritten - the book holds newlines, not <br/>s; the fix is ReaderWebOS's
+
+NO PACKAGE REBUILD (notes only). No .dproj. Files: notes/broken-lines.md,
+README.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
 demos/common/uVersion.pas.
-- Written in ReaderWebOS's session (its zips 26 - 27), the owner 15:50:
-  "pull first - just been updated then write" (pulled: 803). "Ender in
-  Exile" on the TV: paragraphs broken every few words by the book's own
-  <br/>s (from its source; the writer keeps them) - "This should be
-  fully justified", then, justified, "Not justified..." (only a line that
-  runs on can be). Zip 803's section moved to archive/CLAUDE.027.
-- The note: why every reader shows it so (a forced break is honoured
-  and never justified - Skia, CSS); what EpubBuilder could do - in a
-  book found LINE-BROKEN (most paragraphs holding breaks, most breaks
-  mid-sentence), a <br/> in an ordinary paragraph written as a space,
-  not in verse / pre / addresses / tables; a setting "Join broken lines"
-  (Auto / On / Off), the writer's walk, EpubConsole's option; the readers
-  unchanged.
-- NOTHING CHANGED IN CODE: "To do (one zip)" in the note.
+- The owner gave the book of zip 804's screenshots (a retail calibre
+  conversion, for research only: in the session's workspace, never in
+  the repository, never quoted) and Gutenberg's Sonnets (1041).
+- FOUND: 4225 paragraphs, 78 with a <br/> (e-mail headers, a heading's
+  number, the title page), none in the prose. The converter WRAPPED its
+  source at about 70 characters with plain newlines - white space in
+  HTML. The screenshot's breaks fell where the source lines end. The
+  Sonnets: one <br/> per line (class "poem").
+- Epubunum's readers are right: TWalker turns any run of white space
+  into one space outside <pre> / white-space: pre*; only <br/> makes a
+  #10. Checked (FPC 3.2.2, the reader's lib/Epub.Layout.pas): the
+  screenshot's chapter lays out as 184 blocks with exactly its 3 <br/>s
+  as line breaks. TO SEE: the book whole and justified on Android or the
+  desktop.
+- THE FIX IS READERWEBOS'S (the note's "The fix"): collapse white space
+  in text outside pre as TWalker does; only <br> makes "\n". Nothing to
+  rebuild - the words do not change. EpubBuilder's joining plan dropped.
 
-Last number used: 804
+Last number used: 805

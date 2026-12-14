@@ -312,9 +312,9 @@ copies it too (made executable). Keep it LF and executable in git.
 - `notes/Windows-on-Arm.md` - Windows on Arm (Delphi's Arm64EC): what is
   known, the risks, and the tests, with `notes/Arm64ECProbe.dpr` (compiler
   symbols, Vulkan, CUDA, which DLLs load).
-- `notes/broken-lines.md` - a book whose paragraphs are broken into
-  short lines by its own <br/>s: what EpubBuilder could do (join them in
-  a line-broken book).
+- `notes/broken-lines.md` - a book broken into short lines on the TV:
+  its source's newlines (white space, not <br/>s) kept by ReaderWebOS;
+  the fix there (collapse white space as lib/Epub.Layout.pas does).
 - `notes/sentence-ends.md` - where a sentence ends, the rule of every
   reader: EpubEndsSentence ("I.F." before a lower-case word is not an
   end, zip 803).

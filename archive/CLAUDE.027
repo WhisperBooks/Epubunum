@@ -372,3 +372,23 @@ demos/common/uVersion.pas.
   whole.
 - What it leaves: an abbreviation before a capital mid-sentence ("I.F.
   Smith") still splits - rare.
+
+## Zip 804 (on top of zip 803): notes/broken-lines.md - a book broken into short lines
+
+NO PACKAGE REBUILD (notes only). No .dproj. Files: notes/broken-lines.md
+(new), README.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- Written in ReaderWebOS's session (its zips 26 - 27), the owner 15:50:
+  "pull first - just been updated then write" (pulled: 803). "Ender in
+  Exile" on the TV: paragraphs broken every few words by the book's own
+  <br/>s (from its source; the writer keeps them) - "This should be
+  fully justified", then, justified, "Not justified..." (only a line that
+  runs on can be). Zip 803's section moved to archive/CLAUDE.027.
+- The note: why every reader shows it so (a forced break is honoured
+  and never justified - Skia, CSS); what EpubBuilder could do - in a
+  book found LINE-BROKEN (most paragraphs holding breaks, most breaks
+  mid-sentence), a <br/> in an ordinary paragraph written as a space,
+  not in verse / pre / addresses / tables; a setting "Join broken lines"
+  (Auto / On / Off), the writer's walk, EpubConsole's option; the readers
+  unchanged.
+- NOTHING CHANGED IN CODE: "To do (one zip)" in the note.
