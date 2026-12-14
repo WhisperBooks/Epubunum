@@ -1510,47 +1510,24 @@ Shield is still owed.)
 I.F. to American" split at "I.F."; the change owed: moved to
 archive/CLAUDE.027 in zip 803.)
 
-## Zip 803 (on top of zip 802): a full stop before a lower-case word ends no sentence - "I.F. to" is one sentence
+## Zip 804 (on top of zip 803): notes/broken-lines.md - a book broken into short lines
 
-=====> PACKAGE REBUILD NEEDED <=====
-EpubUnum -> EpubUnumFMX -> dclEpubUnumFMX (lib/Epub.Layout.pas:
-EpubEndsSentence's declaration changed), then EpubReader (and the other
-programs on the package: BookManager, EpubBuilder, EpubConsole,
-PublicRead). No .dproj. Files: lib/Epub.Layout.pas,
-demos/EpubReader/src/uMain.pas, notes/sentence-ends.md, README.md,
-CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+NO PACKAGE REBUILD (notes only). No .dproj. Files: notes/broken-lines.md
+(new), README.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
 demos/common/uVersion.pas.
-- The owner, 15:40: "throughout his transfer to I.F. to American
-  government" split at "I.F." (the TV 15:03, Android 15:08); zip 802's
-  note says what to change; "pull again - notes/sentence-ends.md".
-- lib/Epub.Layout.pas: EpubEndsSentence(AWord; ANext = '') - a full
-  stop (not '!' or '?') with a word after it that starts, its opening
-  quotes and brackets passed over, with a lower-case letter (one that is
-  not its own upper case; a digit is not) ends no sentence. ANext = ''
-  as before. New private StartsLowerCase. ALSO: a curly opening quote
-  (U+201C, U+2018, U+00AB) before an abbreviation is passed over as a
-  straight one was - a quoted "Mr." (curly) ended a sentence before, in
-  both builds (the note's table wants no).
-- uMain.pas IsUnitStartOf passes B.Words[AWord].Text (the same
-  Document: it returns True before that when the Documents differ). The
-  only caller; the sentence step, Highlight Sentence and UNIT_SENTENCE
-  all come through it.
-- CHECKED (FPC 3.2.2 on Linux, a test program outside the repository,
-  lib/ compiled as it is): the note's 15 cases all as the table says,
-  and 7 more - "I.F." before "(to" and a curly-quoted "'twas" no; "e.g."
-  "the" no; no next word yes (as before); "Paris." before "ete" (e
-  acute) no, before "Emile" (E acute) yes; "end." before "..." yes.
-  Creator's full stop after the word's tag: <span>alarm</span>. lays out
-  as ONE word "alarm." (the walker ends a word at white space, not at a
-  tag), so B.Words[].Text holds it - the note's worry does not apply.
-  Under Free Pascal, a letter beyond ASCII needs a UTF-8 locale for its
-  case (cwstring); the reader is built with Delphi (AnsiLowerCase /
-  AnsiUpperCase on a UTF-16 character).
-- NOT RUN: Delphi; the reader. TO SEE (Android and the desktop):
-  "throughout his transfer to I.F. to American government" is one
-  sentence - the sentence step passes it, Highlight Sentence shades it
-  whole.
-- What it leaves: an abbreviation before a capital mid-sentence ("I.F.
-  Smith") still splits - rare.
+- Written in ReaderWebOS's session (its zips 26 - 27), the owner 15:50:
+  "pull first - just been updated then write" (pulled: 803). "Ender in
+  Exile" on the TV: paragraphs broken every few words by the book's own
+  <br/>s (from its source; the writer keeps them) - "This should be
+  fully justified", then, justified, "Not justified..." (only a line that
+  runs on can be). Zip 803's section moved to archive/CLAUDE.027.
+- The note: why every reader shows it so (a forced break is honoured
+  and never justified - Skia, CSS); what EpubBuilder could do - in a
+  book found LINE-BROKEN (most paragraphs holding breaks, most breaks
+  mid-sentence), a <br/> in an ordinary paragraph written as a space,
+  not in verse / pre / addresses / tables; a setting "Join broken lines"
+  (Auto / On / Off), the writer's walk, EpubConsole's option; the readers
+  unchanged.
+- NOTHING CHANGED IN CODE: "To do (one zip)" in the note.
 
-Last number used: 803
+Last number used: 804
