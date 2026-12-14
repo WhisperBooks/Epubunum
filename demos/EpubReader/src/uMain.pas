@@ -9004,9 +9004,11 @@ procedure TfrmMain.ShowContentsMenu;
 var
   Items: TArray<TPadMenuItem>;
   I: Integer;
+  T: UInt64;
 begin
   if lbToc.Count = 0 then
     Exit;
+  T := TThread.GetTickCount64;
   FMenuMode := MODE_CONTENTS;
   SetLength(Items, lbToc.Count);
   for I := 0 to lbToc.Count - 1 do
@@ -9014,6 +9016,11 @@ begin
   PadMenuColors;
   FPadMenu.Show('Contents', Items, lbToc.ItemIndex, PadMenuFoot(False));
   RefreshPadFoot;
+  // how long (zip 801: War and Peace's 385 rows took the Shield over 5 s
+  // and Android closed the reader - a long list now makes only the rows
+  // near the view)
+  DebugLog('contents: ' + IntToStr(lbToc.Count) + ' row(s) shown in ' +
+    IntToStr(Int64(TThread.GetTickCount64 - T)) + ' ms');
 end;
 
 procedure TfrmMain.ShowControlsMenu;

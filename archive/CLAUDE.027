@@ -211,3 +211,50 @@ demos/common/uVersion.pas.
   11:37 - the dashboard shows both); the full run WAITS for the last
   books (Gatsby, Forsyte 2594 / 2596), with $env:RCLONE_BWLIMIT="8M"
   (about 67 of his 110 Mbps) in the same PowerShell window.
+
+## Zip 799 (on top of zip 798): notes - the kill switch's real wording
+
+NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md, notes/Web-libraries.md,
+demos/common/uVersion.pas.
+- The owner 12:26 "Kill Switch?", 12:34 the row's menu "for wording":
+  notes/Web-libraries.md's kill switch is DISABLE DOMAIN on
+  public.libunum.com's "..." (zip 798 said "disconnect" - that reads as
+  Remove domain, which deletes the domain and its DNS record), and the
+  /slice Worker, which it does not stop, turned off in Workers & Pages.
+
+## Zip 800 (on top of zip 799): the Worker is the library's only way in - the cap; the upload done
+
+NO PACKAGE REBUILD (the Worker and notes; uVersion's number). No .dproj.
+Files: web/public-slice/src/index.js, web/public-slice/wrangler.toml,
+web/public-slice/README.md, notes/Web-libraries.md, CLAUDE.md,
+archive/CLAUDE.027, archive/INDEX.md, demos/common/uVersion.pas.
+- THE UPLOAD IS DONE (the owner 12:35 "everything is uploaded"):
+  library.json read from public.libunum.com at 12:37 (a fresh address -
+  WebFetch had kept the 10:53 copy): 52 books, every new one with its
+  size, the-forsyte-saga-1 / -2 / -3, the-great-gatsby; Pooh, Anna
+  Karenina and All Quiet not in it.
+- THE CAP (the owner 12:39 "we have a worker - that can cap?", 12:42
+  "y"): the Worker's route is now public.libunum.com/* and it serves
+  GET / HEAD /library.json and /<name>.epub as the custom domain did
+  (one Range: a-b / a- / -n = 206 + Content-Range, a last byte past the
+  end cut to the end, 416 from past the end; ETag, Last-Modified, the
+  upload's Content-Type and Cache-Control; the root and any other name
+  404) beside /slice, unchanged. The Free plan's 100,000 requests a day
+  then caps the R2 reads; the route MUST be set FAIL CLOSED in the
+  dashboard (fail open = past the limit to the bucket, uncapped).
+  CHECKED HERE in Node 22 against a stand-in bucket that throws 10039
+  for a range past the end: 16 cases (whole, 0-9, 0-0, past the end,
+  a-, -n, from past the end, HEAD, HEAD with a range, library.json,
+  missing, root, other key, an encoded name, /slice). NOT KNOWN UNTIL
+  DEPLOYED: whether a Worker route stands in front of an R2 custom
+  domain (zip 545's /slice* route was never reported working) - the
+  README's curl tells by the Access-Control-Expose-Headers header only
+  the Worker sends; R2's real error for a range past the end; whether
+  Disable domain still stops anything once the Worker answers (try it).
+- THE OWNER'S STEPS (the Mac, in a folder with web/public-slice's files):
+    npx wrangler deploy
+  the route public.libunum.com/* > FAIL CLOSED (Workers & Pages >
+  epubunum-public-slice > Settings > Domains & Routes), then
+    curl -sI https://public.libunum.com/library.json
+    curl -s -r 0-3 https://public.libunum.com/war-and-peace.epub -o - | xxd

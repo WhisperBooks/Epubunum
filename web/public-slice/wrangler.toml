@@ -3,13 +3,15 @@ name = "epubunum-public-slice"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
-# /slice on the library's own address, beside library.json and the books.
-# (Top-level keys go BEFORE the [[r2_buckets]] table - after it, TOML makes
-# them the table's: zip 544's deploy warned "Unexpected fields found in
-# r2_buckets[0] field: routes" and made no route.) If Cloudflare will not put
-# a route on the bucket's custom domain, delete this line: the Worker still
-# answers at its workers.dev address, https://epubunum-public-slice.libunum.workers.dev
-routes = [{ pattern = "public.libunum.com/slice*", zone_name = "libunum.com" }]
+# THE WHOLE of the library's address since zip 800 (was public.libunum.com/slice*):
+# library.json, the books and /slice all go through the Worker, so the Workers
+# Free plan's 100,000 requests a day caps the R2 reads. SET THE ROUTE TO FAIL
+# CLOSED in the dashboard after deploying (Workers & Pages > this Worker >
+# Settings > Domains & Routes > the route): fail open lets requests past the
+# limit go to the bucket uncapped. (Top-level keys go BEFORE the [[r2_buckets]]
+# table - after it, TOML makes them the table's: zip 544's deploy warned
+# "Unexpected fields found in r2_buckets[0] field: routes" and made no route.)
+routes = [{ pattern = "public.libunum.com/*", zone_name = "libunum.com" }]
 
 # the public library's bucket, read only
 [[r2_buckets]]

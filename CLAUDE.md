@@ -482,9 +482,17 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   line goes to logcat too (tag epubunum):
     cmd /c "adb -s <IP>:5555 logcat -d -v raw -s epubunum > C:\video\EpubReader-debug-ember32.log"
   (the 2-Series TV is 192.168.1.190).
-- ANDROID TV (NVIDIA Shield P2897, Android 11): the Shield's "menu"
+- ANDROID TV (NVIDIA Shield P2897, Android 11; 192.168.1.60 - the owner
+  2026-12-14): the Shield's "menu"
   button is its Settings button (Android keeps it): OK on the page opens
   the menu, Up from the library's top row too, OK held in the library.
+  ITS LOGS (zip 801): ours,
+    cmd /c "adb -s 192.168.1.60:5555 logcat -d -v raw -s epubunum > C:\video\EpubReader-debug-shield.log"
+  and when the reader is closed with no line of ours saying why, Android's
+  own (an ANR, a native crash, the low-memory killer):
+    cmd /c "adb -s 192.168.1.60:5555 logcat -d -b crash -v time > C:\video\shield-crash.log"
+    cmd /c "adb -s 192.168.1.60:5555 logcat -d -b main,system,events -v time > C:\video\shield-all.log"
+  (adb connect 192.168.1.60:5555 first if adb has lost it).
   DPAD_CENTER / MENU are mapped through FMX's key mapping service.
 - iOS (learnt in zips 403 - 410, keep):
   - APPLE APIs ARE CALLED BY RAW IDS THROUGH objc_msgSend (dlsym in
@@ -557,7 +565,16 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## PublicRead - where it stands (2026-12-14 10:35, the handover refreshed: the books are built, THE UPLOAD TO R2 IS NEXT) - READ THIS FIRST FOR PublicRead
+## PublicRead - where it stands (2026-12-14 12:42: THE 51 BOOKS ARE ON R2 AND LISTED; the Worker as the cap - zip 800) - READ THIS FIRST FOR PublicRead
+
+UPLOADED 2026-12-14 (zips 796 - 799, the owner's runs; zip 800's section
+has it all): 51 books (49 titles, the Forsyte Saga three) in the bucket,
+library.json 52 with A Scandal in Bohemia - read from
+https://public.libunum.com/library.json at 12:37. NEXT HERE: the Worker
+deployed as the library's only way in and its route FAIL CLOSED (zip 800,
+web/public-slice/README.md); a reader's look at Public's 52; then the
+takedown page and his open six (below). The block that follows is the
+handover as it was BEFORE the upload.
 
 THE NEXT SESSION'S WORK (the owner 2026-12-14 10:28 - 10:35): "In just
 over an hour Builder will have finished this batch. They then need
@@ -764,7 +781,13 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 
 ## Next, in this order
 
-0 p. PUBLICREAD - THE UPLOAD TO R2 (the owner 2026-12-14 10:35: "I'll
+0 p. PUBLICREAD - UPLOADED 2026-12-14 (51 books, the list 52). THE
+   SHIELD's ANR on War and Peace's Contents: zip 801 (TO SEE there). OPEN: zip
+   800's Worker deployed by the owner (`npx wrangler deploy` on the Mac,
+   the route public.libunum.com/* FAIL CLOSED, the curl that shows the
+   Worker answering - web/public-slice/README.md); Public's 52 seen in a
+   reader, a big book (War and Peace) played; then the takedown page and
+   his open six. WAS: THE UPLOAD TO R2 (the owner 2026-12-14 10:35: "I'll
    get this done in another session"; "PublicRead - where it stands"
    above has what, which 50 and where): TOOL WRITTEN IN ZIP 796
    (tools/r2_upload.py; its section has his commands) - RUN for A
@@ -1468,15 +1491,65 @@ in zip 798.)
 waiting for the last books with $env:RCLONE_BWLIMIT="8M": moved to
 archive/CLAUDE.027 in zip 799.)
 
-## Zip 799 (on top of zip 798): notes - the kill switch's real wording
+(Zip 799 - notes: the kill switch's real wording, DISABLE DOMAIN on
+public.libunum.com's "..." (not Remove domain), and the Worker it does not
+stop: moved to archive/CLAUDE.027 in zip 800.)
 
-NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
-CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md, notes/Web-libraries.md,
-demos/common/uVersion.pas.
-- The owner 12:26 "Kill Switch?", 12:34 the row's menu "for wording":
-  notes/Web-libraries.md's kill switch is DISABLE DOMAIN on
-  public.libunum.com's "..." (zip 798 said "disconnect" - that reads as
-  Remove domain, which deletes the domain and its DNS record), and the
-  /slice Worker, which it does not stop, turned off in Workers & Pages.
+(Zip 800 - the Worker is the library's only way in, the cap
+(public.libunum.com/* FAIL CLOSED; library.json and the books served
+beside /slice); the upload done (52 books listed 12:37): moved to
+archive/CLAUDE.027 in zip 801. NOT YET DEPLOYED when 801 was written - the
+owner was deploying it 12:58.)
 
-Last number used: 799
+## Zip 801 (on top of zip 800): the pad menu makes a long list's rows as they come into view - Contents closed the reader on the Shield (ANR)
+
+NO PACKAGE REBUILD (program units only: uPadMenu, uMain). No .dproj.
+Files: demos/EpubReader/src/uPadMenu.pas, demos/EpubReader/src/uMain.pas,
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md, demos/common/uVersion.pas.
+- THE OWNER 12:52: "it crashed the shield (older reader - no 800 yet)" -
+  0.0.756 (built 2026-12-08), Public's new 52 books. OUR LOG: all fine to
+  the end - the list (0.5 s), 50 books and covers read (64 s), War and
+  Peace opened (90 s; 368 documents, 568,449 words, 561,980 clips) and
+  played from R2 at about 16 MB/s while its 1.7 GB copy was kept; the
+  last line 12:51:03, no error. ANDROID'S LOG (logcat -b main,system,
+  events): 12:50:48 OK (the page's menu), Down, OK - THE CONTENTS (a TV's
+  page menu: Play, Contents, Reading ...) - then "ANR in
+  com.epubunum.reader ... Input dispatching timed out ... Waited 5003ms
+  for KeyEvent", the reader at 239% CPU (its main thread 93%), 12:51:05
+  "Force finishing activity". The crash buffer's "crash_dump helper
+  failed to exec" is Android's own (vold), not ours. NOT the library:
+  any book of a few hundred chapters would do it, from anywhere.
+- WHY: ShowContentsMenu gives TPadMenu.Show all 385 rows, and Show made
+  every row's controls (a rectangle, labels, a layout) ALIGNED TOP - each
+  new row realigns all before it - and measured every row's text with a
+  text layout of its own: seconds of main-thread work on the Shield. The
+  code was the same in 800: a newer build would have done the same.
+- NOW (the owner 12:58 "Thorough"): a list of more than VIRTUAL_ROWS (40)
+  rows keeps its items (FItems) and makes a row (BuildRow - the old loop's
+  body, unchanged but for where its values come from) only when it comes
+  near the view: about 45 at the Show (the selected one +- 22), then
+  BuildVisible from KeepVisible (every Move / Select) and from the scroll
+  box's OnViewportPositionChange (a finger's scroll), MAX_ROWS beyond the
+  view each side; rows once made are kept until the menu closes. Its rows
+  are ALIGNED HORIZONTAL at I x RowStep (they cannot be stacked from the
+  top when not all are made); a spacer under the last row gives the scroll
+  box its whole height. FRows / FValues are nil for a row not made: Paint,
+  SetValue (the value kept in FItems for later), RowClick skip them. A
+  short list is made whole as before (aligned Top). TextW measures with
+  ONE text layout (FMeasure) for every call. A table's columns (EpubBuilder's
+  leaderboards) are set in BuildRow as the old pass after the loop did.
+  uMain logs "contents: N row(s) shown in T ms".
+- NOT COMPILED. NOT KNOWN UNTIL IT RUNS: that TAlignLayout.Horizontal
+  rows take the scroll box's content width as Top's did, and the spacer
+  its content height; OnViewportPositionChange's signature (FMX.Layouts'
+  TPositionChangeEvent) as written; a touch scroll on a phone filling rows
+  in as it goes. EpubBuilder compiles uPadMenu too (its long lists - a
+  leaderboard of more than 40 - take the same path).
+- TO SEE: the Shield (adb install of a 0.0.801 build), War and Peace from
+  Public > OK > Contents: the list at once, "contents: 385 row(s) shown in
+  ... ms" in the log; Down held to the end and Up back (rows there all the
+  way, the selected one lit); a chapter chosen. Then a short menu (the
+  page's own) as before, and on the phone a long book's Contents scrolled
+  with a finger.
+
+Last number used: 801

@@ -13,7 +13,10 @@
   reads Selected when the pad chooses; a click or tap on a row selects it
   and calls OnChoose. A row's value can change while it shows (SetValue:
   "< 18 >"). Long lists (the contents) scroll to keep the selected row in
-  view. It fades in. }
+  view - and past VIRTUAL_ROWS rows only the rows in and near the view are
+  made, more as the selection moves or a finger scrolls (zip 801: War and
+  Peace's 385 chapters took the Shield's main thread over 5 s and Android
+  closed the reader - ANR). It fades in. }
 unit uPadMenu;
 
 interface
@@ -179,6 +182,31 @@ type
     FTitleRight: TLabel;
     { Backing field of @link(NextTitleRight). }
     FNextTitleRight: string;
+    { The rows of the list showing (Show's AItems): a row is made from its
+      item when it comes near the view (BuildRow). }
+    FItems: TArray<TPadMenuItem>;
+    { The list is long (more than VIRTUAL_ROWS rows): its rows sit where
+      they belong (aligned Horizontal, not Top), FSpacer gives the scroll
+      box its whole height, and only the rows near the view are made
+      (FRows[I] = nil until then). }
+    FVirtual: Boolean;
+    { Under the last row of a long list: the scroll box's content as tall
+      as all the rows (nil for a short list). }
+    FSpacer: TLayout;
+    { Rows are being made (BuildRows): the scroll box's position changes
+      this causes make no more. }
+    FBuilding: Boolean;
+    { Show's measures for BuildRow: the pictures' size, the left column's
+      width, the value column's width. }
+    FIcon, FLeftW, FValW: Single;
+    { Show's table (NextColumns) for BuildRow: a table of three columns. }
+    FTable: Boolean;
+    { A table's column widths and its third column's text size. }
+    FColText, FColValue, FThirdSize: Single;
+    { The one text layout TextW measures with (made the first time; the
+      menu measured every row with a layout of its own - 385 of them for
+      War and Peace's contents). }
+    FMeasure: TTextLayout;
     { The rows drawn as selected or not. }
     procedure Paint;
     { Takes the foot's hints away (its text shows again). }
@@ -232,6 +260,21 @@ type
     function Bitmap(const AFile: string): TBitmap;
     { AColor with alpha AAlpha (0 - 255). }
     function Faded(AColor: TAlphaColor; AAlpha: Byte): TAlphaColor;
+    { Makes row AIndex from FItems (its rectangle, pictures or key, text,
+      value, a table's third column), in FRows and FValues. }
+    procedure BuildRow(AIndex: Integer);
+    { Makes the rows from AFirst to ALast (cut to the list) that are not
+      made yet, and colours them (Paint). A long list makes about 45 at a
+      time, each placed where it belongs (no BeginUpdate: what FMX does
+      with controls added while a parent is updating was not tried). }
+    procedure BuildRows(AFirst, ALast: Integer);
+    { A long list: makes the rows in the scroll box's view, and MAX_ROWS
+      more on each side, and the selected row's. }
+    procedure BuildVisible;
+    { The rows scrolled (a finger, KeepVisible): a long list's rows that
+      come into view are made (BuildVisible). }
+    procedure ViewportChanged(Sender: TObject; const OldViewportPosition, NewViewportPosition: TPointF;
+      const ContentSizeChanged: Boolean);
   public
     { The menu over AParent (the form), hidden.
       @param(AOwner  the owner, frees it)
@@ -437,6 +480,9 @@ const
   BOX_HEIGHT_SHARE = 0.85;
   { Rows shown at most before the list scrolls. }
   MAX_ROWS = 11;
+  { A list of more rows than this makes only the rows near the view
+    (FVirtual; zip 801). }
+  VIRTUAL_ROWS = 40;
   { TouchStyle: the box's width as a share of the window's ... }
   TOUCH_BOX_SHARE = 0.92;
   { ... and at most (a tablet, a phone held sideways). }
@@ -555,6 +601,8 @@ begin
   FScroll.ShowScrollBars := False;
   FScroll.OnMouseDown := AnyMouseDown;
   FScroll.OnMouseWheel := AnyMouseWheel;
+  // a long list's rows made as they come into view (zip 801)
+  FScroll.OnViewportPositionChange := ViewportChanged;
 end;
 
 destructor TPadMenu.Destroy;
@@ -564,6 +612,8 @@ begin
   // could free them twice when the form went first
   FRows := nil;
   FValues := nil;
+  FSpacer := nil;
+  FMeasure.Free;
   FBitmaps.Free;
   inherited;
 end;
@@ -642,11 +692,15 @@ procedure TPadMenu.ClearRows;
 var
   I: Integer;
 begin
+  // a long list's rows not made are nil (Free of nil does nothing)
   for I := 0 to High(FRows) do
     FRows[I].Free;
   FRows := nil;
   FValues := nil;
   FInfo := nil;
+  FItems := nil;
+  FreeAndNil(FSpacer);
+  FVirtual := False;
 end;
 
 function TPadMenu.TextW(const AText: string; ASize: Single): Single;
@@ -656,22 +710,22 @@ begin
   Result := 0;
   if AText = '' then
     Exit;
-  Lay := TTextLayoutManager.DefaultTextLayout.Create;
+  // one layout for every measure (zip 801: one each was 385 for a long
+  // book's contents)
+  if FMeasure = nil then
+    FMeasure := TTextLayoutManager.DefaultTextLayout.Create;
+  Lay := FMeasure;
+  Lay.BeginUpdate;
   try
-    Lay.BeginUpdate;
-    try
-      Lay.Font.Family := FTitle.TextSettings.Font.Family;
-      Lay.Font.Size := ASize;
-      Lay.WordWrap := False;
-      Lay.MaxSize := TPointF.Create(100000, 1000);
-      Lay.Text := AText;
-    finally
-      Lay.EndUpdate;
-    end;
-    Result := Lay.TextWidth;
+    Lay.Font.Family := FTitle.TextSettings.Font.Family;
+    Lay.Font.Size := ASize;
+    Lay.WordWrap := False;
+    Lay.MaxSize := TPointF.Create(100000, 1000);
+    Lay.Text := AText;
   finally
-    Lay.Free;
+    Lay.EndUpdate;
   end;
+  Result := Lay.TextWidth;
 end;
 
 function TPadMenu.Needed(const ATitle: string; const AItems: TArray<TPadMenuItem>; const AFoot: string;
@@ -728,33 +782,25 @@ end;
 procedure TPadMenu.Show(const ATitle: string; const AItems: TArray<TPadMenuItem>; ASelected: Integer;
   const AFoot: string);
 var
-  I, K: Integer;
-  R: TRectangle;
-  L, V, V2, KeyL: TLabel;
-  Img: TImage;
-  B: TBitmap;
-  Icons: TLayout;
-  W, H, MaxW, MaxH, Icon, BodyH, ValW, Need, LeftW, Inner, ColText, ColValue, ThirdW, ThirdRoom, ThirdSize, Fixed: Single;
+  I, N: Integer;
+  W, H, MaxW, MaxH, BodyH, ValW, Need, LeftW, Inner, ColText, ColValue, ThirdW, ThirdRoom, ThirdSize, Fixed: Single;
   Fits: Integer;
   Body: string;
   TL: TTextLayout;
   Table: Boolean;
   Cols: TArray<Single>;
-  Texts, Seconds: TArray<TLabel>;
 begin
   // a table of three columns, for this Show only (NextColumns)
   Cols := FNextColumns;
   FNextColumns := nil;
   Table := Length(Cols) = 3;
-  Texts := nil;
-  Seconds := nil;
   // ShowText's text (a plain Show has none)
   Body := FBodyText;
   FBodyText := '';
   ClearRows;
   // the hints are the last Show's: SetHints gives this one's
   ClearHints;
-  Icon := RowHeight * 0.8;
+  FIcon := RowHeight * 0.8;
   // the widest picture (or key) column any row needs: the rows line up
   LeftW := LeftWidth(AItems);
   // a table's keys are drawn in the text's size, and their column is as
@@ -792,153 +838,22 @@ begin
   // the value column and the box as wide as the rows, the title and the
   // foot need at this font size (Needed)
   Need := Needed(ATitle, AItems, AFoot, ValW);
-  for I := 0 to High(AItems) do
+  // the rows: each made from its item by BuildRow - every row of a short
+  // list below, a long list's only near the view (zip 801)
+  N := Length(AItems);
+  FItems := Copy(AItems);
+  FTable := Table;
+  FLeftW := LeftW;
+  FValW := ValW;
+  FVirtual := N > VIRTUAL_ROWS;
+  SetLength(FRows, N);
+  SetLength(FValues, N);
+  SetLength(FInfo, N);
+  for I := 0 to N - 1 do
   begin
-    R := TRectangle.Create(Self);
-    R.Parent := FScroll;
-    R.Position.Y := I * RowStep;
-    R.Height := RowHeight;
-    R.Width := 100;
-    R.Align := TAlignLayout.Top;
-    R.Stroke.Kind := TBrushKind.None;
-    R.XRadius := 10;
-    R.YRadius := 10;
-    if FTouch then
-    begin
-      // a button: framed, room below it (not after a line of information)
-      R.Margins.Bottom := RowGap;
-      if not AItems[I].Info then
-      begin
-        R.Stroke.Kind := TBrushKind.Solid;
-        R.Stroke.Color := Faded(FFore, $40);
-        R.Stroke.Thickness := 1;
-        // e-ink: the text's colour, 2 px (zip 768)
-        if FEInk then
-        begin
-          R.Stroke.Color := FFore;
-          R.Stroke.Thickness := EINK_FRAME;
-        end;
-      end;
-      R.XRadius := 12;
-      R.YRadius := 12;
-    end;
-    R.Tag := I;
-    FInfo := FInfo + [AItems[I].Info];
-    R.HitTest := True;
-    R.OnClick := RowClick;
-    R.OnMouseDown := RowMouseDown;
-    R.OnMouseUp := RowMouseUp;
-    R.OnMouseWheel := AnyMouseWheel;
-    R.Padding.Rect := TRectF.Create(PAD / 2, 0, PAD / 2, 0);
-    // (a table's line with no key and no values has the whole width)
-    if (LeftW > 0) and not (Table and (AItems[I].Key = '') and (Length(AItems[I].Glyphs) = 0) and
-      (AItems[I].Value = '') and (AItems[I].Value2 = '')) then
-    begin
-      // the controls' pictures (or the keys' names), in a column of the
-      // same width on every row
-      Icons := TLayout.Create(R);
-      Icons.Parent := R;
-      Icons.Align := TAlignLayout.Left;
-      Icons.Width := LeftW;
-      Icons.HitTest := False;
-      if AItems[I].Key <> '' then
-      begin
-        KeyL := TLabel.Create(Icons);
-        KeyL.Parent := Icons;
-        KeyL.Align := TAlignLayout.Client;
-        KeyL.StyledSettings := KeyL.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
-        KeyL.TextSettings.Font.Size := FFontSize * 0.9;
-        KeyL.TextSettings.FontColor := Faded(FFore, $C0);
-        KeyL.TextSettings.WordWrap := False;
-        if Table then
-        begin
-          // a table's first column: as its text, against the next column
-          KeyL.TextSettings.Font.Size := FFontSize;
-          if AItems[I].Color <> 0 then
-            KeyL.TextSettings.FontColor := AItems[I].Color
-          else if AItems[I].Dim then
-            KeyL.TextSettings.FontColor := Faded(FFore, $80)
-          else
-            KeyL.TextSettings.FontColor := FFore;
-          KeyL.TextSettings.HorzAlign := TTextAlign.Trailing;
-          KeyL.Margins.Right := PAD / 2;
-        end;
-        KeyL.Text := AItems[I].Key;
-        KeyL.HitTest := False;
-      end;
-      for K := 0 to High(AItems[I].Glyphs) do
-      begin
-        B := Bitmap(AItems[I].Glyphs[K]);
-        if B = nil then
-          Continue;
-        Img := TImage.Create(Icons);
-        Img.Parent := Icons;
-        Img.SetBounds(K * (Icon + 4), (RowHeight - Icon) / 2, Icon, Icon);
-        Img.WrapMode := TImageWrapMode.Fit;
-        Img.Bitmap.Assign(B);
-        Img.HitTest := False;
-      end;
-    end;
-    V := TLabel.Create(R);
-    V.Parent := R;
-    V.Align := TAlignLayout.Right;
-    V.Width := Max(ValW, FFontSize * 8);
-    // a button's value: only as wide as it is (the text has the rest)
-    if FTouch and not Table then
-    begin
-      V.Width := TextW(AItems[I].Value, FFontSize * 0.9) + PAD;
-      V.TextSettings.WordWrap := False;
-    end;
-    // no value: the text has the row's whole width (the empty column cut
-    // short rows' text)
-    V.Visible := (AItems[I].Value <> '') or (Table and (AItems[I].Value2 <> ''));
-    V.StyledSettings := V.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
-    V.TextSettings.Font.Size := FFontSize * 0.9;
-    V.TextSettings.FontColor := Faded(FFore, $C0);
-    if AItems[I].Color <> 0 then
-      V.TextSettings.FontColor := AItems[I].Color;
-    V.TextSettings.HorzAlign := TTextAlign.Trailing;
-    V.Text := AItems[I].Value;
-    V.HitTest := False;
-    L := TLabel.Create(R);
-    L.Parent := R;
-    L.Align := TAlignLayout.Client;
-    L.StyledSettings := L.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
-    L.TextSettings.Font.Size := FFontSize;
-    if AItems[I].Color <> 0 then
-      L.TextSettings.FontColor := AItems[I].Color
-    else if AItems[I].Dim then
-      L.TextSettings.FontColor := Faded(FFore, $80)
-    else
-      L.TextSettings.FontColor := FFore;
-    L.Text := AItems[I].Text;
-    L.HitTest := False;
-    // a button's text on one line: cut short at its end, never broken
-    // inside a word ("Skia4D / elphi", the phone, 2026-11-26)
-    if FTouch then
-    begin
-      L.TextSettings.WordWrap := False;
-      L.TextSettings.Trimming := TTextTrimming.Character;
-    end;
-    // a table's third column (placed below, once the box's width is known)
-    V2 := nil;
-    if Table and V.Visible then
-    begin
-      V2 := TLabel.Create(R);
-      V2.Parent := R;
-      V2.StyledSettings := V2.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
-      V2.TextSettings.Font.Size := FFontSize * 0.9;
-      V2.TextSettings.FontColor := Faded(FFore, $C0);
-      if AItems[I].Color <> 0 then
-        V2.TextSettings.FontColor := AItems[I].Color;
-      V2.TextSettings.WordWrap := False;
-      V2.Text := AItems[I].Value2;
-      V2.HitTest := False;
-    end;
-    Texts := Texts + [L];
-    Seconds := Seconds + [V2];
-    FRows := FRows + [R];
-    FValues := FValues + [V];
+    FRows[I] := nil;
+    FValues[I] := nil;
+    FInfo[I] := AItems[I].Info;
   end;
   // the box: wide enough for its longest row, at most BOX_SHARE of the
   // window and BOX_MAX_WIDTH;
@@ -1025,6 +940,9 @@ begin
     H := H + FNextPicH + PAD / 2;
   end;
   FNextPicH := 0;
+  FColText := 0;
+  FColValue := 0;
+  FThirdSize := FFontSize * 0.9;
   if Table then
   begin
     // a row's width without the box's padding and its own (Needed adds
@@ -1051,22 +969,10 @@ begin
     ThirdRoom := Inner - LeftW - ColText - ColValue - PAD;
     if (ThirdW > ThirdRoom) and (ThirdRoom > 0) then
       ThirdSize := Max(FFontSize * 0.66, ThirdSize * ThirdRoom / ThirdW);
-    for I := 0 to High(Seconds) do
-      if Seconds[I] <> nil then
-      begin
-        Seconds[I].TextSettings.Font.Size := ThirdSize;
-        Texts[I].Align := TAlignLayout.Left;
-        Texts[I].Width := ColText;
-        Texts[I].Position.X := LeftW;
-        FValues[I].Align := TAlignLayout.Left;
-        FValues[I].Width := ColValue;
-        FValues[I].Position.X := LeftW + ColText + 1;
-        // the value against the third column, a gap between them
-        FValues[I].TextSettings.HorzAlign := TTextAlign.Trailing;
-        Seconds[I].Align := TAlignLayout.Client;
-        Seconds[I].Margins.Left := PAD;
-        Seconds[I].TextSettings.HorzAlign := TTextAlign.Leading;
-      end;
+    // the columns as BuildRow places them in each row
+    FColText := ColText;
+    FColValue := ColValue;
+    FThirdSize := ThirdSize;
   end;
   FBox.Fill.Color := FBack;
   FBox.Stroke.Color := Faded(FFore, $30);
@@ -1099,6 +1005,17 @@ begin
   if (FNextHShare > 0) and (ParentHeight > 0) then
     FBox.Height := ParentHeight * FNextHShare;
   FNextHShare := 0;
+  if FVirtual then
+  begin
+    // a long list: the scroll box as tall as every row, though only the
+    // rows near the view are made (below, and BuildVisible)
+    FSpacer := TLayout.Create(Self);
+    FSpacer.Parent := FScroll;
+    FSpacer.HitTest := False;
+    FSpacer.SetBounds(0, (N - 1) * RowStep, 1, RowStep);
+  end
+  else
+    BuildRows(0, N - 1);
   FSelected := EnsureRange(ASelected, -1, High(FRows));
   if (FSelected < 0) and (Length(FRows) > 0) then
     FSelected := 0;
@@ -1108,6 +1025,10 @@ begin
     FSelected := FSelected - 1;
     Move(1);
   end;
+  // a long list: the rows around the selected one (KeepVisible makes the
+  // rest of the view's)
+  if FVirtual then
+    BuildRows(FSelected - MAX_ROWS * 2, FSelected + MAX_ROWS * 2);
   Paint;
   // e-ink: a lighter shade, the page and the bar below still seen (zip
   // 768)
@@ -1132,6 +1053,225 @@ begin
   end;
   FShade.BringToFront;
   KeepVisible;
+end;
+
+procedure TPadMenu.BuildRow(AIndex: Integer);
+var
+  I, K: Integer;
+  R: TRectangle;
+  L, V, V2, KeyL: TLabel;
+  Img: TImage;
+  B: TBitmap;
+  Icons: TLayout;
+begin
+  I := AIndex;
+  R := TRectangle.Create(Self);
+  R.Parent := FScroll;
+  R.Position.Y := I * RowStep;
+  R.Height := RowHeight;
+  R.Width := 100;
+  // a long list's row where it belongs, as wide as the list (its rows
+  // are not all made, so they cannot be stacked from the top: zip 801)
+  if FVirtual then
+    R.Align := TAlignLayout.Horizontal
+  else
+    R.Align := TAlignLayout.Top;
+  R.Stroke.Kind := TBrushKind.None;
+  R.XRadius := 10;
+  R.YRadius := 10;
+  if FTouch then
+  begin
+    // a button: framed, room below it (not after a line of information)
+    R.Margins.Bottom := RowGap;
+    if not FItems[I].Info then
+    begin
+      R.Stroke.Kind := TBrushKind.Solid;
+      R.Stroke.Color := Faded(FFore, $40);
+      R.Stroke.Thickness := 1;
+      // e-ink: the text's colour, 2 px (zip 768)
+      if FEInk then
+      begin
+        R.Stroke.Color := FFore;
+        R.Stroke.Thickness := EINK_FRAME;
+      end;
+    end;
+    R.XRadius := 12;
+    R.YRadius := 12;
+  end;
+  R.Tag := I;
+  R.HitTest := True;
+  R.OnClick := RowClick;
+  R.OnMouseDown := RowMouseDown;
+  R.OnMouseUp := RowMouseUp;
+  R.OnMouseWheel := AnyMouseWheel;
+  R.Padding.Rect := TRectF.Create(PAD / 2, 0, PAD / 2, 0);
+  // (a table's line with no key and no values has the whole width)
+  if (FLeftW > 0) and not (FTable and (FItems[I].Key = '') and (Length(FItems[I].Glyphs) = 0) and
+    (FItems[I].Value = '') and (FItems[I].Value2 = '')) then
+  begin
+    // the controls' pictures (or the keys' names), in a column of the
+    // same width on every row
+    Icons := TLayout.Create(R);
+    Icons.Parent := R;
+    Icons.Align := TAlignLayout.Left;
+    Icons.Width := FLeftW;
+    Icons.HitTest := False;
+    if FItems[I].Key <> '' then
+    begin
+      KeyL := TLabel.Create(Icons);
+      KeyL.Parent := Icons;
+      KeyL.Align := TAlignLayout.Client;
+      KeyL.StyledSettings := KeyL.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
+      KeyL.TextSettings.Font.Size := FFontSize * 0.9;
+      KeyL.TextSettings.FontColor := Faded(FFore, $C0);
+      KeyL.TextSettings.WordWrap := False;
+      if FTable then
+      begin
+        // a table's first column: as its text, against the next column
+        KeyL.TextSettings.Font.Size := FFontSize;
+        if FItems[I].Color <> 0 then
+          KeyL.TextSettings.FontColor := FItems[I].Color
+        else if FItems[I].Dim then
+          KeyL.TextSettings.FontColor := Faded(FFore, $80)
+        else
+          KeyL.TextSettings.FontColor := FFore;
+        KeyL.TextSettings.HorzAlign := TTextAlign.Trailing;
+        KeyL.Margins.Right := PAD / 2;
+      end;
+      KeyL.Text := FItems[I].Key;
+      KeyL.HitTest := False;
+    end;
+    for K := 0 to High(FItems[I].Glyphs) do
+    begin
+      B := Bitmap(FItems[I].Glyphs[K]);
+      if B = nil then
+        Continue;
+      Img := TImage.Create(Icons);
+      Img.Parent := Icons;
+      Img.SetBounds(K * (FIcon + 4), (RowHeight - FIcon) / 2, FIcon, FIcon);
+      Img.WrapMode := TImageWrapMode.Fit;
+      Img.Bitmap.Assign(B);
+      Img.HitTest := False;
+    end;
+  end;
+  V := TLabel.Create(R);
+  V.Parent := R;
+  V.Align := TAlignLayout.Right;
+  V.Width := Max(FValW, FFontSize * 8);
+  // a button's value: only as wide as it is (the text has the rest)
+  if FTouch and not FTable then
+  begin
+    V.Width := TextW(FItems[I].Value, FFontSize * 0.9) + PAD;
+    V.TextSettings.WordWrap := False;
+  end;
+  // no value: the text has the row's whole width (the empty column cut
+  // short rows' text)
+  V.Visible := (FItems[I].Value <> '') or (FTable and (FItems[I].Value2 <> ''));
+  V.StyledSettings := V.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
+  V.TextSettings.Font.Size := FFontSize * 0.9;
+  V.TextSettings.FontColor := Faded(FFore, $C0);
+  if FItems[I].Color <> 0 then
+    V.TextSettings.FontColor := FItems[I].Color;
+  V.TextSettings.HorzAlign := TTextAlign.Trailing;
+  V.Text := FItems[I].Value;
+  V.HitTest := False;
+  L := TLabel.Create(R);
+  L.Parent := R;
+  L.Align := TAlignLayout.Client;
+  L.StyledSettings := L.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
+  L.TextSettings.Font.Size := FFontSize;
+  if FItems[I].Color <> 0 then
+    L.TextSettings.FontColor := FItems[I].Color
+  else if FItems[I].Dim then
+    L.TextSettings.FontColor := Faded(FFore, $80)
+  else
+    L.TextSettings.FontColor := FFore;
+  L.Text := FItems[I].Text;
+  L.HitTest := False;
+  // a button's text on one line: cut short at its end, never broken
+  // inside a word ("Skia4D / elphi", the phone, 2026-11-26)
+  if FTouch then
+  begin
+    L.TextSettings.WordWrap := False;
+    L.TextSettings.Trimming := TTextTrimming.Character;
+  end;
+  // a table's third column (placed below, once the box's width is known)
+  V2 := nil;
+  if FTable and V.Visible then
+  begin
+    V2 := TLabel.Create(R);
+    V2.Parent := R;
+    V2.StyledSettings := V2.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Size];
+    V2.TextSettings.Font.Size := FFontSize * 0.9;
+    V2.TextSettings.FontColor := Faded(FFore, $C0);
+    if FItems[I].Color <> 0 then
+      V2.TextSettings.FontColor := FItems[I].Color;
+    V2.TextSettings.WordWrap := False;
+    V2.Text := FItems[I].Value2;
+    V2.HitTest := False;
+  end;
+  // a table's columns (Show measured them)
+  if V2 <> nil then
+  begin
+    V2.TextSettings.Font.Size := FThirdSize;
+    L.Align := TAlignLayout.Left;
+    L.Width := FColText;
+    L.Position.X := FLeftW;
+    V.Align := TAlignLayout.Left;
+    V.Width := FColValue;
+    V.Position.X := FLeftW + FColText + 1;
+    // the value against the third column, a gap between them
+    V.TextSettings.HorzAlign := TTextAlign.Trailing;
+    V2.Align := TAlignLayout.Client;
+    V2.Margins.Left := PAD;
+    V2.TextSettings.HorzAlign := TTextAlign.Leading;
+  end;
+  FRows[I] := R;
+  FValues[I] := V;
+end;
+
+procedure TPadMenu.BuildRows(AFirst, ALast: Integer);
+var
+  I: Integer;
+  Made: Boolean;
+begin
+  AFirst := Max(AFirst, 0);
+  ALast := Min(ALast, High(FRows));
+  Made := False;
+  // the scroll box's position changes this causes make no more rows
+  FBuilding := True;
+  try
+    for I := AFirst to ALast do
+      if FRows[I] = nil then
+      begin
+        BuildRow(I);
+        Made := True;
+      end;
+  finally
+    FBuilding := False;
+  end;
+  if Made then
+    Paint;
+end;
+
+procedure TPadMenu.BuildVisible;
+var
+  Y, View: Single;
+begin
+  if (not FVirtual) or FBuilding or (Length(FRows) = 0) then
+    Exit;
+  Y := FScroll.ViewportPosition.Y;
+  // the first Show: the scroll box may not be laid out in the box yet
+  View := Max(FScroll.Height, RowStep * MAX_ROWS);
+  BuildRows(Floor(Y / RowStep) - MAX_ROWS, Ceil((Y + View) / RowStep) + MAX_ROWS);
+  if FSelected >= 0 then
+    BuildRows(FSelected - 1, FSelected + 1);
+end;
+
+procedure TPadMenu.ViewportChanged(Sender: TObject; const OldViewportPosition, NewViewportPosition: TPointF;
+  const ContentSizeChanged: Boolean);
+begin
+  BuildVisible;
 end;
 
 procedure TPadMenu.ShowText(const ATitle, AText: string; const AItems: TArray<TPadMenuItem>;
@@ -1194,7 +1334,10 @@ end;
 
 procedure TPadMenu.SetValue(AIndex: Integer; const AValue: string);
 begin
-  if (AIndex >= 0) and (AIndex <= High(FValues)) then
+  // kept for a long list's row not made yet (BuildRow)
+  if (AIndex >= 0) and (AIndex <= High(FItems)) then
+    FItems[AIndex].Value := AValue;
+  if (AIndex >= 0) and (AIndex <= High(FValues)) and (FValues[AIndex] <> nil) then
     FValues[AIndex].Text := AValue;
 end;
 
@@ -1351,7 +1494,10 @@ var
   I: Integer;
 begin
   for I := 0 to High(FRows) do
-    if I = FSelected then
+    // a long list's row not made yet (BuildRow paints it when it is)
+    if FRows[I] = nil then
+      Continue
+    else if I = FSelected then
       FRows[I].Fill.Color := FAccent
     // a touch menu's buttons stand out from the box (not its lines of
     // information)
@@ -1373,6 +1519,9 @@ begin
     FScroll.ViewportPosition := TPointF.Create(0, Top)
   else if Top + RowHeight > FScroll.ViewportPosition.Y + View then
     FScroll.ViewportPosition := TPointF.Create(0, Top + RowHeight - View);
+  // a long list: the rows now in view made (the position may not have
+  // changed, and then no ViewportChanged comes)
+  BuildVisible;
 end;
 
 procedure TPadMenu.RowClick(Sender: TObject);
@@ -1396,7 +1545,7 @@ begin
   // the tap on the left half of the row's value - its arrow back, the
   // value's first character - is a step down (zip 421; owner 12:15:
   // "pressing on the "<" icon should decrease the value")
-  Back := (FDownRow = I) and (I <= High(FValues)) and FValues[I].Visible and
+  Back := (FDownRow = I) and (I <= High(FValues)) and (FValues[I] <> nil) and FValues[I].Visible and
     (Copy(FValues[I].Text, 1, 1) = #$2039) and (FDownX >= FValues[I].Position.X) and
     (FDownX < FValues[I].Position.X + FValues[I].Width / 2);
   FDownRow := -1;

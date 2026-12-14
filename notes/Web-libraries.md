@@ -82,7 +82,9 @@ chooser may use the same words.
   cache when it is there (the web's blocks took 11 s to the first sound
   on a desktop with the copy already in); each call logged ("slice:
   <book> bytes A-B (N) of the audio - from the copy here / the web").
-- THE WEB'S OWN /slice (EpubUnum zip 544): a Cloudflare Worker beside the
+- THE WEB'S OWN /slice (EpubUnum zip 544; since zip 800 the Worker also
+  serves library.json and the books, the library's only way in - the cap,
+  "Costs, a cap and caching" below): a Cloudflare Worker beside the
   bucket (web/public-slice) answers `GET /slice?path=P&offset=N&length=L
   [&type=T]` as BookManager's /slice (section 5): P is the book's path in
   the list (its key in the bucket), a Range RELATIVE TO THE SLICE (206 +
@@ -130,16 +132,25 @@ is set up but the budget alerts.
   minimum TLS 1.2 untouched. NOT "Remove domain": that deletes the
   domain and its DNS record (connected again: Add, wait for Active - the
   page reloaded before Continue turns blue - TLS 1.2 set again; zip 467).
-  It does NOT stop the /slice Worker (it reads the bucket by its binding,
-  at its workers.dev address and the route public.libunum.com/slice*):
+  It does NOT stop the Worker (it reads the bucket by its binding, at its
+  workers.dev address and - since zip 800 - the route public.libunum.com/*,
+  WHICH MAY WELL STILL ANSWER with the custom domain disabled: try it):
   for everything off, also Workers & Pages > epubunum-public-slice >
   Settings > Domains & Routes - workers.dev off, the route removed (the
   Free plan's 100,000 requests a day cap it meanwhile; no reader under
   test uses it). Also the way to take everything down while a takedown
   is looked at.
-- A REAL CAP, LATER (web/public-slice/README.md already says it): the
-  Worker as the library's only way in (public access off) with a
-  Workers spending limit - a new address, so a release of every reader.
+- THE CAP (zip 800 - the owner 12:39 "we have a worker - that can cap?",
+  12:42 "y"): the Worker's route is the whole of public.libunum.com/*
+  and it serves library.json and the books as well as /slice - the SAME
+  ADDRESS, no reader changed (zip 798 had thought a new address and a
+  release each were needed). The Workers Free plan's 100,000 requests a
+  day caps the R2 reads (about 3 M a month at most, inside the free 10 M):
+  storage is then the whole bill. THE ROUTE MUST BE FAIL CLOSED (fail
+  open = past the limit straight to the bucket, uncapped). Past the limit
+  Public answers error 1027 until midnight UTC; about 50 GB a day.
+  web/public-slice/README.md has the deploy and the check that the
+  Worker, not the bucket, answers.
 - CACHING - NOT NOW (nothing to save inside the free 10 M reads), and
   limited: .epub is not among Cloudflare's default cached extensions and
   JSON is never cached by default, so every read is an R2 read today;

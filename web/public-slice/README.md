@@ -10,12 +10,36 @@ reader (no app-own server there without native code) and a web reader on LG
 and Samsung TVs (notes/OtherPlatforms.md 6a). The Apple TV and the Delphi
 reader need no change: they keep their own ways.
 
+SINCE ZIP 800 THE WORKER IS THE LIBRARY'S ONLY WAY IN (the owner 2026-12-14
+12:39: "we have a worker - that can cap?"): its route is the whole of
+`public.libunum.com/*`, and besides `/slice` it serves `library.json` and the
+books as the bucket's custom domain did (below). Every read then goes through
+the Worker, and the Workers FREE plan's 100,000 requests a day (the account's,
+reset at midnight UTC) is a HARD CAP on the R2 reads - about 3 M a month at
+most, inside R2's free 10 M - with no change to any reader (the same address).
+The route MUST be FAIL CLOSED: past the limit, "fail open" lets requests by to
+the bucket as if there were no Worker (uncapped); "fail closed" answers
+Cloudflare's error 1027 until midnight UTC. 100,000 requests of 512 KiB is
+about 50 GB a day (War and Peace downloaded whole about 27 times). Workers Paid
+($5 a month) has no daily limit and a real spending limit, if it gets tight.
+
 | File | What it is |
 |---|---|
 | `src/index.js` | the Worker |
 | `wrangler.toml` | its name, the bucket's binding, the route |
 
 ## What it answers
+
+    GET  /library.json        GET  /<name>.epub        (HEAD too; since zip 800)
+
+- The object, as the bucket's custom domain gave it: ONE `Range:` header
+  (`a-b`, `a-`, `-n`) = 206 and `Content-Range: bytes a-b/SIZE` (a last byte
+  past the end means the end), none = 200 and all of it; 416 for a range
+  starting past the end; `ETag`, `Last-Modified`, and the `Content-Type` and
+  `Cache-Control` the upload gave (tools/r2_upload.py: application/epub+zip;
+  library.json application/json, no-cache). Anything else - the root, any
+  other name - 404: no listing, no other key. One R2 read a request (two or
+  three only for a range past the end).
 
     GET  /slice?path=P&offset=N&length=L[&type=T]
     HEAD /slice?...
@@ -70,6 +94,25 @@ Or in the dashboard: Workers & Pages > Create a Worker (any name, e.g.
 its Settings: a binding, R2 bucket, name `LIBRARY`, bucket
 `librivox-library`; a route `public.libunum.com/slice*` (or keep its
 workers.dev address).
+
+## Zip 800's deploy (the Mac, in the folder with these files)
+
+    npx wrangler deploy
+
+It should list the route `public.libunum.com/*` (and drop `/slice*`). Then in
+the dashboard: Workers & Pages > epubunum-public-slice > Settings > Domains &
+Routes > the route `public.libunum.com/*` > FAIL CLOSED. Then:
+
+    curl -sI https://public.libunum.com/library.json
+    curl -s -r 0-3 https://public.libunum.com/war-and-peace.epub -o - | xxd
+
+The first: 200 and `access-control-expose-headers: Content-Range,
+Content-Length, Accept-Ranges, ETag` - THE WORKER ANSWERED (the bucket's own
+answer has no such header; without it the route is not in front of the bucket
+and nothing is capped). The second: `50 4b 03 04`. Then a reader: Public's
+books listed, one played. To go back: the route `public.libunum.com/slice*`
+again (git's wrangler.toml before zip 800) and deploy - the bucket's custom
+domain answers the rest as before.
 
 ## Trying it
 
