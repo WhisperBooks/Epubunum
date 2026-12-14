@@ -79,3 +79,27 @@ demos/common/uVersion.pas.
   files (seen here by accident) - one at a time.
 - TO SEE: Ctrl+C in a run, the .part files left, the run again - they
   go on; the "coming" line.
+
+## Zip 793 (on top of zip 792): notes/supporter-packs.md - how EpubUnum pays its way
+
+NO PACKAGE REBUILD (notes only). No .dproj. Files:
+notes/supporter-packs.md (new), README.md, CLAUDE.md, archive/CLAUDE.027,
+archive/INDEX.md, demos/common/uVersion.pas.
+- Written in ReaderWebOS's session (2026-12-13 21:38 - 22:51), the owner
+  22:51: "Write this up as supporter-packs.md in Epubunum's notes
+  folder". Zip 792's section moved to archive/CLAUDE.027.
+- THE MODEL (his, 22:43): supporter status "with bonuses such as a
+  Discord and help with setting up your Private server. The public
+  server is really only there so that there's some content on day-zero";
+  Steam supporter DLCs that give "nothing other than a badge" (22:47) -
+  Steam the desktop readers' store (22:50). The note: the status on the
+  link-site account, set by any route (Steam DLC, Apple / Google tips,
+  Stripe or Patreon on the website - the TVs' route: LG has no billing
+  of its own); the public library's cost on R2 / Workers (25 GB: pennies;
+  5000 listeners at once round the clock: about $100 a month, the
+  request size and caching the levers); break-even (a couple of dozen
+  supporters at GBP 5); Valve's, Apple's, LG's rules as read; what was
+  NOT read (Apple 3.1.3, Google Play, Valve on achievements, Cloudflare's
+  terms at volume, Samsung Checkout, the TV stores' fees).
+- NOTHING BUILT. The link site's supporter flag is Link-protocol.md's
+  first, when it comes.

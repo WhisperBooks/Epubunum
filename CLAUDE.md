@@ -557,7 +557,60 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
-## PublicRead - where it stands (2026-12-13 18:40, the handover of its session) - READ THIS FIRST FOR PublicRead
+## PublicRead - where it stands (2026-12-14 10:35, the handover refreshed: the books are built, THE UPLOAD TO R2 IS NEXT) - READ THIS FIRST FOR PublicRead
+
+THE NEXT SESSION'S WORK (the owner 2026-12-14 10:28 - 10:35): "In just
+over an hour Builder will have finished this batch. They then need
+uploading to R2"; "refresh the handover - I'll get this done in another
+session as I won't be able to use the dashboard for upload".
+- WHAT THERE IS: E:\Gut on his Windows machine - PublicRead --popular
+  --download's folder (180 files, the .m4b files 24155 MB) and
+  E:\Gut\output, the read-along books EpubBuilder built from
+  E:\Gut\PublicRead-queue.json: 54 jobs = 52 titles (The Forsyte Saga
+  three), 46 done by 10:13 (model ggml-large-v3-turbo; 2 min 36 s for
+  Alice to 58 min 55 s for War and Peace), the last 8 running. Each is
+  "<title> (Gutenberg N).epub", about the size of its audio.
+- WHAT GOES UP: 50 TITLES IN 52 JOBS - the owner LEAVES OUT Anna
+  Karenina (10:16; the Dutch recording, Gutenberg 13214) and All Quiet on
+  the Western Front (10:24; Gutenberg 75011: Remarque died 1970, the
+  translator A. W. Wheen 1971 - free in the US since 2025, protected in
+  the UK / EU to the end of 2040 / 2041). TOLD, NOT ANSWERED:
+  Winnie-the-Pooh (67098) - Milne died 1956 (UK / EU to the end of 2026),
+  E. H. Shepard 1976 (his pictures to the end of 2046; the EPUB fetched
+  is Gutenberg's WITH images - whether it has them NOT LOOKED AT; a
+  no-images EPUB offered); Heidi (1448) - the translator Marion Edwards'
+  dates not found; Monte Cristo (1184) - no translator named in the
+  record. The other translations (Hapgood d. 1928, Garnett d. 1946, the
+  Maudes d. 1938 / 1939) are past life + 70. NOT A LAWYER'S CLEARANCE:
+  the catalogue's dates and the general rules.
+- WHERE: the public library's R2 bucket and its list -
+  notes/Web-libraries.md (the bucket librivox-library, library.json,
+  what a reader asks, the /slice Worker under web/public-slice) and the
+  archive's zips 466 - 468; READ THEM FIRST, and ASK what he used to put
+  the first books there. NOT DECIDED / NOT LOOKED AT HERE: the tool (the
+  dashboard is out - "I won't be able to use the dashboard"; rclone,
+  wrangler or the S3 API were named, none tried), the keys' names in the
+  bucket, how library.json gets the 50 (title, author, language, size,
+  "downloadable" / "streamable" - PublicRead-results.json and
+  TheLittleRead.json have the facts), whether PublicRead should write
+  that list. His upload is 110 Mbps: 23 GB in about half an hour.
+- THE COST (10:28 "I imagine the cost here is trivial"; 10:33 "Anything
+  under 10GBP is nothing to worry about"): R2 $0.015 a GB-month, 10 GB
+  free, no egress charge - about $0.20 - $0.35 a month for 23 GB; "for
+  the next few months myself and a tester or two will be the only users".
+  notes/supporter-packs.md (zip 793) has the cost at volume.
+- A TAKEDOWN PAGE (the owner 10:24: "something similar to a DMCA takedown
+  page for any problem titles that slip thru") - told: worth having as
+  the backstop, but no safe harbour for books he chooses and publishes
+  himself (the DMCA's is for users' uploads, and is US law). NOT BUILT:
+  a page on www.epubunum.com, and a way to take a title out (the
+  bucket's object and its line in library.json).
+- PUSHED: 778 - 790 as 097a921, 791 - 792 as 998feaf (2026-12-13 20:18),
+  793 (notes/supporter-packs.md, written in ReaderWebOS's session) as
+  43ff45a; the clone here was reset to 43ff45a before this zip.
+
+THE SESSION AS IT WAS HANDED OVER ON 2026-12-13 18:40 (still true but
+where the block above says otherwise):
 
 ONE SESSION, 2026-12-13 (16:00 - 18:40, three contexts): zips 778 - 790,
 all here, nothing in the other repositories. The clone here was
@@ -594,11 +647,13 @@ The readers' state is the section below (session 33's, with what zips
 - EpubBuilder (788 - 789): uBuilder.LoadQueue takes a relative name from
   the queue file's folder (QueueFilePath), a bare model name from the
   models folder, and gives a job with no model the window's.
-- WHAT THE OWNER HAS BUILT AND RUN: 778 - 781 (his output quoted: 778's
-  numbers bug, 780's hints, 781's "invalid"). NOT KNOWN: 782 - 789 -
-  none was reported wrong, none was said to be right ("next" was not
-  said; each message asked for the next thing). uBuilder's change (788 -
-  789) has met NO compiler at all.
+- WHAT THE OWNER HAS BUILT AND RUN: ALL OF IT. 778 - 781 (his output
+  quoted); 791 (19:48: "Fetching 180 file(s) into e:\gut, 4 at once",
+  4 - 13 MB/s a file); the queue he sent 2026-12-14 10:13 shows 786 -
+  789 at work in Delphi - PublicRead's files and queue, EpubBuilder's
+  LoadQueue (the files found, the window's model given), 46 books built.
+  792 (the .part gone on with) was pushed; whether a Ctrl+C was tried is
+  not known.
 - HOW IT WAS CHECKED HERE (not in the repository; a new session makes it
   again): Free Pascal 3.2.2 (apt: fp-compiler, fp-units-rtl / fcl / net /
   base), `fpc -Mdelphiunicode`, with STAND-IN units for System.JSON
@@ -615,7 +670,8 @@ The readers' state is the section below (session 33's, with what zips
      the zips put it in demos/PublicRead;
   2. a LANGUAGE for --popular / --winner: every language competes alike,
      so --popular's Anna Karenina is the DUTCH recording (the English is
-     only in eight parts);
+     only in eight parts) - he dropped the title by hand (2026-12-14);
+     an English-only (or named-language) rule OFFERED twice;
   3. a PROBABLE text for the 44 finished recordings that name no
      Gutenberg text (781);
   4. --winner's rules that are mine: votes count recordings; a work's
@@ -625,16 +681,18 @@ The readers' state is the section below (session 33's, with what zips
   6. Project Gutenberg asks programs not to crawl its pages: PublicRead
      asks one catalogue record a text, and --download one EPUB a text -
      a mirror or the catalogue feed if that grows.
-- TO SEE (nothing of it reported yet):
+- TO SEE (SEEN on Windows 2026-12-13 / 14 but the last step - the folder
+  copied to the Mac and loaded there, NOT REPORTED; the queue file he
+  sent has WHOLE E:\Gut paths, as KNOWN below says it will after a job):
     C:\src\epubunum\demos\PublicRead\Win64\Debug\PublicRead.exe C:\src\epubunum\notes\TheLittleRead.json --popular --only christmas --download E:\PublicRead
   "fetched epub 626 KB", "fetched m4b 89 MB", "1 job(s) for EpubBuilder";
   E:\PublicRead\PublicRead-queue.json loaded in EpubBuilder (Load...):
   "1 job(s) name their files without a whole path", "name no model:
   given ..."; the book built into E:\PublicRead\output; then the folder
   copied to the Mac and the same there.
-- NOT RUN ANYWHERE: --download for a book that is a SET (Les Miserables,
-  War and Peace: one job, several recordings' files; The Forsyte Saga:
-  three texts, three jobs); --download with --winner; two items' .m4b
+- A SET THROUGH --download RAN RIGHT (his queue): Les Miserables one job
+  of ten files, War and Peace one of eight in the volumes' order, The
+  Forsyte Saga three jobs. NOT RUN ANYWHERE: --download with --winner; two items' .m4b
   files of one name in the one folder (not looked for among the 100).
 - KNOWN: EpubBuilder saves the queue file again after each job WITH
   WHOLE PATHS - a folder moved after that carries the first machine's
@@ -705,10 +763,13 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 
 ## Next, in this order
 
-0 p. PUBLICREAD (2026-12-13; "PublicRead - where it stands" above): WHAT
-   THE OWNER SENDS FIRST - the console's lines, the queue as EpubBuilder
-   loaded it, the build's log. Then his open six (the language first:
-   it changes what is downloaded). SAID FOR LATER: "This will very
+0 p. PUBLICREAD - THE UPLOAD TO R2 (the owner 2026-12-14 10:35: "I'll
+   get this done in another session"; "PublicRead - where it stands"
+   above has what, which 50 and where): read notes/Web-libraries.md and
+   the archive's zips 466 - 468, ASK how the first books went up and
+   whether Winnie-the-Pooh goes, then the tool and library.json. After
+   it: the takedown page; his open six (the language first: it changes
+   what is downloaded). SAID FOR LATER: "This will very
    likely change but this is a good starting point" (16:20); "the
    recording may not be the best but we can work that out later"
    (18:07); the vetting and the law of each book before anything is
@@ -1377,28 +1438,30 @@ BUILT AND RUN BY THE OWNER 19:48: "Fetching 180 file(s) into e:\gut, 4
 at once - the .m4b files are 24155 MB", 4 - 13 MB/s a file: moved to
 archive/CLAUDE.027 in zip 792.)
 
-## Zip 793 (on top of zip 792): notes/supporter-packs.md - how EpubUnum pays its way
+(Zip 793 - notes/supporter-packs.md, how EpubUnum pays its way (written
+in ReaderWebOS's session; the supporter status, the public library's
+cost on R2 / Workers; NOTHING BUILT): moved to archive/CLAUDE.027 in zip
+794.)
 
-NO PACKAGE REBUILD (notes only). No .dproj. Files:
-notes/supporter-packs.md (new), README.md, CLAUDE.md, archive/CLAUDE.027,
-archive/INDEX.md, demos/common/uVersion.pas.
-- Written in ReaderWebOS's session (2026-12-13 21:38 - 22:51), the owner
-  22:51: "Write this up as supporter-packs.md in Epubunum's notes
-  folder". Zip 792's section moved to archive/CLAUDE.027.
-- THE MODEL (his, 22:43): supporter status "with bonuses such as a
-  Discord and help with setting up your Private server. The public
-  server is really only there so that there's some content on day-zero";
-  Steam supporter DLCs that give "nothing other than a badge" (22:47) -
-  Steam the desktop readers' store (22:50). The note: the status on the
-  link-site account, set by any route (Steam DLC, Apple / Google tips,
-  Stripe or Patreon on the website - the TVs' route: LG has no billing
-  of its own); the public library's cost on R2 / Workers (25 GB: pennies;
-  5000 listeners at once round the clock: about $100 a month, the
-  request size and caching the levers); break-even (a couple of dozen
-  supporters at GBP 5); Valve's, Apple's, LG's rules as read; what was
-  NOT read (Apple 3.1.3, Google Play, Valve on achievements, Cloudflare's
-  terms at volume, Samsung Checkout, the TV stores' fees).
-- NOTHING BUILT. The link site's supporter flag is Link-protocol.md's
-  first, when it comes.
+## Zip 794 (on top of zip 793 = 43ff45a): PublicRead's handover refreshed - the upload to R2 is next
 
-Last number used: 793
+NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner 2026-12-14 10:35: "OH, refresh the handover - I'll get this
+  done in another session as I won't be able to use the dashboard for
+  upload".
+- "PublicRead - where it stands" has a new first block (the books built,
+  the 50 that go up and why two do not, where, the cost, the takedown
+  page, what is pushed), its "built and run", "to see" and "not run"
+  lines put right; "Next" 0 p is the upload.
+- SINCE 792, ASKED AND ANSWERED (2026-12-13 20:15 - 2026-12-14 10:33; no
+  zip): where the extra book information comes from (Open Library - the
+  weak one; none of it goes into the EPUBs or the queue); which titles
+  of his queue are not English (Anna Karenina alone; six are English
+  translations); the translations' rights (Project Gutenberg's catalogue
+  records' dates); R2's price (Cloudflare's pages) and the upload's time.
+- NOT DONE HERE: nothing uploaded, no tool chosen, library.json not
+  touched; the list still in two places (notes/ and demos/PublicRead).
+
+Last number used: 794
