@@ -710,8 +710,11 @@ type
     FAudioFolder: string;
     { Archive path of the audio file in the player, '' when none. }
     FAudioPath: string;
-    { The clip highlighted, -1 when none. }
+    { The clip highlighted, -1 when none; -2 just after StartClip, until the
+      timer hears the sound there (then FStartClip is the clip started). }
     FClip: Integer;
+    { The clip StartClip began, while FClip is -2 (zip 808). }
+    FStartClip: Integer;
     { The audio is playing. }
     FPlaying: Boolean;
     { The screen is kept on (it plays) - see uInhibit. }
@@ -1651,6 +1654,9 @@ type
     function ChapterOfWord(AWord: Integer): Integer;
     { Shows chapter AChapter and moves the audio to its first clip. }
     procedure GoChapter(AChapter: Integer);
+    { The clip lit: FClip, or the clip just started while the timer has not
+      heard it yet (zip 808); below 0 = none. }
+    function LitClip: Integer;
     { The word being read or shown: the clip's first word, else the shown
       document's first word; -1 without a book. }
     function CurrentWord: Integer;
@@ -6591,12 +6597,12 @@ begin
     begin
       P := UnitStartOf(P - 1, UNIT_PARAGRAPH);
       C := ClipFromWord(P);
-      if (C >= 0) and ((FClip < 0) or (C < FClip)) then
+      if (C >= 0) and ((LitClip < 0) or (C < LitClip)) then
         Break;
       C := -1;
     end;
   end;
-  if (C < 0) or (C = FClip) then
+  if (C < 0) or (C = LitClip) then
     Exit;
   if AStep < 0 then
     Key := 'Up - the paragraph before'
@@ -15415,17 +15421,33 @@ begin
       Break;
 end;
 
+function TfrmMain.LitClip: Integer;
+begin
+  Result := FClip;
+  // just started (StartClip): the clip asked for, not "none" - the timer
+  // lights it at its next tick (100 ms), and a held Down's next press comes
+  // within 50 ms (zip 808 - the Shield went back to document 14's first
+  // paragraph and round two clips while Down was held)
+  if (Result = -2) and FPlaying then
+    Result := FStartClip;
+end;
+
 function TfrmMain.CurrentWord: Integer;
 var
   B: TEpubBook;
+  K: Integer;
 begin
   Result := -1;
   B := EpubUnum1.Book;
   if B = nil then
     Exit;
-  if (FClip >= 0) and (FClip <= High(FClipFirst)) and (FClipFirst[FClip] >= 0) and
-    (B.Clips[FClip].Document = View1.Document) then
-    Result := FClipFirst[FClip]
+  // the clip just started counts even before its document is shown (the
+  // timer shows it at its tick): a held Down across a document's end went
+  // back to the shown one's start
+  K := LitClip;
+  if (K >= 0) and (K <= High(FClipFirst)) and (FClipFirst[K] >= 0) and
+    ((B.Clips[K].Document = View1.Document) or (K <> FClip)) then
+    Result := FClipFirst[K]
   else if (View1.Document >= 0) and (View1.Document <= High(B.Documents)) then
     Result := B.Documents[View1.Document].FirstWord;
 end;
@@ -16209,6 +16231,7 @@ begin
     end;
   end;
   FPlaying := True;
+  FStartClip := AClip;
   FClip := -2;   // the timer highlights the clip it finds
   // soon: then it waits for the next clip (zip 777)
   tmPlay.Interval := PLAY_TICK_MS;
@@ -18116,7 +18139,7 @@ end;
 
 function TfrmMain.BedClipNow: Integer;
 begin
-  Result := FClip;
+  Result := LitClip;
   if Result < 0 then
     Result := FSeekClip;
 end;

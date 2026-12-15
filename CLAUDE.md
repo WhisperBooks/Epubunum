@@ -1598,4 +1598,34 @@ demos/common/uVersion.pas.
 - SEEN HERE: r2_upload.py parsed (python3 -m ast); not run (the books are
   on his machine). ASCII only.
 
-Last number used: 807
+## Zip 808 (on top of zip 807): a held Down on a remote went back and round two clips
+
+NO PACKAGE REBUILD (EpubReader only). No .dproj. Files:
+demos/EpubReader/src/uMain.pas, CLAUDE.md, demos/common/uVersion.pas.
+- THE LOG (Shield, 0.0.804, 2026-12-15 19:16, Children of the Fleet,
+  document 14): Down pressed one at a time went on (46716 -> 46747 ->
+  46757); HELD, the remote repeats every ~50 ms and the reading went BACK
+  to clip 46517 (17779 s, 84 s earlier) and then round 46517 -> 46517 ->
+  46524 -> 46517 ... until Down was let go. Again after Play (19:17:47).
+- THE CAUSE: StartClip sets FClip := -2 until tmPlayTimer (100 ms) hears
+  the sound and lights the clip. A press inside that time found no clip
+  in CurrentWord, which then gives the DOCUMENT'S FIRST WORD - so "the
+  next paragraph" was document 14's second one (46517) every time; the
+  "C = FClip" guard did not stop the same clip starting again (-2).
+- THE FIX: FStartClip (the clip StartClip began) and LitClip - FClip, or
+  FStartClip while FClip is -2 and playing. CurrentWord, TvMoveText's
+  Up / Down and BedClipNow (a Bedtime mark in that 100 ms was "none") use
+  it. The clip just started counts in CurrentWord even before the timer
+  shows its document (a held Down past a document's end would otherwise
+  go back to the shown document's start). A held Down now goes a
+  paragraph per repeat (about 20 a second).
+- NOT KNOWN UNTIL IT RUNS: whether the player's position right after a
+  seek can still read the clip before for one tick on the Shield (the log
+  shows the new place at the first tick - 17779.010 s - so it seems not);
+  if a held Down still stutters, that is where to look. Whether 20
+  paragraphs a second while held is wanted, or the repeats should be
+  slowed - the owner's choice.
+- SEEN HERE: tools/pasdoc_check.py and tools/project_check.py. Not
+  compiled (no Delphi). ASCII only.
+
+Last number used: 808
