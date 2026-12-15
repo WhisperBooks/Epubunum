@@ -312,6 +312,11 @@ copies it too (made executable). Keep it LF and executable in git.
 - `notes/Windows-on-Arm.md` - Windows on Arm (Delphi's Arm64EC): what is
   known, the risks, and the tests, with `notes/Arm64ECProbe.dpr` (compiler
   symbols, Vulkan, CUDA, which DLLs load).
+- `notes/public-library-checks.md` - what was wrong in the public
+  library's recordings (War and Peace, Pride and Prejudice, Bleak House),
+  the length checks, the checks offered.
+- `notes/drama-and-lines.md` - drama groups' recordings and learning
+  lines: the owner's idea, and what TWhisper 35 - 38 built for it.
 - `notes/broken-lines.md` - a book broken into short lines on the TV:
   its source's newlines (white space, not <br/>s) kept by ReaderWebOS;
   the fix there (collapse white space as lib/Epub.Layout.pas does).

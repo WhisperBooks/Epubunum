@@ -150,7 +150,14 @@ is set up but the budget alerts.
   open = past the limit straight to the bucket, uncapped). Past the limit
   Public answers error 1027 until midnight UTC; about 50 GB a day.
   web/public-slice/README.md has the deploy and the check that the
-  Worker, not the bucket, answers.
+  Worker, not the bucket, answers. DEPLOYED AND CHECKED (the owner,
+  2026-12-14 afternoon, zip 800 applied on the Mac first - the first
+  deploy carried the old /slice* route): wrangler lists the route
+  public.libunum.com/*; the dashboard's Edit route shows it FAIL CLOSED
+  (the default; Cancel, never Save, on a stale page); workers.dev off;
+  curl -I shows "access-control-expose-headers: ... ETag" (only the
+  Worker sends it) and a range read of a book gives 504b 0304 (a ZIP's
+  first bytes).
 - CACHING - NOT NOW (nothing to save inside the free 10 M reads), and
   limited: .epub is not among Cloudflare's default cached extensions and
   JSON is never cached by default, so every read is an R2 read today;

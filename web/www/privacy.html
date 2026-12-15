@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>epubunum - privacy</title>
+<meta name="description" content="What epubunum's programs and apps keep, what they send, and to whom.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2316263f'/%3E%3Crect x='6' y='9' width='20' height='4' rx='2' fill='%23c9d3e3'/%3E%3Crect x='6' y='15' width='12' height='4' rx='2' fill='%23f0c84b'/%3E%3Crect x='20' y='15' width='6' height='4' rx='2' fill='%23c9d3e3'/%3E%3Crect x='6' y='21' width='16' height='4' rx='2' fill='%23c9d3e3'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #16263f;        /* the deep blue of the field and of the text */
+    --ink-soft: #46566f;   /* secondary text on paper */
+    --paper: #f3f5f1;      /* the page's ground: a cool, faintly green white */
+    --sheet: #fdfdfb;      /* the book page in the hero */
+    --marker: #f0c84b;     /* the highlight: the yellow the programs use */
+    --mist: #c9d3e3;       /* text on the blue field */
+    --rule: #d5dad2;       /* hairlines on paper */
+    --book: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--ui);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--marker); outline-offset: 3px; }
+  .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+
+  /* ---- the field: name, what it is, and the thing itself ---- */
+  .field { background: var(--ink); color: var(--mist); }
+  .masthead { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1.5rem 0; }
+  .name { font-family: var(--book); font-size: 1.5rem; color: #fff; letter-spacing: 0.01em; text-decoration: none; }
+  .masthead nav a { margin-left: 1.5rem; font-size: 0.95rem; white-space: nowrap; }
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3.5rem; align-items: center;
+          padding: 3rem 0 5rem; }
+  .hero h1 {
+    font-family: var(--book); font-weight: 400; color: #fff;
+    font-size: clamp(2.6rem, 5.4vw, 4.4rem); line-height: 1.04; letter-spacing: -0.015em;
+    margin: 0 0 1.5rem;
+  }
+  .hero p { max-width: 34rem; margin: 0 0 1rem; }
+  .hero .status { color: #fff; }
+
+  /* the book page: the words light one after another, as in the reader */
+  .sheet {
+    background: var(--sheet); color: var(--ink);
+    border-radius: 4px; padding: 2.5rem 2.75rem 1.5rem;
+    box-shadow: 0 1.5rem 3rem rgba(4, 12, 28, 0.45);
+  }
+  .sheet h2 { font-family: var(--book); font-weight: 400; font-style: italic; font-size: 1.1rem; margin: 0 0 1.25rem;
+              color: var(--ink-soft); }
+  .passage { font-family: var(--book); font-size: clamp(1.15rem, 1.7vw, 1.4rem); line-height: 1.75; margin: 0; }
+  .passage span { border-radius: 3px; padding: 0.08em 0.12em; margin: 0 -0.12em; }
+  .passage span.now { background: var(--marker); }
+  .player { display: flex; align-items: center; gap: 1rem; margin-top: 1.5rem; padding-top: 1rem;
+            border-top: 1px solid var(--rule); font-size: 0.9rem; color: var(--ink-soft); }
+  .player button {
+    font: inherit; color: var(--ink); background: none; cursor: pointer;
+    border: 1px solid var(--ink); border-radius: 999px; padding: 0.3rem 1rem; min-width: 5.5rem;
+  }
+  .player button:hover { background: var(--ink); color: #fff; }
+
+  /* ---- paper: the rest ---- */
+  section { padding: 4.5rem 0; }
+  section + section { border-top: 1px solid var(--rule); }
+  h2.head { font-family: var(--book); font-weight: 400; font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.15;
+            margin: 0 0 2rem; letter-spacing: -0.01em; }
+  .lede { max-width: 40rem; color: var(--ink-soft); margin: -1rem 0 2.5rem; }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+           gap: 2.5rem; counter-reset: step; }
+  .steps li { counter-increment: step; }
+  .steps li::before { content: counter(step); display: block; font-family: var(--book); font-size: 3rem; line-height: 1;
+                      color: var(--ink); margin-bottom: 0.75rem; }
+  .steps h3, .programs h3 { font-size: 1.1rem; margin: 0 0 0.4rem; }
+  .steps p, .programs p { margin: 0; color: var(--ink-soft); }
+
+  .programs { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: 2.5rem; row-gap: 0; margin: 0; }
+  .programs dt, .programs dd { padding: 1.25rem 0; border-top: 1px solid var(--rule); margin: 0; }
+  .programs dt { font-family: var(--book); font-size: 1.35rem; }
+  .programs dd { color: var(--ink-soft); max-width: 40rem; }
+
+  table { border-collapse: collapse; width: 100%; max-width: 44rem; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; color: var(--ink-soft); padding-bottom: 1rem; max-width: 40rem; }
+  th, td { text-align: left; padding: 0.7rem 0; border-top: 1px solid var(--rule); font-weight: 400; }
+  thead th { border-top: 0; color: var(--ink-soft); font-size: 0.95rem; }
+  td.time, th.time { text-align: right; white-space: nowrap; }
+  tbody tr:first-child td { font-weight: 600; }
+  .after { max-width: 40rem; color: var(--ink-soft); margin-top: 1.5rem; }
+
+  .promises { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 3.5rem; margin: 0; padding: 0;
+              list-style: none; max-width: 56rem; }
+  .promises strong { display: block; margin-bottom: 0.25rem; }
+  .promises li { color: var(--ink-soft); }
+  .promises li strong { color: var(--ink); }
+
+  footer { background: var(--ink); color: var(--mist); padding: 2.5rem 0; font-size: 0.95rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; }
+  footer a { margin-right: 1.5rem; }
+
+  @media (max-width: 52rem) {
+    .hero { grid-template-columns: 1fr; gap: 2.5rem; padding: 1.5rem 0 3.5rem; }
+    .steps { grid-template-columns: 1fr; gap: 2rem; }
+    .programs { grid-template-columns: 1fr; }
+    .programs dd { border-top: 0; padding-top: 0; }
+    .promises { grid-template-columns: 1fr; }
+    .sheet { padding: 1.75rem 1.5rem 1.25rem; }
+    section { padding: 3.25rem 0; }
+    .masthead nav { display: none; }
+  }
+  /* ---- the policy: one column of text on paper ---- */
+  .policy { max-width: 44rem; }
+  .field .policy { margin: 0 auto; padding: 0 1.5rem; }
+  .policy h1 { font-family: var(--book); font-weight: 400; color: #fff; font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+               line-height: 1.1; margin: 0; padding: 2rem 0 3rem; }
+  .policy h2 { font-family: var(--book); font-weight: 400; font-size: 1.5rem; margin: 2.5rem 0 0.75rem; }
+  .policy p, .policy li { color: var(--ink); }
+  .policy ul { padding-left: 1.25rem; }
+  .policy li { margin-bottom: 0.4rem; }
+  .policy .updated { color: var(--ink-soft); }
+</style>
+</head>
+<body>
+
+<div class="field">
+  <div class="wrap">
+    <header class="masthead">
+      <a class="name" href="/">epubunum</a>
+    </header>
+    <div class="policy">
+      <h1>Privacy</h1>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section>
+    <div class="wrap policy">
+      <p class="updated">Last updated 15 December 2026.</p>
+
+      <p>This page covers epubunum's reading apps (including the app for LG TVs), BookManager, EpubBuilder and
+        the epubunum websites. In short: <strong>we do not collect personal information, show adverts, track
+        you or sell anything about you.</strong> What the apps keep, they keep on your own device.</p>
+
+      <h2>What stays on your device</h2>
+      <p>The reading apps keep, on the device you read on: their settings (theme, text size, library order and
+        so on), where you are in each book and when you last opened it, bookmarks, a list of the books each of
+        your libraries offers with their titles and small copies of their covers, and the pairing with each of
+        your Private Servers. None of it is sent to us. It stays on the device until you remove the app;
+        some TVs keep an app's data after it is removed and give it back if the app is installed again.</p>
+
+      <h2>Your Private Server</h2>
+      <p>A Private Server (BookManager) is a program you run yourself, on a computer or a small device on your
+        home network. The reading app talks to it directly, on your network, to list and stream your own books.
+        Pairing gives the app a key that only your server and that app know. Nothing about your books or your
+        reading passes through us.</p>
+
+      <h2>The Public library</h2>
+      <p>The Public library offers free, public-domain books. When you browse or read it, your device asks
+        our book server for the list and for the parts of each book it needs, as any website visit does. That
+        server is run on Cloudflare, which receives your device's internet address with each request, as part
+        of delivering it. We use only totals (how many requests) to keep the service running and within its
+        costs; we do not try to identify you from them. Cloudflare's own handling is described in
+        <a href="https://www.cloudflare.com/privacypolicy/">its privacy policy</a>.</p>
+
+      <h2>The link site (optional)</h2>
+      <p>For devices without a screen or keyboard, <a href="https://link.epubunum.com">link.epubunum.com</a>
+        lets you pair your own devices through an account. You sign in with an e-mail address and a link sent
+        to it; we keep only a salted hash of the address, not the address itself. Each device is known by a
+        random id it makes for itself. No computer name, user name or network address is kept, and every key,
+        code and sign-in link is stored as a hash and works once, for a short time.</p>
+
+      <h2>The leaderboard (optional)</h2>
+      <p>EpubBuilder can send benchmark results to <a href="https://leaderboard.epubunum.com">leaderboard.epubunum.com</a>
+        if you choose to. A machine is known by a random id the program makes and the name you give it; no
+        computer name, user name or network address is kept.</p>
+
+      <h2>Logs</h2>
+      <p>The apps write logs to help find faults. They stay on your device unless you choose to send one to
+        us yourself.</p>
+
+      <h2>App stores and platforms</h2>
+      <p>If you get an app from a store (LG's, Apple's, Google's, Steam and others), that store handles your
+        purchase or download, your account with it and its own analytics, under its own privacy policy.</p>
+
+      <h2>Children</h2>
+      <p>The apps collect no personal information from anyone, children included.</p>
+
+      <h2>Changes and contact</h2>
+      <p>If this changes, this page will say so, with a new date at the top. Questions: <a href="mailto:support@epubunum.com">support@epubunum.com</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>epubunum</span>
+    <span>
+      <a href="/privacy.html">Privacy</a>
+      <a href="https://leaderboard.epubunum.com">Leaderboard</a>
+      <a href="https://github.com/WhisperBooks/Epubunum">GitHub</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

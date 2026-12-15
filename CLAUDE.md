@@ -567,6 +567,11 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
 
 ## PublicRead - where it stands (2026-12-14 12:42: THE 51 BOOKS ARE ON R2 AND LISTED; the Worker as the cap - zip 800) - READ THIS FIRST FOR PublicRead
 
+2026-12-15 (ZIP 807): library.json HAS 44 BOOKS - the 8 whose sound
+carries a picture track are out (the LG TV never plays them) and held
+back in r2_upload.py's LEFT_OUT until built with the sound only; zip
+807's section has the fix and the long-chapter files.
+
 UPLOADED 2026-12-14 (zips 796 - 799, the owner's runs; zip 800's section
 has it all): 51 books (49 titles, the Forsyte Saga three) in the bucket,
 library.json 52 with A Scandal in Bohemia - read from
@@ -1519,27 +1524,78 @@ on Android and the desktop.)
 session: EpubBuilder to join a "line-broken" book's <br/>s: moved to
 archive/CLAUDE.027 in zip 805, which found the plan's cause wrong.)
 
-## Zip 805 (on top of zip 804): notes/broken-lines.md rewritten - the book holds newlines, not <br/>s; the fix is ReaderWebOS's
+(Zip 806 - www.epubunum.com/privacy.html, the privacy policy: moved to
+archive/CLAUDE.027 in zip 807. ITS CLAIMS A PROGRAM MUST KEEP TRUE: no
+analytics or adverts; a log leaves a device only when its owner sends
+it; the link site and the leaderboard keep no address or name.)
 
-NO PACKAGE REBUILD (notes only). No .dproj. Files: notes/broken-lines.md,
-README.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+## Zip 807 (on top of zip 806): a handover from ReaderWebOS's session - the LG submission, 8 Public books out, what is owed here
+
+NO PACKAGE REBUILD (a tool's list and notes). No .dproj. Files:
+tools/r2_upload.py, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
 demos/common/uVersion.pas.
-- The owner gave the book of zip 804's screenshots (a retail calibre
-  conversion, for research only: in the session's workspace, never in
-  the repository, never quoted) and Gutenberg's Sonnets (1041).
-- FOUND: 4225 paragraphs, 78 with a <br/> (e-mail headers, a heading's
-  number, the title page), none in the prose. The converter WRAPPED its
-  source at about 70 characters with plain newlines - white space in
-  HTML. The screenshot's breaks fell where the source lines end. The
-  Sonnets: one <br/> per line (class "poem").
-- Epubunum's readers are right: TWalker turns any run of white space
-  into one space outside <pre> / white-space: pre*; only <br/> makes a
-  #10. Checked (FPC 3.2.2, the reader's lib/Epub.Layout.pas): the
-  screenshot's chapter lays out as 184 blocks with exactly its 3 <br/>s
-  as line breaks. TO SEE: the book whole and justified on Android or the
-  desktop.
-- THE FIX IS READERWEBOS'S (the note's "The fix"): collapse white space
-  in text outside pre as TWalker does; only <br> makes "\n". Nothing to
-  rebuild - the words do not change. EpubBuilder's joining plan dropped.
+- The owner, 2026-12-15 08:48 (in ReaderWebOS's session): "write up
+  handovers so I can change session and sync all git repos".
+- THE LG TV READER (WhisperBooks/ReaderWebOS) 1.0.53 IS SUBMITTED TO LG
+  (Seller Lounge, 2026-12-15 08:30): its notes/lg-store.md 6 has every
+  answer. The privacy page of zip 806 is its Privacy Policy address;
+  support@epubunum.com its contact. It shows the Public library at a
+  first start.
+- 8 PUBLIC BOOKS NEVER PLAY ON THE TV (ReaderWebOS notes/webOS.md 9ae;
+  the owner tried each, 07:36): their LibriVox .m4b carries a picture
+  track (chapter pictures as 'vide') beside the sound and the chapter
+  names - PNG in Alice's Adventures in Wonderland (Gutenberg 11), Great
+  Expectations (1400), Heart of Darkness (219), Heidi (1448), Moby Dick
+  (2701), Persuasion (105), The Mayor of Casterbridge (143): the TV's
+  player never loads them; JPEG in Crime and Punishment (2554): it plays
+  but "sounds awful". The other 44 have the sound and a chapter-text
+  track only (Treasure Island's JPEG is a cover tag, not a track); those
+  tried all play. THE 8 ARE OUT OF library.json (44 books; the owner
+  uploaded the list ReaderWebOS's session made, 07:42 - 08:10); the
+  bucket keeps their EPUBs.
+- tools/r2_upload.py: THE 8 IN LEFT_OUT by their Gutenberg numbers - its
+  next --upload neither uploads nor lists them (a book already in the
+  web's list stays listed: the list on the web must be the 44 one first,
+  as it is).
+- OWED HERE, THE FIX: EpubBuilder (or PublicRead --download) keeps the
+  sound only - `ffmpeg -i in.m4b -map 0:a -map_chapters 0 -c copy
+  out.m4b` keeps the sound and its chapter names, drops the picture
+  track; THE TIMINGS CHECKED against the book's SMIL after (an edit list
+  or a priming delay must not move the sound). Then the 8 built again,
+  their numbers out of LEFT_OUT, uploaded, listed. A Private library's
+  book from such a file stalls the same: EpubBuilder should strip it for
+  every book it builds.
+- OWED HERE, LONG CHAPTER FILES START SLOWLY ON THE TV (webOS.md 9af):
+  OK to the first sound 2 s (Anne of Green Gables, a 2,844-word file) to
+  20 s (The Diary of a Nobody, 31,741 words in one file). 16 Public books
+  have chapter files of 2 MB of SMIL or more (Ulysses, Bleak House, The
+  Woman in White, The Diary of a Nobody, Three Men in a Boat, Heidi,
+  Vanity Fair, Pride and Prejudice, Lorna Doone, The Great Gatsby, The
+  Picture of Dorian Gray, Moby Dick, Black Beauty, The Pickwick Papers,
+  The Forsyte Saga 3, Heart of Darkness): Gutenberg's -h editions keep
+  chapters together. EpubBuilder to split a file at its chapter headings
+  (XHTML and SMIL together). The TV reader does its own part (the player
+  first, the page around the place first).
+- POOR RECORDINGS, not wrong: Little Women 12 kHz 16 kbps; Three Men in a
+  Boat and Tess 22 kHz 8 - 16 kbps - another LibriVox recording if one is
+  better.
+- OWED HERE FROM EARLIER (ReaderWebOS's CLAUDE.md, "Owed to other
+  repositories' notes", has each in full): A NAVY THEME (reader-themes.json
+  revision 6 - the TV reader's icon colours); THE LIBRARY'S DEFAULT ORDER
+  TITLE in the Delphi readers (uReaderSettings.pas, ui-design-2's table);
+  the supporters' shelf in notes/supporter-packs.md; the Delphi reader's
+  crash on Down Arrow (HP 3); a notes/WebOS.md beside Vega.md;
+  OtherPlatforms.md's LG map; Web-libraries.md and public-slice's README
+  (workers.dev off - the route is the address); Link-protocol 4.3 / 4.5
+  (EpubBuilder's /info); a book's sound with its index first.
+- COMING, AT THE OWNER'S WORD (after LG's QA): "SEND A REPORT" from the
+  TV reader - a log sent by its owner's press to a small Worker here
+  (web/, beside public-slice), kept in R2 under a short code. It changes
+  privacy.html (a log then also leaves a device when its owner presses
+  Send - already within "only when its owner sends it", but where it
+  goes and how long it is kept must be said) and LG's "Data collected".
+  His to decide: R2 or e-mail, and how long kept.
+- SEEN HERE: r2_upload.py parsed (python3 -m ast); not run (the books are
+  on his machine). ASCII only.
 
-Last number used: 805
+Last number used: 807

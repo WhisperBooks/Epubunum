@@ -64,6 +64,17 @@ LEFT_OUT = {
     67098: "Winnie-the-Pooh - free in the UK / EU from 1 January 2027, built again then",
     13214: "Anna Karenina - the Dutch recording (owner 2026-12-14 10:16)",
     75011: "All Quiet on the Western Front - protected in the UK / EU (owner 10:24)",
+    # zip 807: their .m4b carries a picture track ('vide': chapter pictures)
+    # that LG's TV player never loads (ReaderWebOS notes/webOS.md 9ae) -
+    # out of the list (2026-12-15) until built again with the sound only
+    11: "Alice's Adventures in Wonderland - a picture track (PNG) in its sound",
+    1400: "Great Expectations - a picture track (PNG) in its sound",
+    219: "Heart of Darkness - a picture track (PNG) in its sound",
+    1448: "Heidi - a picture track (PNG) in its sound",
+    2701: "Moby Dick - a picture track (PNG) in its sound",
+    105: "Persuasion - a picture track (PNG) in its sound",
+    143: "The Mayor of Casterbridge - a picture track (PNG) in its sound",
+    2554: "Crime and Punishment - a picture track (JPEG) in its sound",
 }
 
 NAME = re.compile(r"^(?P<title>.+) \(Gutenberg (?P<id>\d+)\)\.epub$", re.IGNORECASE)

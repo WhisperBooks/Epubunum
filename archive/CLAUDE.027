@@ -392,3 +392,59 @@ demos/common/uVersion.pas.
   (Auto / On / Off), the writer's walk, EpubConsole's option; the readers
   unchanged.
 - NOTHING CHANGED IN CODE: "To do (one zip)" in the note.
+
+## Zip 805 (on top of zip 804): notes/broken-lines.md rewritten - the book holds newlines, not <br/>s; the fix is ReaderWebOS's
+
+NO PACKAGE REBUILD (notes only). No .dproj. Files: notes/broken-lines.md,
+README.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- The owner gave the book of zip 804's screenshots (a retail calibre
+  conversion, for research only: in the session's workspace, never in
+  the repository, never quoted) and Gutenberg's Sonnets (1041).
+- FOUND: 4225 paragraphs, 78 with a <br/> (e-mail headers, a heading's
+  number, the title page), none in the prose. The converter WRAPPED its
+  source at about 70 characters with plain newlines - white space in
+  HTML. The screenshot's breaks fell where the source lines end. The
+  Sonnets: one <br/> per line (class "poem").
+- Epubunum's readers are right: TWalker turns any run of white space
+  into one space outside <pre> / white-space: pre*; only <br/> makes a
+  #10. Checked (FPC 3.2.2, the reader's lib/Epub.Layout.pas): the
+  screenshot's chapter lays out as 184 blocks with exactly its 3 <br/>s
+  as line breaks. TO SEE: the book whole and justified on Android or the
+  desktop.
+- THE FIX IS READERWEBOS'S (the note's "The fix"): collapse white space
+  in text outside pre as TWalker does; only <br> makes "\n". Nothing to
+  rebuild - the words do not change. EpubBuilder's joining plan dropped.
+
+## Zip 806 (on top of zip 805): www.epubunum.com/privacy.html - the privacy policy
+
+NO PACKAGE REBUILD (the website only). No .dproj. Files:
+web/www/privacy.html (new), web/www/index.html (the footer's link),
+CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md, demos/common/uVersion.pas.
+- WHY (the owner 2026-12-15 00:03, in a ReaderWebOS session, filling in
+  LG Seller Lounge's UK data questions): "I'll create a
+  support@epubunum.com email, yeah - create a privacy policy and we'll
+  link it to the main site. The website is in epubunum main repo".
+- THE PAGE (the site's own styles copied from index.html, one column):
+  no personal information collected, no adverts, no tracking, nothing
+  sold; what the readers keep ON THE DEVICE (settings, places, bookmarks,
+  each library's list and small covers, the pairings) - and that some
+  TVs keep an app's data after its removal (ReaderWebOS's notes/webOS.md
+  9ab: the owner's LG did); a Private Server (BookManager) talked to on
+  the home network only; the Public library's requests through Cloudflare
+  (the device's address with each, only totals used); the link site (a
+  salted hash of the mail address, random install ids, no names or
+  addresses - web/link/schema.sql's own rules); the leaderboard (random
+  machine id - web/leaderboard/schema.sql's); logs stay on the device;
+  the stores' own policies; children; changes and support@epubunum.com.
+- TO UPLOAD (the owner): privacy.html beside index.html on
+  www.epubunum.com, and the new index.html. The address for LG Seller
+  Lounge's Privacy Policy question: https://www.epubunum.com/privacy.html.
+- WHAT IT CLAIMS THAT A PROGRAM MUST KEEP TRUE: no analytics or adverts in
+  any program; a log leaves a device only when its owner sends it (the
+  TV reader's goes only to a computer `npm run tv` names); the link site
+  and the leaderboard store no address or name. A change to any of these
+  changes the page (and its date).
+- SEEN HERE (Chrome headless, 1280 wide): the page looked at whole - the
+  title and the text in one column (both at 313 px), the footer's three
+  links; index.html's footer has Privacy first. ASCII only.
