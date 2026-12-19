@@ -54,6 +54,8 @@ uses
   uBookImport,
   // "Opening book" and its count over the window (zip 388)
   uProgressFrame,
+  // audiobooks: their facts and their screen (zip 813)
+  uAudioBook, uAudioScreen,
   // books prepared in the background (zip 390)
   uBookPrep,
   // a TV: BookManager's books streamed, read by blocks (zip 392)
@@ -1208,6 +1210,32 @@ type
     FFramesDrawn: Integer;
     { FFramesDrawn at the battery log's last line. }
     FBatteryFrames: Integer;
+    { Looks after a streamed sound until it is heard (zip 810): its box,
+      its failure, then its book's copy for the cache. On only meanwhile. }
+    tmSound: TTimer;
+    { "Opening the sound" with its Cancel, over the page (zip 810). }
+    FSoundFrame: TProgressFrame;
+    { When the sound being opened was asked for (GetTickCount64). }
+    FSoundSince: UInt64;
+    { The place it was first seen at once it was ready, seconds (< 0 = not
+      yet): past it, it is heard. }
+    FSoundPlace: Double;
+    { The streamed book whose copy is made when its sound is heard
+      ('' = none waits; zip 810). }
+    FCacheBook: string;
+    { The open audiobook (nil = none; zip 813). It is NOT EpubUnum1's: no
+      EPUB is open with it, and FBookFile is ''. }
+    FAudio: TAudioBook;
+    { The file it was opened by: its entry in the library. }
+    FAudioFile: string;
+    { Its screen, over the page (nil until the first). }
+    FAudioScreen: TAudioScreen;
+    { Its place, seconds from its start: where Play starts. }
+    FAudioPlace: Double;
+    { Its file the player has open (-1 = none). }
+    FAudioPart: Integer;
+    { Follows the sound while an audiobook plays. }
+    tmAudio: TTimer;
     { Steam's Exit Game (SIGTERM) or the system shutting down: the window's
       own close (FormClose: the place, the settings) - quick, nothing to
       wait for.
@@ -1434,6 +1462,15 @@ type
       now - BedMarkAt.
       @param(AWhat  the press, for the log) }
     procedure BedMark(const AWhat: string);
+    { The open book's file - an audiobook's too (zip 814): the book
+      Bedtime's bookmarks are of.
+      @returns(the file, '' = none open) }
+    function ReadingFile: string;
+    { A bookmark's place, for the log: "clip 120", an audiobook's "1:02:03"
+      (zip 814).
+      @param(APlace  the clip, or the audiobook's second)
+      @returns(the words) }
+    function BedPlaceText(APlace: Integer): string;
     { Bedtime is on and its page is what the presses reach (a book open,
       its page shown, no menu or box over it).
       @returns(the answer) }
@@ -1609,6 +1646,38 @@ type
     procedure StartClip(AClip: Integer);
     { Stops the audio (the highlight stays). }
     procedure StopPlaying;
+    { An audiobook's screen shows (zip 813). }
+    function AudioShowing: Boolean;
+    { Reads audiobook AFileName in a thread, behind "Opening book". }
+    procedure OpenAudioBook(const AFileName: string);
+    { It is read (ABook; AError when not): shown, and played from where it
+      was left. ACover is its picture. }
+    procedure AudioBookRead(const AFileName: string; ABook: TAudioBook; const ACover: TBytes; const AError: string;
+      ATicket: Integer);
+    { The open audiobook put away (its place was kept by RememberBook). }
+    procedure AudioClose;
+    { Its entry in the library, with its place, first in the list. }
+    procedure RememberAudio;
+    { Plays from APlace seconds. }
+    procedure AudioStart(APlace: Double);
+    { Where it is now, seconds from its start. }
+    function AudioPlaceNow: Double;
+    { Goes to APlace - playing on when it plays, else Play starts there. }
+    procedure AudioSeek(APlace: Double);
+    { A chapter back (-1: this one's start, at its start the one before)
+      or on (1). }
+    procedure AudioChapter(AStep: Integer);
+    { What its screen and the contents show brought up to date. }
+    procedure AudioShow;
+    { tmAudio. }
+    procedure tmAudioTimer(Sender: TObject);
+    { Its screen's buttons. }
+    procedure AudioAction(Sender: TObject; AAction: TAudioAction);
+    { A press on its chapter's bar. }
+    procedure AudioTrack(Sender: TObject; AShare: Single);
+    { A press anywhere else on its screen: Bedtime's bookmark, else
+      nothing (zip 814). }
+    procedure AudioClick(Sender: TObject);
     { First clip of document ADoc, -1 when none. }
     function FirstClipOfDocument(ADoc: Integer): Integer;
     { The clip reading word AWord, -1 when none. }
@@ -1687,6 +1756,24 @@ type
     { Learn to read: shows words AFirst .. ALast and says them, then
       stops (no sound for words without clips). }
     procedure SayWords(AFirst, ALast: Integer);
+    { A start was asked for: looks after the sound (tmSound) when it is
+      still being opened, or a copy waits until it is heard (zip 810). }
+    procedure SoundWatch;
+    { tmSound: the box after SOUND_SAY_MS, the failure said, the copy begun
+      when the sound is heard. }
+    procedure tmSoundTimer(Sender: TObject);
+    { tmSound off and its box gone. }
+    procedure SoundWatchEnd;
+    { The box's Cancel: the sound let go; Play asks for it again from the
+      same place. }
+    procedure SoundCancel(Sender: TObject);
+    { The sound failed, while it was opened or later: stopped, said, and
+      opened anew at the next Play (until zip 810 the player that had
+      failed was played again).
+      @param(AWhy  what went wrong) }
+    procedure SoundFailed(const AWhy: string);
+    { Begins the copy that waits (FCacheBook), if one does. }
+    procedure CacheBookNow;
     { Learn to read: Next (ADirection 1) / Previous (-1). }
     procedure LearnStep(ADirection: Integer);
     { Makes the menu bar. }
@@ -2601,15 +2688,15 @@ type
       SaveSettings and when streaming starts (zip 677). }
     procedure PublishStoreTargets;
     { Bedtime: the clip a press marks - the one lit, else the one sought
-      (zip 708).
-      @returns(the clip, -1 = none) }
+      (zip 708); an audiobook's place, whole seconds (zip 814).
+      @returns(the clip or the second, -1 = none) }
     function BedClipNow: Integer;
     { Bedtime, a press (zip 708; zip 705's BedMark): the current bookmark
       (the newest) moved to this press while it is less than
       BED_MARK_GAP_S old; after that a new bookmark, the current one now.
       The BED_MARKS_KEPT newest kept, saved at once.
       @param(AWhat  the press, for the log)
-      @param(AClip  the clip it marks)
+      @param(AClip  the clip it marks; an audiobook: the second)
       @param(AAt  when it was pressed) }
     procedure BedMarkAt(const AWhat: string; AClip: Integer; AAt: TDateTime);
     { A TV's OK came down where holding it is the menu: FOkWaiting, and
@@ -2963,6 +3050,26 @@ const
     position past it when the timer comes (a timer can come a little
     early - then it waits again for the rest). }
   PLAY_TICK_LATE_MS = 30;
+  { tmSound's step, ms (zip 810). }
+  SOUND_TICK_MS = 100;
+  { A streamed sound not ready this long after it was asked for, ms: its
+    box (a quick network never shows it). }
+  SOUND_SAY_MS = 1000;
+  { ... this long: the box says the network is slow. }
+  SOUND_SLOW_MS = 15000;
+  { ... this long: given up, and said. }
+  SOUND_OPEN_MAX_MS = 180000;
+  { A sound this far past the place it was first seen at, seconds, is
+    heard - not only ready. }
+  SOUND_HEARD = 0.25;
+  { An audiobook's small step, seconds (the owner, 2026-12-19 13:35:
+    "Fwd/Rew can do 10s jumps"; zip 813). }
+  AUDIO_STEP_S = 10;
+  { This far into its chapter, seconds, "chapter back" is the chapter's
+    start; nearer to it, the one before. }
+  AUDIO_CHAPTER_GRACE_S = 3;
+  { tmAudio's step, ms. }
+  AUDIO_TICK_MS = 250;
   { Highlight type, as the menus name it (False = all of it). }
   HIGHLIGHT_TYPE_NAMES: array[Boolean] of string = ('All', 'Trailing');
   { FMenuMode: the main menu. }
@@ -4726,12 +4833,15 @@ begin
   Splitter1.Visible := False;
   // the open book first, with where it is - and its cover the one chosen
   // (zip 689: "the book you were just reading should be highlighted")
-  FromBook := not LibraryShowing and (EpubUnum1.Book <> nil) and (FBookFile <> '');
+  FromBook := not LibraryShowing and (((EpubUnum1.Book <> nil) and (FBookFile <> '')) or (FAudio <> nil));
   RememberBook;
   if FromBook then
   begin
     WasSel := 0;
-    WasName := BookFileName(FBookFile);
+    if FAudio <> nil then
+      WasName := BookFileName(FAudioFile)
+    else
+      WasName := BookFileName(FBookFile);
   end;
   // ...and CLOSED (zip 687 - the owner 2026-12-05 14:37: "That isn't the
   // open book - it's the last one I was reading / It should not be open
@@ -4746,6 +4856,11 @@ end;
 
 procedure TfrmMain.CloseOpenBook;
 begin
+  if FAudio <> nil then
+  begin
+    DebugLog('library: ' + ExtractFileName(FAudioFile) + ' closed - its place kept');
+    AudioClose;
+  end;
   if EpubUnum1.Book = nil then
     Exit;
   DebugLog('library: ' + ExtractFileName(FBookFile) + ' closed - its place kept');
@@ -7038,6 +7153,11 @@ var
   R: TRecentBook;
   I: Integer;
 begin
+  if FAudio <> nil then
+  begin
+    RememberAudio;
+    Exit;
+  end;
   if (FBookFile = '') or (EpubUnum1.Book = nil) then
     Exit;
   R := Default(TRecentBook);
@@ -8179,6 +8299,14 @@ begin
       MoveCancelClick(nil);
     Exit;
   end;
+  // "Opening the sound" (zip 810): A, B or Menu is its Cancel; nothing
+  // reaches what is under it
+  if (FSoundFrame <> nil) and FSoundFrame.Active then
+  begin
+    if AButton in [PAD_PLAY, PAD_BACK, PAD_MENU] then
+      FSoundFrame.Cancel;
+    Exit;
+  end;
   // "Opening book" and "Getting books" over the window: no button does
   // anything until they are done - as no key does (FormKeyDown; zip 678:
   // the pad's buttons went past them too)
@@ -8389,6 +8517,18 @@ begin
           ShowLibraryChooser;
         end;
       PAD_MENU: ShowPadMenu;
+    end;
+    Exit;
+  end;
+  // an audiobook (zip 813): left / right 10 s, up / down a chapter; the
+  // rest (Play, Back, Menu, the chapter buttons) as on a page
+  if AudioShowing and (AButton in [PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT]) then
+  begin
+    case AButton of
+      PAD_UP: AudioChapter(-1);
+      PAD_DOWN: AudioChapter(1);
+      PAD_LEFT: btnPrevClipClick(nil);
+      PAD_RIGHT: btnNextClipClick(nil);
     end;
     Exit;
   end;
@@ -8617,15 +8757,18 @@ begin
     // nothing to go back to
     MENU_RESUME: Result := NoBook;
     // a book with sound, on its page (zip 513)
-    MENU_PLAY: Result := NoBook or (Length(EpubUnum1.Book.Clips) = 0) or LibraryShowing;
+    MENU_PLAY: Result := not AudioShowing and (NoBook or (Length(EpubUnum1.Book.Clips) = 0) or LibraryShowing);
     // there already
     MENU_LIBRARY: Result := LibraryShowing;
     // the open book's, from its page
-    MENU_CONTENTS: Result := NoBook or LibraryShowing;
-    MENU_LEARN: Result := NoBook;
+    MENU_CONTENTS: Result := not AudioShowing and (NoBook or LibraryShowing);
+    // (an audiobook has Bedtime and Recall - zip 814)
+    MENU_LEARN: Result := NoBook and not AudioShowing;
     // the open book's, or the one selected in the library (zip 447) - one
     // that cannot be read now has no covers to show (zip 450)
-    MENU_COVER: Result := (MenuBook = '') or (LibraryShowing and (BookState(MenuBook) <> bsHere));
+    // (an audiobook's is its file's own: no EPUB to choose from - zip 813)
+    MENU_COVER: Result := (MenuBook = '') or IsAudioBookName(MenuBook) or
+      (LibraryShowing and (BookState(MenuBook) <> bsHere));
     // the library's, with a book selected that can be read now (owner
     // 15:41: "Selecting an unavailable book then opening the menu gives me
     // the option to Open it"; zip 450)
@@ -8639,9 +8782,10 @@ begin
     // - in whichever library it is shown, the cache's copy of a streamed
     // book too (527 had left that out); a desktop's own files are the
     // user's and are never removed here (DeviceCopyFile)
-    MENU_REMOVE: Result := (MenuBook = '') or (DeviceCopyFile(MenuBook, Why) = '');
+    // (an audiobook may be a folder of files: neither, for now - zip 813)
+    MENU_REMOVE: Result := (MenuBook = '') or IsAudioBookName(MenuBook) or (DeviceCopyFile(MenuBook, Why) = '');
     // a downloaded book with another place that has room (zip 685)
-    MENU_MOVE: Result := (MenuBook = '') or (MovableFile(MenuBook) = '') or
+    MENU_MOVE: Result := (MenuBook = '') or IsAudioBookName(MenuBook) or (MovableFile(MenuBook) = '') or
       (Length(MoveTargetsFor(ExtractFileDir(MovableFile(MenuBook)), TFile.GetSize(MovableFile(MenuBook)))) = 0);
     // a streamed book its list lets be kept, readable now, not being
     // downloaded (zip 474)
@@ -11605,7 +11749,9 @@ begin
     Exit;
   end;
   if EpubUnum1.Book <> nil then
-    Result := FBookFile;
+    Result := FBookFile
+  else if FAudio <> nil then
+    Result := FAudioFile;
 end;
 
 function TfrmMain.MainMenuIds: TArray<Integer>;
@@ -13303,6 +13449,10 @@ begin
   begin
     if AIndex = 3 then
       ShowRecall
+    // an audiobook has no words to learn: the row is faint, and no press
+    // on it may end Bedtime (zip 814)
+    else if (AIndex = 1) and (FAudio <> nil) then
+      Exit
     else if (AIndex >= 0) and (AIndex <= 2) then
     begin
       FPadMenu.Hide;
@@ -13316,7 +13466,13 @@ begin
   if FMenuMode = MODE_RECALL then
   begin
     FPadMenu.Hide;
-    if (AIndex >= 0) and (AIndex <= High(FRecallClips)) and (EpubUnum1.Book <> nil) then
+    if (AIndex >= 0) and (AIndex <= High(FRecallClips)) and (FAudio <> nil) then
+    begin
+      // an audiobook's: from that second (zip 814)
+      DebugLog('bedtime: Recall - back to ' + BedPlaceText(FRecallClips[AIndex]));
+      AudioStart(FRecallClips[AIndex]);
+    end
+    else if (AIndex >= 0) and (AIndex <= High(FRecallClips)) and (EpubUnum1.Book <> nil) then
     begin
       DebugLog(Format('bedtime: Recall - back to clip %d', [FRecallClips[AIndex]]));
       GoClip(FRecallClips[AIndex]);
@@ -13513,7 +13669,7 @@ begin
         SetMainValue(MENU_NET_READING);
       end;
     MENU_LEARN:
-      if (EpubUnum1.Book <> nil) and not LibraryShowing then
+      if ((EpubUnum1.Book <> nil) or (FAudio <> nil)) and not LibraryShowing then
         ShowReadModes;
     MENU_CONTROLS: ShowControlsMenu;
     // code-only linking (zip 638): what it does, Sign out / Keep
@@ -13802,6 +13958,7 @@ begin
   RememberBook;
   SaveSettings;
   DebugLog('closing: place and settings saved');
+  AudioClose;
   FreeAndNil(FUnitLayout);
   // the books folders' set (zip 485: a desktop lists Public's books since
   // zip 484 - FastMM reported it at the end: TDictionary<string,Boolean>
@@ -13892,6 +14049,18 @@ begin
       FDownFrame.Cancel
     else if (Key = vkHardwareBack) or (Key = vkEscape) then
       DownDialogHide('its dialog hidden - the bar at the foot shows it');
+    Key := 0;
+    KeyChar := #0;
+    Exit;
+  end;
+  // "Opening the sound" (zip 810 - as the pad, PadPress): Enter, Space,
+  // Play / Pause, Esc or Back is its Cancel; no other key reaches what is
+  // under it
+  if (FSoundFrame <> nil) and FSoundFrame.Active then
+  begin
+    if (Key = vkReturn) or (KeyChar = ' ') or (Key = vkMediaPlayPause) or (Key = vkPlay) or (Key = vkEscape) or
+      (Key = vkHardwareBack) then
+      FSoundFrame.Cancel;
     Key := 0;
     KeyChar := #0;
     Exit;
@@ -13995,7 +14164,7 @@ begin
     end;
     if ((FPadMenu <> nil) and FPadMenu.Showing) or (LibraryShowing and (EpubUnum1.Book <> nil)) then
       Key := vkEscape
-    else if (EpubUnum1.Book <> nil) and not LibraryShowing then
+    else if ((EpubUnum1.Book <> nil) or (FAudio <> nil)) and not LibraryShowing then
     begin
       // "Closing book" while it closes (zip 735)
       CloseToLibrary;
@@ -14114,6 +14283,21 @@ begin
     // from the page; Back from it is the menu, on Contents
     vkPrior, vkNext, vkHome, vkEnd:
       begin
+        // an audiobook (zip 813): a chapter, its start, its chapters
+        if AudioShowing then
+        begin
+          if not (ssCtrl in Shift) and not (ssAlt in Shift) then
+            if Key = vkPrior then
+              AudioChapter(-1)
+            else if Key = vkNext then
+              AudioChapter(1)
+            else if Key = vkHome then
+              AudioSeek(0)
+            else if FPadMenu <> nil then
+              ShowContentsMenu;
+          Key := 0;
+          Exit;
+        end;
         if not (ssCtrl in Shift) and not (ssAlt in Shift) and (EpubUnum1.Book <> nil) then
         begin
           if Key = vkPrior then
@@ -14221,6 +14405,7 @@ begin
   end;
   // the book being left: its position kept
   RememberBook;
+  AudioClose;
   FFindQuery := '';
   FFindHits := nil;
   FFindIndex := -1;
@@ -14246,6 +14431,12 @@ begin
   FChapterTitle := nil;
   FTocIsChapters := False;
   EpubUnum1.Active := False;
+  // an audiobook (zip 813): no EPUB, a screen of its own
+  if IsAudioBookName(AFileName) then
+  begin
+    OpenAudioBook(AFileName);
+    Exit;
+  end;
   // EVERY PLATFORM since zip 600 (it was a touch build's): the book read
   // in a thread behind "Opening book", the window alive. The owner,
   // 2026-12-03 13:56: "The first launch of a book can take a while - need
@@ -14357,6 +14548,20 @@ begin
         if Staged then
           try
             Header := TEpubBook.CreateHeader(Path);
+            // read over the network (zip 812): the page's text here, into
+            // the cache PreviewReady finds it in
+            if IsStreamName(Name) then
+            begin
+              Header.LayoutCache := ChangeFileExt(BookIndexFile(Name), '');
+              F := PDoc;
+              if (F < 0) or (F > High(Header.Documents)) then
+              begin
+                F := 0;
+                while (F < High(Header.Documents)) and not Header.Documents[F].Linear do
+                  Inc(F);
+              end;
+              Header.DocumentLayout(F).Free;
+            end;
             TThread.Queue(nil,
               procedure
               begin
@@ -14465,6 +14670,8 @@ begin
   FPreviewView.BackgroundColor := View1.BackgroundColor;
   FPreviewView.LinkColor := View1.LinkColor;
   FPreviewView.NoteColor := View1.NoteColor;
+  // (zip 812: its pictures; its text the thread has made ready)
+  FPreviewView.LoadLater := IsStreamName(AHeader.FileName);
   FPreviewEpub.Adopt(AHeader);   // the component frees it
   // no place kept: the first document of the reading order
   if (ADoc < 0) or (ADoc > High(AHeader.Documents)) then
@@ -14549,7 +14756,8 @@ end;
 
 procedure TfrmMain.btnOpenClick(Sender: TObject);
 begin
-  dlgOpen.Filter := 'EPUB books (*.epub)|*.epub|All files (*.*)|*.*';
+  dlgOpen.Filter := 'Books and audiobooks (*.epub;*.m4b;*.m4a;*.mp3)|*.epub;*.m4b;*.m4a;*.mp3|' +
+    'EPUB books (*.epub)|*.epub|Audiobooks (*.m4b;*.m4a;*.mp3)|*.m4b;*.m4a;*.mp3|All files (*.*)|*.*';
   if dlgOpen.Execute then
     OpenBook(dlgOpen.FileName);
 end;
@@ -14568,6 +14776,13 @@ begin
   // a chapter shown again is read back, not parsed and walked (zip 351) -
   // set before any document is shown
   EpubUnum1.Book.LayoutCache := ChangeFileExt(BookIndexFile(BookStableName(EpubUnum1.FileName)), '');
+  // a book read over the network: its pictures, and a chapter not laid out
+  // before, come from a thread - the window never waits for them (zip 812:
+  // the owner's test book has a picture on its first page, 2.7 s of the
+  // Shield's log)
+  View1.LoadLater := IsStreamName(EpubUnum1.FileName) and not StreamHasCopy(EpubUnum1.FileName);
+  if View1.LoadLater then
+    View1.WaitText := 'Getting this page from ' + StreamFolderName(EpubUnum1.FileName) + '...';
   // never the last space (zip 397): no layouts kept when there is none to
   // spare (64 MB: a long book's)
   if not StoreMayWrite(ExtractFilePath(EpubUnum1.Book.LayoutCache), 64 * 1024 * 1024, Why) then
@@ -14713,8 +14928,10 @@ begin
   // takes the copy first): the network may pause while it is read (zip
   // 772)
   FBookOnDevice := not IsStreamName(FBookFile) or StreamHasCopy(FBookFile);
-  // its cover for the library (made once, cached)
-  EnsureCover(FBookFile, B, B.Title);
+  // its cover for the library (made once, cached) - not out of a book on
+  // the network, in this thread (zip 812): the library's reading has those
+  if FBookOnDevice or FileExists(CoverFile(FBookFile)) then
+    EnsureCover(FBookFile, B, B.Title);
   // each step logged: the Steam Deck crash comes after the cover (2026-11-17)
   DebugLog('open: cover done, hiding the library');
   HideLibrary;
@@ -14992,6 +15209,9 @@ var
     J: Integer;
   begin
     if (AName = '') or SameBook(AName, FBookFile) then
+      Exit;
+    // an audiobook has nothing to prepare (zip 813)
+    if IsAudioBookName(AName) then
       Exit;
     // a streamed book while its BookManager is away: when it is back
     // (zip 392)
@@ -15331,6 +15551,14 @@ var
 begin
   if FSyncingToc then
     Exit;
+  // an audiobook's chapters (zip 813)
+  if FAudio <> nil then
+  begin
+    I := lbToc.ItemIndex;
+    if (I >= 0) and (I <= High(FAudio.Chapters)) then
+      AudioSeek(FAudio.Chapters[I].Start);
+    Exit;
+  end;
   B := EpubUnum1.Book;
   I := lbToc.ItemIndex;
   if FTocIsChapters then
@@ -15564,6 +15792,12 @@ begin
   D := B.Words[AWord].Document;
   if (FUnitLayout = nil) or (FUnitDoc <> D) then
   begin
+    // the page's own layout; a book read over the network and this document
+    // not here yet (zip 812): not waited for - no paragraph's start known
+    if View1.LayoutFor(D) <> nil then
+      Exit(B.BlockOfWord(View1.LayoutFor(D), D, AWord));
+    if View1.LoadLater and not B.HasCachedLayout(D) then
+      Exit(-1);
     FreeAndNil(FUnitLayout);
     FUnitLayout := B.DocumentLayout(D);
     FUnitDoc := D;
@@ -15687,6 +15921,14 @@ end;
 
 procedure TfrmMain.btnLearnClick(Sender: TObject);
 begin
+  // an audiobook has no words to learn (zip 813)
+  if AudioShowing and not FLearn then
+  begin
+    btnLearn.IsPressed := False;
+    miLearn.IsChecked := False;
+    RefreshMenu;
+    Exit;
+  end;
   FLearn := not FLearn;
   btnLearn.IsPressed := FLearn;
   miLearn.IsChecked := FLearn;
@@ -15713,12 +15955,11 @@ function TfrmMain.OpenClipAudio(AClip: Integer): Boolean;
 var
   B: TEpubBook;
   C: TEpubClip;
-  Target: string;
+  Ask: TSoundAsk;
   I, First: Integer;
   Offset, Size: Int64;
-  InBook: Boolean;
-  Url, Kept, KeptFrom: string;
-  Src, Dst: TFileStream;
+  Opened, Stored: Boolean;
+  Kept: string;
 begin
   DebugLog(Format('clip %d: opening its audio', [AClip]));
   Result := False;
@@ -15731,76 +15972,85 @@ begin
     begin
       // (zip 772) set again below when it is streamed
       FAudioStreamed := False;
+      // nor is the sound before waited for, or its book's copy (zip 810)
+      SoundWatchEnd;
+      FCacheBook := '';
+      Opened := False;
+      // NOTHING HERE WAITS FOR THE NETWORK OR COPIES A BOOK'S SOUND (zip
+      // 811): what does is asked of the player's OpenLater - the sound
+      // found in a thread (uReaderFiles' FindBookSound) and started by the
+      // player itself, the box "Opening the sound" meanwhile
+      Ask := Default(TSoundAsk);
+      Ask.Book := B.Zip.FileName;
+      Ask.Source := B.Zip.FileName;
+      Ask.Entry := C.AudioPath;
+      // (in memory: the book's file is not read)
+      Stored := AudioEntry(B.Zip, C.AudioPath, Ask.HeaderAt, Ask.Size);
+      if IsStreamName(B.Zip.FileName) then
+      begin
+        // the device's own copy of it first (zip 443): played where it lies
+        // in the copy, or (a player of whole files - a desktop's FFmpeg,
+        // zip 565) copied out of it
+        Kept := StreamCachedCopy(B.Zip.FileName);
+        if Kept <> '' then
+        begin
+          Ask.Source := Kept;
+          if Stored then
+            try
+              Offset := AudioDataAt(Kept, Ask.HeaderAt, Ask.Size);
+              Opened := FPlayer.OpenPart(Kept, Offset, Ask.Size);
+              if Opened then
+                DebugLog(Format('clip %d: playing %s from this device''s copy of the book (%d bytes at %d)',
+                  [AClip, C.AudioPath, Ask.Size, Offset]));
+            except
+              on E: Exception do
+              begin
+                DebugLog(Format('clip %d: not played inside this device''s copy of the book - %s', [AClip,
+                  E.Message]));
+                // (a phone or a TV: from its server, not copied out)
+                if TouchBuild then
+                  Kept := '';
+              end;
+            end;
+        end;
+        if not Opened and (Kept = '') then
+        begin
+          // streamed, the player asking its server for it (zip 392) - and a
+          // copy of the book kept here while it plays, when there is room:
+          // begun when the sound is HEARD (tmSound; zip 810)
+          FCacheBook := B.Zip.FileName;
+          // compressed in the book: no player can ask for a part of it, and
+          // hundreds of megabytes are not fetched for it here
+          if not Stored then
+            raise Exception.Create('this book''s sound is compressed: it plays once a copy of the book is on ' +
+              'this device');
+          Opened := FPlayer.OpenLater(Ask, FindBookSound);
+          if not Opened then
+            raise Exception.Create('this player cannot stream');
+          FAudioStreamed := True;
+          DebugLog(Format('clip %d: streaming %s from %s (%d bytes)', [AClip, C.AudioPath,
+            StreamFolderName(B.Zip.FileName), Ask.Size]));
+        end;
+      end
       // A player that plays a part of a file (Android's) plays the audio
       // where it lies in the book: no copy. Zip 321 - copying a 900 MB
       // m4b took the phone nine seconds in the window's thread, and
       // Android offered to close the app ("isn't responding").
-      InBook := False;
-      KeptFrom := '';
-      if AudioInBook(B.Zip, C.AudioPath, Offset, Size) then
+      else if Stored then
         try
-          // a book streamed from BookManager (zip 392): its audio streamed
-          // too, the player asking BookManager for it (its /slice)
-          if IsStreamName(B.Zip.FileName) then
-          begin
-            // the device's own copy of it first (zip 443): played where it
-            // lies in the copy
-            Kept := StreamCachedCopy(B.Zip.FileName);
-            InBook := (Kept <> '') and FPlayer.OpenPart(Kept, Offset, Size);
-            if InBook then
-              DebugLog(Format('clip %d: playing %s from this device''s copy of the book (%d bytes at %d)',
-                [AClip, C.AudioPath, Size, Offset]))
-            else if Kept <> '' then
-            begin
-              // a player of whole files (a desktop's FFmpeg) with the copy
-              // here (zip 565): the audio is copied out of the COPY below,
-              // as a book of this computer's is - not asked of BookManager.
-              // Until 565 it went to BookManager's /slice though "kept here
-              // - read from this copy from now on" had been logged
-              KeptFrom := Kept;
-              DebugLog(Format('clip %d: %s is in this device''s copy of the book (%d bytes at %d) - copied out ' +
-                'for the player', [AClip, C.AudioPath, Size, Offset]));
-            end
-            else
-            begin
-              // a copy kept here while it plays, when there is room
-              StreamCacheBook(B.Zip.FileName);
-              Url := StreamAudioUrl(B.Zip.FileName, Offset, Size);
-              // a web library's book: the reader's own /slice (zip 472) -
-              // none when its list has not come or no port was free
-              if (Url = '') and IsWebName(B.Zip.FileName) then
-                raise Exception.Create(StreamFolderName(B.Zip.FileName) + ' has not answered, or no port was ' +
-                  'free for its audio here');
-              if Url = '' then
-                raise Exception.Create('its BookManager is not on the network now');
-              InBook := FPlayer.OpenUrl(Url);
-              FAudioStreamed := InBook;
-              if InBook then
-                DebugLog(Format('clip %d: streaming %s from %s (%d bytes at %d)', [AClip, C.AudioPath,
-                  StreamFolderName(B.Zip.FileName), Size, Offset]));
-            end;
-          end
-          else
-            InBook := FPlayer.OpenPart(B.Zip.FileName, Offset, Size);
-          if InBook and not IsStreamName(B.Zip.FileName) then
+          if AudioInBook(B.Zip, C.AudioPath, Offset, Size) then
+            Opened := FPlayer.OpenPart(B.Zip.FileName, Offset, Size);
+          if Opened then
             DebugLog(Format('clip %d: playing %s inside the book (%d bytes at %d), no copy', [AClip, C.AudioPath,
               Size, Offset]));
         except
           on E: Exception do
-          begin
-            // a streamed book: no copy - its audio may be 900 MB, over the
-            // network in the window's thread (zip 392); said instead
-            if IsStreamName(B.Zip.FileName) then
-              raise Exception.Create('the audio could not be streamed from ' + StreamFolderName(B.Zip.FileName) +
-                ' - ' + E.Message);
             // the copy is tried instead
-            InBook := False;
             DebugLog(Format('clip %d: not played inside the book - %s', [AClip, E.Message]));
-          end;
         end;
-      if not InBook then
+      if not Opened then
       begin
-        // FFmpeg streams a file: the book's audio is extracted once
+        // FFmpeg streams a file: the book's audio is copied out once
         // The file name is made HERE, never from the path inside the book:
         // that path is the book's to choose, and one with backslashes and
         // '..', or an absolute one (which System.IOUtils.TPath.Combine returns as it is),
@@ -15814,60 +16064,21 @@ begin
             First := I;
             Break;
           end;
-        Target := System.IOUtils.TPath.Combine(FAudioFolder, Format('%d-%d%s', [EpubUnum1.BookSerial, First,
+        Ask.Target := System.IOUtils.TPath.Combine(FAudioFolder, Format('%d-%d%s', [EpubUnum1.BookSerial, First,
           SafeAudioExtension(C.AudioPath)]));
-        if not TFile.Exists(Target) then
+        if TFile.Exists(Ask.Target) then
         begin
-          ForceDirectories(FAudioFolder);
-          if KeptFrom <> '' then
-          begin
-            // out of the copy kept of a streamed book: its bytes as they
-            // lie there (stored - AudioInBook), no network
-            DebugLog(Format('clip %d: copying %s out of %s to %s', [AClip, C.AudioPath, KeptFrom, Target]));
-            try
-              Src := TFileStream.Create(KeptFrom, fmOpenRead or fmShareDenyNone);
-              try
-                Dst := TFileStream.Create(Target, fmCreate);
-                try
-                  Src.Position := Offset;
-                  Dst.CopyFrom(Src, Size);
-                finally
-                  Dst.Free;
-                end;
-              finally
-                Src.Free;
-              end;
-            except
-              on E: Exception do
-              begin
-                // no half file left to be taken for the audio next time
-                System.SysUtils.DeleteFile(Target);
-                // the copy gone since it was looked at (zip 669: deleted by
-                // hand on the Deck - "a System Exception"): the audio from
-                // its server, as if there were no copy
-                Url := StreamAudioUrl(B.Zip.FileName, Offset, Size);
-                if (Url = '') or not FPlayer.OpenUrl(Url) then
-                  raise Exception.Create('this device''s copy of the book could not be read (' + E.Message +
-                    '), and its audio could not be streamed from ' + StreamFolderName(B.Zip.FileName));
-                DebugLog(Format('clip %d: the copy could not be read (%s) - streaming %s from %s', [AClip,
-                  E.Message, C.AudioPath, StreamFolderName(B.Zip.FileName)]));
-                FAudioStreamed := True;
-                FAudioPath := C.AudioPath;
-                Exit(True);
-              end;
-            end;
-          end
-          else
-          begin
-            DebugLog(Format('clip %d: extracting %s to %s', [AClip, C.AudioPath, Target]));
-            B.Zip.Extract(C.AudioPath, Target);
-          end;
-          DebugLog(Format('clip %d: extracted, %d bytes', [AClip, TFile.GetSize(Target)]));
-        end;
-        DebugLog(Format('clip %d: opening it in the player', [AClip]));
-        FPlayer.Open(Target);
-        DebugLog(Format('clip %d: open', [AClip]));
+          DebugLog(Format('clip %d: opening it in the player', [AClip]));
+          FPlayer.Open(Ask.Target);
+          DebugLog(Format('clip %d: open', [AClip]));
+        end
+        // in a thread (zip 811): hundreds of megabytes - a slow disk or a
+        // memory card stopped the window until it was done
+        else if not FPlayer.OpenLater(Ask, FindBookSound) then
+          raise Exception.Create('this player cannot play it');
       end;
+      // (a failure before this one said no more)
+      FSoundNote := FPlayer.Note;
       FAudioPath := C.AudioPath;
     end;
     Result := True;
@@ -15876,9 +16087,173 @@ begin
     begin
       DebugLog(Format('clip %d: %s', [AClip, E.Message]));
       FSoundNote := E.Message;
+      // no sound to wait for: the copy is what can still play it
+      CacheBookNow;
       UpdateControls;
     end;
   end;
+end;
+
+procedure TfrmMain.CacheBookNow;
+var
+  Book: string;
+begin
+  Book := FCacheBook;
+  FCacheBook := '';
+  if Book <> '' then
+    StreamCacheBook(Book);
+end;
+
+procedure TfrmMain.SoundWatch;
+begin
+  if (FPlayer = nil) or (not FPlayer.Opening and (FCacheBook = '')) then
+    Exit;
+  if tmSound = nil then
+  begin
+    tmSound := TTimer.Create(Self);
+    tmSound.Enabled := False;
+    tmSound.Interval := SOUND_TICK_MS;
+    tmSound.OnTimer := tmSoundTimer;
+  end;
+  // another place in the sound already waited for: since its first asking
+  if not tmSound.Enabled then
+    FSoundSince := TThread.GetTickCount64;
+  FSoundPlace := -1;
+  tmSound.Enabled := True;
+end;
+
+procedure TfrmMain.SoundWatchEnd;
+begin
+  if tmSound <> nil then
+    tmSound.Enabled := False;
+  if FSoundFrame <> nil then
+    FSoundFrame.Finish;
+end;
+
+procedure TfrmMain.tmSoundTimer(Sender: TObject);
+var
+  B: TEpubBook;
+  Waited: Int64;
+  P: Double;
+  From, Stage: string;
+begin
+  B := EpubUnum1.Book;
+  if (B = nil) or (FPlayer = nil) then
+  begin
+    SoundWatchEnd;
+    Exit;
+  end;
+  if FPlayer.LastError <> '' then
+  begin
+    SoundFailed(FPlayer.LastError);
+    Exit;
+  end;
+  if FPlayer.Opening then
+  begin
+    Waited := TThread.GetTickCount64 - FSoundSince;
+    // (copied out of a book on this device, zip 811: however long it takes)
+    if FAudioStreamed then
+      From := StreamFolderName(FBookFile)
+    else
+      From := 'this device';
+    if FAudioStreamed and (Waited >= SOUND_OPEN_MAX_MS) then
+    begin
+      SoundFailed(Format('the sound did not come from %s in %d s', [From, Waited div 1000]));
+      Exit;
+    end;
+    // the box - not over a menu, the library, or a night's Bedtime (whose
+    // keys are bookmarks)
+    if (Waited < SOUND_SAY_MS) or LibraryShowing or FBedtime or ((FPadMenu <> nil) and FPadMenu.Showing) then
+    begin
+      if FSoundFrame <> nil then
+        FSoundFrame.Finish;
+      Exit;
+    end;
+    if FSoundFrame = nil then
+    begin
+      FSoundFrame := TProgressFrame.Create(Self);
+      FSoundFrame.Parent := Self;
+    end;
+    if not FSoundFrame.Active then
+    begin
+      DebugLog(Format('sound: not ready after %d ms - "Opening the sound" shown', [Waited]));
+      ProgressColours(FSoundFrame);
+      FSoundFrame.Start('Opening the sound', B.Title);
+      FSoundFrame.ShowCancel('Cancel', '', SoundCancel);
+      FSoundFrame.Tag := -1;
+    end;
+    // its line once a second; the bar creeps on between
+    if FSoundFrame.Tag <> Waited div 1000 then
+    begin
+      FSoundFrame.Tag := Waited div 1000;
+      if FAudioStreamed and (Waited >= SOUND_SLOW_MS) then
+        Stage := Format('The network to %s is slow - %d s', [From, Waited div 1000])
+      else
+        Stage := Format('From %s - %d s', [From, Waited div 1000]);
+      FSoundFrame.Step(0, Stage);
+      FSoundFrame.Creep(95, 30);
+    end;
+    Exit;
+  end;
+  // ready, and started by the player itself
+  if FSoundPlace < 0 then
+  begin
+    if FSoundFrame <> nil then
+      FSoundFrame.Finish;
+    // a copy that could not be read is streamed instead (FindBookSound)
+    if SameText(Copy(FPlayer.FileName, 1, 4), 'http') then
+      FAudioStreamed := True;
+    // the highlight goes by the sound from now on, not by the wait's tick
+    if FPlaying then
+      tmPlay.Interval := PLAY_TICK_MS;
+    UpdateControls;
+  end;
+  P := FPlayer.Position;
+  // (gone back meanwhile: from there)
+  if (FSoundPlace < 0) or (P < FSoundPlace) then
+    FSoundPlace := P;
+  if (P - FSoundPlace < SOUND_HEARD) and not FPlayer.Ended then
+    Exit;
+  DebugLog(Format('sound: heard, at %.3f s', [P]));
+  SoundWatchEnd;
+  CacheBookNow;
+end;
+
+procedure TfrmMain.SoundCancel(Sender: TObject);
+begin
+  DebugLog(Format('sound: Cancel, %d ms after it was asked for', [Int64(TThread.GetTickCount64 - FSoundSince)]));
+  StopPlaying;
+end;
+
+procedure TfrmMain.SoundFailed(const AWhy: string);
+var
+  Clip: Integer;
+  Streamed: Boolean;
+  Why, Book: string;
+begin
+  // (AWhy may be the player's own, gone when it lets go)
+  Why := AWhy;
+  Streamed := FAudioStreamed;
+  Clip := LitClip;
+  Book := FCacheBook;
+  DebugLog('sound: ' + Why);
+  StopPlaying;
+  // Play: the sound opened again, from the same clip
+  FAudioPath := '';
+  if Clip >= 0 then
+  begin
+    FClip := Clip;
+    FSeekClip := Clip;
+  end;
+  FSoundNote := Why;
+  // the whole copy, when it can be had, plays without the stream
+  FCacheBook := Book;
+  CacheBookNow;
+  UpdateControls;
+  // a TV or a phone has no status line to say it in
+  if Streamed and MenuLayout and not FBedtime and not LibraryShowing and
+    not ((FPadMenu <> nil) and FPadMenu.Showing) then
+    Say('No sound', Why);
 end;
 
 procedure TfrmMain.SayWords(AFirst, ALast: Integer);
@@ -15938,6 +16313,7 @@ begin
   T1 := B.Clips[CLast].ClipEnd + SAY_PAD_AFTER;
   try
     FPlayer.PlayRange(T0, T1);
+    SoundWatch;
   except
     on E: Exception do
       FSoundNote := E.Message;
@@ -16029,6 +16405,8 @@ begin
     recLibrary.Fill.Color := View1.BackgroundColor;
     lblLibrary.TextSettings.FontColor := View1.TextColor;
   end;
+  if FAudioScreen <> nil then
+    FAudioScreen.SetColours(View1.BackgroundColor, View1.TextColor, T.Accent);
   // the library's top - its title, its hint, the time - with the page's
   // words too: they took their colour only when the library was drawn,
   // so Dark turned on in the menu left them dark grey on the dark page
@@ -16128,6 +16506,11 @@ procedure TfrmMain.btnPrevClick(Sender: TObject);
 var
   K, W: Integer;
 begin
+  if AudioShowing then
+  begin
+    AudioChapter(-1);
+    Exit;
+  end;
   // the start of this chapter; at its start already, the one before
   W := CurrentWord;
   K := ChapterOfWord(W);
@@ -16144,6 +16527,11 @@ procedure TfrmMain.btnNextClick(Sender: TObject);
 var
   K: Integer;
 begin
+  if AudioShowing then
+  begin
+    AudioChapter(1);
+    Exit;
+  end;
   K := ChapterOfWord(CurrentWord);
   if K < High(FChapterWord) then
     GoChapter(K + 1);
@@ -16236,17 +16624,469 @@ begin
   // soon: then it waits for the next clip (zip 777)
   tmPlay.Interval := PLAY_TICK_MS;
   tmPlay.Enabled := True;
+  // streamed: its box while it is opened, its copy when it is heard
+  SoundWatch;
   UpdateControls;
 end;
 
 procedure TfrmMain.StopPlaying;
+var
+  Clip: Integer;
 begin
   DebugLog('stop playing');
   tmPlay.Enabled := False;
-  if FPlaying and (FPlayer <> nil) then
+  // an audiobook (zip 813): where it is, before the player lets go of it
+  if FAudio <> nil then
+  begin
+    if FPlaying then
+      FAudioPlace := AudioPlaceNow;
+    if tmAudio <> nil then
+      tmAudio.Enabled := False;
+    if (FPlayer <> nil) and FPlayer.Opening then
+      FAudioPart := -1;
+  end;
+  SoundWatchEnd;
+  if (FPlayer <> nil) and FPlayer.Opening then
+  begin
+    // not heard yet (zip 810): nothing to pause - let go, the network with
+    // it, and asked for again at the next Play, from the same clip
+    Clip := LitClip;
+    FPlayer.CancelOpen;
+    DebugLog('sound: let go before it was ready');
+    FAudioPath := '';
+    FCacheBook := '';
+    if Clip >= 0 then
+    begin
+      FClip := Clip;
+      FSeekClip := Clip;
+    end;
+  end
+  else if FPlaying and (FPlayer <> nil) then
     FPlayer.Pause;
   FPlaying := False;
   UpdateControls;
+  AudioShow;
+end;
+
+function TfrmMain.AudioShowing: Boolean;
+begin
+  Result := (FAudio <> nil) and not LibraryShowing;
+end;
+
+{ ABook's picture: inside one of its first files, else a cover.jpg or
+  folder.jpg beside them; nil when there is none. Any thread. }
+function AudioBookCover(ABook: TAudioBook): TBytes;
+const
+  { Files asked for a picture: one without it is rarely alone. }
+  LOOK_IN = 3;
+  { A picture beside the files. }
+  NAMES: array[0..8] of string = ('cover.jpg', 'Cover.jpg', 'folder.jpg', 'Folder.jpg', 'cover.jpeg', 'cover.png',
+    'Cover.png', 'folder.png', 'Folder.png');
+var
+  I: Integer;
+  F: string;
+begin
+  Result := nil;
+  // a picture that cannot be read never keeps the book from opening
+  try
+    for I := 0 to Min(High(ABook.Parts), LOOK_IN - 1) do
+      if AudioCover(ABook.Parts[I].FileName, Result) and (Length(Result) > 0) then
+        Exit;
+    for I := Low(NAMES) to High(NAMES) do
+    begin
+      F := ExtractFilePath(ABook.Parts[0].FileName) + NAMES[I];
+      if FileExists(F) then
+        Exit(TFile.ReadAllBytes(F));
+    end;
+    Result := nil;
+  except
+    on E: Exception do
+    begin
+      DebugLog('audiobook: its picture not read - ' + E.Message);
+      Result := nil;
+    end;
+  end;
+end;
+
+procedure TfrmMain.OpenAudioBook(const AFileName: string);
+var
+  Ticket: Integer;
+  Name: string;
+begin
+  Inc(FOpenTicket);
+  FOpening := True;
+  Ticket := FOpenTicket;
+  // its whole name: the library's entry is found by it
+  Name := AFileName;
+  if not IsBookAddress(Name) then
+    Name := ExpandFileName(Name);
+  View1.Clear;
+  HidePreview;
+  UpdateControls;
+  ProgressStart(Name);
+  FProgress.Step(2, 'Reading its chapters');
+  FProgress.Creep(90, 2);
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Book: TAudioBook;
+      Cover: TBytes;
+      Error: string;
+    begin
+      Book := nil;
+      Cover := nil;
+      Error := '';
+      try
+        Book := TAudioBook.Create(Name);
+        Cover := AudioBookCover(Book);
+      except
+        on E: Exception do
+        begin
+          Error := E.Message;
+          FreeAndNil(Book);
+        end;
+      end;
+      TThread.Queue(nil,
+        procedure
+        begin
+          AudioBookRead(Name, Book, Cover, Error, Ticket);
+        end);
+    end).Start;
+end;
+
+procedure TfrmMain.AudioBookRead(const AFileName: string; ABook: TAudioBook; const ACover: TBytes;
+  const AError: string; ATicket: Integer);
+var
+  I: Integer;
+begin
+  // another book was asked for meanwhile
+  if ATicket <> FOpenTicket then
+  begin
+    ABook.Free;
+    Exit;
+  end;
+  FOpening := False;
+  ProgressFinish;
+  if ABook = nil then
+  begin
+    DebugLog('open: ' + AFileName + ' - ' + AError);
+    OpenFailedClear;
+    BookOpenFailed(AFileName, AError);
+    Exit;
+  end;
+  FAudio := ABook;
+  FAudioFile := AFileName;
+  FAudioPart := -1;
+  FAudioPlace := 0;
+  // (with no player it says why there is none)
+  if FPlayer <> nil then
+    FSoundNote := '';
+  // the modes of a book with words are not its
+  if FLearn then
+    btnLearnClick(nil);
+  BuildNotesMenu;
+  I := RecentIndex(AFileName);
+  if I >= 0 then
+    FAudioPlace := FRecent[I].Place;
+  if (FAudio.Duration > 0) and (FAudioPlace >= FAudio.Duration - 1) then
+    FAudioPlace := 0;
+  DebugLog(Format('audiobook: "%s" by "%s", read by "%s" - %d file(s), %s, %d chapter(s) from %s; at %s',
+    [FAudio.Title, FAudio.Author, FAudio.Narrator, Length(FAudio.Parts), AudioTimeText(FAudio.Duration),
+    Length(FAudio.Chapters), FAudio.ChaptersFrom, AudioTimeText(FAudioPlace)]));
+  for I := 0 to Min(High(FAudio.Parts), 4) do
+    DebugLog(Format('audiobook: file %d: %s, %s', [I + 1, FAudio.Parts[I].FileName,
+      AudioTimeText(FAudio.Parts[I].Duration)]));
+  // its cover for the library, as a book's (made once)
+  SaveCoverFrom(AFileName, ACover, FAudio.Title, FAudio.Author);
+  Caption := 'EpubReader - ' + FAudio.Title;
+  FSyncingToc := True;
+  lbToc.BeginUpdate;
+  try
+    lbToc.Clear;
+    for I := 0 to High(FAudio.Chapters) do
+      lbToc.Items.Add(FAudio.Chapters[I].Title);
+  finally
+    lbToc.EndUpdate;
+    FSyncingToc := False;
+  end;
+  if FAudioScreen = nil then
+  begin
+    FAudioScreen := TAudioScreen.Create(Self);
+    FAudioScreen.Parent := View1;
+    FAudioScreen.Align := TAlignLayout.Client;
+    FAudioScreen.OnAction := AudioAction;
+    FAudioScreen.OnSeek := AudioTrack;
+    FAudioScreen.OnClick := AudioClick;
+  end;
+  FAudioScreen.SetColours(View1.BackgroundColor, View1.TextColor, ThemeNow.Accent);
+  HideLibrary;
+  FAudioScreen.Visible := True;
+  FAudioScreen.BringToFront;
+  FAudioScreen.ShowBook(FAudio.Title, FAudio.Author, FAudio.Narrator, CoverFile(AFileName));
+  RememberBook;
+  I := RecentIndex(AFileName);
+  if I >= 0 then
+  begin
+    Inc(FRecent[I].Opens);
+    FRecent[I].LastOpen := Now;
+  end;
+  SaveSettings;
+  // it plays, as a book just opened does
+  AudioStart(FAudioPlace);
+end;
+
+procedure TfrmMain.AudioClose;
+begin
+  if FAudio = nil then
+    Exit;
+  if FPlaying then
+    StopPlaying;
+  if tmAudio <> nil then
+    tmAudio.Enabled := False;
+  if FAudioScreen <> nil then
+    FAudioScreen.Visible := False;
+  FreeAndNil(FAudio);
+  FAudioFile := '';
+  FAudioPart := -1;
+  FAudioPlace := 0;
+  FSyncingToc := True;
+  try
+    lbToc.Clear;
+  finally
+    FSyncingToc := False;
+  end;
+end;
+
+procedure TfrmMain.RememberAudio;
+var
+  R: TRecentBook;
+  I: Integer;
+begin
+  R := Default(TRecentBook);
+  R.FileName := FAudioFile;
+  R.Title := FAudio.Title;
+  R.Author := FAudio.Author;
+  if R.Author <> '' then
+    R.AuthorSort := AuthorSortOf(R.Author);
+  R.Year := FAudio.Year;
+  R.Genre := FAudio.Genre;
+  // (all there is to know: not read as an EPUB for more)
+  R.Meta := True;
+  R.Word := -1;
+  R.Doc := -1;
+  R.DocWord := -1;
+  R.Place := AudioPlaceNow;
+  I := RecentIndex(FAudioFile);
+  if I >= 0 then
+  begin
+    R.Opens := FRecent[I].Opens;
+    R.LastOpen := FRecent[I].LastOpen;
+    Delete(FRecent, I, 1);
+  end;
+  Insert(R, FRecent, 0);
+  BuildRecentMenu;
+end;
+
+function TfrmMain.AudioPlaceNow: Double;
+begin
+  Result := FAudioPlace;
+  if (FAudio <> nil) and FPlaying and (FPlayer <> nil) and (FAudioPart >= 0) and (FAudioPart <= High(FAudio.Parts)) then
+    Result := FAudio.Parts[FAudioPart].Start + FPlayer.Position;
+end;
+
+procedure TfrmMain.AudioStart(APlace: Double);
+var
+  P: Integer;
+begin
+  if (FAudio = nil) or (FPlayer = nil) then
+    Exit;
+  if APlace < 0 then
+    APlace := 0;
+  P := FAudio.PartAt(APlace);
+  try
+    if P <> FAudioPart then
+    begin
+      DebugLog(Format('audiobook: opening file %d of %d, %s', [P + 1, Length(FAudio.Parts),
+        ExtractFileName(FAudio.Parts[P].FileName)]));
+      FAudioPart := -1;
+      FPlayer.Open(FAudio.Parts[P].FileName);
+      FAudioPart := P;
+      // the player knows a file's length better than its first frame does
+      FAudio.SetPartDuration(P, FPlayer.Duration);
+    end;
+    DebugLog(Format('audiobook: playing from %s', [AudioTimeText(APlace)]));
+    FPlayer.Play(FAudio.PlaceIn(P, APlace));
+    FAudioPlace := APlace;
+    FPlaying := True;
+    FSoundNote := '';
+    if tmAudio = nil then
+    begin
+      tmAudio := TTimer.Create(Self);
+      tmAudio.Interval := AUDIO_TICK_MS;
+      tmAudio.OnTimer := tmAudioTimer;
+    end;
+    tmAudio.Enabled := True;
+  except
+    on E: Exception do
+    begin
+      DebugLog('audiobook: not played - ' + E.Message);
+      FAudioPlace := APlace;
+      FPlaying := False;
+      FAudioPart := -1;
+      FSoundNote := E.Message;
+    end;
+  end;
+  UpdateControls;
+  AudioShow;
+end;
+
+procedure TfrmMain.AudioSeek(APlace: Double);
+begin
+  if FAudio = nil then
+    Exit;
+  if (FAudio.Duration > 0) and (APlace > FAudio.Duration - 1) then
+    APlace := FAudio.Duration - 1;
+  if APlace < 0 then
+    APlace := 0;
+  if FPlaying then
+    AudioStart(APlace)
+  else
+  begin
+    FAudioPlace := APlace;
+    AudioShow;
+  end;
+end;
+
+procedure TfrmMain.AudioChapter(AStep: Integer);
+var
+  K: Integer;
+  At: Double;
+begin
+  if FAudio = nil then
+    Exit;
+  At := AudioPlaceNow;
+  K := FAudio.ChapterAt(At);
+  if AStep > 0 then
+    Inc(K)
+  else if At - FAudio.Chapters[K].Start < AUDIO_CHAPTER_GRACE_S then
+    Dec(K);
+  if K > High(FAudio.Chapters) then
+    Exit;
+  if K < 0 then
+    K := 0;
+  DebugLog(Format('audiobook: chapter %d, %s', [K + 1, FAudio.Chapters[K].Title]));
+  AudioSeek(FAudio.Chapters[K].Start);
+end;
+
+procedure TfrmMain.AudioShow;
+var
+  P: TAudioPlace;
+  K: Integer;
+begin
+  if (FAudio = nil) or (FAudioScreen = nil) or not FAudioScreen.Visible then
+    Exit;
+  P := Default(TAudioPlace);
+  P.InBook := AudioPlaceNow;
+  K := FAudio.ChapterAt(P.InBook);
+  P.Chapter := FAudio.Chapters[K].Title;
+  P.Number := K + 1;
+  P.Count := Length(FAudio.Chapters);
+  P.InChapter := Max(0, P.InBook - FAudio.Chapters[K].Start);
+  P.ChapterLength := FAudio.Chapters[K].Duration;
+  P.BookLength := FAudio.Duration;
+  P.Playing := FPlaying;
+  P.Note := FSoundNote;
+  FAudioScreen.ShowPlace(P);
+  if (lbToc.ItemIndex <> K) and (K < lbToc.Count) then
+  begin
+    FSyncingToc := True;
+    try
+      lbToc.ItemIndex := K;
+    finally
+      FSyncingToc := False;
+    end;
+  end;
+end;
+
+procedure TfrmMain.tmAudioTimer(Sender: TObject);
+var
+  Why: string;
+begin
+  if (FAudio = nil) or (FPlayer = nil) or not FPlaying or (FAudioPart < 0) then
+  begin
+    tmAudio.Enabled := False;
+    Exit;
+  end;
+  Why := FPlayer.LastError;
+  if Why <> '' then
+  begin
+    DebugLog('audiobook: stopped - ' + Why);
+    StopPlaying;
+    // opened anew at the next Play
+    FAudioPart := -1;
+    FSoundNote := Why;
+    UpdateControls;
+    AudioShow;
+    Exit;
+  end;
+  // (a file whose length was not known: told by a player that learns it)
+  if FAudio.Parts[FAudioPart].Duration <= 0 then
+    FAudio.SetPartDuration(FAudioPart, FPlayer.Duration);
+  if FPlayer.Ended then
+  begin
+    if FAudioPart < High(FAudio.Parts) then
+    begin
+      AudioStart(FAudio.Parts[FAudioPart + 1].Start);
+      Exit;
+    end;
+    DebugLog('audiobook: played to its end');
+    StopPlaying;
+    FAudioPlace := FAudio.Duration;
+    AudioShow;
+    Exit;
+  end;
+  AudioShow;
+end;
+
+procedure TfrmMain.AudioAction(Sender: TObject; AAction: TAudioAction);
+begin
+  PointerUsed;
+  // Bedtime (zip 814): any press is only a possible bookmark
+  if BedtimeOnPage then
+  begin
+    BedMark('a tap');
+    Exit;
+  end;
+  case AAction of
+    aaChapterBack: btnPrevClick(nil);
+    aaBack: btnPrevClipClick(nil);
+    aaPlay: btnPlayClick(nil);
+    aaOn: btnNextClipClick(nil);
+    aaChapterOn: btnNextClick(nil);
+  end;
+end;
+
+procedure TfrmMain.AudioTrack(Sender: TObject; AShare: Single);
+var
+  K: Integer;
+begin
+  if FAudio = nil then
+    Exit;
+  PointerUsed;
+  if BedtimeOnPage then
+  begin
+    BedMark('a tap');
+    Exit;
+  end;
+  K := FAudio.ChapterAt(AudioPlaceNow);
+  AudioSeek(FAudio.Chapters[K].Start + FAudio.Chapters[K].Duration * AShare);
+end;
+
+procedure TfrmMain.AudioClick(Sender: TObject);
+begin
+  PointerUsed;
+  if BedtimeOnPage then
+    BedMark('a tap');
 end;
 
 procedure TfrmMain.btnPlayClick(Sender: TObject);
@@ -16255,6 +17095,17 @@ var
   C: Integer;
 begin
   DebugLog('play / pause clicked');
+  if AudioShowing then
+  begin
+    if FPlaying then
+      StopPlaying
+    // played to its end: from its start again
+    else if (FAudio.Duration > 0) and (FAudioPlace >= FAudio.Duration - 1) then
+      AudioStart(0)
+    else
+      AudioStart(FAudioPlace);
+    Exit;
+  end;
   B := EpubUnum1.Book;
   if (B = nil) or (Length(B.Clips) = 0) or LibraryShowing then
     Exit;
@@ -16289,6 +17140,8 @@ begin
     FPlaying := True;
     tmPlay.Interval := PLAY_TICK_MS;
     tmPlay.Enabled := True;
+    // (paused before it was heard: its copy still waits)
+    SoundWatch;
     UpdateControls;
     Exit;
   end;
@@ -16304,6 +17157,11 @@ var
   W, S, C: Integer;
   AtStart: Boolean;
 begin
+  if AudioShowing then
+  begin
+    AudioSeek(AudioPlaceNow - AUDIO_STEP_S);
+    Exit;
+  end;
   if FLearn then
   begin
     LearnStep(-1);
@@ -16334,6 +17192,11 @@ var
   B: TEpubBook;
   W, C: Integer;
 begin
+  if AudioShowing then
+  begin
+    AudioSeek(AudioPlaceNow + AUDIO_STEP_S);
+    Exit;
+  end;
   if FLearn then
   begin
     LearnStep(1);
@@ -16382,10 +17245,26 @@ begin
   DebugLog(Format('mouse: a click on word %d (clip %d) - not acted on', [AWord, C]));
 end;
 
+function TfrmMain.ReadingFile: string;
+begin
+  if FAudio <> nil then
+    Result := FAudioFile
+  else
+    Result := FBookFile;
+end;
+
+function TfrmMain.BedPlaceText(APlace: Integer): string;
+begin
+  if FAudio <> nil then
+    Result := AudioTimeText(APlace)
+  else
+    Result := 'clip ' + IntToStr(APlace);
+end;
+
 function TfrmMain.BedtimeOnPage: Boolean;
 begin
-  Result := FBedtime and (EpubUnum1.Book <> nil) and not LibraryShowing and not FPadMenu.Showing and
-    not ((FCoverPick <> nil) and FCoverPick.Showing);
+  Result := FBedtime and ((EpubUnum1.Book <> nil) or (FAudio <> nil)) and not LibraryShowing and
+    not FPadMenu.Showing and not ((FCoverPick <> nil) and FCoverPick.Showing);
 end;
 
 procedure TfrmMain.BedMark(const AWhat: string);
@@ -16417,7 +17296,7 @@ begin
         if FLearn then
           btnLearnClick(nil);
         FBedtime := True;
-        FBedBook := FBookFile;
+        FBedBook := ReadingFile;
         FBedMarks := '';
         FBedCurAt := 0;
         SaveSettings;
@@ -16442,7 +17321,7 @@ begin
   else
     Cur := 0;
   N := 0;
-  if (FBedBook <> '') and (FBedBook = FBookFile) then
+  if (FBedBook <> '') and (FBedBook = ReadingFile) then
   begin
     Lines := TStringList.Create;
     try
@@ -16461,6 +17340,7 @@ begin
       S := S + '  (now)';
     Items[I] := TPadMenu.Item(S);
   end;
+  Items[1].Dim := FAudio <> nil;
   if N > 0 then
     Items[3] := TPadMenu.Item(Format('%s - %d bookmark(s)', [READ_MODE_NAMES[3], N]))
   else
@@ -16481,7 +17361,7 @@ begin
   B := EpubUnum1.Book;
   Items := nil;
   FRecallClips := nil;
-  if (B <> nil) and (FBedBook <> '') and (FBedBook = FBookFile) then
+  if ((B <> nil) or (FAudio <> nil)) and (FBedBook <> '') and (FBedBook = ReadingFile) then
   begin
     Lines := TStringList.Create;
     try
@@ -16490,7 +17370,7 @@ begin
       for I := Lines.Count - 1 downto 0 do
       begin
         C := StrToIntDef(Lines.ValueFromIndex[I], -1);
-        if (C < 0) or (C > High(B.Clips)) then
+        if (C < 0) or ((FAudio = nil) and (C > High(B.Clips))) then
           Continue;
         T := Lines.Names[I];
         // the time; the day too when it is not today
@@ -16500,12 +17380,17 @@ begin
           Txt := T;
         // its chapter, by the clip's first word
         Chap := -1;
-        if B.ClipWords(C, First, Last) then
+        if FAudio <> nil then
+          Chap := FAudio.ChapterAt(C)
+        else if B.ClipWords(C, First, Last) then
           for K := 0 to High(FChapterWord) do
             if FChapterWord[K] <= First then
               Chap := K;
         if (Chap >= 0) and (Chap < lbToc.Count) then
           Txt := Txt + ' - ' + Trim(lbToc.Items[Chap]);
+        // (its chapters are long: the place in it tells two apart)
+        if FAudio <> nil then
+          Txt := Txt + ', ' + AudioTimeText(C - FAudio.Chapters[Chap].Start);
         Items := Items + [TPadMenu.Item(Txt)];
         FRecallClips := FRecallClips + [C];
       end;
@@ -16567,7 +17452,10 @@ begin
   if B <> nil then
   begin
     T := B.LastLayoutTimes;
-    if T.Cached then
+    if View1.Waiting then
+      DebugLog(Format('document %d: not on this device - read from %s in a thread, the page empty until then',
+        [View1.Document, StreamFolderName(EpubUnum1.FileName)]))
+    else if T.Cached then
       DebugLog(Format('document %d: its layout read back from the cache in %d ms (%d blocks)', [T.Doc, T.ReadMs,
         LayoutBlocks]))
     else
@@ -16623,8 +17511,7 @@ begin
   end;
   if FPlayer.LastError <> '' then
   begin
-    FSoundNote := FPlayer.LastError;
-    StopPlaying;
+    SoundFailed(FPlayer.LastError);
     Exit;
   end;
   // this audio file has played out: go on with the next file's first clip
@@ -16692,6 +17579,13 @@ begin
   btnNext.Enabled := (B <> nil) and (ChapterOfWord(CurrentWord) < High(FChapterWord)) and not LibraryShowing;
   // nothing plays while the library shows
   btnPlay.Enabled := (B <> nil) and (Length(B.Clips) > 0) and not LibraryShowing;
+  // an audiobook (zip 813): the same buttons - chapters, 10 s steps
+  if AudioShowing then
+  begin
+    btnPrev.Enabled := True;
+    btnNext.Enabled := Length(FAudio.Chapters) > 1;
+    btnPlay.Enabled := True;
+  end;
   btnPrevClip.Enabled := btnPlay.Enabled;
   btnNextClip.Enabled := btnPlay.Enabled;
   if FPlaying then
@@ -16735,6 +17629,8 @@ begin
     S := 'Library - tap a cover to read'
   else if LibraryShowing then
     S := 'Library - click a cover to read'
+  else if FAudio <> nil then
+    S := Format('%s - audiobook, %s', [FAudio.Title, AudioTimeText(FAudio.Duration)])
   else if B = nil then
     S := 'No book open'
   else
@@ -16742,6 +17638,8 @@ begin
     S := Format('%s - document %d of %d', [B.Title, View1.Document + 1, Length(B.Documents)]);
     if Length(B.Clips) = 0 then
       S := S + ' - no audio (no media overlays)'
+    else if FPlaying and (FPlayer <> nil) and FPlayer.Opening then
+      S := S + ' - opening the sound'
     else if FPlaying then
       S := S + Format(' - playing %s', [ExtractFileName(StringReplace(FAudioPath, '/', PathDelim, [rfReplaceAll]))]);
   end;
@@ -18139,6 +19037,8 @@ end;
 
 function TfrmMain.BedClipNow: Integer;
 begin
+  if FAudio <> nil then
+    Exit(Trunc(AudioPlaceNow));
   Result := LitClip;
   if Result < 0 then
     Result := FSeekClip;
@@ -18151,7 +19051,7 @@ var
   Age: Integer;
   Moved: Boolean;
 begin
-  if not FBedtime or (EpubUnum1.Book = nil) then
+  if not FBedtime or ((EpubUnum1.Book = nil) and (FAudio = nil)) then
     Exit;
   if AClip < 0 then
   begin
@@ -18164,9 +19064,9 @@ begin
   Lines := TStringList.Create;
   try
     // another book's bookmarks: begun again
-    if FBedBook <> FBookFile then
+    if FBedBook <> ReadingFile then
     begin
-      FBedBook := FBookFile;
+      FBedBook := ReadingFile;
       FBedMarks := '';
       FBedCurAt := 0;
     end;
@@ -18193,9 +19093,10 @@ begin
   end;
   SaveSettings;
   if Moved then
-    DebugLog(Format('bedtime: %s - the current bookmark (begun %d s ago) moved to clip %d', [AWhat, Age, AClip]))
+    DebugLog(Format('bedtime: %s - the current bookmark (begun %d s ago) moved to %s', [AWhat, Age,
+      BedPlaceText(AClip)]))
   else
-    DebugLog(Format('bedtime: %s - a new bookmark at clip %d', [AWhat, AClip]));
+    DebugLog(Format('bedtime: %s - a new bookmark at %s', [AWhat, BedPlaceText(AClip)]));
 end;
 
 procedure TfrmMain.OkHoldStart;
@@ -19232,6 +20133,7 @@ begin
       if OpenClipAudio(Clip) then
         try
           FPlayer.Play(T);
+          SoundWatch;
           DebugLog(Format('clip %d: its sound from this device''s copy now, at %.3f s', [Clip, T]));
         except
           on E: Exception do

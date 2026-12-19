@@ -46,6 +46,21 @@ menus.
 The letter keys P, D, L, R, Space and [ / ] went in 0.0.607 (the menu has
 what they did); Home / End moved the page until 0.0.608.
 
+### Audiobooks (0.0.813, the first part)
+
+File > Open takes .m4b, .m4a and .mp3 files too. There are no words: the
+cover, the chapter, the place and five buttons - a chapter back, 10 s back,
+Play / Pause, 10 s on, a chapter on. The tool bar's buttons and the keys do
+the same: Left / Right 10 s, Up / Down (Page Up / Down) a chapter, Enter
+Play / Pause, Home the start, End the chapters. Its place is kept and its
+cover joins the library.
+
+An MP3 book of many files: open any one of them. The files beside it with
+the same album tag (with no tag: names alike but for their numbers) are the
+rest of the book, each a chapter. `notes/ui-audio-only.md` has every rule, and
+what is still to come: audiobooks found in the books folders (a phone, a
+TV), and from BookManager.
+
 ### Learn to read
 
 With **Abc** (or L) pressed, the steps drop-down offers Phrase,
@@ -101,8 +116,8 @@ newest 20 are kept. The menu: OK held on a TV (held, it makes no
 bookmark), else the Menu button / key; it shows only Reading mode, About
 and Exit, and only choosing another mode leaves Bedtime.
 **Recall** lists those marks, newest first (time and chapter); one chosen
-plays from there. Choosing Bedtime again clears them. notes/ui-design.md
-6b has the decisions.
+plays from there. Choosing Bedtime again clears them. Both work for an
+audiobook too (0.0.814). notes/ui-design.md 6b has the decisions.
 
 Footnotes, endnotes and asides have a background of their own (a shade
 darker than the page; dark grey-blue in dark mode), so they can be told
@@ -831,14 +846,29 @@ a whole copy of each streamed book it plays, in the system's cache folder
 (Android's app cache, iOS's Library/Caches) - the system empties it by
 itself when another app needs the room ("use it if nobody else does",
 owner 14:52). The copy is fetched in the background the first time the
-book's audio is played, when it fits in half of the free space beyond 1
-GB (the least used copies are dropped first to make room); from then on
+book's audio is played (10 s after its sound is heard, zip 810), when it
+fits in half of the free space beyond 1 GB (the least used copies are dropped first to make room); from then on
 the book and its audio are read from it - also when BookManager is off.
 A copy whose book changed at BookManager (another size) is dropped. The
 log: "cache: keeping a copy of <book> (N MB) here", "... kept here (N s)
 - read from this copy from now on", "clip N: playing ... from this
 device's copy of the book". Books offered (above) keep 1 GB free too now
 (they kept 500 MB).
+
+**Opening the sound (zips 810 - 811).** A streamed book's sound is asked
+for and the window goes on: not ready after a second, "Opening the sound"
+shows where it comes from, for how long, and Cancel (OK, Play or Back
+too); Play asks again from the same clip. A failure, or three minutes
+with nothing, is said. The log: "sound: ready after N ms", "sound: heard,
+at N s", "sound: failed (...)", "sound: let go before it was ready"; on a
+desktop "sound: its address open after N ms", "sound: the streamed sound
+let go in N ms", and "sound: copying ... out of ..." when a book's audio is
+copied out for FFmpeg (in a thread too).
+
+**Its pages (zip 812).** A streamed book's pictures, and a chapter not laid
+out before, are fetched in a thread: the picture's room is empty, or the
+page says "Getting this page from <server>...", until they come. The log:
+"document N: not on this device - read from <server> in a thread".
 
 **Remove the copy on this device (zip 444).** A row of the menu, for
 the open book: its copy here - a copy kept of a streamed book, or one
@@ -1285,5 +1315,11 @@ Not a stage of the split (zip 439):
 - `src/uNowPlaying.pas` - the lock screen and Control Centre (iOS):
   NowPlayingStart (the buttons to the form's NowPlayingCommand),
   NowPlayingShow / NowPlayingClear; nothing elsewhere.
+
+Audiobooks (zip 813):
+
+- `src/uAudioScreen.pas` - an audiobook's screen; `../common/uAudioBook.pas`
+  - its name, chapters and files. The playing is the form's (OpenAudioBook
+  and the Audio... methods after it).
 
 Next: the library's grid (stage 4).

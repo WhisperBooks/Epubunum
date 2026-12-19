@@ -581,6 +581,10 @@ BUILT 0.0.708 (not compiled):
   library first (its timer was made there only) - a book opened from the
   menu left Bedtime with no way out but Home. Mended (made at first use).
 
+AUDIOBOOKS TOO - DECIDED 2026-12-19 13:56 (the owner: "bedtime for all
+books"). BUILT 0.0.814, not run. The rules above hold for one; what is only
+an audiobook's: `notes/ui-audio-only.md` 5.
+
 TO SEE (0.0.708, the Shield): two presses within 2 minutes - one row in
 Recall, the second's time; one more after 2 minutes - a second row; OK
 held - the menu and no new row; Recall's newest row is the last short

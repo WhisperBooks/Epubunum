@@ -64,6 +64,9 @@ type
       (index into Documents) and the word in it, -1 = not known. A page
       can be shown from these before the whole book is read (zip 332). }
     Doc, DocWord: Integer;
+    { An audiobook's place, seconds from its start (zip 813; Word, Doc and
+      DocWord mean nothing for one). Settings key "place". }
+    Place: Double;
     { Times opened (0: prepared or listed, never read) - what makes way in
       the store first (zip 397). Kept per book for now: per user later
       (owner 21:25, family access "for later on"). }
@@ -536,6 +539,7 @@ begin
             E.TryGetValue<Integer>('word', R.Word);
             E.TryGetValue<Integer>('doc', R.Doc);
             E.TryGetValue<Integer>('docWord', R.DocWord);
+            E.TryGetValue<Double>('place', R.Place);
             E.TryGetValue<Boolean>('meta', R.Meta);
             E.TryGetValue<string>('author', R.Author);
             E.TryGetValue<string>('authorSort', R.AuthorSort);
@@ -669,6 +673,8 @@ begin
       E.AddPair('word', TJSONNumber.Create(S.Recent[I].Word));
       E.AddPair('doc', TJSONNumber.Create(S.Recent[I].Doc));
       E.AddPair('docWord', TJSONNumber.Create(S.Recent[I].DocWord));
+      if S.Recent[I].Place > 0 then
+        E.AddPair('place', TJSONNumber.Create(S.Recent[I].Place));
       E.AddPair('meta', TJSONBool.Create(S.Recent[I].Meta));
       E.AddPair('author', S.Recent[I].Author);
       E.AddPair('authorSort', S.Recent[I].AuthorSort);

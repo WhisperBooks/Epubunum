@@ -490,6 +490,14 @@ its server's port is known.
   local header at the entry's offset: 30 bytes + name length + extra
   length; AudioInBook), then give the player
   `http://host:port/slice?path=P&offset=<data offset>&length=<size>&type=audio/mp4&token=<token>`.
+  A PLAYER IS NEVER WAITED FOR IN THE WINDOW'S THREAD (zip 810): it is
+  ready only when enough of the sound has come, which a slow network
+  makes tens of seconds (Android: prepareAsync, never prepare; FFmpeg:
+  opened, sought and closed in a thread, zip 811). Nor is what comes
+  before it: the entry's local header (a /book block) and the session the
+  address is signed with (zip 811). Nor a page's pictures and text (zip
+  812: a second reader of the same /book, in a thread, beside the book's
+  own).
   AVPlayer played that on the iPad (plain http to an address; no ATS key
   was needed - set NSAllowsLocalNetworking if a .local name is ever
   used). A compressed audio entry cannot be sliced: it must be copied
@@ -528,7 +536,9 @@ its server's port is known.
   logged every tenth of the book ("download:", "cache:", "stream:"). No
   change on the wire.
   THE CACHE'S COPY WHILE A BOOK PLAYS (zip 702): begun 10 s after the
-  sound, and read at most 20 MB/s - the player's /slice keeps its share
+  sound is HEARD (zip 810 - until then 10 s after it was asked for: at
+  0.3 MB/s the copy took the network while the player still waited for
+  its first sound, the Shield 2026-12-19), and read at most 20 MB/s - the player's /slice keeps its share
   (the Shield, 2026-12-06 19:03: a 654 MB copy at 50 - 77 MB/s stopped
   Ender's Game's voice for 13 s). A reader of its own (ReaderTVOS,
   ReaderVega) that keeps copies should do the same.

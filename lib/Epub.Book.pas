@@ -33,7 +33,7 @@ interface
 {$ENDIF}
 
 uses
-  SysUtils, Classes,
+  SysUtils, Classes, SyncObjs,
   Epub.Zip, Epub.Xml, Epub.Css, Epub.Layout;
 
 type
@@ -444,6 +444,13 @@ type
       indexes in it are local; add @code(Documents[ADoc].FirstWord) for
       @link(Words). The caller frees it. }
     function DocumentLayout(ADoc: Integer): TEpubDocLayout;
+    { The layout of document ADoc if it is kept in @link(LayoutCache) - the
+      book itself is not read (zip 812: a book read over a network).
+      @returns(the layout, the caller's to free; nil when none is kept) }
+    function CachedLayout(ADoc: Integer): TEpubDocLayout;
+    { @link(LayoutCache) has a file for document ADoc (whether it fits is
+      seen when it is read). }
+    function HasCachedLayout(ADoc: Integer): Boolean;
     { The layout of document ADoc with word sources, for a writer: the same
       words as @link(Words) (same walker, same style sheets), each with its
       place in ADocXml, the parsed document (its Source is the document's
@@ -563,6 +570,49 @@ type
       not fit. }
     property LayoutCache: string read FLayoutCache write FLayoutCache;
   end;
+
+type
+  { What a page needs of a book, read in a thread of its own (zip 812): for
+    a book whose file answers slowly - over a network - so that whoever
+    shows it never waits. It opens the book's package for itself
+    (CreateHeader), so the book on show is not touched. The asking side
+    and the thread share it (counted); Drop when it is no longer wanted.
+    Made by @link(EpubLoaderStart). }
+  IEpubLoader = interface
+    ['{2B0F6E64-9C1D-4E7A-8A35-5D7C0E9B1F42}']
+    { The thread's work, until Drop. }
+    procedure Work;
+    { Wants the layout of document ADoc - instead of one wanted before. A
+      read that fails is tried again until it comes, another is wanted, or
+      Drop.
+      @param(ADoc  the document)
+      @param(ACache  the book's LayoutCache now: it is kept there too) }
+    procedure AskLayout(ADoc: Integer; const ACache: string);
+    { Document ADoc's layout made and kept in ACache when nothing else is
+      wanted, so that it is there when it is shown.
+      @param(ADoc  the document)
+      @param(ACache  as AskLayout; '' = nothing is done) }
+    procedure AskAhead(ADoc: Integer; const ACache: string);
+    { Wants the bytes of the picture APath (after the layout wanted). }
+    procedure AskPicture(const APath: string);
+    { No picture is wanted any more: what came is let go. }
+    procedure ForgetPictures;
+    { The layout of ADoc, once it has come (given once; the caller frees
+      it).
+      @returns(it, or nil) }
+    function TakeLayout(ADoc: Integer): TEpubDocLayout;
+    { The picture APath, once it has come or been given up (given once).
+      @param(ABytes  its bytes; nil = it could not be read)
+      @returns(@false until then) }
+    function TakePicture(const APath: string; out ABytes: TBytes): Boolean;
+    { Nothing is wanted any more; the thread ends when it can. }
+    procedure Drop;
+  end;
+
+{ Starts a loader for the book AFileName.
+  @param(AFileName  as TEpubBook.Create's)
+  @returns(it) }
+function EpubLoaderStart(const AFileName: string): IEpubLoader;
 
 { A SMIL clock value in seconds: '1:02:03.5', '02:03.5', '12.5s', '500ms',
   '1.5min', '0.5h', '12.5' (seconds); -1 when it cannot be read. }
@@ -2295,6 +2345,23 @@ begin
   end;
 end;
 
+function TEpubBook.HasCachedLayout(ADoc: Integer): Boolean;
+begin
+  Result := (FLayoutCache <> '') and FileExists(LayoutCacheFile(ADoc));
+end;
+
+function TEpubBook.CachedLayout(ADoc: Integer): TEpubDocLayout;
+var
+  T0: Int64;
+begin
+  T0 := TicksMs;
+  Result := LoadCachedLayout(ADoc);
+  FLastLayoutTimes := Default(TEpubLayoutTimes);
+  FLastLayoutTimes.Doc := ADoc;
+  FLastLayoutTimes.Cached := Result <> nil;
+  FLastLayoutTimes.ReadMs := TicksMs - T0;
+end;
+
 function TEpubBook.DocumentLayout(ADoc: Integer): TEpubDocLayout;
 var
   D: TEpubXmlDoc;
@@ -3160,6 +3227,344 @@ begin
   FTextLoaded := True;
 end;
 {$endif}
+
+{ --- the loader (zip 812) }
+
+const
+  { A read that failed is tried again after this, ms - times the failures
+    in a row, up to the second. }
+  LOADER_RETRY_MS = 2000;
+  { ... }
+  LOADER_RETRY_MAX_MS = 30000;
+  { A picture is given up after this many tries. }
+  LOADER_PICTURE_TRIES = 3;
+  { The thread looks this often, ms, without being woken. }
+  LOADER_IDLE_MS = 1000;
+
+type
+  { A picture that has come. }
+  TEpubLoadedPicture = record
+    { Its path in the book. }
+    Path: string;
+    { Its bytes (nil: given up). }
+    Bytes: TBytes;
+  end;
+
+  { IEpubLoader. }
+  TEpubLoader = class(TInterfacedObject, IEpubLoader)
+  private
+    { The book. }
+    FFileName: string;
+    { Guards the fields below. }
+    FLock: TCriticalSection;
+    { Wakes the thread. }
+    FWake: TEvent;
+    { Where layouts are kept ('' = nowhere). }
+    FCache: string;
+    { The document whose layout is wanted (-1 = none). }
+    FWantDoc: Integer;
+    { The document to make ready (-1 = none). }
+    FAheadDoc: Integer;
+    { The layout that has come (owned until it is taken), and its
+      document. }
+    FLayout: TEpubDocLayout;
+    { ... }
+    FLayoutDoc: Integer;
+    { The pictures wanted. }
+    FWantPictures: TStringList;
+    { The pictures that have come. }
+    FPictures: array of TEpubLoadedPicture;
+    { Nothing is wanted any more. }
+    FDropped: Boolean;
+    { Keeps a picture that has come (or not), no longer wanted. }
+    procedure PictureCame(const APath: string; const ABytes: TBytes);
+  public
+    { Makes it; nothing runs yet. }
+    constructor Create(const AFileName: string);
+    { Frees what was not taken. }
+    destructor Destroy; override;
+    { As IEpubLoader. }
+    procedure Work;
+    { As IEpubLoader. }
+    procedure AskLayout(ADoc: Integer; const ACache: string);
+    { As IEpubLoader. }
+    procedure AskAhead(ADoc: Integer; const ACache: string);
+    { As IEpubLoader. }
+    procedure AskPicture(const APath: string);
+    { As IEpubLoader. }
+    procedure ForgetPictures;
+    { As IEpubLoader. }
+    function TakeLayout(ADoc: Integer): TEpubDocLayout;
+    { As IEpubLoader. }
+    function TakePicture(const APath: string; out ABytes: TBytes): Boolean;
+    { As IEpubLoader. }
+    procedure Drop;
+  end;
+
+  { The loader's thread; frees itself. }
+  TEpubLoaderThread = class(TThread)
+  private
+    { The loader (counted: kept until the thread ends). }
+    FLoader: IEpubLoader;
+  protected
+    { Its work. }
+    procedure Execute; override;
+  public
+    { Starts at once. }
+    constructor Create(const ALoader: IEpubLoader);
+  end;
+
+constructor TEpubLoaderThread.Create(const ALoader: IEpubLoader);
+begin
+  FLoader := ALoader;
+  inherited Create(False);
+  FreeOnTerminate := True;
+end;
+
+procedure TEpubLoaderThread.Execute;
+begin
+  FLoader.Work;
+  FLoader := nil;
+end;
+
+function EpubLoaderStart(const AFileName: string): IEpubLoader;
+begin
+  Result := TEpubLoader.Create(AFileName);
+  TEpubLoaderThread.Create(Result);
+end;
+
+constructor TEpubLoader.Create(const AFileName: string);
+begin
+  inherited Create;
+  FFileName := AFileName;
+  FWantDoc := -1;
+  FAheadDoc := -1;
+  FLayoutDoc := -1;
+  FLock := TCriticalSection.Create;
+  FWake := TEvent.Create(nil, False, False, '');
+  FWantPictures := TStringList.Create;
+end;
+
+destructor TEpubLoader.Destroy;
+begin
+  FLayout.Free;
+  FWantPictures.Free;
+  FWake.Free;
+  FLock.Free;
+  inherited;
+end;
+
+procedure TEpubLoader.PictureCame(const APath: string; const ABytes: TBytes);
+var
+  I: Integer;
+begin
+  FLock.Enter;
+  try
+    I := FWantPictures.IndexOf(APath);
+    if I < 0 then
+      Exit;
+    FWantPictures.Delete(I);
+    SetLength(FPictures, Length(FPictures) + 1);
+    FPictures[High(FPictures)].Path := APath;
+    FPictures[High(FPictures)].Bytes := ABytes;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TEpubLoader.Work;
+var
+  Book: TEpubBook;
+  Layout: TEpubDocLayout;
+  Doc, Ahead, Tries, Failed, Pause: Integer;
+  Picture, TriedPicture, Cache: string;
+  Gone: Boolean;
+begin
+  Book := nil;
+  TriedPicture := '';
+  Tries := 0;
+  Failed := 0;
+  try
+    repeat
+      Picture := '';
+      FLock.Enter;
+      try
+        Gone := FDropped;
+        Doc := FWantDoc;
+        Ahead := FAheadDoc;
+        Cache := FCache;
+        if FWantPictures.Count > 0 then
+          Picture := FWantPictures[0];
+      finally
+        FLock.Leave;
+      end;
+      if Gone then
+        Break;
+      if (Doc < 0) and (Picture = '') and (Ahead < 0) then
+      begin
+        FWake.WaitFor(LOADER_IDLE_MS);
+        Continue;
+      end;
+      try
+        if Book = nil then
+          Book := TEpubBook.CreateHeader(FFileName);
+        Book.LayoutCache := Cache;
+        if Doc >= 0 then
+        begin
+          Layout := Book.DocumentLayout(Doc);
+          FLock.Enter;
+          try
+            // (another is wanted by now: this one is in the cache at least)
+            if FWantDoc = Doc then
+            begin
+              FLayout.Free;
+              FLayout := Layout;
+              FLayoutDoc := Doc;
+              FWantDoc := -1;
+              Layout := nil;
+            end;
+          finally
+            FLock.Leave;
+          end;
+          Layout.Free;
+        end
+        else if Picture <> '' then
+          PictureCame(Picture, Book.ReadResource(Picture))
+        else
+        begin
+          // tried once: it is asked for again when it is shown
+          FLock.Enter;
+          try
+            if FAheadDoc = Ahead then
+              FAheadDoc := -1;
+          finally
+            FLock.Leave;
+          end;
+          if (Cache <> '') and (Ahead <= High(Book.Documents)) and not Book.HasCachedLayout(Ahead) then
+            Book.DocumentLayout(Ahead).Free;
+        end;
+        Failed := 0;
+      except
+        // the network, mostly: the book opened anew, a moment later
+        FreeAndNil(Book);
+        if (Doc < 0) and (Picture <> '') then
+        begin
+          if Picture <> TriedPicture then
+            Tries := 0;
+          TriedPicture := Picture;
+          Inc(Tries);
+          if Tries >= LOADER_PICTURE_TRIES then
+            PictureCame(Picture, nil);
+        end;
+        Inc(Failed);
+        Pause := LOADER_RETRY_MAX_MS;
+        if Failed < LOADER_RETRY_MAX_MS div LOADER_RETRY_MS then
+          Pause := LOADER_RETRY_MS * Failed;
+        FWake.WaitFor(Pause);
+      end;
+    until False;
+  finally
+    Book.Free;
+  end;
+end;
+
+procedure TEpubLoader.AskLayout(ADoc: Integer; const ACache: string);
+begin
+  FLock.Enter;
+  try
+    FWantDoc := ADoc;
+    FCache := ACache;
+  finally
+    FLock.Leave;
+  end;
+  FWake.SetEvent;
+end;
+
+procedure TEpubLoader.AskAhead(ADoc: Integer; const ACache: string);
+begin
+  if ACache = '' then
+    Exit;
+  FLock.Enter;
+  try
+    FAheadDoc := ADoc;
+    FCache := ACache;
+  finally
+    FLock.Leave;
+  end;
+  FWake.SetEvent;
+end;
+
+procedure TEpubLoader.AskPicture(const APath: string);
+begin
+  FLock.Enter;
+  try
+    if FWantPictures.IndexOf(APath) < 0 then
+      FWantPictures.Add(APath);
+  finally
+    FLock.Leave;
+  end;
+  FWake.SetEvent;
+end;
+
+procedure TEpubLoader.ForgetPictures;
+begin
+  FLock.Enter;
+  try
+    FWantPictures.Clear;
+    SetLength(FPictures, 0);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TEpubLoader.TakeLayout(ADoc: Integer): TEpubDocLayout;
+begin
+  Result := nil;
+  FLock.Enter;
+  try
+    if (FLayout <> nil) and (FLayoutDoc = ADoc) then
+    begin
+      Result := FLayout;
+      FLayout := nil;
+      FLayoutDoc := -1;
+    end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TEpubLoader.TakePicture(const APath: string; out ABytes: TBytes): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  ABytes := nil;
+  FLock.Enter;
+  try
+    for I := 0 to High(FPictures) do
+      if FPictures[I].Path = APath then
+      begin
+        ABytes := FPictures[I].Bytes;
+        // the last in its place
+        FPictures[I] := FPictures[High(FPictures)];
+        SetLength(FPictures, Length(FPictures) - 1);
+        Exit(True);
+      end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TEpubLoader.Drop;
+begin
+  FLock.Enter;
+  try
+    FDropped := True;
+  finally
+    FLock.Leave;
+  end;
+  FWake.SetEvent;
+end;
 
 initialization
   DotSettings := FormatSettings;

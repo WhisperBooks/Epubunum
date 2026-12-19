@@ -48,6 +48,9 @@ uses
   uBookImport in 'src\uBookImport.pas',
   // "Opening book" and its count over the window (zip 388)
   uProgressFrame in '..\common\uProgressFrame.pas',
+  // an audiobook's facts, and its screen (zip 813)
+  uAudioBook in '..\common\uAudioBook.pas',
+  uAudioScreen in 'src\uAudioScreen.pas',
   // books prepared in the background (zip 390)
   uBookPrep in 'src\uBookPrep.pas',
   uStreamBook in 'src\uStreamBook.pas',

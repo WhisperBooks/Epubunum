@@ -338,7 +338,9 @@ procedure StreamSetStoreTargets(const ATargets: TArray<TStoreTarget>);
   thread, when there is room (zip 443): at most half of what is free
   beyond STREAM_KEEP_FREE, counting the copies there already - the least
   used dropped first to make room. Nothing when there is a copy, one is
-  being made, or its BookManager is not on the network. }
+  being made, or its BookManager is not on the network. Called when the
+  book's sound is HEARD (zip 810; or when it cannot be streamed at all) -
+  not when it is asked for: the fetch begins CACHE_START_WAIT_MS after. }
 procedure StreamCacheBook(const AName: string);
 
 { Drops the cache's copy of book AName (zip 497): the book has been
@@ -370,7 +372,8 @@ const
     each block told to its bar (zip 514). }
   COPY_BLOCK = 1024 * 1024;
   { A book's copy kept in the cache while it plays (StreamCacheBook) begins
-    this long after the sound (ms; zip 702 - the owner 2026-12-06 19:08,
+    this long after the sound is heard (ms; until zip 810 after it was
+    ASKED for - a slow network's sound was still waiting then; zip 702 - the owner 2026-12-06 19:08,
     the Shield: Ender's Game's voice stopped for 13 s while its 654 MB
     copy came at 50 - 77 MB/s and starved the player's /slice). }
   CACHE_START_WAIT_MS = 10000;
@@ -2451,8 +2454,9 @@ begin
     begin
       try
         try
-          // the sound first (zip 702): the player's stream has begun and
-          // buffered before the copy takes any of the network
+          // the sound first (zip 702): the player's stream has begun (it
+          // was heard before this was called, zip 810) and buffers more
+          // before the copy takes any of the network
           Sleep(CACHE_START_WAIT_MS);
           Watch := TStopwatch.StartNew;
           FetchWhole(Book, Target, CACHE_KEY + Book, -1, CACHE_MAX_RATE);

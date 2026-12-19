@@ -395,6 +395,8 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="src\uPadMenu.pas"/>
         <DCCReference Include="src\uBookImport.pas"/>
         <DCCReference Include="..\common\uProgressFrame.pas"/>
+        <DCCReference Include="..\common\uAudioBook.pas"/>
+        <DCCReference Include="src\uAudioScreen.pas"/>
         <DCCReference Include="src\uBookPrep.pas"/>
         <DCCReference Include="src\uStreamBook.pas"/>
         <DCCReference Include="src\uBookStore.pas"/>

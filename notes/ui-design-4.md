@@ -47,7 +47,10 @@ as well wait for AppleTV to be available again and do them all at once").
 | Follow reading - Scroll / Page turns (6; 0.0.766; a whole line at the foot 0.0.769) | 0.0.766, not compiled | 0.0.766, not compiled | Android 0.0.768 SEEN 2026-12-11 (the foot cut - 769) | OWED (reader-menu.json's FOLLOW) | OWED (the same) |
 | Network while reading - Paused / On (6; 0.0.772) | 0.0.772, not compiled | 0.0.772, not compiled | 0.0.772, not compiled | OWED (reader-menu.json's NET_READING) | OWED (the same) |
 | Highlight Off (6; 0.0.765) | 0.0.765, not compiled | 0.0.765, not compiled | 0.0.765, not compiled | OWED (reader-menu.json's HIGHLIGHT) | OWED (the same) |
-| The cache's copy waits for the sound (3a.4) | 0.0.702 | 0.0.702 | 0.0.702 (seen: the Shield) | TO CHECK | TO CHECK |
+| The cache's copy waits for the sound (3a.4) | 0.0.702; heard, not asked for 0.0.810, not run | the same | 0.0.702 (seen: the Shield); heard 0.0.810, not run | TO CHECK | TO CHECK |
+| Audiobooks | `notes/ui-audio-only.md` 8 | the same | the same | the same | the same |
+| A streamed book's pictures and chapters never waited for (3a.6; 0.0.812) | 0.0.812, not run | 0.0.812, not run | 0.0.812, not run | TO CHECK | TO CHECK |
+| "Opening the sound" with its Cancel, the window never waiting (3a.5; 0.0.810 - 811) | 0.0.811, not run | 0.0.811, not run | 0.0.811, not run | TO CHECK | TO CHECK |
 | No limit (1.1) | 0.0.558 | 0.0.558 | 0.0.558 | not checked | not checked |
 | All of a library's books (1.2) | 0.0.561 | 0.0.561 | 0.0.561, not run | no files kept | no files kept |
 | Files looked for (2.1) | 0.0.563 (seen) | 0.0.563, not run | yes | no files kept | no files kept |
@@ -91,6 +94,7 @@ against the rule - do so before relying on the cell.
 
 ## 8. Not decided
 
+- Audiobooks: `notes/ui-audio-only.md` 9.
 - The menus (section 6).
 - Download book and the remote library's view (1.6).
 - Where BookManager's Account... belongs (9.2).

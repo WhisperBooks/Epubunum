@@ -21,7 +21,7 @@ unit Epub.FMX.View;
 interface
 
 uses
-  System.SysUtils, System.Classes, System.Types, System.UITypes, System.Math,
+  System.SysUtils, System.Classes, System.Types, System.UITypes, System.Math, System.Generics.Collections,
   System.Skia, FMX.Types, FMX.Controls, FMX.Skia, FMX.Graphics, FMX.Effects,
   Epub.Css, Epub.Layout, Epub.Book, Epub.Components;
 
@@ -115,6 +115,9 @@ type
     { An audiobook's chapter starts at it (ChapterBreaks): a rule above it,
       except at the very top. }
     BreakAbove: Boolean;
+    { Its picture is on its way (TEpubView.LoadLater): its estimated height
+      is kept for it. }
+    Awaited: Boolean;
   end;
   { The blocks of the shown document, one item per block. }
   TEpubViewItemArray = array of TEpubViewItem;
@@ -152,6 +155,34 @@ type
     FFollowPage: Boolean;
     { Backing field of @link(DragScroll). }
     FDragScroll: Boolean;
+    { Backing field of @link(LoadLater). }
+    FLoadLater: Boolean;
+    { Backing field of @link(WaitText). }
+    FWaitText: string;
+    { Reads what the page needs, for LoadLater (nil until something is). }
+    FLoader: IEpubLoader;
+    { The component's BookSerial when FLoader was started. }
+    FLoaderSerial: Integer;
+    { Asks FLoader whether it has come; on only while something is awaited
+      (nil until the first). }
+    FLaterTimer: TTimer;
+    { The shown document's pictures that have come (nil = unreadable), by
+      their paths (LoadLater only; nil until the first). }
+    FPictures: TDictionary<string, ISkImage>;
+    { The pictures awaited, by their paths. }
+    FAwaited: TArray<string>;
+    { FDocument's layout is awaited: an empty page until it comes. }
+    FWaiting: Boolean;
+    { When it was asked for (TThread.GetTickCount64). }
+    FWaitTick: UInt64;
+    { The word ScrollToWord was asked for meanwhile (-1 = none). }
+    FWaitWord: Integer;
+    { ... and its ACenter. }
+    FWaitCenter: Boolean;
+    { The id ShowFragment was asked for meanwhile ('' = none). }
+    FWaitId: string;
+    { The document's end was asked for (ShowDocument's AAtEnd). }
+    FWaitEnd: Boolean;
     { The document on show came from @link(ShowPreview): the book's words
       are not numbered (and must not be asked for - that reads the whole
       book). }
@@ -312,6 +343,17 @@ type
     procedure PlaceItems;
     { Lays item AIndex out: its paragraph or picture, its real height. }
     procedure MeasureItem(AIndex: Integer);
+    { The picture APath of the book; nil when it cannot be read - or, with
+      LoadLater, has not come yet (AAwaited). }
+    function PictureOf(const APath: string; out AAwaited: Boolean): ISkImage;
+    { The loader of the open book (started the first time). }
+    function Loader: IEpubLoader;
+    { Nothing is awaited any more; the pictures that came are let go. }
+    procedure ForgetLater;
+    { FLaterTimer: takes what has come - the layout, then the pictures. }
+    procedure LaterTimer(Sender: TObject);
+    { The next document's layout made ready, when it is not kept yet. }
+    procedure LoadAhead;
     { Lays out every item not laid out yet between ATop and ABottom (px
       from the document's top), then places the items again so that what
       is at the top of the view stays there (the scroll position, a smooth
@@ -469,6 +511,23 @@ type
     { Height of the whole document, px - ESTIMATED for the parts not laid
       out yet (zip 337), so it changes as the document is read. }
     property ContentHeight: Single read FContentHeight;
+    { The book's file answers slowly - it is read over a network (zip 812):
+      nothing of it is read in the window's thread. A document whose layout
+      is not in the book's LayoutCache is an empty page (WaitText) until a
+      thread has read it, a picture a gap of its estimated height; the place
+      asked for meanwhile (ScrollToWord, ShowFragment) is gone to then, and
+      what is on the screen stays there when a picture above it comes.
+      Default False: read at once, as ever. Set it before a document is
+      shown. }
+    property LoadLater: Boolean read FLoadLater write FLoadLater;
+    { The shown document's layout is awaited (LoadLater). }
+    property Waiting: Boolean read FWaiting;
+    { The words on the empty page while a document is awaited for longer
+      than a moment ('' = none). }
+    property WaitText: string read FWaitText write FWaitText;
+    { The shown document's layout when it is document ADoc's of the open
+      book (nil when not, or not yet). }
+    function LayoutFor(ADoc: Integer): TEpubDocLayout;
     { Blocks of the shown document laid out so far (the rest are
       estimates), for the log. }
     property LaidOutBlocks: Integer read FMeasuredCount;
@@ -601,6 +660,10 @@ const
   EDGE_PULL_LINES = 1.5;
   { One wheel notch. }
   WHEEL_DELTA = 120;
+  { How often what is awaited is asked for, ms (LoadLater). }
+  LATER_TICK_MS = 50;
+  { A document awaited this long, ms: the page says so (WaitText). }
+  LATER_SAY_MS = 500;
 
 constructor TEpubView.Create(AOwner: TComponent);
 begin
@@ -630,11 +693,17 @@ begin
   FNoteColor := $FFEDE6D6;           // a shade darker than the paper
   FDragScroll := True;
   FFling := True;
+  FWaitWord := -1;
 end;
 
 destructor TEpubView.Destroy;
 begin
   StopScrolling;
+  ForgetLater;
+  if FLoader <> nil then
+    FLoader.Drop;
+  FLoader := nil;
+  FPictures.Free;
   FLayout.Free;
   inherited;
 end;
@@ -673,6 +742,172 @@ function TEpubView.LayoutCurrent: Boolean;
 begin
   Result := (FLayout <> nil) and (FEpub <> nil) and (FEpub.Book <> nil) and
     (FEpub.BookSerial = FLayoutSerial);
+end;
+
+function TEpubView.LayoutFor(ADoc: Integer): TEpubDocLayout;
+begin
+  if (ADoc = FDocument) and LayoutCurrent then
+    Result := FLayout
+  else
+    Result := nil;
+end;
+
+function TEpubView.Loader: IEpubLoader;
+begin
+  // another book's
+  if (FLoader <> nil) and (FLoaderSerial <> FEpub.BookSerial) then
+  begin
+    FLoader.Drop;
+    FLoader := nil;
+  end;
+  if FLoader = nil then
+  begin
+    FLoader := EpubLoaderStart(Book.FileName);
+    FLoaderSerial := FEpub.BookSerial;
+  end;
+  if FLaterTimer = nil then
+  begin
+    FLaterTimer := TTimer.Create(Self);
+    FLaterTimer.Enabled := False;
+    FLaterTimer.Interval := LATER_TICK_MS;
+    FLaterTimer.OnTimer := LaterTimer;
+  end;
+  Result := FLoader;
+end;
+
+procedure TEpubView.ForgetLater;
+begin
+  if FLaterTimer <> nil then
+    FLaterTimer.Enabled := False;
+  FAwaited := nil;
+  if FLoader <> nil then
+    FLoader.ForgetPictures;
+  if FPictures <> nil then
+    FPictures.Clear;
+  FWaiting := False;
+  FWaitWord := -1;
+  FWaitId := '';
+  FWaitEnd := False;
+end;
+
+procedure TEpubView.LoadAhead;
+var
+  B: TEpubBook;
+begin
+  B := Book;
+  if FLoadLater and (B <> nil) and (FDocument < High(B.Documents)) and (B.LayoutCache <> '') and
+    not B.HasCachedLayout(FDocument + 1) then
+    Loader.AskAhead(FDocument + 1, B.LayoutCache);
+end;
+
+function TEpubView.PictureOf(const APath: string; out AAwaited: Boolean): ISkImage;
+var
+  B: TEpubBook;
+  Path: string;
+begin
+  Result := nil;
+  AAwaited := False;
+  B := Book;
+  if (B = nil) or not B.Zip.Exists(APath) then
+    Exit;
+  if not FLoadLater then
+    Exit(TSkImage.MakeFromEncoded(B.ReadResource(APath)));   // nil for SVG etc.
+  if (FPictures <> nil) and FPictures.TryGetValue(APath, Result) then
+    Exit;
+  AAwaited := True;
+  // asked for already (a picture used twice, or the page laid out anew)
+  for Path in FAwaited do
+    if Path = APath then
+      Exit;
+  Loader.AskPicture(APath);
+  FAwaited := FAwaited + [APath];
+  FLaterTimer.Enabled := True;
+end;
+
+procedure TEpubView.LaterTimer(Sender: TObject);
+var
+  Came: TEpubDocLayout;
+  Bytes: TBytes;
+  Image: ISkImage;
+  Still: TArray<string>;
+  Path, Id: string;
+  I, At: Integer;
+  Center, AtEnd, Any: Boolean;
+begin
+  // the book was closed or changed meanwhile
+  if (FLoader = nil) or (FEpub = nil) or (FEpub.Book = nil) or (FLoaderSerial <> FEpub.BookSerial) then
+  begin
+    FLaterTimer.Enabled := False;
+    Exit;
+  end;
+  if FWaiting then
+  begin
+    Came := FLoader.TakeLayout(FDocument);
+    if Came = nil then
+    begin
+      // the words once, when it has taken a moment
+      if (FWaitTick > 0) and (TThread.GetTickCount64 - FWaitTick >= LATER_SAY_MS) then
+      begin
+        FWaitTick := 0;
+        Redraw;
+      end;
+      Exit;
+    end;
+    FreeAndNil(FLayout);
+    FLayout := Came;
+    FLaidOutWidth := -1;
+    FWaiting := False;
+    // where it was asked to be meanwhile
+    At := FWaitWord;
+    Center := FWaitCenter;
+    Id := FWaitId;
+    AtEnd := FWaitEnd;
+    FWaitWord := -1;
+    FWaitId := '';
+    FWaitEnd := False;
+    if At >= 0 then
+      ScrollToWord(At, Center)
+    else if Id <> '' then
+      ShowFragment(FDocument, Id)
+    else if AtEnd then
+      ShowDocument(FDocument, True);
+    LoadAhead;
+    Redraw;
+  end;
+  // the pictures: each one's blocks laid out again - MeasureSpan keeps
+  // what is at the top of the view where it is
+  Still := nil;
+  Any := False;
+  for Path in FAwaited do
+    if FLoader.TakePicture(Path, Bytes) then
+    begin
+      Image := nil;
+      if Length(Bytes) > 0 then
+        try
+          Image := TSkImage.MakeFromEncoded(Bytes);   // nil for SVG etc.
+        except
+          // no picture Skia reads
+          Image := nil;
+        end;
+      if FPictures = nil then
+        FPictures := TDictionary<string, ISkImage>.Create;
+      FPictures.AddOrSetValue(Path, Image);
+      Any := True;
+      if FLayout <> nil then
+        for I := 0 to High(FItems) do
+          if FItems[I].Awaited and (FLayout.Blocks[FItems[I].Block].ImagePath = Path) then
+          begin
+            FItems[I].Awaited := False;
+            FItems[I].Measured := False;
+            Dec(FMeasuredCount);
+          end;
+    end
+    else
+      Still := Still + [Path];
+  FAwaited := Still;
+  if Any then
+    Redraw;
+  FLaterTimer.Enabled := FWaiting or (Length(FAwaited) > 0);
 end;
 
 function TEpubView.GetColor(const AIndex: Integer): TAlphaColor;
@@ -935,6 +1170,7 @@ begin
   ClearHighlight;
   FreeAndNil(FLayout);
   FItems := nil;
+  ForgetLater;
   FPreview := True;
   FLayout := B.DocumentLayout(ADoc);
   FLayoutSerial := FEpub.BookSerial;
@@ -977,6 +1213,10 @@ procedure TEpubView.Clear;
 begin
   FPreview := False;
   StopScrolling;
+  ForgetLater;
+  if FLoader <> nil then
+    FLoader.Drop;
+  FLoader := nil;
   FreeAndNil(FLayout);
   FItems := nil;
   FDocument := -1;
@@ -1002,18 +1242,47 @@ begin
   // the layout kept was the first book's text
   if (ADoc <> FDocument) or not LayoutCurrent then
   begin
+    // awaited already (LoadLater): still on its way
+    if FWaiting and (ADoc = FDocument) and (FLayoutSerial = FEpub.BookSerial) then
+    begin
+      FWaitWord := -1;
+      FWaitId := '';
+      FWaitEnd := AAtEnd;
+      Exit;
+    end;
     FreeAndNil(FLayout);
     FItems := nil;
-    FLayout := B.DocumentLayout(ADoc);
+    ForgetLater;
+    if FLoadLater then
+      FLayout := B.CachedLayout(ADoc)
+    else
+      FLayout := B.DocumentLayout(ADoc);
     FLayoutSerial := FEpub.BookSerial;
     FDocument := ADoc;
     FLaidOutWidth := -1;
+    if FLayout = nil then
+    begin
+      // LoadLater, and not kept: an empty page until a thread has it
+      FWaiting := True;
+      FWaitTick := TThread.GetTickCount64;
+      FWaitEnd := AAtEnd;
+      FContentHeight := 0;
+      Loader.AskLayout(ADoc, B.LayoutCache);
+      FLaterTimer.Enabled := True;
+    end
+    else
+      LoadAhead;
     if Assigned(FOnDocumentChange) then
       FOnDocumentChange(Self);
   end;
   StopScrolling;
   FScroll := 0;
   FOverscroll := 0;
+  if FWaiting then
+  begin
+    Redraw;
+    Exit;
+  end;
   if AAtEnd and (Width > 2 * FPageMargin) then
   begin
     // its end: the items made now (estimated - the end is laid out when
@@ -1030,6 +1299,8 @@ var
   I, K: Integer;
 begin
   ShowDocument(ADoc);
+  if FWaiting then
+    FWaitId := AId;
   if not LayoutCurrent or (AId = '') then
     Exit;
   I := FLayout.IndexOfId(AId);
@@ -1078,6 +1349,13 @@ begin
   Doc := B.Words[AWord].Document;
   if (Doc <> FDocument) or not LayoutCurrent then
     ShowDocument(Doc);
+  // not there yet (LoadLater): gone to when it comes
+  if FWaiting then
+  begin
+    FWaitWord := AWord;
+    FWaitCenter := ACenter;
+    Exit;
+  end;
   Blk := B.BlockOfWord(FLayout, Doc, AWord);
   if Blk < 0 then
     Exit;
@@ -1257,7 +1535,6 @@ var
   Blk: TEpubBlock;
   Off: Integer;
   Scale, W: Single;
-  Bytes: TBytes;
 begin
   if FItems[AIndex].Measured then
     Exit;
@@ -1271,11 +1548,7 @@ begin
         FItems[AIndex].Image := nil;
         if B <> nil then
           try
-            if B.Zip.Exists(Blk.ImagePath) then
-            begin
-              Bytes := B.ReadResource(Blk.ImagePath);
-              FItems[AIndex].Image := TSkImage.MakeFromEncoded(Bytes);   // nil for SVG etc.
-            end;
+            FItems[AIndex].Image := PictureOf(Blk.ImagePath, FItems[AIndex].Awaited);
           except
             // a damaged or unreadable entry (CRC, ZIP method, too large):
             // no picture, and the rest of the document is still laid out.
@@ -1293,6 +1566,9 @@ begin
           FItems[AIndex].Height := FItems[AIndex].Image.Height * Scale;
           FItems[AIndex].X := FItems[AIndex].X + (W - FItems[AIndex].Width) / 2;
         end
+        else if FItems[AIndex].Awaited then
+          // its place kept until it comes (LaterTimer)
+          FItems[AIndex].Height := FItems[AIndex].Guess
         else
           FItems[AIndex].Height := 0;
       end;
@@ -1329,6 +1605,11 @@ begin
         // before anything changes: what is at the top of the view, and
         // whether the view is at the document's end
         Anchor := ItemAtY(FScroll);
+        // a picture that has just come (LoadLater), partly above the view:
+        // the block under it stays, not its own top
+        if FLoadLater and (Anchor < High(FItems)) and not FItems[Anchor].Measured and
+          (FScroll > FItems[Anchor].Top) and (FLayout.Blocks[FItems[Anchor].Block].Kind = ebkImage) then
+          Inc(Anchor);
         AnchorOffset := FScroll - FItems[Anchor].Top;
         AtEnd := (FScroll > 0) and (FScroll >= FContentHeight - TextHeight - 1);
         Result := True;
@@ -1623,6 +1904,8 @@ var
   Boxes: TArray<TSkTextBox>;
   B: TEpubBook;
   R, TextRect: TRectF;
+  Builder: ISkParagraphBuilder;
+  Words: ISkParagraph;
 begin
   Paint := TSkPaint.Create;
   Paint.AntiAlias := True;
@@ -1630,6 +1913,15 @@ begin
   Paint.Color := FBackgroundColor;
   ACanvas.DrawRect(ADest, Paint);
   B := Book;
+  // a document on its way for longer than a moment: the page says so
+  if FWaiting and (FWaitTick = 0) and (FWaitText <> '') and (ADest.Width > 2 * FPageMargin) then
+  begin
+    Builder := TSkParagraphBuilder.Create(NewParagraphStyle(TSkTextAlign.Center), Fonts, True);
+    Builder.AddText(FWaitText);
+    Words := Builder.Build;
+    Words.Layout(ADest.Width - 2 * FPageMargin);
+    Words.Paint(ACanvas, ADest.Left + FPageMargin, ADest.Top + (ADest.Height - Words.Height) / 3);
+  end;
   if (B = nil) or not LayoutCurrent then
     Exit;   // no book, or a layout of the book before: an empty page
   // the text above the progress strip

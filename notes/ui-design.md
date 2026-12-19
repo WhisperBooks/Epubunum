@@ -49,6 +49,7 @@ Each rule carries one of:
 | Part | Sections |
 |---|---|
 | `notes/ui-design-1.md` | 1. The libraries; 2. What a reader checks before it shows a book; 3. The library screen; 3b. The look is the user's to choose |
-| `notes/ui-design-2.md` | 3b2. Themes - a table of them, in Settings; 3a. Opening a book; 3c0. The page's foot; 3c. The page with a pad or a remote; 3d. The control method; 3e. What a reader remembers between runs; 4. An empty library says why |
+| `notes/ui-design-2.md` | 3b2. Themes - a table of them, in Settings; 3a. Opening a book; 3c0. The page's foot; 3c. The page with a pad or a remote; 3d. The control method; 3e. What a reader remembers between runs; 3f. An audiobook's screen; 4. An empty library says why |
 | `notes/ui-design-3.md` | 5. Pairing with BookManager; 6. The menus; 6b. Reading modes - Normal, Learning, Bedtime, Recall |
 | `notes/ui-design-4.md` | 7. Where each reader stands; 8. Not decided; 9. BookManager's own window (the Delphi program) |
+| `notes/ui-audio-only.md` | Audiobooks (.m4b, .m4a, .mp3): everything that is theirs only and not our own books' |

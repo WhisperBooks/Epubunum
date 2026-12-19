@@ -18,6 +18,17 @@
   - a SEEK is not done at once: for a moment getCurrentPosition still says
     the old place - Position answers the place asked for meanwhile.
 
+  A STREAMED SOUND (OpenUrl) IS NEVER WAITED FOR (zip 810): prepare comes
+  back only when enough of it has come over the network, and called in the
+  window's thread it stopped the window for as long - on a slow network
+  past the 5 s after which Android closes an app that does not answer a
+  key (the Shield, 2026-12-19). So OpenUrl asks with prepareAsync; Play and
+  PlayRange keep the place (FPendingFrom) and Android's OnPrepared starts
+  it there. Android calls the listeners in the thread the player was made
+  in - the window's. A player with a network behind it is given back in a
+  thread of its own (LetGo): its release may wait for the connection. A
+  local file or a part of one is prepared at once, as before.
+
   Android only: an empty unit elsewhere. Phone, tablet and Android TV
   (Shield, Fire TV) alike. Called from the window's thread. *)
 unit uPlayerAndroid;
@@ -31,6 +42,8 @@ uses
   Androidapi.JNIBridge, Androidapi.JNI.JavaTypes, Androidapi.Helpers,
   // a book of a books folder (a content:// address): opened by Android
   Androidapi.JNI.GraphicsContentViewText, Androidapi.JNI.Net, Androidapi.JNI.Os,
+  // the listeners of a streamed sound (zip 810): OnPrepared, OnError
+  Androidapi.JNI.Media,
   uPlayer;
 
 type
@@ -74,8 +87,15 @@ type
     procedure setDataSource(path: JString); cdecl; overload;
     { A part of an open file to play: length bytes at offset. }
     procedure setDataSource(fd: JFileDescriptor; offset: Int64; length: Int64); cdecl; overload;
-    { Makes the player ready (here: a local file, so at once). }
+    { Makes the player ready and comes back when it is: FOR A LOCAL FILE
+      ONLY (at once) - an address is waited for over the network. }
     procedure prepare; cdecl;
+    { Makes the player ready, coming back at once: OnPrepared says when. }
+    procedure prepareAsync; cdecl;
+    { Whom to tell when prepareAsync is done (nil = nobody). }
+    procedure setOnPreparedListener(listener: JMediaPlayer_OnPreparedListener); cdecl;
+    { Whom to tell what went wrong (nil = nobody). }
+    procedure setOnErrorListener(listener: JMediaPlayer_OnErrorListener); cdecl;
     { Plays, or goes on. }
     procedure start; cdecl;
     { Stops where it is. }
@@ -103,6 +123,35 @@ type
   TJEpubMediaPlayer = class(TJavaGenericImport<JEpubMediaPlayerClass, JEpubMediaPlayer>)
   end;
 
+  TAndroidReaderPlayer = class;
+
+  { Android says a streamed sound is ready (zip 810). }
+  TAndroidPrepared = class(TJavaLocal, JMediaPlayer_OnPreparedListener)
+  private
+    { The player told (not owned; it takes this listener off the Java
+      player before it lets go of it). }
+    FOwner: TAndroidReaderPlayer;
+  public
+    { Makes it for AOwner. }
+    constructor Create(AOwner: TAndroidReaderPlayer);
+    { Android's call. }
+    procedure onPrepared(mp: JMediaPlayer); cdecl;
+  end;
+
+  { Android says a streamed sound failed - while it was opened or later
+    (zip 810). }
+  TAndroidFailed = class(TJavaLocal, JMediaPlayer_OnErrorListener)
+  private
+    { As TAndroidPrepared's. }
+    FOwner: TAndroidReaderPlayer;
+  public
+    { Makes it for AOwner. }
+    constructor Create(AOwner: TAndroidReaderPlayer);
+    { Android's call.
+      @returns(@true: taken - Android does not call it the sound's end) }
+    function onError(mp: JMediaPlayer; what: Integer; extra: Integer): Boolean; cdecl;
+  end;
+
   { TReaderPlayer played by Android's MediaPlayer. }
   TAndroidReaderPlayer = class(TReaderPlayer)
   private
@@ -126,6 +175,22 @@ type
     FStartTick: Cardinal;
     { What went wrong while playing. }
     FLastError: string;
+    { The player's sound is an address (OpenUrl): a network behind it. }
+    FFromUrl: Boolean;
+    { prepareAsync asked, OnPrepared not come yet. }
+    FOpening: Boolean;
+    { A start asked for before the sound was ready: from here, seconds
+      (< 0 = none). }
+    FPendingFrom: Double;
+    { The place last heard, seconds: where a sound that failed was (the
+      player itself is not asked then - it raises, or fails again). }
+    FLastPlace: Double;
+    { When OpenUrl asked (GetTickCount), for the log. }
+    FOpenTick: Cardinal;
+    { The listeners of a streamed sound - kept: Java does not keep them. }
+    FPrepared: JMediaPlayer_OnPreparedListener;
+    { ... }
+    FFailed: JMediaPlayer_OnErrorListener;
     { No file open and nothing remembered of the last one; the player made,
       or put back to before its file. }
     procedure Forget;
@@ -138,6 +203,16 @@ type
     function Place: Double;
     { Ends a range that has been played through, and sees the file's end. }
     procedure Watch;
+    { The streamed player given back in a thread of its own, its listeners
+      taken off first (here, in the thread they are called in: none is
+      called after). No player then. }
+    procedure LetGo;
+    { OnPrepared: the length, and the start asked for meanwhile. }
+    procedure IsPrepared;
+    { OnError: kept as LastError, the sound stopped where it was.
+      @param(AWhat  MediaPlayer's MEDIA_ERROR_...)
+      @param(AExtra  what exactly (MEDIA_ERROR_IO ..., or the system's)) }
+    procedure HasFailed(AWhat, AExtra: Integer);
   protected
     { Getter of Speed. }
     function GetSpeed: Double; override;
@@ -154,8 +229,13 @@ type
       sound inside an APK), so a book's stored audio needs no copy. }
     function OpenPart(const AFileName: string; AOffset, ASize: Int64): Boolean; override;
     { As TReaderPlayer: MediaPlayer streams http itself, asking for byte
-      ranges as it seeks (BookManager's /slice answers them). }
+      ranges as it seeks (BookManager's /slice answers them). Comes back
+      at once: Opening until Android has enough of it (zip 810). }
     function OpenUrl(const AUrl: string): Boolean; override;
+    { As TReaderPlayer. }
+    function Opening: Boolean; override;
+    { As TReaderPlayer. }
+    procedure CancelOpen; override;
     { As TReaderPlayer. }
     procedure Play(AFrom: Double); override;
     { As TReaderPlayer. }
@@ -184,6 +264,9 @@ implementation
 
 {$IFDEF ANDROID}
 
+uses
+  uDebugLog;
+
 const
   { MediaPlayer.SEEK_CLOSEST: the frame nearest the place, not the sync
     frame before it. }
@@ -194,16 +277,74 @@ const
   { A place this far from the one asked for, seconds, is the old place. }
   SETTLE_FAR = 0.75;
 
+{ TAndroidPrepared }
+
+constructor TAndroidPrepared.Create(AOwner: TAndroidReaderPlayer);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+procedure TAndroidPrepared.onPrepared(mp: JMediaPlayer);
+begin
+  FOwner.IsPrepared;
+end;
+
+{ TAndroidFailed }
+
+constructor TAndroidFailed.Create(AOwner: TAndroidReaderPlayer);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+function TAndroidFailed.onError(mp: JMediaPlayer; what: Integer; extra: Integer): Boolean;
+begin
+  FOwner.HasFailed(what, extra);
+  Result := True;
+end;
+
+{ Gives APlayer back in a thread (a routine of its own: the closure keeps
+  its own copy).
+  @param(APlayer  the player nobody uses any more) }
+procedure ReleaseInThread(const APlayer: JEpubMediaPlayer);
+var
+  Old: JEpubMediaPlayer;
+begin
+  Old := APlayer;
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      From: Cardinal;
+    begin
+      From := TThread.GetTickCount;
+      try
+        Old.release;
+        DebugLog(Format('sound: the streamed player given back in %d ms', [Cardinal(TThread.GetTickCount - From)]));
+      except
+        on E: Exception do
+          DebugLog('sound: the streamed player not given back - ' + E.Message);
+      end;
+      // the Java reference dropped here, while the thread is Java's too
+      Old := nil;
+    end).Start;
+end;
+
+{ TAndroidReaderPlayer }
+
 constructor TAndroidReaderPlayer.Create;
 begin
   inherited Create;
   FSpeed := 1;
   FRangeEnd := -1;
   FSeekTarget := -1;
+  FPendingFrom := -1;
 end;
 
 destructor TAndroidReaderPlayer.Destroy;
 begin
+  if FFromUrl then
+    LetGo;
   if FPlayer <> nil then
     try
       FPlayer.release;
@@ -233,12 +374,97 @@ begin
   FSpeed := AValue;
   // setting it starts a prepared player: only while playing (the next
   // start sets it otherwise)
-  if FPlaying then
+  if FPlaying and (FPendingFrom < 0) then
     ApplySpeed;
+end;
+
+procedure TAndroidReaderPlayer.LetGo;
+var
+  Old: JEpubMediaPlayer;
+begin
+  Old := FPlayer;
+  FPlayer := nil;
+  FFromUrl := False;
+  if Old <> nil then
+  begin
+    try
+      Old.setOnPreparedListener(nil);
+      Old.setOnErrorListener(nil);
+      // not heard beside the next one until the thread gets to it
+      if FPlaying and not FOpening then
+        Old.pause;
+    except
+      on E: Exception do
+        DebugLog('sound: the streamed player not stopped - ' + E.Message);
+    end;
+    ReleaseInThread(Old);
+  end;
+  FOpening := False;
+  FPrepared := nil;
+  FFailed := nil;
+end;
+
+procedure TAndroidReaderPlayer.IsPrepared;
+begin
+  // (called by Java: nothing may be raised out of here)
+  if not FOpening then
+    Exit;
+  FOpening := False;
+  try
+    FDuration := FPlayer.getDuration / 1000;
+    DebugLog(Format('sound: ready after %d ms, %.1f s long', [Cardinal(TThread.GetTickCount - FOpenTick),
+      FDuration]));
+    if FPlaying and (FPendingFrom >= 0) then
+      StartAt(FPendingFrom);
+  except
+    on E: Exception do
+    begin
+      DebugLog('sound: not started - ' + E.Message);
+      FLastError := E.Message;
+      FPlaying := False;
+      FEnded := True;
+    end;
+  end;
+end;
+
+procedure TAndroidReaderPlayer.HasFailed(AWhat, AExtra: Integer);
+const
+  // MediaPlayer's MEDIA_ERROR_...
+  ERROR_SERVER_DIED = 100;
+  ERROR_IO = -1004;
+  ERROR_MALFORMED = -1007;
+  ERROR_UNSUPPORTED = -1010;
+  ERROR_TIMED_OUT = -110;
+var
+  Why: string;
+begin
+  case AExtra of
+    ERROR_IO: Why := 'the network or the server';
+    ERROR_MALFORMED, ERROR_UNSUPPORTED: Why := 'not a sound Android plays';
+    ERROR_TIMED_OUT: Why := 'no answer in time';
+  else
+    Why := 'Android''s player';
+  end;
+  if AWhat = ERROR_SERVER_DIED then
+    Why := 'Android''s sound service ended';
+  if FPendingFrom >= 0 then
+    FLastPlace := FPendingFrom;
+  DebugLog(Format('sound: failed (%d, %d) at %.3f s, %s', [AWhat, AExtra, FLastPlace, Why]));
+  // the first says it
+  if FLastError = '' then
+    FLastError := Format('the sound could not be streamed - %s (%d, %d)', [Why, AWhat, AExtra]);
+  FOpening := False;
+  FPendingFrom := -1;
+  FPlaying := False;
+  FEnded := True;
 end;
 
 procedure TAndroidReaderPlayer.Forget;
 begin
+  if FFromUrl then
+    LetGo;
+  FPendingFrom := -1;
+  FLastPlace := 0;
   FPlaying := False;
   FEnded := False;
   FRangeEnd := -1;
@@ -301,8 +527,30 @@ end;
 
 function TAndroidReaderPlayer.OpenUrl(const AUrl: string): Boolean;
 begin
-  Open(AUrl);
+  Forget;
+  FFromUrl := True;
+  FOpenTick := TThread.GetTickCount;
+  FPrepared := TAndroidPrepared.Create(Self);
+  FFailed := TAndroidFailed.Create(Self);
+  FPlayer.setOnPreparedListener(FPrepared);
+  FPlayer.setOnErrorListener(FFailed);
+  FPlayer.setDataSource(StringToJString(AUrl));
+  // at once (zip 810): IsPrepared goes on when Android has enough of it
+  FPlayer.prepareAsync;
+  FOpening := True;
+  FFileName := AUrl;
   Result := True;
+end;
+
+function TAndroidReaderPlayer.Opening: Boolean;
+begin
+  Result := FOpening;
+end;
+
+procedure TAndroidReaderPlayer.CancelOpen;
+begin
+  if FOpening then
+    Forget;
 end;
 
 procedure TAndroidReaderPlayer.StartAt(AFrom: Double);
@@ -313,6 +561,16 @@ begin
     Exit;
   if AFrom < 0 then
     AFrom := 0;
+  // a streamed sound not ready yet: IsPrepared starts it
+  if FOpening then
+  begin
+    FPendingFrom := AFrom;
+    FEnded := False;
+    FPlaying := True;
+    Exit;
+  end;
+  FPendingFrom := -1;
+  FLastPlace := AFrom;
   Ms := Round(AFrom * 1000);
   if TOSVersion.Check(8) then
     FPlayer.seekTo(Ms, SEEK_CLOSEST)
@@ -344,13 +602,21 @@ begin
   if (FPlayer = nil) or not FPlaying then
     Exit;
   FPlaying := False;
-  FPlayer.pause;
+  // (a start still waiting stays the place: Resume asks for it again)
+  if FPendingFrom < 0 then
+    FPlayer.pause;
 end;
 
 procedure TAndroidReaderPlayer.Resume;
 begin
   if (FPlayer = nil) or (FFileName = '') or FPlaying then
     Exit;
+  // asked for before the sound was ready, and not started yet
+  if FPendingFrom >= 0 then
+  begin
+    StartAt(FPendingFrom);
+    Exit;
+  end;
   FEnded := False;
   FPlayer.start;
   FStartTick := TThread.GetTickCount;
@@ -361,6 +627,11 @@ end;
 
 function TAndroidReaderPlayer.Place: Double;
 begin
+  // not started yet: where it will; failed: where it was
+  if FPendingFrom >= 0 then
+    Exit(FPendingFrom);
+  if FOpening or (FFromUrl and (FLastError <> '')) then
+    Exit(FLastPlace);
   Result := FPlayer.getCurrentPosition / 1000;
   // a seek still on its way: the player says the old place for a moment
   if (FSeekTarget >= 0) then
@@ -370,13 +641,14 @@ begin
     else
       FSeekTarget := -1;
   end;
+  FLastPlace := Result;
 end;
 
 procedure TAndroidReaderPlayer.Watch;
 var
   P: Double;
 begin
-  if (FPlayer = nil) or not FPlaying then
+  if (FPlayer = nil) or not FPlaying or (FPendingFrom >= 0) then
     Exit;
   try
     P := Place;

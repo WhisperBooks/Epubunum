@@ -1,4 +1,4 @@
-# The readers' UI, part 2 of 4: Themes, opening a book, the page, the control method, what a reader remembers, an empty library (sections 3b2, 3a, 3c0, 3c, 3d, 3e, 4)
+# The readers' UI, part 2 of 4: Themes, opening a book, the page, the control method, what a reader remembers, an empty library (sections 3b2, 3a, 3c0, 3c, 3d, 3e, 3f, 4)
 
 Part of `notes/ui-design.md` - split by its sections on 2026-12-08
 (zip 760: it had passed 128 KB). The note's rules, the marks (DECIDED /
@@ -307,12 +307,36 @@ box. THEMES DONE but PART 3.
    the next one, a few seconds later, plays from the copy. SEEN
    2026-12-03 with bookmanagerd 0.0.20: sound 0.4 s after Play.
 4. **The sound first: the copy waits.** A streamed book's whole copy
-   for the cache (2) starts 10 s after the book is opened and is kept to
+   for the cache (2) starts 10 s after its sound is HEARD (0.0.810;
+   until then 10 s after it was asked for) and is kept to
    20 MB/s, so the sound's `/slice` is never starved by it (the Shield,
    2026-12-06 19:05: "a definite issue starting sound and synching ...
    Ender had a long pause" - the copy took the Wi-Fi while the sound
    waited). Every reader that keeps a copy. BUILT 0.0.702; SEEN on the
    Shield 19:13: "OK, that's better". Link-protocol.md has the rule.
+5. **A streamed sound that takes its time says so** (the owner 2026-12-19,
+   the Shield closed by Android while a slow network's sound was opened;
+   the plan answered "y" 10:34). The window goes on. A second after Play,
+   with no sound yet: "Opening the sound", the title, "From <its server>
+   - N s" ("The network to <its server> is slow - N s" from 15 s), the
+   bar, Cancel. OK / Enter / Space / Play, Back / Esc, a pad's A / B /
+   Menu are all its Cancel; nothing reaches what is under it. Cancelled
+   or stopped: the sound let go, Play asks again from the same clip.
+   Failed, or nothing in 3 minutes: "No sound" and why; the next Play
+   opens it anew. NOT over a menu, the library, or in Bedtime (its keys
+   are bookmarks; nothing lights the night). BUILT 0.0.810 - Android; on
+   EVERY platform since 0.0.811 (the owner 2026-12-19 11:08: "Shouldn't
+   freeze etc on any device"): a jump in a streamed sound on a desktop
+   too, and a desktop's sound copied out of a book ("From this device" -
+   however long it takes). Not run.
+6. **A page never waits for the network** (the owner 2026-12-19 11:08:
+   "Shouldn't freeze etc on any device"; 11:22: "There is an image at the
+   start of hte test book"). A book read from a server, with no copy here:
+   a picture's room is left empty until it comes, and the text on the
+   screen does not move when it does; a chapter not laid out before is an
+   empty page, after half a second with "Getting this page from <its
+   server>...". The next chapter is made ready while this one is read.
+   BUILT 0.0.812, not run.
 
 **Closing a book** (DECIDED, the owner 2026-12-07 13:49: "When pressing
 Back to exit a book there is a brief but notable pause - Show a pop-up
@@ -574,6 +598,11 @@ NOT remembered: the book OPEN when the reader closed - it starts in the
 library, the book read last the large first cover (13); the cover
 selected; a menu's place; the clock (3.10). Debug notes (`debug`) is
 written every time, set by hand.
+
+## 3f. An audiobook's screen
+
+All that is only an audiobook's is in `notes/ui-audio-only.md`: its screen
+and controls are its sections 3 and 4 (until 0.0.814 they were here).
 
 ## 4. An empty library says why
 

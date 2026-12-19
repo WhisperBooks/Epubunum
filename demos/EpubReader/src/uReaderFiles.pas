@@ -16,7 +16,7 @@ interface
 {$WARN DUPLICATE_CTOR_DTOR OFF}
 
 uses
-  System.SysUtils, System.Classes, Epub.Zip, Epub.Book;
+  System.SysUtils, System.Classes, Epub.Zip, Epub.Book, uPlayer;
 
 { The folder the program is in - on the Mac the one that holds
   EpubReader.app (ParamStr(0) is inside the signed bundle, which must not
@@ -122,6 +122,33 @@ function OpenBookFile(const AName: string): TStream;
     the archive is not a file, or its header cannot be read) }
 function AudioInBook(AZip: TEpubZipReader; const AName: string; out AOffset, ASize: Int64): Boolean;
 
+{ Entry AName of AZip as the archive's directory has it - in memory, the
+  book's file not read (zip 811: a streamed book's is read in a thread,
+  AudioDataAt).
+  @param(AHeaderAt  its local header's place in the file)
+  @param(ASize  its length, bytes)
+  @returns(@false when it is compressed, encrypted or not there) }
+function AudioEntry(AZip: TEpubZipReader; const AName: string; out AHeaderAt, ASize: Int64): Boolean;
+
+{ Where the data of a stored entry begins: after its local header, which is
+  read - over the network for a streamed book, so in a thread.
+  @param(ABook  the book)
+  @param(AHeaderAt  AudioEntry's)
+  @param(ASize  AudioEntry's)
+  @returns(the first byte's place in the file)
+  @raises(Exception when it cannot be read or is not there) }
+function AudioDataAt(const ABook: string; AHeaderAt, ASize: Int64): Int64;
+
+{ uPlayer's TSoundFind of the reader (zip 811; a thread's): with a Target
+  the sound copied out of Source into it, else - and when a streamed book's
+  copy on this device cannot be read - the address its server streams it
+  from.
+  @param(AAsk  the sound)
+  @param(ACancelled  asked while it is copied)
+  @returns(the file or the address)
+  @raises(Exception saying why there is none) }
+function FindBookSound(const AAsk: TSoundAsk; ACancelled: TSoundCancelled): string;
+
 { The extension of APath (a path inside a book) for the extracted copy:
   '.mp3', '.m4a', ... when it is a dot and a few ASCII letters or digits,
   else '' - nothing of the book's path that could name another folder. }
@@ -166,7 +193,7 @@ uses
   Posix.Stdio,
   {$ENDIF}
   System.IOUtils, System.Hash, System.IniFiles, System.SyncObjs, System.Generics.Collections, uBookImport,
-  uBookStore, uEpubUnum, uDebugLog;
+  uBookStore, uEpubUnum, uStreamBook, uDebugLog;
 
 var
   { The identities learnt (LearnBookId): a file name in lower case ->
@@ -369,18 +396,13 @@ begin
     Result := TFileStream.Create(AName, fmOpenRead or fmShareDenyNone);
 end;
 
-function AudioInBook(AZip: TEpubZipReader; const AName: string; out AOffset, ASize: Int64): Boolean;
-const
-  LOCAL_HEADER = 30;
-  LOCAL_SIGNATURE = $04034B50;
+function AudioEntry(AZip: TEpubZipReader; const AName: string; out AHeaderAt, ASize: Int64): Boolean;
 var
   I: Integer;
   E: TEpubZipEntry;
-  F: TStream;
-  H: array[0..LOCAL_HEADER - 1] of Byte;
 begin
   Result := False;
-  AOffset := 0;
+  AHeaderAt := 0;
   ASize := 0;
   if (AZip = nil) or (AZip.FileName = '') then
     Exit;
@@ -390,24 +412,143 @@ begin
   E := AZip.Entries[I];
   if (E.Method <> 0) or ((E.Flags and 1) <> 0) or (E.CompressedSize <> E.Size) or (E.Size <= 0) then
     Exit;
+  AHeaderAt := E.LocalOffset;
+  ASize := E.Size;
+  Result := True;
+end;
+
+function AudioDataAt(const ABook: string; AHeaderAt, ASize: Int64): Int64;
+const
+  LOCAL_HEADER = 30;
+  LOCAL_SIGNATURE = $04034B50;
+var
+  F: TStream;
+  H: array[0..LOCAL_HEADER - 1] of Byte;
+begin
+  F := OpenBookFile(ABook);
   try
-    F := OpenBookFile(AZip.FileName);
+    F.Position := AHeaderAt;
+    if F.Read(H, LOCAL_HEADER) <> LOCAL_HEADER then
+      raise Exception.Create('the book ends before its sound');
+    if (H[0] or (H[1] shl 8) or (H[2] shl 16) or (Cardinal(H[3]) shl 24)) <> LOCAL_SIGNATURE then
+      raise Exception.Create('the sound is not where the book says');
+    // after the header: the name and the extra field, then the data
+    Result := AHeaderAt + LOCAL_HEADER + (H[26] or (H[27] shl 8)) + (H[28] or (H[29] shl 8));
+    if (Result > F.Size) or (ASize > F.Size - Result) then
+      raise Exception.Create('the book ends inside its sound');
+  finally
+    F.Free;
+  end;
+end;
+
+function AudioInBook(AZip: TEpubZipReader; const AName: string; out AOffset, ASize: Int64): Boolean;
+var
+  HeaderAt: Int64;
+begin
+  AOffset := 0;
+  Result := AudioEntry(AZip, AName, HeaderAt, ASize);
+  if Result then
     try
-      F.Position := E.LocalOffset;
-      if F.Read(H, LOCAL_HEADER) <> LOCAL_HEADER then
-        Exit;
-      if (H[0] or (H[1] shl 8) or (H[2] shl 16) or (Cardinal(H[3]) shl 24)) <> LOCAL_SIGNATURE then
-        Exit;
-      // after the header: the name and the extra field, then the data
-      AOffset := E.LocalOffset + LOCAL_HEADER + (H[26] or (H[27] shl 8)) + (H[28] or (H[29] shl 8));
-      ASize := E.Size;
-      Result := AOffset + ASize <= F.Size;
-    finally
-      F.Free;
+      AOffset := AudioDataAt(AZip.FileName, HeaderAt, ASize);
+    except
+      // not readable: the caller extracts, and says why if that fails too
+      Result := False;
     end;
+end;
+
+type
+  { The file a sound is copied into: stops (raises) when nobody waits for
+    it any more. }
+  TSoundOut = class(TFileStream)
+  private
+    { Asked at every piece. }
+    FCancelled: TSoundCancelled;
+  public
+    { Writes; raises EAbort when cancelled. }
+    function Write(const Buffer; Count: Longint): Longint; override;
+  end;
+
+function TSoundOut.Write(const Buffer; Count: Longint): Longint;
+begin
+  if Assigned(FCancelled) and FCancelled() then
+    raise EAbort.Create('no longer wanted');
+  Result := inherited Write(Buffer, Count);
+end;
+
+{ The sound copied out of AAsk.Source into AAsk.Target, whole or not at all
+  (a name of its own until then: one let go may still be at it). }
+procedure CopySoundOut(const AAsk: TSoundAsk; ACancelled: TSoundCancelled);
+var
+  Zip: TEpubZipReader;
+  Dst: TSoundOut;
+  Part: string;
+  I: Integer;
+begin
+  ForceDirectories(ExtractFilePath(AAsk.Target));
+  Part := AAsk.Target + '.' + TGUID.NewGuid.ToString.Substring(1, 8) + '.part';
+  DebugLog('sound: copying ' + AAsk.Entry + ' out of ' + AAsk.Source + ' to ' + AAsk.Target);
+  try
+    // opened anew: the window's is the window's thread's
+    Zip := TEpubZipReader.Create(AAsk.Source);
+    try
+      I := Zip.IndexOf(AAsk.Entry);
+      if I < 0 then
+        raise Exception.Create(AAsk.Entry + ' is not in the book');
+      Dst := TSoundOut.Create(Part, fmCreate);
+      try
+        Dst.FCancelled := ACancelled;
+        Zip.ReadTo(I, Dst);
+      finally
+        Dst.Free;
+      end;
+    finally
+      Zip.Free;
+    end;
+    // (one let go before may have finished it)
+    if not FileExists(AAsk.Target) then
+      ReplaceWith(Part, AAsk.Target)
+    else
+      System.SysUtils.DeleteFile(Part);
   except
-    // not readable: the caller extracts, and says why if that fails too
-    Result := False;
+    System.SysUtils.DeleteFile(Part);
+    raise;
+  end;
+  DebugLog(Format('sound: copied out, %d bytes', [FileBytes(AAsk.Target)]));
+end;
+
+function FindBookSound(const AAsk: TSoundAsk; ACancelled: TSoundCancelled): string;
+var
+  DataAt: Int64;
+begin
+  if AAsk.Target <> '' then
+    try
+      CopySoundOut(AAsk, ACancelled);
+      Exit(AAsk.Target);
+    except
+      on E: Exception do
+      begin
+        // a streamed book's copy gone since it was looked at (zip 669:
+        // deleted by hand on the Deck): from its server, as if there were
+        // none; a compressed sound cannot be
+        if (E is EAbort) or not IsStreamName(AAsk.Book) or (AAsk.Size <= 0) then
+          raise;
+        DebugLog('sound: this device''s copy of the book could not be read (' + E.Message + ') - streamed instead');
+      end;
+    end;
+  try
+    DataAt := AudioDataAt(AAsk.Book, AAsk.HeaderAt, AAsk.Size);
+    Result := StreamAudioUrl(AAsk.Book, DataAt, AAsk.Size);
+    if Result = '' then
+      // a web library's book: the reader's own /slice (zip 472) - none when
+      // its list has not come or no port was free
+      if IsWebName(AAsk.Book) then
+        raise Exception.Create('it has not answered, or no port was free for the sound here')
+      else
+        raise Exception.Create('its BookManager is not on the network now');
+  except
+    on E: Exception do
+      raise Exception.Create('the audio could not be streamed from ' + StreamFolderName(AAsk.Book) + ' - ' +
+        E.Message);
   end;
 end;
 

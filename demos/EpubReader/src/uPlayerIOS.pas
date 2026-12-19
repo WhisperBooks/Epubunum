@@ -116,6 +116,11 @@ type
     function OpenPart(const AFileName: string; AOffset, ASize: Int64): Boolean; override;
     { As TReaderPlayer: AVPlayer streams http itself, asking for ranges. }
     function OpenUrl(const AUrl: string): Boolean; override;
+    { As TReaderPlayer (zip 811): a start waits until the item is ready -
+      asking starts it then (Watch). }
+    function Opening: Boolean; override;
+    { As TReaderPlayer. }
+    procedure CancelOpen; override;
     { As TReaderPlayer. }
     procedure Play(AFrom: Double); override;
     { As TReaderPlayer. }
@@ -762,6 +767,18 @@ function TIOSReaderPlayer.OpenUrl(const AUrl: string): Boolean;
 begin
   OpenAt(Send1(ClassOf('NSURL'), 'URLWithString:', NSText(AUrl)), AUrl);
   Result := True;
+end;
+
+function TIOSReaderPlayer.Opening: Boolean;
+begin
+  Watch;
+  Result := FPlaying and (FPendingFrom >= 0);
+end;
+
+procedure TIOSReaderPlayer.CancelOpen;
+begin
+  if FPlaying and (FPendingFrom >= 0) then
+    Forget;
 end;
 
 function TIOSReaderPlayer.Ready: Boolean;

@@ -5,15 +5,17 @@ of books and link 2's server in its firmware: to a reader it is one more
 BookManager ("PicoPanel-f204"). Its session cannot change this
 repository; what it saw of the Delphi reader is here, taken over in zip
 809 from its notes/handoff-epubunum.md with the same section numbers.
-NOTHING HERE IS DECIDED OR BUILT. "SEEN" is from the logs or the owner;
+NOTHING HERE IS DECIDED OR BUILT but what its State says (zip 810: 9's 1
+and 2). "SEEN" is from the logs or the owner;
 "to look at there" means here, in epubunum.
 
 ## What is open, the worst first
 
 | Section | What | State |
 |---|---|---|
-| 9 | Android: a streamed book's sound is opened in the window's thread - the reader freezes on a slow network and Android closes it | PROVED by Android's own record, 2026-12-19. Open |
-| 9 | The cache's copy starts 10 s after the sound is ASKED for, not after it plays; another book's copy is dropped before the new one is in | Read in the code and seen. Open |
+| 9 | Android: a streamed book's sound is opened in the window's thread - the reader freezes on a slow network and Android closes it | PROVED by Android's own record, 2026-12-19. BUILT IN ZIPS 810 - 811, not run yet (seen again 11:14 on 0.0.809, without them) |
+| 9 | The cache's copy starts 10 s after the sound is ASKED for, not after it plays | Read in the code and seen. BUILT IN ZIP 810 (10 s after it is heard), not run yet |
+| 9 | Another book's copy is dropped before the new one is in | Seen. Open |
 | 4 | A Cancel of a download takes 60 s to end; no Download in the menu meanwhile | Seen. Open |
 | 1 | A whole-book fetch that the screen does not show | Seen; 4 may explain a part. Open |
 | 2 | A 503 from a busy BookManager is taken as a failure, no second try | Seen. Open (PicoPanel holds such a call 5 s since its build 36) |
@@ -280,7 +282,7 @@ thread after .28.405. Any slow server does this, not PicoPanel alone; with the
 book on the device (OpenPart) prepare reads a file and is quick. Zip 321 met
 the same close by Android for a copy made in that thread.
 
-TO DO THERE:
+TO DO THERE (1 AND 2 BUILT IN ZIP 810 - CLAUDE.md's section; 3 open):
 1. prepareAsync with its listener (or the open in a thread), the window
    saying "opening the sound ..." with a way to cancel; getDuration, the seek
    and start only once it is prepared; an error or too long a wait said.
