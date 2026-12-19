@@ -426,6 +426,8 @@ type
     { The files Download book wrote (saved as "downloads"; zip 648): a
       desktop removes those, never its user's other files. }
     FDownloads: TArray<string>;
+    { Forget everything's books, as its box counted them (zip 820). }
+    FForgetBooks: TArray<string>;
     { A changed list of BookManager's books waits for the library to show
       it (a menu was over it). }
     FStreamPending: Boolean;
@@ -1406,6 +1408,26 @@ type
     procedure ShowSignOut;
     { Sign out: release.php in a thread, SiteSignedOut then. }
     procedure SiteSignOut;
+    { The books Forget everything deletes with them (zip 820): on a phone, a
+      tablet or a TV every book in the reader's own Books folders, a
+      desktop's those it downloaded or was sent (FDownloads).
+      @param(ABytes  their size)
+      @param(AAway  downloads that are not there now - a drive taken out)
+      @returns(the files) }
+    function ForgetBooks(out ABytes: Int64; out AAway: Integer): TArray<string>;
+    { Settings > Forget everything (debug; zip 820): what goes, and Forget
+      everything / Keep the books / Cancel. }
+    procedure ShowForget;
+    { It is confirmed: the link site told (when an account has this
+      reader), then ForgetReady.
+      @param(ABooks  the books go too) }
+    procedure ForgetChosen(ABooks: Boolean);
+    { What goes written down for the next start, and the box that closes
+      the reader.
+      @param(ASite  what went wrong at the link site ('' = nothing)) }
+    procedure ForgetReady(const ASite: string);
+    { The reader closed, as by the menu's Exit. }
+    procedure ExitReader;
     { SiteSignOut's answer (the window's thread): out of the account here,
       the pairings made by its tickets forgotten - unless the site was not
       reached (nothing changed then).
@@ -3015,7 +3037,7 @@ uses
   // zip 416, uMain's first split: its plain routines, unchanged - the
   // reader's files and folders, the covers, "Open with", small helpers
   // (last: they win over a name in a unit above, as uMain's own did)
-  uReaderFiles, uReaderCovers, uOpenWith, uReaderUtil;
+  uReaderFiles, uReaderCovers, uOpenWith, uForget, uReaderUtil;
 
 const
   { Text size step, px. }
@@ -3171,6 +3193,10 @@ const
   MODE_THEME_EDIT = 25;
   { A colour's pop-up: Hue, Saturation, Lightness, Keep, Cancel. }
   MODE_COLOUR = 26;
+  { Forget everything (debug; zip 820): what goes, and the choice. }
+  MODE_FORGET = 27;
+  { It is written down: the reader closes. }
+  MODE_FORGOTTEN = 28;
   { The reading modes as the menus name them (zip 705, ui-design 6b). }
   READ_MODE_NAMES: array[0..3] of string = ('Normal', 'Learning', 'Bedtime', 'Recall');
   { Bedtime: the bookmarks kept (the owner 2026-12-07 10:20: "Lets make it
@@ -8035,6 +8061,10 @@ begin
     // the reader works without it
     FOpenWithNote := '';
   end;
+  // Forget everything, confirmed before this start (a debug option; zip
+  // 820): now, before anything of it is read
+  if ForgetPending(SettingsFile) then
+    ForgetNow(SettingsFile, BookFolderForget, DebugLog);
   // dark mode, text size, speed, the recent books and their positions
   LoadSettings;
   // System's theme follows the device (zip 714)
@@ -8551,6 +8581,14 @@ begin
           ShowPadMenu;
           SelectMain(MENU_SIGN_OUT);
         end
+        // Forget everything: Back is Cancel; once it is settled, the close
+        else if FMenuMode = MODE_FORGET then
+        begin
+          ShowPadMenu;
+          SelectMain(MENU_FORGET);
+        end
+        else if FMenuMode = MODE_FORGOTTEN then
+          ExitReader
         // Storage (zip 669): the Settings row; a place: Storage, on its
         // row; Clear the cache here: Keep
         else if FMenuMode = MODE_STORAGE then
@@ -10943,6 +10981,220 @@ begin
   // said in the box when it is still there
   if (FMenuMode = MODE_NOTE) and (FPadMenu <> nil) and FPadMenu.Showing then
     ShowNote('Sign out of the link site', Text);
+end;
+
+function TfrmMain.ForgetBooks(out ABytes: Int64; out AAway: Integer): TArray<string>;
+var
+  Found: TArray<string>;
+
+  { Takes AFile in, once. }
+  procedure Add(const AFile: string);
+  var
+    F: string;
+  begin
+    for F in Found do
+      if SameFileName(F, AFile) then
+        Exit;
+    Found := Found + [AFile];
+  end;
+
+var
+  F: string;
+  {$IF Defined(ANDROID) or Defined(IOS)}
+  Folder: string;
+  Folders: TArray<string>;
+  {$ENDIF}
+begin
+  Found := nil;
+  ABytes := 0;
+  AAway := 0;
+  for F in FDownloads do
+    if FileExists(F) then
+      Add(ExpandFileName(F))
+    else
+      Inc(AAway);
+  {$IF Defined(ANDROID) or Defined(IOS)}
+  // the app's own folders: what is in them came through the reader, or was
+  // copied into the app for it
+  Folders := OwnBooksFolders;
+  {$IFDEF IOS}
+  Folders := Folders + [System.IOUtils.TPath.GetDocumentsPath];
+  {$ENDIF}
+  for Folder in Folders do
+    try
+      if TDirectory.Exists(Folder) then
+        for F in TDirectory.GetFiles(Folder, '*', TSearchOption.soAllDirectories) do
+          if ForgetMayDelete(F) then
+            Add(F);
+    except
+      on E: Exception do
+        DebugLog('forget: ' + Folder + ' not looked through - ' + E.Message);
+    end;
+  {$ENDIF}
+  for F in Found do
+    Inc(ABytes, FileBytes(F));
+  Result := Found;
+end;
+
+procedure TfrmMain.ShowForget;
+const
+  { The books named; more are counted. (A box is as high as its text: a
+    long one would push its answers off a small screen.) }
+  NAMED = 3;
+  { A book's name is cut to this many letters. }
+  NAME_MAX = 40;
+var
+  Bytes: Int64;
+  Away, N, Pairs: Integer;
+  Text, Names, Name, F, L: string;
+begin
+  FForgetBooks := ForgetBooks(Bytes, Away);
+  // (an unfinished download's files go with them, not counted)
+  N := 0;
+  Names := '';
+  for F in FForgetBooks do
+    if not SameText(ExtractFileExt(F), '.part') and not SameText(ExtractFileExt(F), '.id') then
+    begin
+      Inc(N);
+      if N > NAMED then
+        Continue;
+      Name := ExtractFileName(F);
+      if Length(Name) > NAME_MAX then
+        Name := Copy(Name, 1, NAME_MAX) + '...';
+      if Names <> '' then
+        Names := Names + ', ';
+      Names := Names + Name;
+    end;
+  if N > NAMED then
+    Names := Names + Format(' and %d more', [N - NAMED]);
+  Pairs := 0;
+  for L in FLinkTokens.Split([#10]) do
+    if Trim(L) <> '' then
+      Inc(Pairs);
+  Text := Format('EpubReader is left as if just installed on this %s: %d pairing(s), the link site, the library, ' +
+    'your places, the settings and every cached copy go.', [DeviceWord, Pairs]) + sLineBreak + sLineBreak;
+  if N = 0 then
+    Text := Text + 'No downloaded book is here to be deleted.'
+  else
+  begin
+    {$IF Defined(ANDROID) or Defined(IOS)}
+    Text := Text + Format('DELETED FOR GOOD: the %d book file(s) in the reader''s own folder, whoever put them ' +
+      'there (%s): ', [N, StoreText(Bytes)]);
+    {$ELSE}
+    Text := Text + Format('DELETED FOR GOOD: the %d book file(s) it downloaded or was sent (%s): ',
+      [N, StoreText(Bytes)]);
+    {$ENDIF}
+    Text := Text + Names + '.';
+  end;
+  if Away > 0 then
+    Text := Text + Format(' (%d more not there now - a drive taken out? - stay.)', [Away]);
+  Text := Text + sLineBreak + 'Books anywhere else are not touched.';
+  FMenuMode := MODE_FORGET;
+  PadMenuColors;
+  FPadMenu.ShowText('Forget everything', Text, [TPadMenu.Item('Forget everything'),
+    TPadMenu.Item('Forget, but keep the book files'), TPadMenu.Item('Cancel')], 2, '');
+end;
+
+procedure TfrmMain.ForgetChosen(ABooks: Boolean);
+var
+  Id, Key: string;
+begin
+  if FSiteBusy then
+  begin
+    ShowNote('Forget everything', 'link.epubunum.com is being asked already - try again in a moment.');
+    Exit;
+  end;
+  if not ABooks then
+    FForgetBooks := nil;
+  DebugLog(Format('forget: Forget everything confirmed - %d book file(s) with it', [Length(FForgetBooks)]));
+  if not FSiteClaimed or (FSiteKey = '') then
+  begin
+    ForgetReady('');
+    Exit;
+  end;
+  // the account at the link site lets go of this reader, as Sign out does:
+  // its key is forgotten, so it could not be asked later
+  Id := FLinkId;
+  Key := FSiteKey;
+  FSiteBusy := True;
+  // (confirmed: the answer, or its time running out, goes on to ForgetReady
+  // whether this note is still there or not)
+  ShowNote('Forget everything', 'Signing out of link.epubunum.com...');
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Site: TLinkSite;
+      Why: string;
+    begin
+      Why := '';
+      try
+        Site := TLinkSite.Create(SITE_APP, Id, Key);
+        try
+          Site.Release;
+        finally
+          Site.Free;
+        end;
+      except
+        on E: Exception do
+          Why := E.Message;
+      end;
+      TThread.Queue(nil,
+        procedure
+        begin
+          if GSiteGone then
+            Exit;
+          FSiteBusy := False;
+          ForgetReady(Why);
+        end);
+    end).Start;
+end;
+
+procedure TfrmMain.ForgetReady(const ASite: string);
+var
+  Plan: TForgetPlan;
+  P: TStorePlace;
+  T, Text, Row: string;
+begin
+  Plan := Default(TForgetPlan);
+  Plan.Files := FForgetBooks;
+  // every storage place's, one turned off since too
+  Plan.Caches := [StreamCacheFolder];
+  for P in FStorePlaces do
+    if P.Place <> '' then
+      Plan.Caches := Plan.Caches + [StorePlaceCache(P.Place, StreamCacheFolder)];
+  for T in FBooksTrees do
+    if not IsStreamName(T) then
+      Plan.Trees := Plan.Trees + [T];
+  try
+    ForgetWrite(SettingsFile, Plan);
+  except
+    on E: Exception do
+    begin
+      DebugLog('forget: could not be written down - ' + E.Message);
+      ShowNote('Forget everything', 'Nothing is forgotten: it could not be written down (' + E.Message + ').');
+      Exit;
+    end;
+  end;
+  DebugLog('forget: written down - done at the next start');
+  Text := 'Done as EpubReader starts next.';
+  {$IFDEF IOS}
+  Text := Text + ' Close it in the app switcher, then open it again.';
+  Row := 'OK';
+  {$ELSE}
+  Text := Text + ' It closes now: start it again.';
+  Row := 'Close EpubReader';
+  {$ENDIF}
+  Text := Text + sLineBreak + sLineBreak + 'A BookManager or PicoPanel paired with it still has this reader in its ' +
+    'own list, under its old id.';
+  if ASite <> '' then
+  begin
+    DebugLog('forget: the link site did not let go of this reader - ' + ASite);
+    Text := Text + sLineBreak + sLineBreak + 'link.epubunum.com could not be told (' + ASite + '): remove this ' +
+      'reader from your account there.';
+  end;
+  FMenuMode := MODE_FORGOTTEN;
+  PadMenuColors;
+  FPadMenu.ShowText('Forget everything', Text, [TPadMenu.Item(Row)], 0, '');
 end;
 
 function TfrmMain.ForgetSiteTokens: Integer;
@@ -13355,6 +13607,23 @@ begin
     end;
     Exit;
   end;
+  // Forget everything: all / without the books / Cancel (zip 820)
+  if FMenuMode = MODE_FORGET then
+  begin
+    if (AIndex = 0) or (AIndex = 1) then
+      ForgetChosen(AIndex = 0)
+    else
+    begin
+      ShowPadMenu;
+      SelectMain(MENU_FORGET);
+    end;
+    Exit;
+  end;
+  if FMenuMode = MODE_FORGOTTEN then
+  begin
+    ExitReader;
+    Exit;
+  end;
   // Storage, a place's page, Clear the cache here: Clear / Keep (zip 669)
   if FMenuMode = MODE_STORAGE then
   begin
@@ -13837,6 +14106,8 @@ begin
     MENU_SIGN_OUT:
       if not MenuRowOff(MENU_SIGN_OUT) then
         ShowSignOut;
+    // a debug option (zip 820)
+    MENU_FORGET: ShowForget;
     // Storage: its page (zip 669; Book indexes - the store's size, stepped
     // as this row was - is a row there)
     MENU_STORE: ShowStoragePage(0);
@@ -13861,17 +14132,22 @@ begin
         FAboutFromMenu := True;
         ShowAbout;
       end;
-    MENU_EXIT:
-      begin
-        FPadMenu.Hide;
-        // later, not inside the pad's timer (FormClose frees the pad)
-        TThread.ForceQueue(nil,
-          procedure
-          begin
-            Close;
-          end);
-      end;
+    MENU_EXIT: ExitReader;
   end;
+end;
+
+procedure TfrmMain.ExitReader;
+begin
+  FPadMenu.Hide;
+  // iOS: an app does not close itself (no Exit in its menus either)
+  {$IFNDEF IOS}
+  // later, not inside the pad's timer (FormClose frees the pad)
+  TThread.ForceQueue(nil,
+    procedure
+    begin
+      Close;
+    end);
+  {$ENDIF}
 end;
 
 procedure TfrmMain.PadMenuClose(Sender: TObject);
@@ -13882,7 +14158,8 @@ begin
   // a tap beside the box: "No books yet" stays (without a book there is
   // nothing behind it; owner, zip 345: "you should have to load a book");
   // the link panel too (Done ends the link)
-  if FMenuMode in [MODE_START, MODE_LINK, MODE_SITE] then
+  // (Forget everything settled: only its row goes on - zip 820)
+  if FMenuMode in [MODE_START, MODE_LINK, MODE_SITE, MODE_FORGOTTEN] then
     Exit;
   // a submenu: the menu it was opened from (zip 588 - stack-like); a
   // row's page (About, Contents, Controls, Storage ...): what Back does

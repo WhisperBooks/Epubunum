@@ -379,6 +379,34 @@ turned off (why). Each write closed and fsync'd: a line written stays when
 the battery runs out. logs/battery.log is beside the settings and the
 debug log; runs follow one another in it (never emptied by the reader).
 
+**Forget everything** (DECIDED - the owner 2026-12-19 17:07: "Add a debug
+option that forgets everything - clear all pairings, any cache, books
+downloaded etc". BUILT 0.0.820, not run): Settings' last row, with developer
+mode on and in the library only. Its box says what goes, with the number of
+pairings, and the book files with their size and the first three names; its
+rows are **Forget everything**, **Forget, but keep the book files** and
+**Cancel** - the one selected first, and Back.
+
+- FORGOTTEN: every pairing and who this reader is (BookManager sees a new
+  one); the link site (signed out of first; not reached, the box says to
+  remove the reader there); the library, the place in every book, Bedtime's
+  bookmarks; every choice - the theme, developer mode itself; the covers,
+  indexes, chapters and page layouts; the cached copies in every storage
+  place; which folders were chosen on Android (the right to read them is
+  given back).
+- DELETED, unless kept: on Android and iOS every book file in the reader's
+  own Books folders (iOS: the app's Documents), WHOEVER PUT IT THERE - a
+  book BookManager sent is not told from one copied in over USB; on a
+  desktop only what this reader downloaded or was sent, that Books folder
+  being EpubBuilder's too.
+- NOT TOUCHED: books in folders chosen, downloads on a drive taken out,
+  EpubBuilder's and BookManager's settings beside the reader's, the logs,
+  Windows' graphics choice and "Open with". What a BookManager or PicoPanel
+  keeps of this reader is theirs: its old id stays in their list.
+- It is written down, the reader closes, and the NEXT START does it, before
+  anything is read (iOS: the user closes the app). The log's "forget:" lines
+  say each thing done.
+
 **Rules that hold whatever the layout** (DECIDED - found for ReaderVega,
 2026-12-01, and confirmed "all are valid" 2026-12-03):
 

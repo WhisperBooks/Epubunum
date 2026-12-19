@@ -171,7 +171,11 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #  34 - 2026-12-11 (zip 772), the owner 19:12: "A useful switch in Reader
 #       would be No Wifi while Reading from Reader itself" - NET_READING
 #       (Paused / On) in READING, after Follow reading
-MENU_REVISION = 34
+#  35 - 2026-12-19 (zip 820), the owner 17:07: "Add a debug option that
+#       forgets everything - clear all pairings, any cache, books
+#       downloaded etc" - FORGET, Settings' last row, "debug", in the
+#       library only
+MENU_REVISION = 35
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -223,6 +227,7 @@ ITEMS = [
     ("BATTERY_LOG", "Battery logging", False, "A testing aid: On - the battery, the app's CPU time and what it is doing, a line a minute to logs/battery.log beside the settings, each line on the storage at once (zip 764). Never kept: Off at every start."),
     ("FOLLOW", "Follow reading", False, "Scroll (the line read kept in the middle, gliding) or Page turns (the page left still, turned whole when the reading leaves it - e-ink; zip 766)."),
     ("NET_READING", "Network while reading", False, "Paused (the default) or On: paused, the reader asks nothing of the network and hears no BookManager while a book read from the device shows - on again in the library, in a menu, and for Get books from BookManager (zip 772)."),
+    ("FORGET", "Forget everything", False, "A testing aid: the reader left as if just installed - pairings, the link site, the library and its places, the settings, covers, indexes, cached copies and, if wanted, the downloaded books - done at its next start (notes/ui-design.md 6; zip 820)."),
 ]
 
 # The conditions a row of a menu may carry. (name, Pascal, what it means)
@@ -304,6 +309,8 @@ SUBMENUS = {
         # settings that enables Battery Logging" - a developer's row, last;
         # left out where the battery cannot be read)
         ("BATTERY_LOG", ["debug", "omit_off"]),
+        # (zip 820: last, where no press lands on it by the way)
+        ("FORGET", ["debug", "library"]),
     ],
     # (zip 734) - in the owner's order; no BACK
     "READING": [

@@ -1637,4 +1637,28 @@ demos/common/uVersion.pas.
   ... stopped at N of M MB", then no "stream:" lines for that book; the
   PicoPanel's screen quiet; the book opened again and its copy going on.
 
-Last number used: 819
+## Zip 820 (on top of zip 819): Forget everything, a debug option
+
+NO PACKAGE REBUILD. EpubReader.dproj IS IN IT (one unit added). Files:
+demos/EpubReader/src/uForget.pas (new), uMain.pas, uReaderMenu.pas
+(generated), EpubReader.dpr, EpubReader.dproj, README.md,
+tools/gen_reader_menu.py, notes/reader-menu.md, notes/reader-menu.json,
+notes/ui-design-3.md, CLAUDE.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-19 17:07: "Add a debug option that forgets everything -
+  clear all pairings, any cache, books downloaded etc". ui-design-3.md 6 has
+  what goes and what stays.
+- Menu revision 35: FORGET, Settings' last row, "debug" and "library".
+- uForget: ForgetWrite (the list, EpubReader.forget beside the settings;
+  without its last line it counts for nothing), ForgetNow in FormCreate
+  before LoadSettings. In the folder shared with EpubBuilder and BookManager
+  only files named by an MD5, as the reader names them, and EpubReader.json.
+- A NEW FILE THE READER KEEPS ANYWHERE ELSE must be added to ForgetNow.
+- SEEN HERE: both tools (project_check: only FastMM5). uForget under FPC on a
+  made-up folder: the reader's files gone; BookManager.ini, EpubBuilder.ini,
+  the logs, a book not listed and a .docx put in the list left; one in use
+  logged; a list cut off forgets nothing. uMain's part READ ONLY. NOT
+  COMPILED BY DELPHI.
+- TO SEE: the box on the Shield and on a phone (its answers on the screen);
+  the next start: dark, Public, no pairing; the log's "forget:" lines.
+
+Last number used: 820

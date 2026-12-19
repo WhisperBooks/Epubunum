@@ -1,5 +1,5 @@
 {
-  "revision": 34,
+  "revision": 35,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -245,6 +245,12 @@
       "text": "Network while reading",
       "book": false,
       "about": "Paused (the default) or On: paused, the reader asks nothing of the network and hears no BookManager while a book read from the device shows - on again in the library, in a menu, and for Get books from BookManager (zip 772)."
+    },
+    {
+      "id": "FORGET",
+      "text": "Forget everything",
+      "book": false,
+      "about": "A testing aid: the reader left as if just installed - pairings, the link site, the library and its places, the settings, covers, indexes, cached copies and, if wanted, the downloaded books - done at its next start (notes/ui-design.md 6; zip 820)."
     }
   ],
   "conditions": {
@@ -432,6 +438,13 @@
         "when": [
           "debug",
           "omit_off"
+        ]
+      },
+      {
+        "row": "FORGET",
+        "when": [
+          "debug",
+          "library"
         ]
       }
     ],

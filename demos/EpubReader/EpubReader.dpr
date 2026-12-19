@@ -83,6 +83,8 @@ uses
   uChapters in 'src\uChapters.pas',
   uReaderCovers in 'src\uReaderCovers.pas',
   uOpenWith in 'src\uOpenWith.pas',
+  // Forget everything, a debug option (zip 820)
+  uForget in 'src\uForget.pas',
   // the library's books and EpubReader.json (zip 420, stage 2)
   uReaderSettings in 'src\uReaderSettings.pas',
   // BookManager's books streamed: the finder and the look (zip 427, stage 3a)

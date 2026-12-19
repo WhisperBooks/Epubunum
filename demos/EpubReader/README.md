@@ -168,7 +168,11 @@ of the book's notes - and Settings' **Screen preview** (0.0.713; in the
 library's Settings too since 0.0.716): Normal, Mono e-ink (16 greys, as a
 monochrome e-ink screen) or Colour e-ink (roughly a colour one: weak
 colour, 16 levels a channel, a greyer white). The page and the library
-are filtered, not the menus; a start is Normal again. Any book opens where you
+are filtered, not the menus; a start is Normal again. The library's
+Settings has **Forget everything** too (0.0.820): the reader as just
+installed at its next start - pairings, library, places, settings, caches
+and, unless kept, the books it downloaded (on a phone or a TV: every book
+in its own folder). Any book opens where you
 left it - the sentence lit - and plays from there at once; a book not
 read before plays from its start (zip 460; the open book chosen again
 in the library too, zip 461; not in Learn to read, where
