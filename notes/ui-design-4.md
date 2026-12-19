@@ -94,7 +94,7 @@ against the rule - do so before relying on the cell.
 
 ## 8. Not decided
 
-- Audiobooks: `notes/ui-audio-only.md` 9.
+- Audiobooks: `notes/ui-audio-only.md` 9 (what needs work), 10 (to decide).
 - The menus (section 6).
 - Download book and the remote library's view (1.6).
 - Where BookManager's Account... belongs (9.2).

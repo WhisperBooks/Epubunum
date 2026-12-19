@@ -78,6 +78,8 @@ type
     FProgress: Integer;
     { The current job is asked to stop. }
     FStop: Boolean;
+    { ... and is not put back in the list (Drop). }
+    FDropped: Boolean;
     { No job starts while a book is being opened. }
     FPaused: Boolean;
     { No job starts before this tick (TThread.GetTickCount64). }
@@ -131,6 +133,11 @@ type
       @param(AName  the book)
       @returns(AName is the current job's: wait for it) }
     function OpenStarts(const AName: string): Boolean;
+    { Book AName is not to be prepared now (zip 819: a server's, the library
+      showing): out of the list; the current job's: asked to stop, and not
+      put back.
+      @param(AName  the book) }
+    procedure Drop(const AName: string);
     { The open is over: jobs may start again (after Hold's quiet). }
     procedure Resume;
     { The program ends: no more jobs; the current one asked to stop. The
@@ -278,6 +285,21 @@ begin
   end;
 end;
 
+procedure TBookPrep.Drop(const AName: string);
+begin
+  FLock.Enter;
+  try
+    FList.Remove(AName);
+    if (FCurrent <> '') and SameText(FCurrent, AName) then
+    begin
+      FStop := True;
+      FDropped := True;
+    end;
+  finally
+    FLock.Leave;
+  end;
+end;
+
 procedure TBookPrep.Resume;
 begin
   FLock.Enter;
@@ -312,6 +334,7 @@ begin
   FCurrent := Result;
   FProgress := 0;
   FStop := False;
+  FDropped := False;
 end;
 
 procedure TBookPrep.Run;
@@ -376,7 +399,7 @@ begin
       case Outcome of
         // stopped: done again later, first
         bpoStopped:
-          if not FClosing then
+          if not FClosing and not FDropped then
             FList.Insert(0, Name);
         bpoFailed:
           FFailed.Add(Name);

@@ -35,7 +35,8 @@ type
     { The file its sound is copied out of - the book, or this device's copy
       of it; used with Target. }
     Source: string;
-    { The sound's path inside the book. }
+    { The sound's path inside the book; '' = the book is the sound itself: an
+      audiobook's file (zip 817). }
     Entry: string;
     { Its entry's place in the book's file: the local header's. }
     HeaderAt: Int64;
@@ -65,6 +66,13 @@ type
     { Makes AFileName the file that is played (nothing is heard yet).
       @raises(Exception when the file cannot be opened) }
     procedure Open(const AFileName: string); virtual; abstract;
+    { Makes AName, a whole audio file that is a book of its own (zip 816:
+      an audiobook's - hundreds of MB), the file that is played: a path, or
+      an address the platform opens (Android's content://). The window does
+      not wait for it where the player can do without: Opening until it is
+      ready. Open here.
+      @raises(Exception when the file cannot be opened) }
+    procedure OpenBookFile(const AName: string); virtual;
     { Makes ASize bytes at AOffset of AFileName the file that is played,
       with no copy made: a book's audio as it lies in the book (stored, not
       compressed). Zip 321: copying 900 MB out of a book froze the phone
@@ -89,6 +97,11 @@ type
     { Lets go of a sound that is still @link(Opening) - the network no
       longer asked for it, no file open then. Nothing otherwise. }
     procedure CancelOpen; virtual;
+    { Lets go of a sound that comes over the network, paused or not: its
+      connection closed, nothing more asked of its server, no file open
+      then (zip 819 - a player that is only paused goes on filling its
+      buffer). Nothing for a file of this device, nor here. }
+    procedure LetStreamGo; virtual;
     { Has AFind find the sound AAsk is for, in a thread, and plays what it
       gives: Opening meanwhile; what AFind raises is LastError's (zip 811).
       @param(AAsk  the sound)
@@ -191,6 +204,8 @@ type
     { As TReaderPlayer. }
     procedure Open(const AFileName: string); override;
     { As TReaderPlayer. }
+    procedure OpenBookFile(const AName: string); override;
+    { As TReaderPlayer. }
     function OpenPart(const AFileName: string; AOffset, ASize: Int64): Boolean; override;
     { As TReaderPlayer. }
     function OpenUrl(const AUrl: string): Boolean; override;
@@ -198,6 +213,8 @@ type
     function Opening: Boolean; override;
     { As TReaderPlayer. }
     procedure CancelOpen; override;
+    { As TReaderPlayer. }
+    procedure LetStreamGo; override;
     { As TReaderPlayer: @true. }
     function OpenLater(const AAsk: TSoundAsk; AFind: TSoundFind): Boolean; override;
     { As TReaderPlayer. }
@@ -243,6 +260,11 @@ uses
   uPlayerFFmpeg;
 {$ENDIF}
 
+procedure TReaderPlayer.OpenBookFile(const AName: string);
+begin
+  Open(AName);
+end;
+
 function TReaderPlayer.OpenPart(const AFileName: string; AOffset, ASize: Int64): Boolean;
 begin
   Result := False;
@@ -261,6 +283,11 @@ end;
 procedure TReaderPlayer.CancelOpen;
 begin
   // nothing is ever still being opened here
+end;
+
+procedure TReaderPlayer.LetStreamGo;
+begin
+  // nothing comes over a network here
 end;
 
 function TReaderPlayer.OpenLater(const AAsk: TSoundAsk; AFind: TSoundFind): Boolean;
@@ -502,6 +529,12 @@ begin
   FInner.Open(AFileName);
 end;
 
+procedure TWaitingPlayer.OpenBookFile(const AName: string);
+begin
+  Forget;
+  FInner.OpenBookFile(AName);
+end;
+
 function TWaitingPlayer.OpenPart(const AFileName: string; AOffset, ASize: Int64): Boolean;
 begin
   Forget;
@@ -535,6 +568,17 @@ begin
     FInner.CancelOpen;
     FNone := True;
   end;
+end;
+
+procedure TWaitingPlayer.LetStreamGo;
+begin
+  // one still looked for, or not found: no longer
+  if FNone then
+  begin
+    Forget;
+    FNone := True;
+  end;
+  FInner.LetStreamGo;
 end;
 
 procedure TWaitingPlayer.Play(AFrom: Double);

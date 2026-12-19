@@ -48,11 +48,29 @@ function BookIndexFile(const ABookFile: string): string;
   'id:' + its identifier and title (BookIdOf) once they are known for its
   file name (LearnBookId), else its file name in lower case (as before
   531 - a book with no dc:identifier, or one not opened or read since).
-  Its index, chapters, page layouts and cover are kept by it. Any
-  thread's.
+  Its index, chapters, page layouts and cover are kept by it. An
+  audiobook's (zip 816): 'audio:' + its first file's folder and name
+  (AudioKeyOf) - a file is '01.mp3' in many books. Any thread's.
   @param(AName  the book (a path, a content:// address, bookmanager://...))
   @returns(the key) }
 function BookKey(const AName: string): string;
+
+{ What the cover chosen in the library goes by: a book's file name; an
+  audiobook's key, its folder with it, for many have a '01.mp3' (zip 816).
+  @param(AName  an address or a path)
+  @returns(the name) }
+function LibraryFileName(const AName: string): string;
+
+{ For uAudioBook's AudioOpener: an audiobook's file AName - a books
+  folder's opened by Android, a path as a file (zip 816). Any thread's.
+  @param(AName  an address or a path)
+  @returns(the stream)
+  @raises(Exception when it cannot be opened) }
+function OpenAudioFile(const AName: string): TStream;
+
+{ ... its AudioCloser: the file OpenAudioFile gave was read.
+  @param(AName  its name) }
+procedure CloseAudioFile(const AName: string);
 
 { A and B are the same book (zip 533): the same BookKey - one identity
   once both are known (copies under other file names too), else the same
@@ -193,7 +211,7 @@ uses
   Posix.Stdio,
   {$ENDIF}
   System.IOUtils, System.Hash, System.IniFiles, System.SyncObjs, System.Generics.Collections, uBookImport,
-  uBookStore, uEpubUnum, uStreamBook, uDebugLog;
+  uBookStore, uEpubUnum, uStreamBook, uDebugLog, uAudioBook;
 
 var
   { The identities learnt (LearnBookId): a file name in lower case ->
@@ -251,6 +269,8 @@ function BookKey(const AName: string): string;
 var
   Name, Id: string;
 begin
+  if IsAudioBookName(AName) then
+    Exit('audio:' + AudioKeyOf(AName));
   Name := LowerCase(BookFileName(AName));
   Result := Name;
   BookIdsLock.Enter;
@@ -260,6 +280,33 @@ begin
   finally
     BookIdsLock.Leave;
   end;
+end;
+
+function LibraryFileName(const AName: string): string;
+begin
+  if IsAudioBookName(AName) then
+    Result := BookKey(AName)
+  else
+    Result := BookFileName(AName);
+end;
+
+function OpenAudioFile(const AName: string): TStream;
+begin
+  if not IsBookAddress(AName) then
+    Exit(TFileStream.Create(AName, fmOpenRead or fmShareDenyNone));
+  BookOpenPath(AName);
+  try
+    Result := OpenBookStream(AName);
+  except
+    BookRelease(AName);
+    raise;
+  end;
+end;
+
+procedure CloseAudioFile(const AName: string);
+begin
+  if IsBookAddress(AName) then
+    BookRelease(AName);
 end;
 
 function SameBookKey(const A, B: string): Boolean;
@@ -518,7 +565,7 @@ end;
 
 function FindBookSound(const AAsk: TSoundAsk; ACancelled: TSoundCancelled): string;
 var
-  DataAt: Int64;
+  DataAt, Size: Int64;
 begin
   if AAsk.Target <> '' then
     try
@@ -536,8 +583,18 @@ begin
       end;
     end;
   try
-    DataAt := AudioDataAt(AAsk.Book, AAsk.HeaderAt, AAsk.Size);
-    Result := StreamAudioUrl(AAsk.Book, DataAt, AAsk.Size);
+    // an audiobook's file is the sound, whole (zip 817)
+    if AAsk.Entry = '' then
+    begin
+      DataAt := 0;
+      Size := StreamBookSize(AAsk.Book);
+    end
+    else
+    begin
+      Size := AAsk.Size;
+      DataAt := AudioDataAt(AAsk.Book, AAsk.HeaderAt, Size);
+    end;
+    Result := StreamAudioUrl(AAsk.Book, DataAt, Size);
     if Result = '' then
       // a web library's book: the reader's own /slice (zip 472) - none when
       // its list has not come or no port was free

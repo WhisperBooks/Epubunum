@@ -352,7 +352,7 @@ begin
   M := U * 1.6;
   // title, author, reader, gap, chapter, number, bar, times, buttons,
   // whole, note
-  Total := U * (3.4 + 1.7 + 1.5 + 1 + 3 + 1.6 + 0.6 + 0.7 + 1.8 + 1 + 5 + 1 + 1.6 + 2);
+  Total := U * (3.4 + 1.7 + 1.5 + 1 + 3 + 1.6 + 0.6 + 0.7 + 1.8 + 1 + 5 + 1 + 1.6 + 4);
   if Width > Height * 1.1 then
   begin
     CoverH := Height - 2 * M;
@@ -414,7 +414,8 @@ begin
   end;
   Y := Y + Row + U;
   Put(FWhole, U, U * 1.6);
-  Put(FNote, U, U * 2);
+  // (three lines: why a sound did not come names its server)
+  Put(FNote, U, U * 4);
 end;
 
 procedure TAudioScreen.ButtonClick(Sender: TObject);

@@ -44,6 +44,13 @@ procedure SaveImageCover(const ABytes: TBytes; const AFile: string);
   cover (the library shows the title instead). }
 procedure EnsureCover(const ABookFile: string; ABook: TEpubBook; const ATitle: string);
 
+{ An audiobook's picture (zip 813; here since 816): inside one of its
+  first files, else a cover.jpg or folder.jpg beside them. Any thread; no
+  error leaves it.
+  @param(AFiles  its files, in order - the first few are enough)
+  @returns(the picture, nil = none) }
+function AudioPicture(const AFiles: TArray<string>): TBytes;
+
 { Makes the cached cover of ABookFile from what a thread read (zip 394):
   the book's picture ABytes, else - none, or not a picture FMX reads - a
   made one with ATitle (the file's name when '') and AAuthor. Nothing when
@@ -54,7 +61,7 @@ implementation
 
 uses
   System.Types, System.UITypes, System.UIConsts, System.Classes, System.Math, System.Hash, System.IOUtils,
-  FMX.Types, FMX.Graphics, Epub.Zip, uDebugLog, uBookImport, uBookStore, uReaderFiles;
+  FMX.Types, FMX.Graphics, Epub.Zip, uDebugLog, uBookImport, uBookStore, uReaderFiles, uAudioBook, uCovers;
 
 const
   { Library: height of a cached cover, px (smaller pictures are kept as
@@ -168,6 +175,64 @@ begin
   end;
 end;
 
+function AudioPicture(const AFiles: TArray<string>): TBytes;
+const
+  { Files asked for a picture: one without it is rarely alone. }
+  LOOK_IN = 3;
+  { A picture beside the files. }
+  NAMES: array[0..8] of string = ('cover.jpg', 'Cover.jpg', 'folder.jpg', 'Folder.jpg', 'cover.jpeg', 'cover.png',
+    'Cover.png', 'folder.png', 'Folder.png');
+var
+  I: Integer;
+  F: string;
+  S: TStream;
+  Found: Boolean;
+begin
+  Result := nil;
+  for I := 0 to Min(High(AFiles), LOOK_IN - 1) do
+    try
+      S := OpenAudioFile(AFiles[I]);
+      try
+        Found := AudioCoverStream(S, LowerCase(ExtractFileExt(AFiles[I])), Result) and (Length(Result) > 0);
+      finally
+        S.Free;
+        CloseAudioFile(AFiles[I]);
+      end;
+      if Found then
+        Exit;
+    except
+      on E: Exception do
+        DebugLog('cover: the audiobook''s picture not read - ' + E.Message);
+    end;
+  Result := nil;
+  if Length(AFiles) = 0 then
+    Exit;
+  for I := Low(NAMES) to High(NAMES) do
+  begin
+    F := BookBeside(AFiles[0], NAMES[I]);
+    try
+      if not BookExists(F) then
+        Continue;
+      S := OpenAudioFile(F);
+      try
+        SetLength(Result, S.Size);
+        if Length(Result) > 0 then
+          S.ReadBuffer(Result[0], Length(Result));
+      finally
+        S.Free;
+        CloseAudioFile(F);
+      end;
+      if Length(Result) > 0 then
+        Exit;
+    except
+      // not readable: the next
+      on E: Exception do
+        DebugLog('cover: ' + BookFileName(F) + ' not read - ' + E.Message);
+    end;
+  end;
+  Result := nil;
+end;
+
 procedure EnsureCover(const ABookFile: string; ABook: TEpubBook; const ATitle: string);
 var
   F, Title, Author: string;
@@ -185,6 +250,11 @@ begin
   end;
   F := CoverFile(ABookFile);
   if FileExists(F) then
+    Exit;
+  // an audiobook (zips 816 - 817): never here, in the window's thread. At a
+  // start its BookManager is not heard yet, and a made cover then was kept
+  // for good; NewAudio has one with no cover read again in a thread
+  if IsAudioBookName(ABookFile) then
     Exit;
   // logged when one is made (each showing of the library logged every
   // book's line before, zip 396)

@@ -235,6 +235,19 @@ function StreamTree(const AId: string): string;
   @returns(bookmanager://ID/PATH) }
 function StreamBookName(const AId, APath: string): string;
 
+{ Where streamed book AName lies at its server, as a path of this system
+  ('/Audiobooks/Dune/01.mp3'; zip 817: an audiobook's name may be its
+  folder's). To read names from, not to open.
+  @param(AName  its address)
+  @returns(the path) }
+function StreamBookPath(const AName: string): string;
+
+{ File AFile in the folder streamed book AName lies in at its server.
+  @param(AName  the book's address)
+  @param(AFile  a file name)
+  @returns(its address, listed there or not) }
+function StreamBookBeside(const AName, AFile: string): string;
+
 { A streamed book's file name ('Night Watch.epub').
   @param(AName  its address)
   @returns(the file name) }
@@ -343,6 +356,17 @@ procedure StreamSetStoreTargets(const ATargets: TArray<TStoreTarget>);
   not when it is asked for: the fetch begins CACHE_START_WAIT_MS after. }
 procedure StreamCacheBook(const AName: string);
 
+{ Ends the copy StreamCacheBook is keeping, if one is under way (zip 819 -
+  the owner 2026-12-19 14:55: back in the library nothing more is asked of
+  the server): its connection closed at once. What came stays, and is gone
+  on from when the book is played again. A download the user asked for, and
+  a book BookManager sent, go on. The window's thread. }
+procedure StreamCacheStop;
+
+{ The background's reads of streamed books (StreamBackground) are refused
+  while AOn, the one under way ending with its block (zip 819). }
+procedure StreamBackgroundStop(AOn: Boolean);
+
 { Drops the cache's copy of book AName (zip 497): the book has been
   downloaded into the Books folder, so the copy would only take the room
   twice (a 523 MB book on a Fire TV). Logged; kept when it cannot be
@@ -360,12 +384,19 @@ procedure StreamDropCopy(const AName: string);
     '' when its list has not come or no port was free) }
 function StreamAudioUrl(const AName: string; AOffset, ASize: Int64): string;
 
+threadvar
+  { This thread prepares books in the background: StreamBackgroundStop is
+    for it. }
+  StreamBackground: Boolean;
+
 implementation
 
 uses
   System.NetEncoding, System.JSON, System.Math, System.IOUtils, System.Diagnostics, System.Hash, System.Types,
   System.Generics.Defaults, System.Net.HttpClient, System.Net.URLClient, IdHTTP, IdIOHandlerStack, IdGlobal,
-  IdContext, IdCustomHTTPServer, IdHTTPServer, IdSocketHandle, IdTCPClient, uLink, uDebugLog;
+  IdContext, IdCustomHTTPServer, IdHTTPServer, IdSocketHandle, IdTCPClient, uLink, uDebugLog,
+  // IsAudioBookName (zip 817)
+  uAudioBook;
 
 const
   { A download from the cache's copy is copied this many bytes at a time,
@@ -668,6 +699,9 @@ var
   { The streamed book whose copy is being made ('' = none; under
     ServersLock): one at a time. }
   Caching: string;
+  { Not 0: the background reads nothing from a server (StreamBackgroundStop;
+    read and set interlocked). }
+  BackgroundStopped: Integer;
   { Counts the whole copies kept this run (StreamCacheBook; TInterlocked):
     an open streamed book looks for its own copy when it changes (zip
     772). }
@@ -777,6 +811,27 @@ begin
   end;
   AId := Copy(Rest, 1, P - 1);
   APath := TNetEncoding.URL.Decode(Copy(Rest, P + 1, MaxInt));
+end;
+
+function StreamBookPath(const AName: string): string;
+var
+  Id, Path: string;
+begin
+  SplitName(AName, Id, Path);
+  Result := StringReplace(StringReplace(Path, '\', PathDelim, [rfReplaceAll]), '/', PathDelim, [rfReplaceAll]);
+  // the same file the same path, with a server that begins it with a / and
+  // one that does not
+  if not Result.StartsWith(PathDelim) then
+    Result := PathDelim + Result;
+end;
+
+function StreamBookBeside(const AName, AFile: string): string;
+var
+  Id, Path: string;
+begin
+  SplitName(AName, Id, Path);
+  Result := Copy(AName, 1, AName.LastDelimiter('/') + 1) +
+    TNetEncoding.URL.Encode(Copy(Path, 1, Path.LastDelimiter('\/') + 1) + AFile);
 end;
 
 function StreamBookFileName(const AName: string): string;
@@ -2036,8 +2091,9 @@ begin
     // checked before it is used (zip 669; the owner 2026-12-05 12:50: "The
     // cache should be verified before it is used. I manually deleted it on
     // Deck causing a System Exception earlier"): a copy that does not end
-    // as a ZIP does is no copy - cut short, or changed by hand
-    if not LinkLooksWhole(F) then
+    // as a ZIP does is no copy - cut short, or changed by hand (an
+    // audiobook's is no ZIP: its size, above - zip 817)
+    if not IsAudioBookName(AName) and not LinkLooksWhole(F) then
     begin
       DebugLog(Format('cache: %s - its copy is not whole (%d bytes) - dropped, read from %s instead',
         [StreamBookFileName(AName), TFile.GetSize(F), StreamFolderName(AName)]));
@@ -2199,7 +2255,7 @@ end;
 
 procedure FetchWhole(const ABook, ATarget, AKey: string; AExpected: Int64; AMaxRate: Int64);
 var
-  Kept, Url, Path: string;
+  Kept, Url, Path, Into: string;
   Size: Int64;
   S: TStreamServer;
   Client: TLinkClient;
@@ -2276,6 +2332,21 @@ begin
     // an offered book is not in the list: its offer's size
     if Size < 0 then
       Size := AExpected;
+    // an audiobook's copy is kept under a name ending .epub, as every
+    // copy; gone on with from a try before under that name, uLink would
+    // look at it as an EPUB and throw it away: fetched under its own
+    // extension, renamed when whole (zip 819)
+    Into := ATarget;
+    if IsAudioBookName(ABook) then
+    begin
+      Into := ChangeFileExt(ATarget, LowerCase(ExtractFileExt(ABook)));
+      if not SameFileName(Into, ATarget) and FileExists(ATarget + '.part') then
+      begin
+        // (0.0.817's)
+        TFile.Delete(ATarget + '.part');
+        LinkPartMark(ATarget + '.part', '');
+      end;
+    end;
     Client := ServerClient(S);
     try
       // a cancel closes its connection (StreamDownloadCancel)
@@ -2287,12 +2358,18 @@ begin
       finally
         ServersLock.Leave;
       end;
-      Client.Download(Path, ATarget,
+      Client.Download(Path, Into,
         procedure(ADone, ATotal: Int64)
         begin
           DownloadBytes(Key, ADone);
           PaceFetch(Paced, ADone, Rate);
         end, Size);
+      if not SameFileName(Into, ATarget) then
+      begin
+        if FileExists(ATarget) then
+          TFile.Delete(ATarget);
+        TFile.Move(Into, ATarget);
+      end;
     finally
       ServersLock.Enter;
       try
@@ -2322,6 +2399,69 @@ begin
         if Assigned(StreamCopyKept) then
           StreamCopyKept(N);
       end);
+end;
+
+{ Deletes the copies begun and not finished (<MD5>.*.part) in every
+  Cache folder, but ATarget's.
+  @param(ATarget  the copy about to be fetched) }
+procedure DropOtherParts(const ATarget: string);
+const
+  MD5_LENGTH = 32;
+var
+  Folder, F, Name: string;
+begin
+  for Folder in CacheFolders do
+    try
+      if not TDirectory.Exists(Folder) then
+        Continue;
+      for F in TDirectory.GetFiles(Folder, '*.part') do
+      begin
+        Name := ExtractFileName(F);
+        if (Pos('.', Name) <> MD5_LENGTH + 1) or SameText(Copy(Name, 1, MD5_LENGTH),
+          Copy(ExtractFileName(ATarget), 1, MD5_LENGTH)) then
+          Continue;
+        TFile.Delete(F);
+        LinkPartMark(F, '');
+      end;
+    except
+      on E: Exception do
+        DebugLog('cache: a copy begun before not deleted - ' + E.Message);
+    end;
+end;
+
+procedure StreamCacheStop;
+var
+  I: Integer;
+  State: TDownState;
+  Line: string;
+begin
+  Line := '';
+  ServersLock.Enter;
+  try
+    if Caching = '' then
+      Exit;
+    I := DownloadParts.IndexOf(CACHE_KEY + Caching);
+    if I < 0 then
+      Exit;
+    State := TDownState(DownloadParts.Objects[I]);
+    if State.Cancelled then
+      Exit;
+    State.Cancelled := True;
+    State.CancelMs := State.Watch.ElapsedMilliseconds;
+    Line := Format('%s - stopped at %d of %d MB: its book is closed (gone on from there when it is played again)',
+      [State.Title, State.Done div (1024 * 1024), State.Size div (1024 * 1024)]);
+    // blocked in a read: its connection closed (StreamDownloadCancel)
+    if State.Client <> nil then
+      State.Client.Cancel;
+  finally
+    ServersLock.Leave;
+  end;
+  DebugLog(Line);
+end;
+
+procedure StreamBackgroundStop(AOn: Boolean);
+begin
+  TInterlocked.Exchange(BackgroundStopped, Ord(AOn));
 end;
 
 procedure StreamCacheBook(const AName: string);
@@ -2446,6 +2586,9 @@ begin
   // counted and logged as a download is (zip 529: a big book's copy said
   // nothing until it was in)
   Book := AName;
+  // what came of other books' copies, stopped when they were closed: one
+  // book's at a time, or they would fill the place uncounted (zip 819)
+  DropOtherParts(Target);
   FetchBegin(CACHE_KEY + Book, 'cache: ' + Name, Size);
   TThread.CreateAnonymousThread(
     procedure
@@ -2457,7 +2600,14 @@ begin
           // the sound first (zip 702): the player's stream has begun (it
           // was heard before this was called, zip 810) and buffers more
           // before the copy takes any of the network
-          Sleep(CACHE_START_WAIT_MS);
+          Watch := TStopwatch.StartNew;
+          while Watch.ElapsedMilliseconds < CACHE_START_WAIT_MS do
+          begin
+            // (stopped meanwhile: StreamCacheStop)
+            if DownloadCancelledFor(CACHE_KEY + Book) >= 0 then
+              raise EDownloadCancelled.Create(DOWNLOAD_CANCELLED);
+            Sleep(100);
+          end;
           Watch := TStopwatch.StartNew;
           FetchWhole(Book, Target, CACHE_KEY + Book, -1, CACHE_MAX_RATE);
           DebugLog(Format('cache: %s kept here (%.1f s) - read from this copy from now on', [Name,
@@ -2468,7 +2618,9 @@ begin
           CopyKeptTell(Book);
         except
           on E: Exception do
-            DebugLog('cache: no copy of ' + Name + ' - ' + E.Message);
+            // (stopped: said when it was asked for)
+            if DownloadCancelledFor(CACHE_KEY + Book) < 0 then
+              DebugLog('cache: no copy of ' + Name + ' - ' + E.Message);
         end;
       finally
         FetchEnd(CACHE_KEY + Book);
@@ -2745,11 +2897,15 @@ end;
 function StreamAudioUrl(const AName: string; AOffset, ASize: Int64): string;
 var
   S: TStreamServer;
-  Path, Url, Session: string;
+  Path, Url, Session, Kind: string;
   Size: Int64;
   Slice: TWebSliceServer;
 begin
   Result := '';
+  // (iOS goes by it; an .mp3 audiobook is no MP4 - zip 817)
+  Kind := 'audio/mp4';
+  if SameText(ExtractFileExt(AName), '.mp3') then
+    Kind := 'audio/mpeg';
   // a web library's book: no /slice there - the reader's own (zip 472)
   if IsWebName(AName) then
   begin
@@ -2759,16 +2915,16 @@ begin
     Slice := WebSlice;
     if Slice.Port <= 0 then
       Exit;
-    Result := Format('http://127.0.0.1:%d/slice?book=%s&offset=%d&length=%d&type=audio/mp4&key=%s',
-      [Slice.Port, TNetEncoding.URL.Encode(AName), AOffset, ASize, Slice.Key]);
+    Result := Format('http://127.0.0.1:%d/slice?book=%s&offset=%d&length=%d&type=%s&key=%s',
+      [Slice.Port, TNetEncoding.URL.Encode(AName), AOffset, ASize, Kind, Slice.Key]);
     Exit;
   end;
   if not FindServer(AName, S, Path, Size) then
     Exit;
   if StreamReaderId = '' then
   begin
-    Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=audio/mp4&token=%s', [S.Host, S.Port,
-      TNetEncoding.URL.Encode(Path), AOffset, ASize, TNetEncoding.URL.Encode(S.Token)]);
+    Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=%s&token=%s', [S.Host, S.Port,
+      TNetEncoding.URL.Encode(Path), AOffset, ASize, Kind, TNetEncoding.URL.Encode(S.Token)]);
     Exit;
   end;
   // link 2 (zip 692, Link-protocol 12b): the player's address carries the
@@ -2783,8 +2939,8 @@ begin
       Exit;
     end;
   end;
-  Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=audio/mp4&id=%s&session=%s&proof=%s',
-    [S.Host, S.Port, TNetEncoding.URL.Encode(Path), AOffset, ASize, TNetEncoding.URL.Encode(LowerCase(
+  Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=%s&id=%s&session=%s&proof=%s',
+    [S.Host, S.Port, TNetEncoding.URL.Encode(Path), AOffset, ASize, Kind, TNetEncoding.URL.Encode(LowerCase(
     StreamReaderId)), Session, LinkSliceProof(S.Token, Session, Path, IntToStr(AOffset), IntToStr(ASize))]);
 end;
 
@@ -2854,6 +3010,8 @@ var
   Target, Session: string;
   Again: Boolean;
 begin
+  if StreamBackground and (TInterlocked.CompareExchange(BackgroundStopped, 0, 0) <> 0) then
+    raise EStreamError.Create('not read from its server while the library shows');
   Session := '';
   Mem := TMemoryStream.Create;
   try

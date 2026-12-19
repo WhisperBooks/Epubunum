@@ -67,6 +67,10 @@ type
     { An audiobook's place, seconds from its start (zip 813; Word, Doc and
       DocWord mean nothing for one). Settings key "place". }
     Place: Double;
+    { An audiobook of many files: their names, in order - all in the folder
+      of the first, FileName (zip 816). nil for one file. Settings key
+      "files". }
+    Files: TArray<string>;
     { Times opened (0: prepared or listed, never read) - what makes way in
       the store first (zip 397). Kept per book for now: per user later
       (owner 21:25, family access "for later on"). }
@@ -404,7 +408,8 @@ var
   V: TJSONValue;
   O, E: TJSONObject;
   A: TJSONArray;
-  I: Integer;
+  Names: TJSONArray;
+  I, K: Integer;
   Size, Speed, When: Double;
   R: TRecentBook;
   Folder: string;
@@ -540,6 +545,11 @@ begin
             E.TryGetValue<Integer>('doc', R.Doc);
             E.TryGetValue<Integer>('docWord', R.DocWord);
             E.TryGetValue<Double>('place', R.Place);
+            R.Files := nil;
+            if E.TryGetValue<TJSONArray>('files', Names) then
+              for K := 0 to Names.Count - 1 do
+                if Names.Items[K] is TJSONString then
+                  R.Files := R.Files + [TJSONString(Names.Items[K]).Value];
             E.TryGetValue<Boolean>('meta', R.Meta);
             E.TryGetValue<string>('author', R.Author);
             E.TryGetValue<string>('authorSort', R.AuthorSort);
@@ -569,8 +579,8 @@ end;
 procedure WriteReaderSettings(const AFile: string; const S: TReaderSettings);
 var
   O, E: TJSONObject;
-  A: TJSONArray;
-  I: Integer;
+  A, A2: TJSONArray;
+  I, K: Integer;
   Text, Tmp, Why: string;
 begin
   O := TJSONObject.Create;
@@ -675,6 +685,13 @@ begin
       E.AddPair('docWord', TJSONNumber.Create(S.Recent[I].DocWord));
       if S.Recent[I].Place > 0 then
         E.AddPair('place', TJSONNumber.Create(S.Recent[I].Place));
+      if Length(S.Recent[I].Files) > 0 then
+      begin
+        A2 := TJSONArray.Create;
+        E.AddPair('files', A2);
+        for K := 0 to High(S.Recent[I].Files) do
+          A2.Add(S.Recent[I].Files[K]);
+      end;
       E.AddPair('meta', TJSONBool.Create(S.Recent[I].Meta));
       E.AddPair('author', S.Recent[I].Author);
       E.AddPair('authorSort', S.Recent[I].AuthorSort);

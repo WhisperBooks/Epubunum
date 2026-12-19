@@ -24,6 +24,13 @@
       above it). "(Unabridged)" is left out.)
   )
 
+  A BOOK IS NAMED BY ITS FIRST FILE (Parts[0]), whichever one was opened
+  (zip 816): the reader's library keeps it by that name.
+
+  A file may be something else than a path (Android's content:// address):
+  AudioOpener opens it and AudioPathOf says where it lies, for its name and
+  its folder's.
+
   Times are in seconds. A place in the book is counted from the start of
   its first file; PartAt and PlaceIn turn it into a file and a place there.
 
@@ -58,6 +65,45 @@ type
     Duration: Double;
   end;
 
+  { What one file says of itself: what a book is made of. }
+  TAudioFacts = record
+    { The file. }
+    FileName: string;
+    { Its length, seconds. }
+    Duration: Double;
+    { Its own title. }
+    Title: string;
+    { The book it is of. }
+    Album: string;
+    { The track's artist. }
+    Artist: string;
+    { The album's. }
+    AlbumArtist: string;
+    { The composer (often the narrator in audiobooks). }
+    Composer: string;
+    { The narrator, where a tag names one. }
+    Narrator: string;
+    { The genre. }
+    Genre: string;
+    { The year (0 = none). }
+    Year: Integer;
+    { The track's number (0 = none). }
+    Track: Integer;
+    { The disc's (0 = none). }
+    Disc: Integer;
+    { Its chapters; their Start is in this file. }
+    Chapters: TArray<TAudioChapter>;
+    { Where they are from. }
+    From: string;
+  end;
+
+  { Opens a file of an audiobook for reading. }
+  TAudioOpen = function(const AName: string): TStream;
+  { A file given by TAudioOpen is read: its stream was freed. }
+  TAudioClose = procedure(const AName: string);
+  { Where a file lies, as a path ('/primary/Audiobooks/Dune/01.mp3'). }
+  TAudioPath = function(const AName: string): string;
+
   { An audiobook's facts. }
   TAudioBook = class
   private
@@ -79,10 +125,19 @@ type
     FDuration: Double;
     { Backing field of @link(ChaptersFrom). }
     FChaptersFrom: string;
+    { Fills it from its files' facts.
+      @param(AFacts  them, in order) }
+    procedure Fill(const AFacts: TArray<TAudioFacts>);
+    { Makes the book whose files' facts are read already. }
+    constructor CreateOf(const AFacts: TArray<TAudioFacts>);
   public
     { Reads the audiobook AFileName is, or is a part of.
       @raises(Exception when the file cannot be read or is not audio) }
-    constructor Create(const AFileName: string);
+    constructor Create(const AFileName: string); overload;
+    { The same, the files it may be made of given: those in its folder are
+      not looked for (an address has no folder to look in).
+      @raises(Exception when the file cannot be read or is not audio) }
+    constructor Create(const AFileName: string; const AFiles: TArray<string>); overload;
     { The chapter at APlace seconds; -1 = the book has none. }
     function ChapterAt(APlace: Double): Integer;
     { The file at APlace seconds. }
@@ -121,9 +176,34 @@ function IsAudioBookName(const AFileName: string): Boolean;
 { A time as a clock shows it: '1:02:03', '2:03'. }
 function AudioTimeText(ASeconds: Double): string;
 
+{ The audiobooks the .mp3 files AFiles of one folder make, each file read
+  once (zip 816). In the order of their first files.
+  @param(AFiles  the files)
+  @param(ABad  those that cannot be read, or are not sound)
+  @returns(the books - the caller's) }
+function AudioBooksOf(const AFiles: TArray<string>; out ABad: TArray<string>): TArray<TAudioBook>;
+
+{ The folder file AName lies in, as AudioPathOf has it, with its last
+  delimiter. }
+function AudioFolderOf(const AName: string): string;
+
+{ What file AName is known by (zip 816), in lower case: its folder's name
+  and its own - and the folder's above a 'Disc 1' - for many books have a
+  '01.mp3'. Where the folder lies does not matter. }
+function AudioKeyOf(const AName: string): string;
+
 { Compares file names as a person would: numbers in them by their value.
   @returns(< 0, 0 or > 0) }
 function CompareNatural(const A, B: string): Integer;
+
+var
+  { Opens an audiobook's file (nil: a path, opened as a file). Any
+    thread's. }
+  AudioOpener: TAudioOpen;
+  { Called when a file AudioOpener gave has been read (nil: nothing to do). }
+  AudioCloser: TAudioClose;
+  { Where a file lies (nil: its name is its path). }
+  AudioPathOf: TAudioPath;
 
 implementation
 
@@ -137,38 +217,6 @@ const
   PARTS_MAX = 5000;
 
 type
-  { What one file says of itself. }
-  TFileFacts = record
-    { The file. }
-    FileName: string;
-    { Its length, seconds. }
-    Duration: Double;
-    { Its own title. }
-    Title: string;
-    { The book it is of. }
-    Album: string;
-    { The track's artist. }
-    Artist: string;
-    { The album's. }
-    AlbumArtist: string;
-    { The composer (often the narrator in audiobooks). }
-    Composer: string;
-    { The narrator, where a tag names one. }
-    Narrator: string;
-    { The genre. }
-    Genre: string;
-    { The year (0 = none). }
-    Year: Integer;
-    { The track's number (0 = none). }
-    Track: Integer;
-    { The disc's (0 = none). }
-    Disc: Integer;
-    { Its chapters; their Start is in this file. }
-    Chapters: TArray<TAudioChapter>;
-    { Where they are from. }
-    From: string;
-  end;
-
   { A type of an MP4 box. }
   TBoxType = array[0..3] of Byte;
 
@@ -598,7 +646,7 @@ begin
 end;
 
 { An .m4b's or .m4a's facts. }
-procedure ReadMp4(AStream: TStream; var AFacts: TFileFacts);
+procedure ReadMp4(AStream: TStream; var AFacts: TAudioFacts);
 var
   MoovS, MoovE, S, E, S2, E2, At: Int64;
   B, Ids: TBytes;
@@ -811,11 +859,11 @@ end;
 
 { The frames of an ID3v2 tag from AFrom to ATo in ATag (a whole tag's, or a
   CHAP frame's own). }
-procedure ReadFrames(const ATag: TBytes; AFrom, ATo, AVersion: Integer; var AFacts: TFileFacts);
+procedure ReadFrames(const ATag: TBytes; AFrom, ATo, AVersion: Integer; var AFacts: TAudioFacts);
 var
   Head, Size, P, Q: Integer;
   Id, Text, Marks, Name: string;
-  Sub: TFileFacts;
+  Sub: TAudioFacts;
   C: TAudioChapter;
   I: Integer;
   Good: Boolean;
@@ -918,7 +966,7 @@ begin
       begin
         C := Default(TAudioChapter);
         C.Start := Be32(ATag, I) / 1000;
-        Sub := Default(TFileFacts);
+        Sub := Default(TAudioFacts);
         ReadFrames(ATag, I + 16, Q + Size, AVersion, Sub);
         C.Title := Sub.Title;
         if AFacts.From <> 'CHAP frames' then
@@ -1027,7 +1075,7 @@ begin
 end;
 
 { An .mp3's facts. }
-procedure ReadMp3(AStream: TStream; var AFacts: TFileFacts);
+procedure ReadMp3(AStream: TStream; var AFacts: TAudioFacts);
 var
   H, Tag: TBytes;
   Size, P, Version: Integer;
@@ -1079,15 +1127,38 @@ end;
 
 { --- the book }
 
-{ What file AFileName says of itself. }
-function FactsOf(const AFileName: string): TFileFacts;
-var
-  F: TFileStream;
+{ Where file AName lies, as a path. }
+function PathOf(const AName: string): string;
 begin
-  Result := Default(TFileFacts);
+  if Assigned(AudioPathOf) then
+    Result := AudioPathOf(AName)
+  else
+    Result := AName;
+end;
+
+{ File AName's own name ('01.mp3'). }
+function NameOf(const AName: string): string;
+begin
+  Result := ExtractFileName(PathOf(AName));
+end;
+
+function AudioFolderOf(const AName: string): string;
+begin
+  Result := ExtractFilePath(PathOf(AName));
+end;
+
+{ What file AFileName says of itself. }
+function FactsOf(const AFileName: string): TAudioFacts;
+var
+  F: TStream;
+begin
+  Result := Default(TAudioFacts);
   Result.FileName := AFileName;
   Result.From := 'none';
-  F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  if Assigned(AudioOpener) then
+    F := AudioOpener(AFileName)
+  else
+    F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
   try
     if SameText(ExtractFileExt(AFileName), '.mp3') then
       ReadMp3(F, Result)
@@ -1095,6 +1166,8 @@ begin
       ReadMp4(F, Result);
   finally
     F.Free;
+    if Assigned(AudioCloser) then
+      AudioCloser(AFileName);
   end;
   if Length(Result.Chapters) = 0 then
     Result.From := 'none';
@@ -1152,7 +1225,7 @@ function NameFromFile(const AFileName: string): string;
 var
   P: Integer;
 begin
-  Result := Trim(StringReplace(ChangeFileExt(ExtractFileName(AFileName), ''), '_', ' ', [rfReplaceAll]));
+  Result := Trim(StringReplace(ChangeFileExt(NameOf(AFileName), ''), '_', ' ', [rfReplaceAll]));
   P := 1;
   while (P <= Length(Result)) and (Pos(Result[P], '0123456789 .-)') > 0) do
     Inc(P);
@@ -1160,19 +1233,79 @@ begin
     Result := Trim(Copy(Result, P, MaxInt));
 end;
 
-{ The .mp3 files of the book AOpened is of - its own facts among them - in
-  their order. }
-function Mp3Parts(const AOpened: TFileFacts): TArray<TFileFacts>;
+{ AudioKeyOf: the folder above counts when the folder is only a part's. }
+function AudioKeyOf(const AName: string): string;
 var
-  Folder, Own: string;
+  Folder, Above, Name: string;
+begin
+  Folder := ExcludeTrailingPathDelimiter(AudioFolderOf(AName));
+  Name := ExtractFileName(Folder);
+  if IsDiscName(Name) then
+  begin
+    Above := ExtractFileName(ExcludeTrailingPathDelimiter(ExtractFilePath(Folder)));
+    Name := Above + '/' + Name;
+  end;
+  Result := LowerCase(Name + '/' + NameOf(AName));
+end;
+
+{ The .mp3 files beside AOpened, and itself. }
+function FilesBeside(const AOpened: string): TArray<string>;
+var
+  Folder: string;
   Found: TSearchRec;
-  Names: TStringList;
-  F, Swap: TFileFacts;
+  Own: Boolean;
+begin
+  Result := nil;
+  Own := False;
+  Folder := ExtractFilePath(AOpened);
+  if FindFirst(Folder + '*', faAnyFile, Found) = 0 then
+    try
+      repeat
+        if ((Found.Attr and faDirectory) = 0) and SameText(ExtractFileExt(Found.Name), '.mp3') and
+          (Found.Name[1] <> '.') and (Length(Result) < PARTS_MAX) then
+        begin
+          Own := Own or SameText(Folder + Found.Name, AOpened);
+          Result := Result + [Folder + Found.Name];
+        end;
+      until FindNext(Found) <> 0;
+    finally
+      FindClose(Found);
+    end;
+  // the opened file's name as the folder has it may differ (a link): it is
+  // a part all the same
+  if not Own then
+    Result := Result + [AOpened];
+end;
+
+{ The facts of AFiles, AOpened's (read already) among them; one that cannot
+  be read is left out, and in ABad. }
+function FactsOfAll(const AFiles: TArray<string>; const AOpened: TAudioFacts;
+  var ABad: TArray<string>): TArray<TAudioFacts>;
+var
+  Name: string;
+begin
+  Result := nil;
+  for Name in AFiles do
+    if (AOpened.FileName <> '') and SameText(Name, AOpened.FileName) then
+      Result := Result + [AOpened]
+    else
+      try
+        Result := Result + [FactsOf(Name)];
+      except
+        ABad := ABad + [Name];
+      end;
+end;
+
+{ Of AAll, the files of the book AOpened is of, in their order. }
+function Mp3Parts(const AOpened: TAudioFacts; const AAll: TArray<TAudioFacts>): TArray<TAudioFacts>;
+var
+  Own: string;
+  F, Swap: TAudioFacts;
   I, J: Integer;
   ByNumber, Same: Boolean;
 
   { AA before AB. }
-  function Before(const AA, AB: TFileFacts): Boolean;
+  function Before(const AA, AB: TAudioFacts): Boolean;
   begin
     if ByNumber then
     begin
@@ -1180,59 +1313,33 @@ var
         Exit(AA.Disc < AB.Disc);
       Exit(AA.Track < AB.Track);
     end;
-    Result := CompareNatural(ExtractFileName(AA.FileName), ExtractFileName(AB.FileName)) < 0;
+    Result := CompareNatural(NameOf(AA.FileName), NameOf(AB.FileName)) < 0;
   end;
 
 begin
   Result := nil;
-  Folder := ExtractFilePath(AOpened.FileName);
-  Own := WithoutNumbers(ChangeFileExt(ExtractFileName(AOpened.FileName), ''));
-  Names := TStringList.Create;
-  try
-    if FindFirst(Folder + '*', faAnyFile, Found) = 0 then
-      try
-        repeat
-          if ((Found.Attr and faDirectory) = 0) and SameText(ExtractFileExt(Found.Name), '.mp3') and
-            (Found.Name[1] <> '.') and (Names.Count < PARTS_MAX) then
-            Names.Add(Folder + Found.Name);
-        until FindNext(Found) <> 0;
-      finally
-        FindClose(Found);
-      end;
-    for I := 0 to Names.Count - 1 do
+  Own := WithoutNumbers(ChangeFileExt(NameOf(AOpened.FileName), ''));
+  for I := 0 to High(AAll) do
+  begin
+    F := AAll[I];
+    if SameText(F.FileName, AOpened.FileName) then
+      Same := True
+    else if AOpened.Album <> '' then
+      Same := SameText(F.Album, AOpened.Album)
+    else if F.Album <> '' then
+      Same := False
+    else
     begin
-      if SameText(Names[I], AOpened.FileName) then
-      begin
-        Result := Result + [AOpened];
-        Continue;
-      end;
-      try
-        F := FactsOf(Names[I]);
-      except
-        // one that cannot be read is no part of it
-        Continue;
-      end;
-      if AOpened.Album <> '' then
-        Same := SameText(F.Album, AOpened.Album)
-      else if F.Album <> '' then
-        Same := False
-      else
-      begin
-        Same := WithoutNumbers(ChangeFileExt(ExtractFileName(F.FileName), '')) = Own;
-        // a row of named chapters: each name begins with its number
-        if not Same and (Own <> '') and (Own[1] = '#') then
-          Same := LeadingNumber(ExtractFileName(F.FileName)) > 0;
-        // (a name with no number in it is a book of its own)
-        Same := Same and (Pos('#', Own) > 0);
-      end;
-      if Same then
-        Result := Result + [F];
+      Same := WithoutNumbers(ChangeFileExt(NameOf(F.FileName), '')) = Own;
+      // a row of named chapters: each name begins with its number
+      if not Same and (Own <> '') and (Own[1] = '#') then
+        Same := LeadingNumber(NameOf(F.FileName)) > 0;
+      // (a name with no number in it is a book of its own)
+      Same := Same and (Pos('#', Own) > 0);
     end;
-  finally
-    Names.Free;
+    if Same then
+      Result := Result + [F];
   end;
-  // the opened file's name as the folder has it may differ (a link): it is
-  // a part all the same
   if Length(Result) = 0 then
     Result := [AOpened];
   // by the numbers when every file has one of its own
@@ -1259,42 +1366,114 @@ begin
 end;
 
 constructor TAudioBook.Create(const AFileName: string);
+begin
+  Create(AFileName, nil);
+end;
+
+constructor TAudioBook.Create(const AFileName: string; const AFiles: TArray<string>);
 var
-  Facts: TArray<TFileFacts>;
-  One: TFileFacts;
+  Facts: TArray<TAudioFacts>;
+  One: TAudioFacts;
+  Files, Bad: TArray<string>;
+begin
+  inherited Create;
+  // (an address is asked for by opening it)
+  if (Pos('://', AFileName) = 0) and not FileExists(AFileName) then
+    raise Exception.Create('the file is not there');
+  One := FactsOf(AFileName);
+  Facts := [One];
+  if SameText(ExtractFileExt(AFileName), '.mp3') then
+  begin
+    Files := AFiles;
+    if (Length(Files) = 0) and (Pos('://', AFileName) = 0) then
+      Files := FilesBeside(AFileName);
+    Bad := nil;
+    // (one that cannot be read is no part of it)
+    if Length(Files) > 0 then
+      Facts := Mp3Parts(One, FactsOfAll(Files, One, Bad));
+  end;
+  Fill(Facts);
+end;
+
+function AudioBooksOf(const AFiles: TArray<string>; out ABad: TArray<string>): TArray<TAudioBook>;
+var
+  Names: TArray<string>;
+  All, Rest, Parts: TArray<TAudioFacts>;
+  F: TAudioFacts;
+  T: string;
+  I, J: Integer;
+  Taken: Boolean;
+begin
+  Result := nil;
+  ABad := nil;
+  Names := Copy(AFiles, 0, Length(AFiles));
+  for I := 1 to High(Names) do
+  begin
+    T := Names[I];
+    J := I - 1;
+    while (J >= 0) and (CompareNatural(NameOf(T), NameOf(Names[J])) < 0) do
+    begin
+      Names[J + 1] := Names[J];
+      Dec(J);
+    end;
+    Names[J + 1] := T;
+  end;
+  All := FactsOfAll(Names, Default(TAudioFacts), ABad);
+  while Length(All) > 0 do
+  begin
+    Parts := Mp3Parts(All[0], All);
+    Result := Result + [TAudioBook.CreateOf(Parts)];
+    Rest := nil;
+    for F in All do
+    begin
+      Taken := False;
+      for I := 0 to High(Parts) do
+        Taken := Taken or SameText(Parts[I].FileName, F.FileName);
+      if not Taken then
+        Rest := Rest + [F];
+    end;
+    All := Rest;
+  end;
+end;
+
+constructor TAudioBook.CreateOf(const AFacts: TArray<TAudioFacts>);
+begin
+  inherited Create;
+  Fill(AFacts);
+end;
+
+procedure TAudioBook.Fill(const AFacts: TArray<TAudioFacts>);
+var
+  Facts: TArray<TAudioFacts>;
+  One: TAudioFacts;
   I, J: Integer;
   C: TAudioChapter;
   At: Double;
   Folder, Name: string;
   Same, Alike: Boolean;
 begin
-  inherited Create;
-  if not FileExists(AFileName) then
-    raise Exception.Create('the file is not there');
-  One := FactsOf(AFileName);
-  if SameText(ExtractFileExt(AFileName), '.mp3') then
-    Facts := Mp3Parts(One)
-  else
-    Facts := [One];
+  Facts := AFacts;
   One := Facts[0];
   // its name
   FTitle := BookTitle(One.Album);
   if FTitle = '' then
-    if Length(Facts) = 1 then
+    // (one file named '01.mp3' and nothing more: its folder says it, as
+    // many files' does)
+    if (Length(Facts) = 1) and ((BookTitle(One.Title) <> '') or (NameFromFile(One.FileName) <> '')) then
     begin
       FTitle := BookTitle(One.Title);
       if FTitle = '' then
-        FTitle := Trim(StringReplace(ChangeFileExt(ExtractFileName(AFileName), ''), '_', ' ', [rfReplaceAll]));
+        FTitle := Trim(StringReplace(ChangeFileExt(NameOf(One.FileName), ''), '_', ' ', [rfReplaceAll]));
     end
     else
     begin
-      Folder := ExcludeTrailingPathDelimiter(ExtractFilePath(One.FileName));
+      Folder := ExcludeTrailingPathDelimiter(AudioFolderOf(One.FileName));
       Name := ExtractFileName(Folder);
       if IsDiscName(Name) and (ExtractFileName(ExcludeTrailingPathDelimiter(ExtractFilePath(Folder))) <> '') then
         Name := ExtractFileName(ExcludeTrailingPathDelimiter(ExtractFilePath(Folder)));
       FTitle := BookTitle(StringReplace(Name, '_', ' ', [rfReplaceAll]));
       if FTitle = '' then
-        FTitle := ChangeFileExt(ExtractFileName(AFileName), '');
+        FTitle := ChangeFileExt(NameOf(One.FileName), '');
     end;
   // who wrote it: the album's artist, unless only the track's says so
   FAuthor := One.AlbumArtist;
@@ -1317,8 +1496,8 @@ begin
   // name no chapter)
   Alike := True;
   for I := 1 to High(Facts) do
-    Alike := Alike and (WithoutNumbers(ExtractFileName(Facts[I].FileName)) =
-      WithoutNumbers(ExtractFileName(Facts[0].FileName)));
+    Alike := Alike and (WithoutNumbers(NameOf(Facts[I].FileName)) =
+      WithoutNumbers(NameOf(Facts[0].FileName)));
   for I := 0 to High(Facts) do
   begin
     FParts[I].FileName := Facts[I].FileName;

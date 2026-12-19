@@ -112,6 +112,10 @@ type
     destructor Destroy; override;
     { As TReaderPlayer. }
     procedure Open(const AFileName: string); override;
+    { As TReaderPlayer: the player goes by a file's extension - a copy kept
+      of a streamed audiobook has another, and is served as a sound inside
+      a book is (zip 817). }
+    procedure OpenBookFile(const AName: string); override;
     { As TReaderPlayer: the part served to the player from 127.0.0.1. }
     function OpenPart(const AFileName: string; AOffset, ASize: Int64): Boolean; override;
     { As TReaderPlayer: AVPlayer streams http itself, asking for ranges. }
@@ -121,6 +125,8 @@ type
     function Opening: Boolean; override;
     { As TReaderPlayer. }
     procedure CancelOpen; override;
+    { As TReaderPlayer. }
+    procedure LetStreamGo; override;
     { As TReaderPlayer. }
     procedure Play(AFrom: Double); override;
     { As TReaderPlayer. }
@@ -152,9 +158,9 @@ implementation
 {$IFDEF IOS}
 
 uses
-  System.SyncObjs, System.Math, Posix.Dlfcn,
+  System.SyncObjs, System.Math, System.IOUtils, Posix.Dlfcn,
   IdHTTPServer, IdContext, IdCustomHTTPServer,
-  uDebugLog;
+  uDebugLog, uAudioBook;
 
 const
   { For this long after a seek or a start, milliseconds, the player may
@@ -752,6 +758,14 @@ begin
   OpenAt(Send1(ClassOf('NSURL'), 'fileURLWithPath:', NSText(AFileName)), AFileName);
 end;
 
+procedure TIOSReaderPlayer.OpenBookFile(const AName: string);
+begin
+  if IsAudioBookName(AName) then
+    Open(AName)
+  else
+    OpenPart(AName, 0, TFile.GetSize(AName));
+end;
+
 function TIOSReaderPlayer.OpenPart(const AFileName: string; AOffset, ASize: Int64): Boolean;
 var
   Url: string;
@@ -778,6 +792,13 @@ end;
 procedure TIOSReaderPlayer.CancelOpen;
 begin
   if FPlaying and (FPendingFrom >= 0) then
+    Forget;
+end;
+
+procedure TIOSReaderPlayer.LetStreamGo;
+begin
+  // (OpenUrl's: named by its address)
+  if SameText(Copy(FFileName, 1, 4), 'http') then
     Forget;
 end;
 

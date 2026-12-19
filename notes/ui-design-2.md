@@ -338,6 +338,19 @@ box. THEMES DONE but PART 3.
    server>...". The next chapter is made ready while this one is read.
    BUILT 0.0.812, not run.
 
+7. **Back in the library, nothing more is asked of the server.** DECIDED
+   (the owner 2026-12-19 14:55: "when streaming anything when you return to
+   library stop requesting data from the server/picoPanel etc"). A book and
+   an audiobook alike, by whatever way the library is reached, and when
+   another book is opened over one: the sound's connection is closed (a
+   paused player kept it open), the copy being kept stops where it is and
+   goes on from there when the book is played again, the page's pictures and
+   next chapter are no longer fetched, and no other book of a server is read
+   to be ready for later while the library shows - so a streamed book's
+   first opening may take longer. STILL ASKED, the library's own: the
+   server's list, and a new book's title and cover. STILL GOING: a Download
+   the user asked for, and a book BookManager sends. BUILT 0.0.819, not run.
+
 **Closing a book** (DECIDED, the owner 2026-12-07 13:49: "When pressing
 Back to exit a book there is a brief but notable pause - Show a pop-up
 dialog like the Opening book one simply saying "Closing Book""): Back,

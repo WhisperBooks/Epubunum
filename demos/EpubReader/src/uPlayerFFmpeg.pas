@@ -104,6 +104,8 @@ type
     { As TReaderPlayer. }
     procedure CancelOpen; override;
     { As TReaderPlayer. }
+    procedure LetStreamGo; override;
+    { As TReaderPlayer. }
     procedure Play(AFrom: Double); override;
     { As TReaderPlayer. }
     procedure PlayRange(AFrom, ATo: Double); override;
@@ -605,6 +607,11 @@ procedure TFFmpegReaderPlayer.CancelOpen;
 begin
   if Opening then
     DropStream;
+end;
+
+procedure TFFmpegReaderPlayer.LetStreamGo;
+begin
+  DropStream;
 end;
 
 procedure TFFmpegReaderPlayer.Play(AFrom: Double);

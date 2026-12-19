@@ -104,7 +104,7 @@ uses
   System.Classes, System.Math, System.IOUtils, System.JSON,
   // TJSONArray's inline getters expand only with it (H2443)
   System.Generics.Collections,
-  Epub.Layout, uDebugLog, uBookImport, uBookStore, uReaderFiles;
+  Epub.Layout, uDebugLog, uBookImport, uBookStore, uReaderFiles, uStreamBook;
 
 function MakeChapters(B: TEpubBook; const AClipFirst: TArray<Integer>; const AProgress: TChapterProgress):
   TChapterList;
@@ -536,6 +536,8 @@ begin
   Report := AProgress;
   if BookPrepared(AName) then
     Exit;
+  // (the preparation's own thread: StreamBackgroundStop is for it)
+  StreamBackground := True;
   Tick := TThread.GetTickCount64;
   DebugLog('prep: preparing ' + BookFileName(AName));
   // a book of a books folder: Android opens it (from this thread - JNI;
@@ -543,7 +545,15 @@ begin
   Path := BookOpenPath(AName);
   try
     AProgress(2);
-    Book := OpenBookIndexed(AName, Path, Note);
+    try
+      Book := OpenBookIndexed(AName, Path, Note);
+    except
+      // a server's, and no more to be asked of it (zip 819:
+      // StreamBackgroundStop): stopped, not failed
+      if AStop() then
+        Exit(False);
+      raise;
+    end;
     try
       DebugLog(Format('prep: %s read in %d ms - %s', [BookFileName(AName), TThread.GetTickCount64 - Tick,
         Note]));

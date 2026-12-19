@@ -515,6 +515,27 @@ its server's port is known.
   empty the cache: nothing depends on a copy staying - a book with a copy
   stays in its library, not labelled "Downloaded" (zip 483; zip 481 had
   labelled it).
+- THE LIBRARY ASKS FOR NO BOOK'S DATA (zip 819; the owner 2026-12-19 14:55;
+  ui-design-2.md 3a.7): when a streamed book is closed the reader closes its
+  /slice connection and ends the cache's `GET /book` by closing that too -
+  a server sees both cut short, and that is no failure. The .part is kept
+  and gone on from with `offset=`; one unfinished copy at a time (the others
+  are deleted when a new one begins). /books goes on as before. A reader of
+  its own (ReaderTVOS, ReaderVega) should do the same.
+- AUDIOBOOKS (zip 817; the owner 2026-12-19 14:42: "These should be
+  streamed exactly the same way audio is"): a server may list .m4b, .m4a
+  and .mp3 files in /books beside the .epub ones - the Delphi reader knows
+  one by its path's extension (since 0.0.816; a reader before it shows them
+  as books it cannot read). Its chapters, tags and picture are read by
+  `GET /book` blocks, as an EPUB's package is. The sound is the same
+  `/slice` as a sound inside a book, with `offset=0` and `length=` the
+  file's size; `type=audio/mpeg` for an .mp3, else `audio/mp4` (it is not
+  in the proof). Its copy in the cache is kept by the same rule and under
+  the same kind of name (`<MD5>.epub`, whatever is in it); it is whole when
+  its size is the list's - not looked at as a ZIP - and one cut short is
+  gone on from (its .part is named by the audio's own extension; zip 819). The .mp3 files of one folder are put together by the reader
+  (ui-audio-only.md 6). Not downloaded and not offered yet. uLink's own
+  /books (BookManager's) lists .epub files only.
 - OFFERS (zips 441 - 442): Send on BookManager's Reader tab to a reader
   that only streams puts the book in that reader's "offers" (/books).
   The reader takes each offer once (not while an earlier list's thread

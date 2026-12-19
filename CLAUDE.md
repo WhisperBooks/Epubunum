@@ -792,19 +792,26 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 
 ## Next, in this order
 
-0 r. AUDIOBOOKS (the owner 2026-12-19 13:35; notes/ui-audio-only.md): zip 813
-   is the first slice - File > Open on a desktop. Then: found in the books
-   folders (phones, TVs), BookManager's, the lock screen. Zip 814: Bedtime
-   and Recall for them.
+0 r. AUDIOBOOKS IN THE READER (the owner 2026-12-19 13:35). A FIRST VERSION
+   WORKS - 14:51, after 0.0.817, on Windows: "OK, needs work but its
+   functional". EVERYTHING IS IN notes/ui-audio-only.md: 8 where each reader
+   stands, 9 WHAT NEEDS WORK (the order is ours, not his), 10 what he has to
+   decide. ASKED AND NOT ANSWERED: what he means by "needs work"; whether it
+   plays on with the screen off; which server lists his .m4b (BookManager and
+   the PicoPanel, as pushed, list .epub only). Not seen: Android, iOS, the
+   Mac, Linux, .mp3 books, Bedtime with one. Zips 813 - 816:
+   archive/CLAUDE.027.
 0 q. THE ANDROID READER FROZE AND WAS CLOSED WHEN A STREAMED BOOK'S SOUND
    WAS OPENED OVER A SLOW NETWORK (the owner 2026-12-19 01:32, the Shield,
    0.0.808): zip 810 (Android's prepare), zip 811 (every other wait on the
    way to a sound, every platform: 11:08 "Shouldn't freeze etc on any
-   device"). NEITHER HAS RUN YET: the owner's "android still crashes"
+   device"). NO WORD YET OF EITHER ON ANDROID: his "android still crashes"
    (11:16) was 0.0.809 (built 11:13 at fd29b3b, his log) - the same freeze,
    MediaPlayer.prepare again in Android's record of 11:14:32. A STREAMED
    BOOK'S PICTURES AND CHAPTER TEXT: zip 812 (a picture on the test book's
-   first page - the owner 11:22). STILL READ OVER THE NETWORK IN THE
+   first page - the owner 11:22). (Their sections: archive/CLAUDE.027.)
+   Zip 811's and 817's streamed sound plays on Windows (an audiobook's,
+   14:51); no word yet of the Shield. STILL READ OVER THE NETWORK IN THE
    WINDOW'S THREAD, read in the code: Change cover's pictures (uMain), and
    the library making a streamed book's cover when its file is missing
    (DrawLibrary's EnsureCover - the reading thread has made it normally).
@@ -1560,333 +1567,74 @@ archive/CLAUDE.027 in zip 807. ITS CLAIMS A PROGRAM MUST KEEP TRUE: no
 analytics or adverts; a log leaves a device only when its owner sends
 it; the link site and the leaderboard keep no address or name.)
 
-## Zip 807 (on top of zip 806): a handover from ReaderWebOS's session - the LG submission, 8 Public books out, what is owed here
+## Zip 817 (on top of zip 815 or 816 - it holds 816's files too): an audiobook streamed as a book's sound is
 
-NO PACKAGE REBUILD (a tool's list and notes). No .dproj. Files:
-tools/r2_upload.py, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+NO PACKAGE REBUILD. No .dproj. 817's own files:
+demos/EpubReader/src/uMain.pas, uStreamBook.pas, uBookImport.pas,
+uPlayer.pas, uPlayerIOS.pas, uReaderFiles.pas, uReaderCovers.pas,
+uAudioScreen.pas, README.md, notes/Link-protocol.md,
+notes/ui-audio-only.md, CLAUDE.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-19 14:40, a picture of 0.0.816 on Windows (Love
+  Triangle.m4b in a server's list): "FFMpeg cound not open...."; 14:42:
+  "These should be streamed exactly the same way audio is".
+- MY FAULT IN 816: the player was given the bookmanager:// address itself.
+  Chapters and tags came (read by /book blocks), the sound could not.
+- uMain AudioOpenPart: this device's copy, else OpenLater + FindBookSound
+  (an empty TSoundAsk.Entry = the whole file), as OpenClipAudio. SoundWatch,
+  tmSoundTimer, SoundFailed, StreamCopyWasKept know an audiobook.
+- IN THE SAME PICTURE: the contents black on dark (ApplyTheme after the list
+  is filled, as a book's); the cover made of the file's name. The cover,
+  READ IN THE CODE, NOT SEEN IN A LOG: the library is drawn at a start
+  before any server is heard, EnsureCover could not read the file and kept a
+  made one. Now never made there; NewAudio has one with no cover read again.
+- A server's audio files go through NewAudio on every platform (the .mp3
+  files of a folder one book); BookPathOf / BookBeside know its addresses.
+- SEEN HERE: both tools as for 812. NOT COMPILED BY DELPHI (iOS's lines not
+  by anything). The window's methods under FPC with a stand-in player: the
+  box, slow, Cancel, a failure, Play again, the copy taken over, jumps; the
+  48 checks of a book's own sound as before.
+- TO SEE: that book again: its real cover and title, the sound, a jump, the
+  log's "audiobook: streamed from"; later its copy.
+
+## Zip 818 (on top of zip 817): audiobooks written up
+
+NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
+notes/ui-audio-only.md, notes/ui-design-4.md, CLAUDE.md,
+archive/CLAUDE.027, archive/INDEX.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-19 14:51: "OK, needs work but its functional, Writer it
+  all up".
+- notes/ui-audio-only.md: where it stands, reader by reader; what needs work
+  (9); what is his to decide (10).
+- CLAUDE.md was 122 KB: zips 807 - 816 moved to archive/CLAUDE.027. It is
+  still past 80 KB - "Next" alone is 47 KB.
+
+## Zip 819 (on top of zip 815 - 818: it holds their files too): back in the library, nothing more is asked of the server
+
+NO PACKAGE REBUILD. No .dproj. 819's own files: demos/EpubReader/src/uMain.pas,
+uStreamBook.pas, uPlayer.pas, uPlayerFFmpeg.pas, uPlayerAndroid.pas,
+uPlayerIOS.pas, uBookPrep.pas, uChapters.pas, notes/ui-design-2.md,
+notes/Link-protocol.md, notes/ui-audio-only.md, CLAUDE.md,
 demos/common/uVersion.pas.
-- The owner, 2026-12-15 08:48 (in ReaderWebOS's session): "write up
-  handovers so I can change session and sync all git repos".
-- THE LG TV READER (WhisperBooks/ReaderWebOS) 1.0.53 IS SUBMITTED TO LG
-  (Seller Lounge, 2026-12-15 08:30): its notes/lg-store.md 6 has every
-  answer. The privacy page of zip 806 is its Privacy Policy address;
-  support@epubunum.com its contact. It shows the Public library at a
-  first start.
-- 8 PUBLIC BOOKS NEVER PLAY ON THE TV (ReaderWebOS notes/webOS.md 9ae;
-  the owner tried each, 07:36): their LibriVox .m4b carries a picture
-  track (chapter pictures as 'vide') beside the sound and the chapter
-  names - PNG in Alice's Adventures in Wonderland (Gutenberg 11), Great
-  Expectations (1400), Heart of Darkness (219), Heidi (1448), Moby Dick
-  (2701), Persuasion (105), The Mayor of Casterbridge (143): the TV's
-  player never loads them; JPEG in Crime and Punishment (2554): it plays
-  but "sounds awful". The other 44 have the sound and a chapter-text
-  track only (Treasure Island's JPEG is a cover tag, not a track); those
-  tried all play. THE 8 ARE OUT OF library.json (44 books; the owner
-  uploaded the list ReaderWebOS's session made, 07:42 - 08:10); the
-  bucket keeps their EPUBs.
-- tools/r2_upload.py: THE 8 IN LEFT_OUT by their Gutenberg numbers - its
-  next --upload neither uploads nor lists them (a book already in the
-  web's list stays listed: the list on the web must be the 44 one first,
-  as it is).
-- OWED HERE, THE FIX: EpubBuilder (or PublicRead --download) keeps the
-  sound only - `ffmpeg -i in.m4b -map 0:a -map_chapters 0 -c copy
-  out.m4b` keeps the sound and its chapter names, drops the picture
-  track; THE TIMINGS CHECKED against the book's SMIL after (an edit list
-  or a priming delay must not move the sound). Then the 8 built again,
-  their numbers out of LEFT_OUT, uploaded, listed. A Private library's
-  book from such a file stalls the same: EpubBuilder should strip it for
-  every book it builds.
-- OWED HERE, LONG CHAPTER FILES START SLOWLY ON THE TV (webOS.md 9af):
-  OK to the first sound 2 s (Anne of Green Gables, a 2,844-word file) to
-  20 s (The Diary of a Nobody, 31,741 words in one file). 16 Public books
-  have chapter files of 2 MB of SMIL or more (Ulysses, Bleak House, The
-  Woman in White, The Diary of a Nobody, Three Men in a Boat, Heidi,
-  Vanity Fair, Pride and Prejudice, Lorna Doone, The Great Gatsby, The
-  Picture of Dorian Gray, Moby Dick, Black Beauty, The Pickwick Papers,
-  The Forsyte Saga 3, Heart of Darkness): Gutenberg's -h editions keep
-  chapters together. EpubBuilder to split a file at its chapter headings
-  (XHTML and SMIL together). The TV reader does its own part (the player
-  first, the page around the place first).
-- POOR RECORDINGS, not wrong: Little Women 12 kHz 16 kbps; Three Men in a
-  Boat and Tess 22 kHz 8 - 16 kbps - another LibriVox recording if one is
-  better.
-- OWED HERE FROM EARLIER (ReaderWebOS's CLAUDE.md, "Owed to other
-  repositories' notes", has each in full): A NAVY THEME (reader-themes.json
-  revision 6 - the TV reader's icon colours); THE LIBRARY'S DEFAULT ORDER
-  TITLE in the Delphi readers (uReaderSettings.pas, ui-design-2's table);
-  the supporters' shelf in notes/supporter-packs.md; the Delphi reader's
-  crash on Down Arrow (HP 3); a notes/WebOS.md beside Vega.md;
-  OtherPlatforms.md's LG map; Web-libraries.md and public-slice's README
-  (workers.dev off - the route is the address); Link-protocol 4.3 / 4.5
-  (EpubBuilder's /info); a book's sound with its index first.
-- COMING, AT THE OWNER'S WORD (after LG's QA): "SEND A REPORT" from the
-  TV reader - a log sent by its owner's press to a small Worker here
-  (web/, beside public-slice), kept in R2 under a short code. It changes
-  privacy.html (a log then also leaves a device when its owner presses
-  Send - already within "only when its owner sends it", but where it
-  goes and how long it is kept must be said) and LG's "Data collected".
-  His to decide: R2 or e-mail, and how long kept.
-- SEEN HERE: r2_upload.py parsed (python3 -m ast); not run (the books are
-  on his machine). ASCII only.
+- THE OWNER 2026-12-19 14:55: "when streaming anything when you return to
+  library stop requesting data from the server/picoPanel etc".
+- WHAT WENT ON UNTIL NOW (read in the code): the sound only paused, its
+  connection open; the whole copy for the cache to its end; the background
+  reading the next books of the server.
+- uMain LeaveStream (CloseOpenBook, OpenBook): TReaderPlayer.LetStreamGo,
+  StreamCacheStop, the copy not yet begun forgotten. PrepQuiet when the
+  library comes up: TBookPrep.Drop, StreamBackgroundStop (the block under
+  way ends it), PrepNames without a server's books; HideLibrary ends it.
+- The cache: a stopped copy goes on from where it was - an audiobook's too;
+  one unfinished copy kept at a time (DropOtherParts).
+- NOT STOPPED, on purpose: Download, a book BookManager sends, the server's
+  list, new books' titles and covers.
+- SEEN HERE: both tools as for 812. NOT COMPILED BY DELPHI. Under FPC with
+  real FFmpeg and a server that counts: paused, 1 connection open; let go,
+  none and no byte more, the window not held, also before the server had
+  answered. Android's player with its stand-in. The cache's stop and the
+  background's: READ ONLY, not run by anything.
+- TO SEE: the log on going back: "sound: the streamed sound let go", "cache:
+  ... stopped at N of M MB", then no "stream:" lines for that book; the
+  PicoPanel's screen quiet; the book opened again and its copy going on.
 
-## Zip 808 (on top of zip 807): a held Down on a remote went back and round two clips
-
-NO PACKAGE REBUILD (EpubReader only). No .dproj. Files:
-demos/EpubReader/src/uMain.pas, CLAUDE.md, demos/common/uVersion.pas.
-- THE LOG (Shield, 0.0.804, 2026-12-15 19:16, Children of the Fleet,
-  document 14): Down pressed one at a time went on (46716 -> 46747 ->
-  46757); HELD, the remote repeats every ~50 ms and the reading went BACK
-  to clip 46517 (17779 s, 84 s earlier) and then round 46517 -> 46517 ->
-  46524 -> 46517 ... until Down was let go. Again after Play (19:17:47).
-- THE CAUSE: StartClip sets FClip := -2 until tmPlayTimer (100 ms) hears
-  the sound and lights the clip. A press inside that time found no clip
-  in CurrentWord, which then gives the DOCUMENT'S FIRST WORD - so "the
-  next paragraph" was document 14's second one (46517) every time; the
-  "C = FClip" guard did not stop the same clip starting again (-2).
-- THE FIX: FStartClip (the clip StartClip began) and LitClip - FClip, or
-  FStartClip while FClip is -2 and playing. CurrentWord, TvMoveText's
-  Up / Down and BedClipNow (a Bedtime mark in that 100 ms was "none") use
-  it. The clip just started counts in CurrentWord even before the timer
-  shows its document (a held Down past a document's end would otherwise
-  go back to the shown document's start). A held Down now goes a
-  paragraph per repeat (about 20 a second).
-- NOT KNOWN UNTIL IT RUNS: whether the player's position right after a
-  seek can still read the clip before for one tick on the Shield (the log
-  shows the new place at the first tick - 17779.010 s - so it seems not);
-  if a held Down still stutters, that is where to look. Whether 20
-  paragraphs a second while held is wanted, or the repeats should be
-  slowed - the owner's choice.
-- SEEN HERE: tools/pasdoc_check.py and tools/project_check.py. Not
-  compiled (no Delphi). ASCII only.
-
-## Zip 809 (on top of zip 808): notes - what PicoPanel's session found in the reader; the Shield's freeze on a streamed sound
-
-NO PACKAGE REBUILD (notes only; nothing to build for it). No .dproj.
-Files: notes/picopanel.md (new), CLAUDE.md, README.md,
-demos/common/uVersion.pas.
-- The owner, 2026-12-19 01:39 (in PicoPanel's session), of a handoff file
-  it had given him: "wheres this supposed to go + its not in the claude
-  for https://github.com/WhisperBooks/Epubunum". He was right: nine
-  sections had stood in PicoPanel's own notes since 2026-12-17 and
-  nothing here spoke of them.
-- notes/picopanel.md: all of them, the open ones in a table at the top.
-  "Next" 0 q: the worst - the Android reader closed by Android.
-- SEEN HERE: the cause read at 3d47395 (uPlayerAndroid.pas Open,
-  uMain.pas OpenClipAudio, uStreamBook.pas StreamCacheBook); Android's
-  record and the reader's log agree on it. No program changed.
-  tools/pasdoc_check.py 0 problems; tools/project_check.py one, of the
-  clone there (external/FastMM5, a submodule not fetched), as before the
-  zip. ASCII only.
-
-## Zip 810 (on top of zip 809): a streamed sound is opened without stopping the window - the Shield closed by Android
-
-NO PACKAGE REBUILD (EpubReader only). No .dproj. Files:
-demos/EpubReader/src/uPlayer.pas, src/uPlayerAndroid.pas, src/uMain.pas,
-src/uStreamBook.pas (comments only), demos/EpubReader/README.md,
-notes/Link-protocol.md, notes/ui-design-2.md, notes/ui-design-4.md,
-notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
-- THE CAUSE (notes/picopanel.md 9; the owner 2026-12-19 10:31: "Explain
-  why before fix"; the plan answered 10:34: "y"): OpenClipAudio called
-  OpenUrl in the window's thread, Android's OpenUrl was Open, and Open
-  calls MediaPlayer.prepare - right for a local file ("so at once"), but
-  an address is waited for over the network. At 0.3 MB/s the window stood
-  from 01:29:28 to 01:29:51 at least; a key not answered for 5 s: closed.
-  The cache's copy, begun 10 s after the sound was ASKED for, then took
-  about the whole network (4 MB in 13.5 s) from the sound still waiting.
-- THE PLAYER: TReaderPlayer.Opening / CancelOpen (False / nothing in the
-  base). Android's OpenUrl: prepareAsync with OnPrepared and OnError
-  (Androidapi.JNI.Media's listener interfaces, TJavaLocal); Play /
-  PlayRange before that keep FPendingFrom, IsPrepared starts it there. An
-  error is LastError, the place kept (until now nobody listened: a stream
-  that broke was taken for the file's end - on to the next file). A
-  streamed player is released in a thread (LetGo), its listeners taken
-  off first in the window's. Open / OpenPart (a file here) as they were.
-- THE WINDOW: tmSound (100 ms, on only from a start until the sound is
-  heard) - the box "Opening the sound" after 1 s (ui-design-2 3a.5; in
-  PadPress and KeyDownDo), given up after 3 min, the copy begun when the
-  place has moved 0.25 s on (StreamCacheBook's own 10 s after that) - or
-  when the sound cannot be streamed at all. StopPlaying while it is opened
-  lets it go (the network too) and keeps the clip. SoundFailed: FAudioPath
-  emptied, so the next Play opens it anew - a failed player was played
-  again before, on every platform.
-- SEEN HERE: tools/pasdoc_check.py 0 problems; tools/project_check.py only
-  the clone's missing FastMM5. NOT COMPILED BY DELPHI. The player unit and
-  uMain's thirteen methods of the sound were compiled by FPC 3.2.2 against
-  stand-ins for the Java classes and the window, and 12 cases run (the
-  crash's 40 s wait, Cancel, a failure while opening and while playing, a
-  jump, the next file, Learning, a copy here, Bedtime ...): all right; with
-  the old OpenUrl the same run stops the window for the 40 s.
-- NOT KNOWN UNTIL IT RUNS: Delphi's bridge calling the two listeners (the
-  one new thing with Java: no "sound: ready after" line and the box going
-  on to its 3 minutes = OnPrepared does not come); how long the release takes
-  ("given back in N ms"); how long the first sound takes over -71 dBm -
-  the wait itself is not shorter but for the copy.
-- TO SEE (the Shield, PicoPanel at the weak signal): Play - the box after a
-  second, the remote answered; Cancel, Play again; the sound, then "sound:
-  heard" and the copy's lines 10 s after it. Then a book on the device:
-  as before, no box.
-
-## Zip 811 (on top of zip 809 or 810 - it holds 810's files too): no platform's window waits for a sound
-
-NO PACKAGE REBUILD (EpubReader only). No .dproj. Files (810's
-src/uPlayerAndroid.pas and src/uStreamBook.pas as they were there):
-demos/EpubReader/src/uPlayer.pas, src/uPlayerFFmpeg.pas, src/uPlayerIOS.pas,
-src/uReaderFiles.pas, src/uMain.pas, demos/EpubReader/README.md,
-notes/Link-protocol.md, notes/ui-design-2.md, notes/ui-design-4.md,
-notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
-- THE OWNER 11:08, of zip 810 having left Windows as it was: "Shouldn't
-  freeze etc on any device". 11:16, while this was made: "android still
-  crashes" - his logs (11:19): 0.0.809, without zip 810, the same freeze in
-  prepare(). SO THIS ZIP HOLDS ALL OF ZIP 810'S FILES TOO: it goes on top of
-  809 (or 810), and 810 need not be unpacked first.
-- WHAT STILL WAITED, read in the code: (1) every platform - OpenClipAudio
-  read the entry's local header (AudioInBook: a 512 KB block, up to 30 s)
-  and had the address signed (LinkSessionFor: 5 + 10 s); worse, a block
-  that failed was taken for "compressed" and the WHOLE sound then
-  extracted over the network, there; (2) desktops - FFmpeg opening the
-  address (16 s, zip 484) and, at every jump, stop and close, waiting for
-  its feeding thread inside a network read (6.6 s there); (3) desktops -
-  any book's sound copied out whole for FFmpeg.
-- THE WAIT (uPlayer): TWaitingPlayer stands in front of every platform's
-  player (ReaderPlayerCreate). OpenLater has a TSoundFind find the sound in
-  a thread - by values only (TSoundAsk), the book may be closed meanwhile -
-  keeps what is asked, and passes it on when it is found. The finder is
-  uReaderFiles' FindBookSound: the address, or the sound copied out
-  (Epub.Zip opened anew, a .part of its own, stopped by Cancel), streamed
-  when this device's copy cannot be read. AudioInBook = AudioEntry (memory)
-  + AudioDataAt (reads).
-- FFMPEG (uPlayerFFmpeg): every streamed sound has a TFFmpegAudioPlayer and
-  a thread of its own (TStreamSound): Open, Play, the speed and Free only
-  there; the last asking counts; one let go is silent at once. The address
-  (it has the proof) is taken out of FFmpeg's messages. At the close 1.5 s
-  at most is waited, then the thread is left to the system.
-- iOS: Opening / CancelOpen over its own FPendingFrom - the box there too.
-- uMain: OpenClipAudio asks and comes back. A streamed book whose sound is
-  COMPRESSED is not fetched whole any more: said, and its copy begun.
-- SEEN HERE: the two tools as for 810. NOT COMPILED BY DELPHI. uPlayer and
-  uPlayerFFmpeg compiled by FPC with the real TFFMpegAPI (0795d19) and run
-  with real FFmpeg 8 libraries against a server that waits 2 s before each
-  answer and gives 300 KB/s: as it was, the open held the window 2.5 s, a
-  jump 4.3 s, the close 4.4 s; now the longest hold is 25 ms through
-  opening, six quick jumps, pause, speed, a range, Cancel, failures and
-  copying out; closing on a server that never answers 1.6 s. Android: 810's
-  cases and four more against the stand-ins, all right.
-- NOT KNOWN UNTIL IT RUNS: WASAPI / PulseAudio / AudioQueue opened from the
-  sound's thread (the test had no sound device); the gap when a jump now
-  opens the address again beside the old one; iOS not compiled at all.
-- TO SEE: Windows - a book from BookManager played, jumped in, the speed
-  changed, closed; a book on this computer played the first time (the box
-  when it is a big one). The Shield as zip 810 says - with its log.
-
-## Zip 812 (on top of zip 809, 810 or 811 - it holds their files too): a streamed book's pictures and chapters come from a thread
-
-=====> PACKAGE REBUILD NEEDED <=====
-
-EpubUnum (lib/Epub.Book.pas), then EpubUnumFMX (fmx/Epub.FMX.View.pas),
-then dclEpubUnumFMX; then EpubReader - for Android and iOS the two runtime
-packages built for that target first. No .dproj. Files (and 810's and 811's
-others as they were there): lib/Epub.Book.pas,
-fmx/Epub.FMX.View.pas, demos/EpubReader/src/uMain.pas,
-demos/EpubReader/README.md, notes/Link-protocol.md, notes/ui-design-2.md,
-notes/ui-design-4.md, CLAUDE.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-19 11:22, of the 2.7 s in his 0.0.809 log between a
-  layout read back in 3 ms and the page shown: "There is an image at the
-  start of hte test book". The view read it out of the book while the page
-  was measured (ReadResource), in the window's thread: from a PicoPanel at
-  a weak signal. A chapter with no layout kept was read there too.
-- lib: IEpubLoader / EpubLoaderStart - a thread with the book's package
-  opened for itself (CreateHeader): a document's layout (the last one asked
-  for; tried again until it comes, 2 s to 30 s apart), then pictures (three
-  tries), then the next document's layout ahead into LayoutCache.
-  TEpubBook.CachedLayout / HasCachedLayout: what is kept, the book not read.
-- fmx: TEpubView.LoadLater (False: as ever - the same pages drawn, compared)
-  - an empty page with WaitText until the layout comes, the place asked for
-  meanwhile (ScrollToWord, ShowFragment, the end) gone to then; a picture's
-  estimated room kept until it comes, the text on the screen staying where
-  it is. LayoutFor(doc), Waiting.
-- uMain: LoadLater for a book read over the network with no copy here. The
-  phrase / paragraph steps ask the page's own layout; a chapter not here yet
-  has no paragraph starts. The staged first page's text is made in its
-  thread. The cover is not read out of a streamed book at its opening.
-- SEEN HERE: both tools as for 811. NOT COMPILED BY DELPHI. The loader run
-  under FPC, and the view's own source against stand-ins for Skia and FMX,
-  with a book whose every 64 KB takes 400 ms: the first page held the window
-  4.8 s as it was, 1 ms now; nothing read there; a picture coming above the
-  view, jumps, the network gone and back, closing meanwhile - right. A book
-  on the disk: 50 pages drawn the same as by the view before.
-- NOT KNOWN UNTIL IT RUNS: how the blank room and the picture's coming look
-  on the TV; whether the loader's reads beside the sound's show at 0.3 MB/s
-  (the layout first, one read at a time).
-- TO SEE (the Shield, the test book from the PicoPanel): the page at once,
-  its picture a moment later; the next chapter with no pause.
-
-## Zip 813 (on top of zip 809 - 812: it holds their files too): audiobooks, the first slice
-
-=====> PACKAGE REBUILD NEEDED <===== (for 812's lib/ and fmx/ units only:
-with 812 already built, none)
-
-EpubUnum, EpubUnumFMX, dclEpubUnumFMX; then EpubReader. EpubReader.dproj IS
-IN IT (two units added). 813's own files: demos/common/uAudioBook.pas (new),
-demos/EpubReader/src/uAudioScreen.pas (new), demos/EpubReader/src/uMain.pas,
-uReaderSettings.pas, uPlayerFFmpeg.pas, EpubReader.dpr, EpubReader.dproj,
-README.md, notes/audiobooks.md (new), notes/ui-design.md, -2.md, -4.md,
-CLAUDE.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-19 13:35: the words are in notes/ui-audio-only.md.
-- uAudioBook reads .m4b / .m4a / .mp3 itself: tags, chapters, the files
-  that belong together, the book's name.
-- uMain: OpenBook sends such a file to OpenAudioBook (read in a thread,
-  "Opening book"); FAudio <> nil is "an audiobook is open", with
-  EpubUnum1.Book = nil. The shared buttons, keys and pad steps ask
-  AudioShowing first. Its place: TRecentBook.Place, seconds ("place").
-- TFFmpegReaderPlayer.Duration: a file's, as the other players had it.
-- Open's filter is "Books and audiobooks".
-- EVERY PLATFORM has the code; only a desktop has a way to open one.
-- SEEN HERE: both tools as for 812. NOT COMPILED BY DELPHI. uAudioBook under
-  FPC with real files (an m4b, 300 chapters, mp3s tagged and not, 400
-  damaged ones). uMain's own Audio... methods and uAudioScreen under FPC
-  with those files, a clock and stand-ins for FMX and the player: every
-  button, the join of two files, the place kept, the end, an error. The
-  screen drawn at six sizes: nothing outside it.
-- NOT KNOWN UNTIL IT RUNS: the real look; a long m4b's first Play and jumps
-  with FFmpeg; the silence between two mp3 files.
-- TO SEE: an m4b and a folder of mp3s opened; the steps; left and opened
-  again from its cover.
-
-## Zip 814 (on top of zip 809 - 813: it holds their files too): Bedtime for all books
-
-=====> PACKAGE REBUILD NEEDED <===== (for 812's lib/ and fmx/ units only:
-with 812 or 813 already built, none)
-
-EpubUnum, EpubUnumFMX, dclEpubUnumFMX; then EpubReader. EpubReader.dproj IS
-IN IT (813's two units). 814's own files: demos/EpubReader/src/uMain.pas,
-README.md, notes/audiobooks.md, notes/ui-design-2.md, -3.md, -4.md,
-CLAUDE.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-19 13:56: "bedtime for all books" (asked whether it
-  should work for audiobooks). No sleep timer (ui-design 6b, d).
-- uMain: ReadingFile is the open book's file, an audiobook's too; "bedMarks"
-  holds an audiobook's whole seconds where a book has clips (BedClipNow,
-  FRecallClips). BedtimeOnPage knows an audiobook, so the keys, the pad and
-  a TV's OK held came with it; its screen's presses ask it first.
-- SEEN HERE: both tools as for 812. NOT COMPILED BY DELPHI. The real methods
-  under FPC as for 813: bookmarks, the 2 minutes, Recall, Learning pressed in
-  Bedtime, the end of the book, another book and back.
-- TO SEE: an audiobook, Esc, Reading, Reading mode, Bedtime; presses; Recall.
-
-## Zip 815 (on top of zip 814): notes/ui-audio-only.md
-
-NO PACKAGE REBUILD. No .dproj. Notes only, but for the version and one
-comment. Files: notes/ui-audio-only.md (new), notes/ui-design.md, -2.md,
--3.md, -4.md, demos/EpubReader/README.md,
-demos/EpubReader/src/uAudioScreen.pas (its header names the note),
-CLAUDE.md, demos/common/uVersion.pas. notes/audiobooks.md IS TO BE DELETED
-(813 and 814 brought it; all of it is in the new one).
-- THE OWNER 2026-12-19 14:05: "create a new notes/ui-audio-only.md and note
-  everything related exclusiverly to audiobooks as opposed to our own
-  books".
-- A UI change that is only an audiobook's goes there, not into
-  ui-design-N.md, which point to it (3f, 6b, 7, 8).
-- FOUND WHILE WRITING IT: an .mp3 book opened by another of its files is a
-  second cover with its own place (its section 9) - to mend with the books
-  folders' slice.
-
-Last number used: 815
+Last number used: 819

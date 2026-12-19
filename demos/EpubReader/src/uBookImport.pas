@@ -90,8 +90,9 @@ function WifiAwake(AOn: Boolean): string;
   @param(AOnDone  the answer) }
 procedure BookFolderChoose(AOnDone: TBookFolderChosen);
 
-{ The EPUB books in folder ATree (a picker's address) and in its folders,
-  as addresses - those in the reader's own Android/data folder as their
+{ The EPUB books and the audiobooks' files (zip 816: .m4b, .m4a, .mp3) in
+  folder ATree (a picker's address) and in its folders, as addresses -
+  those in the reader's own Android/data folder as their
   paths, other apps' Android/data and Android/obb left out (zip 519).
   @param(ATree  the folder)
   @param(ANote  what went wrong, '' = nothing - the folder gone, its
@@ -127,6 +128,19 @@ function IsBookAddress(const AName: string): Boolean;
   @param(AName  an address or a path)
   @returns(the file name) }
 function BookFileName(const AName: string): string;
+
+{ Where book AName lies, as a path: an address's document as one
+  ('/primary/Audiobooks/Dune/01.mp3'), any other name as it is (zip 816:
+  an audiobook's name may be its folder's).
+  @param(AName  an address or a path)
+  @returns(the path - to read names from, not to open) }
+function BookPathOf(const AName: string): string;
+
+{ File AFile in the folder book AName lies in (it need not be there).
+  @param(AName  an address or a path)
+  @param(AFile  a file name)
+  @returns(its address or path) }
+function BookBeside(const AName, AFile: string): string;
 
 { Makes book AName ready to be read by its name: an address is opened by
   Android (in the window's thread - Java; counted: each call wants a
@@ -202,7 +216,9 @@ uses
   // here the unit was "not found" on the owner's build, zip 349)
   System.Generics.Collections, System.SyncObjs, System.IOUtils,
   // a book streamed from BookManager is an address too (zip 392)
-  uStreamBook
+  uStreamBook,
+  // IsAudioBookName (zip 816)
+  uAudioBook
   {$IFDEF ANDROID},
   System.Messaging, Androidapi.JNI.GraphicsContentViewText, Androidapi.JNI.App, Androidapi.JNI.Net,
   Androidapi.JNI.Os, Androidapi.JNI.JavaTypes, Androidapi.JNIBridge, Androidapi.Helpers,
@@ -329,6 +345,15 @@ begin
     Result := Id;
 end;
 
+function BookPathOf(const AName: string): string;
+begin
+  Result := AName;
+  if IsStreamName(AName) then
+    Result := StreamBookPath(AName)
+  else if AName.StartsWith(CONTENT_SCHEME, True) then
+    Result := '/' + StringReplace(DocumentId(AName), ':', '/', [rfReplaceAll]);
+end;
+
 function BookFolderName(const ATree: string): string;
 var
   Id, Volume: string;
@@ -396,6 +421,18 @@ function DocumentAddress(const ATree, ADocId: string): string;
 begin
   Result := CONTENT_SCHEME + Authority(ATree) + '/tree/' + UriEncode(TreeId(ATree)) + DOCUMENT_PART +
     UriEncode(ADocId);
+end;
+
+function BookBeside(const AName, AFile: string): string;
+var
+  Id: string;
+begin
+  if IsStreamName(AName) then
+    Exit(StreamBookBeside(AName, AFile));
+  if not AName.StartsWith(CONTENT_SCHEME, True) then
+    Exit(ExtractFilePath(AName) + AFile);
+  Id := DocumentId(AName);
+  Result := DocumentAddress(AName, Copy(Id, 1, Id.LastDelimiter('/:') + 1) + AFile);
 end;
 
 function BookFolderSupported: Boolean;
@@ -740,7 +777,7 @@ var
         Mime := JStringToString(Cursor.getString(2));
         if Mime = MIME_DIR then
           Dirs := Dirs + [Id]
-        else if SameText(ExtractFileExt(Name), '.epub') then
+        else if SameText(ExtractFileExt(Name), '.epub') or IsAudioBookName(Name) then
         begin
           // the reader's own Android/data folder: by its path (zip 519)
           Path := OwnPath(Id, Skip);
@@ -1235,6 +1272,14 @@ begin
     Exit(StreamBooks(ATree, ANote));
   ANote := 'no folder picker here';
   Result := nil;
+end;
+
+function BookBeside(const AName, AFile: string): string;
+begin
+  if IsStreamName(AName) then
+    Result := StreamBookBeside(AName, AFile)
+  else
+    Result := ExtractFilePath(AName) + AFile;
 end;
 
 function BookInFolder(const AName, ATree: string): Boolean;

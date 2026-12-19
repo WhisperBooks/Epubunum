@@ -46,9 +46,13 @@ menus.
 The letter keys P, D, L, R, Space and [ / ] went in 0.0.607 (the menu has
 what they did); Home / End moved the page until 0.0.608.
 
-### Audiobooks (0.0.813, the first part)
+### Audiobooks (0.0.813; Android and iOS 0.0.816)
 
-File > Open takes .m4b, .m4a and .mp3 files too. There are no words: the
+A desktop: File > Open takes .m4b, .m4a and .mp3 files too. ANDROID: put
+them in a books folder (Settings > Books folders), or in the reader's own
+Books folder, the .mp3 files of one book in a folder of their own. iOS: put
+them in the app with Finder or the Files app. The library finds them, as it
+does EPUBs - in Downloaded. There are no words: the
 cover, the chapter, the place and five buttons - a chapter back, 10 s back,
 Play / Pause, 10 s on, a chapter on. The tool bar's buttons and the keys do
 the same: Left / Right 10 s, Up / Down (Page Up / Down) a chapter, Enter
@@ -57,9 +61,10 @@ cover joins the library.
 
 An MP3 book of many files: open any one of them. The files beside it with
 the same album tag (with no tag: names alike but for their numbers) are the
-rest of the book, each a chapter. `notes/ui-audio-only.md` has every rule, and
-what is still to come: audiobooks found in the books folders (a phone, a
-TV), and from BookManager.
+rest of the book, each a chapter. With the screen off, or another app in
+front, it plays on only with Settings' Play in the background On.
+One that a server lists is streamed as a book's sound is (0.0.817).
+`notes/ui-audio-only.md` has every rule, and what is still to come.
 
 ### Learn to read
 

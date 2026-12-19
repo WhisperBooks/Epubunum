@@ -175,8 +175,11 @@ type
     FStartTick: Cardinal;
     { What went wrong while playing. }
     FLastError: string;
-    { The player's sound is an address (OpenUrl): a network behind it. }
+    { The player's sound is an address (OpenUrl): a network behind it - or
+      an audiobook's file (OpenBookFile), made ready in the same way. }
     FFromUrl: Boolean;
+    { It is an audiobook's file, for what LastError says. }
+    FIsFile: Boolean;
     { prepareAsync asked, OnPrepared not come yet. }
     FOpening: Boolean;
     { A start asked for before the sound was ready: from here, seconds
@@ -225,6 +228,10 @@ type
     destructor Destroy; override;
     { As TReaderPlayer. }
     procedure Open(const AFileName: string); override;
+    { As TReaderPlayer: comes back at once, Opening until Android has read
+      what it needs (a long book's tables); a books folder's file by its
+      address. }
+    procedure OpenBookFile(const AName: string); override;
     { As TReaderPlayer: MediaPlayer plays a part of a file (as it does a
       sound inside an APK), so a book's stored audio needs no copy. }
     function OpenPart(const AFileName: string; AOffset, ASize: Int64): Boolean; override;
@@ -236,6 +243,8 @@ type
     function Opening: Boolean; override;
     { As TReaderPlayer. }
     procedure CancelOpen; override;
+    { As TReaderPlayer. }
+    procedure LetStreamGo; override;
     { As TReaderPlayer. }
     procedure Play(AFrom: Double); override;
     { As TReaderPlayer. }
@@ -250,6 +259,8 @@ type
     function Ended: Boolean; override;
     { As TReaderPlayer. }
     function LastError: string; override;
+    { As TReaderPlayer: 0 until the sound is ready. }
+    function Duration: Double; override;
     { As TReaderPlayer. }
     function FileName: string; override;
     { 'Android MediaPlayer (Android <version>)'. }
@@ -385,6 +396,7 @@ begin
   Old := FPlayer;
   FPlayer := nil;
   FFromUrl := False;
+  FIsFile := False;
   if Old <> nil then
   begin
     try
@@ -451,6 +463,12 @@ begin
     FLastPlace := FPendingFrom;
   DebugLog(Format('sound: failed (%d, %d) at %.3f s, %s', [AWhat, AExtra, FLastPlace, Why]));
   // the first says it
+  if (FLastError = '') and FIsFile then
+  begin
+    if AExtra = ERROR_IO then
+      Why := 'it could not be read';
+    FLastError := Format('the file could not be played - %s (%d, %d)', [Why, AWhat, AExtra]);
+  end;
   if FLastError = '' then
     FLastError := Format('the sound could not be streamed - %s (%d, %d)', [Why, AWhat, AExtra]);
   FOpening := False;
@@ -485,6 +503,42 @@ begin
   FPlayer.prepare;
   FDuration := FPlayer.getDuration / 1000;
   FFileName := AFileName;
+end;
+
+procedure TAndroidReaderPlayer.OpenBookFile(const AName: string);
+const
+  // "to its end": what MediaPlayer.setDataSource(fd) itself passes on
+  WHOLE_FILE = Int64($7FFFFFFFFFFFFFF);
+var
+  Pfd: JParcelFileDescriptor;
+begin
+  Forget;
+  // (let go of in a thread, as a streamed sound: it may not be ready yet)
+  FFromUrl := True;
+  FIsFile := True;
+  FOpenTick := TThread.GetTickCount;
+  FPrepared := TAndroidPrepared.Create(Self);
+  FFailed := TAndroidFailed.Create(Self);
+  FPlayer.setOnPreparedListener(FPrepared);
+  FPlayer.setOnErrorListener(FFailed);
+  if AName.StartsWith('content://', True) then
+  begin
+    Pfd := TAndroidHelper.Context.getContentResolver.openFileDescriptor(TJnet_Uri.JavaClass.parse(
+      StringToJString(AName)), StringToJString('r'));
+    if Pfd = nil then
+      raise Exception.Create('Android did not open the audiobook''s file');
+    try
+      // (the player keeps a descriptor of its own)
+      FPlayer.setDataSource(Pfd.getFileDescriptor, 0, WHOLE_FILE);
+    finally
+      Pfd.close;
+    end;
+  end
+  else
+    FPlayer.setDataSource(StringToJString(AName));
+  FPlayer.prepareAsync;
+  FOpening := True;
+  FFileName := AName;
 end;
 
 function TAndroidReaderPlayer.OpenPart(const AFileName: string; AOffset, ASize: Int64): Boolean;
@@ -550,6 +604,12 @@ end;
 procedure TAndroidReaderPlayer.CancelOpen;
 begin
   if FOpening then
+    Forget;
+end;
+
+procedure TAndroidReaderPlayer.LetStreamGo;
+begin
+  if FFromUrl and not FIsFile then
     Forget;
 end;
 
@@ -700,6 +760,11 @@ end;
 function TAndroidReaderPlayer.LastError: string;
 begin
   Result := FLastError;
+end;
+
+function TAndroidReaderPlayer.Duration: Double;
+begin
+  Result := FDuration;
 end;
 
 function TAndroidReaderPlayer.FileName: string;
