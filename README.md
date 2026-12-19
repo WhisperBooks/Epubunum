@@ -323,6 +323,8 @@ copies it too (made executable). Keep it LF and executable in git.
 - `notes/sentence-ends.md` - where a sentence ends, the rule of every
   reader: EpubEndsSentence ("I.F." before a lower-case word is not an
   end, zip 803).
+- `notes/picopanel.md` - what PicoPanel's session found in the reader (the
+  Android freeze on a streamed sound first); what is open, in a table.
 - `notes/supporter-packs.md` - how EpubUnum pays its way: supporter
   status on the account (Steam supporter packs, Apple / Google tips, the
   website), the public library's cost, break-even, the stores' rules.

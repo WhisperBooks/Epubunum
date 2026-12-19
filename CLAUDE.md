@@ -786,6 +786,21 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 
 ## Next, in this order
 
+0 q. THE ANDROID READER FREEZES AND IS CLOSED WHEN A STREAMED BOOK'S SOUND
+   IS OPENED OVER A SLOW NETWORK (the owner 2026-12-19 01:32, the Shield,
+   0.0.808: "Crashed reader"; Android's record: "not responding. Waited
+   5000ms for KeyEvent", the main thread in MediaPlayer.prepare()).
+   notes/picopanel.md 9 has the evidence. THE CAUSE:
+   TAndroidReaderPlayer.Open (uPlayerAndroid.pas) calls prepare, which
+   waits for the network, and OpenClipAudio (uMain.pas) calls it in the
+   window's thread. Any slow server does it. TO DO: 1. prepareAsync with
+   its listener, or the open in a thread - the window alive, "opening the
+   sound" said, a Cancel, a wait too long said (THE iOS PLAYER HAS THE WAY:
+   uPlayerIOS.pas StartAt keeps FPendingFrom until Ready, Watch starts it); 2. StreamCacheBook begun
+   when the sound PLAYS, not 10 s after it is asked for; 3. another book's
+   copy dropped only for one that gets in. THE REST PICOPANEL'S SESSION
+   FOUND (a Cancel that takes 60 s, a 503 taken as a failure ...): the
+   table at the top of notes/picopanel.md.
 0 p. PUBLICREAD - UPLOADED 2026-12-14 (51 books, the list 52). THE
    SHIELD's ANR on War and Peace's Contents: zip 801 (TO SEE there). OPEN: zip
    800's Worker deployed by the owner (`npx wrangler deploy` on the Mac,
@@ -1628,4 +1643,23 @@ demos/EpubReader/src/uMain.pas, CLAUDE.md, demos/common/uVersion.pas.
 - SEEN HERE: tools/pasdoc_check.py and tools/project_check.py. Not
   compiled (no Delphi). ASCII only.
 
-Last number used: 808
+## Zip 809 (on top of zip 808): notes - what PicoPanel's session found in the reader; the Shield's freeze on a streamed sound
+
+NO PACKAGE REBUILD (notes only; nothing to build for it). No .dproj.
+Files: notes/picopanel.md (new), CLAUDE.md, README.md,
+demos/common/uVersion.pas.
+- The owner, 2026-12-19 01:39 (in PicoPanel's session), of a handoff file
+  it had given him: "wheres this supposed to go + its not in the claude
+  for https://github.com/WhisperBooks/Epubunum". He was right: nine
+  sections had stood in PicoPanel's own notes since 2026-12-17 and
+  nothing here spoke of them.
+- notes/picopanel.md: all of them, the open ones in a table at the top.
+  "Next" 0 q: the worst - the Android reader closed by Android.
+- SEEN HERE: the cause read at 3d47395 (uPlayerAndroid.pas Open,
+  uMain.pas OpenClipAudio, uStreamBook.pas StreamCacheBook); Android's
+  record and the reader's log agree on it. No program changed.
+  tools/pasdoc_check.py 0 problems; tools/project_check.py one, of the
+  clone there (external/FastMM5, a submodule not fetched), as before the
+  zip. ASCII only.
+
+Last number used: 809
