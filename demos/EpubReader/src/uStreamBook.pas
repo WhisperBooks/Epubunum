@@ -468,6 +468,10 @@ type
     NextLog: Int64;
     { Watch's milliseconds when the count last moved. }
     MovedMs: Int64;
+    { The count when the first bytes came (-1: none yet), and Watch's
+      milliseconds then (zip 826): the speed is of what came since - not
+      of a part it went on from, nor of the wait before it began. }
+    FirstDone, FirstMs: Int64;
     { "no bytes for ..." logged (the next bytes say when they came). }
     StallLogged: Boolean;
     { Watch's milliseconds when Cancel was pressed (-1: not pressed). }
@@ -1252,6 +1256,7 @@ begin
   Result.Title := ATitle;
   Result.Watch := TStopwatch.StartNew;
   Result.CancelMs := -1;
+  Result.FirstDone := -1;
 end;
 
 { A fetch's state listed under AKey (a cache copy's, an offered book's -
@@ -1955,6 +1960,14 @@ begin
         State.MovedMs := Ms;
       end;
       State.Done := ADone;
+      // where it began (zip 826 - the Shield's log of 2026-12-20: "37 of 797
+      // MB after 10.2 s (3.7 MB/s)" with nothing fetched yet - a copy gone
+      // on from a part of 37 MB, 10 s after it was asked for)
+      if State.FirstDone < 0 then
+      begin
+        State.FirstDone := ADone;
+        State.FirstMs := Ms;
+      end;
       // a line every tenth of the book (zip 515: the log says whether it
       // moves, and how fast)
       if (Line = '') and (ADone >= State.NextLog) then
@@ -1962,9 +1975,10 @@ begin
         // an offered book's size may not be given
         if State.Size <= 0 then
           Line := Format('%d MB', [ADone div MB])
-        else if Ms > 0 then
+        // its speed: what came since its first bytes, in the time since
+        else if (Ms > State.FirstMs) and (ADone > State.FirstDone) then
           Line := Format('%d of %d MB after %.1f s (%.1f MB/s)', [ADone div MB, State.Size div MB, Ms / 1000,
-            ADone / MB / (Ms / 1000)])
+            (ADone - State.FirstDone) / MB / ((Ms - State.FirstMs) / 1000)])
         else
           Line := Format('%d of %d MB', [ADone div MB, State.Size div MB]);
         State.NextLog := ADone + Max(State.Size div 10, Int64(DOWNLOAD_LOG_STEP));

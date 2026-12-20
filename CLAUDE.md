@@ -823,10 +823,12 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
    background held until the sound was heard. 824 compiles (the log's
    0.0.824). WHAT IS LEFT IS THE INDEX: 18 of that opening's 24 s. ANSWER
    1 WAS PUT RIGHT THERE: the reader asks for the sound itself when the
-   opening ends (AutoPlay), not at a press. SMALL, NOT MENDED: PrepQuiet
-   comes at ShowLibrary's end (a server's book begun in between); the
-   copy's first rate counts the part it went on from. THE OWNER'S TO SAY,
-   NOT BUILT: (a) THE SOUND'S
+   opening ends (AutoPlay), not at a press. The two small things of that
+   log (the background as the library comes; the copy's first rate):
+   MENDED IN ZIP 826, not compiled. PICOPANEL'S WORD (its handoff 17, in
+   notes/picopanel.md): (b) for the index, not (a); nothing against the
+   sound asked early; the sound's own speed is the panel's to mend. THE
+   OWNER'S TO SAY, NOT BUILT: (a) THE SOUND'S
    INDEX KEPT ON THE DEVICE (16 MB before the first sound, every time) -
    only with the reader's own /slice between the player and the server
    (TWebSliceServer, a web library's way already), two ways written
@@ -1783,4 +1785,30 @@ Files: notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
   sound itself when the opening ends); the index is 18 of that opening's
   24 s; two small things of the reader's seen and NOT MENDED ("Next" 0 t).
 
-Last number used: 825
+## Zip 826 (on top of zip 825): the background stopped as the library comes; the copy's speed in the log
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+uStreamBook.pas, notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-20 15:18: "Picopanel notes/handoff-epubunum.md then
+  fix". The handoff (cb7429a): its 16 grown (a run of 14:38, 823 seen
+  from the panel) and a new 17, PicoPanel's word on what was left open -
+  both in notes/picopanel.md. Nothing in them asks a change of the reader;
+  "fix" taken as the two small things of the Shield's log of 15:03.
+- ShowLibrary's first lines: StreamBackgroundStop(True), a server's book
+  under way dropped, Hold(PREP_QUIET_MS) - when the library is not
+  showing yet. PrepQuiet (DrawLibrary's end) as before.
+- TDownState.FirstDone / FirstMs: DownloadBytes' "(N MB/s)" is of the
+  bytes since the first ones, over the time since; the first line of a
+  fetch has no speed.
+- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2:
+  DownloadBytes' and NewDownState's own text with stand-ins - the Shield's
+  case and a download from nothing (6 checks). ShowLibrary's lines: read
+  only. NOT COMPILED BY DELPHI.
+- TO SEE: the Shield's log, a book left for the library while its copy
+  comes: no "prep: preparing" of a server's book after "library:
+  showing"; "cache: ... N of M MB" with no speed first, a true one after.
+- NOT BUILT, THE OWNER'S TO SAY ("Next" 0 t): the index kept on the
+  device - PicoPanel says (b); the sound asked for when the book's package
+  is known.
+
+Last number used: 826

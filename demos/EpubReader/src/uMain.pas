@@ -5037,8 +5037,30 @@ var
   WasName: string;
   { A book was open: it is the cover chosen (zip 689). }
   FromBook: Boolean;
+  { The book the background is preparing. }
+  Job: string;
 begin
   DebugLog('library: showing');
+  // THE BACKGROUND READS NO SERVER'S BOOK FROM HERE ON (zip 826). PrepQuiet
+  // comes where the library becomes visible, at DrawLibrary's end - 1.2 s
+  // after this line on the Shield (its log of 2026-12-20 15:04), and the
+  // background's quiet time ran out in between: "prep: preparing
+  // A_Darkness_at_Sethanon.epub", four blocks asked of its server, then
+  // "stopped ... the library shown". So here already: its reads of a
+  // server refused, a server's book under way dropped (stopped, not
+  // failed), and no book begun while the library is made. PrepQuiet, at
+  // the end, makes its list without the servers' books as before
+  if not LibraryShowing then
+  begin
+    StreamBackgroundStop(True);
+    if FPrep <> nil then
+    begin
+      Job := FPrep.Current;
+      if IsStreamName(Job) and not StreamHasCopy(Job) then
+        FPrep.Drop(Job);
+      FPrep.Hold(PREP_QUIET_MS);
+    end;
+  end;
   // the cover chosen (the pad's, a TV's): kept on its book after the
   // library is laid out again - or on the book that comes to its place
   // (zip 521, owner 17:49: after a download the frame stayed where the
