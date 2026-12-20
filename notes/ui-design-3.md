@@ -209,6 +209,13 @@ and typed on the other.
     **Look again**, **Forget it**, **Back**. (Until 821 nothing forgot one
     pairing: Books folders' Take it off took the books and kept the token.)
     A paired row that IS on the network is asked again, as before.
+  - A PAIRING ASKED FROM THE OTHER END (675's box, "Pair with <name> - Type
+    this code on <name>: NNN NNN"): <name> is the BookManager's NICK when
+    it is heard and has one, as its row in the list (the owner 2026-12-20
+    13:44, of "Pair with PicoPanel-08ea" for the panel the list calls
+    ResTouch: "Note the non-nick name"). BUILT 0.0.824, not compiled.
+  - 0.0.822 SEEN (the owner 2026-12-20 14:21, PicoPanel's handoff 15):
+    "pairing is good now" - the cells across, the Shield and a panel.
   - 0.0.821 SEEN (the owner's screenshot, the Shield 2026-12-20 13:45): it
     compiles and runs; Private library > ResTouch (a Pi's panel) > its box
     asked for the code and showed the digits' rows.

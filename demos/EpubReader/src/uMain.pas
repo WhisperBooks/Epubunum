@@ -638,6 +638,9 @@ type
     { The books prepared in the background (zip 390; a touch build - nil
       elsewhere). Not freed: Shutdown leaves it to the program's end. }
     FPrep: TBookPrep;
+    { The background reads no server's books for later because a streamed
+      sound is waited for (PrepSoundState, zip 823). }
+    FPrepSoundHeld: Boolean;
     { A book opened while the background was preparing it: the open waits
       for that job (tmJoin shows its count) - '' when none. }
     FJoinName: string;
@@ -2770,6 +2773,15 @@ type
       @param(APorts  the port heard at (0 when not heard)) }
     procedure LinkManagers(out AIds, ANames: TArray<string>; out AHeard, APaired: TArray<Boolean>;
       out AHosts: TArray<string>; out APorts: TArray<Integer>);
+    { The BookManager that asks to pair, as the list names it (zip 824 -
+      PicoPanel's handoff 15, the owner of the Shield's box "Pair with
+      PicoPanel-08ea": "Note the non-nick name"): its call gives its NAME,
+      by which pairings are kept; the one heard under that name is shown
+      by its nick, as its row in the list is. Not heard, or no nick: the
+      name ("BookManager on " left off).
+      @param(AName  the name in its call (TReaderLink.CodeFor))
+      @returns(what to call it) }
+    function LinkAskerShown(const AName: string): string;
     { A BookManager's state as its row says it: "paired - 27 books",
       "paired - not on the network", "not paired".
       @param(AId  its id)
@@ -2841,6 +2853,19 @@ type
     { The library shows: the background reads no server's books for later
       (zip 819) - those on this device go on. HideLibrary ends it. }
     procedure PrepQuiet;
+    { A streamed sound was asked for and is not heard yet (tmSound runs
+      from the one to the other): its player waits for the network. }
+    function SoundAwaited: Boolean;
+    { The background and a streamed sound (zip 823 - PicoPanel's handoff
+      16: 15 s after a book was opened, its player still waiting for the
+      16 MB of its sound's index from a panel, the background began to
+      read the NEXT book from the same panel - its tail and nine blocks):
+      while SoundAwaited no server's book is read for later - the one
+      under way ends with its block and is not put back -, and when the
+      sound is heard, or given up, the background goes on after its quiet
+      time. Called when tmSound starts and when it stops; does nothing
+      when nothing changed. }
+    procedure PrepSoundState;
     { MoveStep queued from the copy's thread with its own copies.
       @param(ADone  bytes copied)
       @param(ATotal  the book's) }
@@ -5091,6 +5116,44 @@ begin
   // background's reading of other books: PrepQuiet)
 end;
 
+function TfrmMain.SoundAwaited: Boolean;
+begin
+  Result := (tmSound <> nil) and tmSound.Enabled and FAudioStreamed;
+end;
+
+procedure TfrmMain.PrepSoundState;
+var
+  Held: Boolean;
+  Job: string;
+begin
+  // (the reader closing: nothing more is begun)
+  if GSiteGone then
+    Exit;
+  Held := SoundAwaited;
+  if Held = FPrepSoundHeld then
+    Exit;
+  FPrepSoundHeld := Held;
+  // (the library showing stops them too: zip 819, PrepQuiet / HideLibrary)
+  StreamBackgroundStop(Held or LibraryShowing);
+  if FPrep = nil then
+    Exit;
+  if Held then
+  begin
+    DebugLog('prep: a streamed sound is waited for - no other book is read from a server until it is heard');
+    // the one under way ends with its block, and is not put back
+    Job := FPrep.Current;
+    if IsStreamName(Job) and not StreamHasCopy(Job) then
+      FPrep.Drop(Job);
+  end
+  else
+  begin
+    DebugLog('prep: the sound is heard, or given up - the books of a server prepared again, after the quiet time');
+    FPrep.Hold(PREP_QUIET_MS);
+  end;
+  // (PrepNames leaves a server's books out while it is waited for)
+  PrepList;
+end;
+
 procedure TfrmMain.PrepQuiet;
 var
   Job: string;
@@ -5661,8 +5724,9 @@ begin
   if not LibraryShowing then
     Exit;
   recLibrary.Visible := False;
-  // the background may read a server's books again (zip 819)
-  StreamBackgroundStop(False);
+  // the background may read a server's books again (zip 819) - unless a
+  // streamed sound is waited for (zip 823)
+  StreamBackgroundStop(FPrepSoundHeld);
   PrepList;
   // (the reveal stops with the covers - zip 737)
   if tmSweep <> nil then
@@ -12223,6 +12287,20 @@ begin
   end;
 end;
 
+function TfrmMain.LinkAskerShown(const AName: string): string;
+var
+  P: TLinkPeer;
+begin
+  Result := ServerShortName(AName);
+  if FStreams = nil then
+    Exit;
+  // the call has the name and not the id (TLinkServer.OnPairCode - uLink
+  // is BookManager's too): the one heard under that name
+  for P in FStreams.Finder.Peers do
+    if (P.App = LINK_APP_MANAGER) and SameText(P.Name, AName) and (Trim(P.Nick) <> '') then
+      Exit(ServerShortName(LinkPeerShown(P)));
+end;
+
 procedure TfrmMain.ShowLinkPanel;
 var
   Text, Short, Name: string;
@@ -12297,7 +12375,8 @@ begin
   if FReaderLink.Code <> '' then
   begin
     LinkBoxBack;
-    Short := ServerShortName(FReaderLink.CodeFor);
+    // (by its nick when it is heard: zip 824)
+    Short := LinkAskerShown(FReaderLink.CodeFor);
     Text := Format('Type this code on %s:   %s %s' + sLineBreak + sLineBreak +
       'It works for 5 minutes. Not you? Refuse.', [Short, Copy(FReaderLink.Code, 1, 3),
       Copy(FReaderLink.Code, 4, MaxInt)]);
@@ -16456,6 +16535,10 @@ var
     // 819; a copy here is)
     if IsStreamName(AName) and LibraryShowing and not StreamHasCopy(AName) then
       Exit;
+    // nor while a streamed sound is waited for (zip 823): the network is
+    // its player's
+    if IsStreamName(AName) and FPrepSoundHeld and not StreamHasCopy(AName) then
+      Exit;
     for J := 0 to High(Result) do
       if SameBook(Result[J], AName) then
         Exit;
@@ -17359,6 +17442,8 @@ begin
     FSoundSince := TThread.GetTickCount64;
   FSoundPlace := -1;
   tmSound.Enabled := True;
+  // a streamed one: the network is its player's until it is heard (zip 823)
+  PrepSoundState;
 end;
 
 procedure TfrmMain.SoundWatchEnd;
@@ -17367,6 +17452,9 @@ begin
     tmSound.Enabled := False;
   if FSoundFrame <> nil then
     FSoundFrame.Finish;
+  // heard, failed, cancelled, the book left: the background may read a
+  // server's books again (zip 823)
+  PrepSoundState;
 end;
 
 procedure TfrmMain.tmSoundTimer(Sender: TObject);

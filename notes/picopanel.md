@@ -5,16 +5,22 @@ of books and link 2's server in its firmware: to a reader it is one more
 BookManager ("PicoPanel-f204"). Its session cannot change this
 repository; what it saw of the Delphi reader is here, taken over in zip
 809 from its notes/handoff-epubunum.md with the same section numbers
-(sections 0 - 9), and in zip 821 its sections 10 - 14 as they stood on
-2026-12-19 22:47 (PicoPanel at c. its build 77).
+(sections 0 - 9), in zip 821 its sections 10 - 14 as they stood on
+2026-12-19 22:47 (PicoPanel at c. its build 77), and in zip 823 its
+sections 15 and 16 (its 6f749dc, 2026-12-20 14:34, build 92) - these two
+at the END of this file, after zip 822's section, with 16's four
+questions answered under them.
 NOTHING HERE IS DECIDED OR BUILT but what its State says (zip 810: 9's 1
-and 2; zip 821: 12, 13 and the reader's part of 14). "SEEN" is from the
-logs or the owner; "to look at there" means here, in epubunum.
+and 2; zip 821: 12, 13 and the reader's part of 14; zip 823: 16's 2 and
+3). "SEEN" is from the logs or the owner; "to look at there" means here,
+in epubunum.
 
 ## What is open, the worst first
 
 | Section | What | State |
 |---|---|---|
+| 16 | A streamed book of sound "REALLY slow to start": 78 s from its first block to its sound, from a panel | 2 (the same blocks three and four times) and 3 (another book read meanwhile) BUILT IN ZIP 823, not compiled, not run. 1 (the sound asked late) ANSWERED from the code, the reader's log wanted; 4 (the index kept) ANSWERED: possible, a design offered - the owner's and PicoPanel's to say |
+| 15 | The box of a pairing asked from OUTSIDE names the panel by its name, not its nick | BUILT IN ZIP 824 (the reader's way: the nick of the one heard under that NAME), not compiled, not run. `&nick=` in the call: not needed for it, the owner's to say still |
 | 13 | A house with a PicoPanel alone cannot pair the reader: with nothing paired the link site's box was the only way on | Read in the code and seen by the owner. BUILT IN ZIP 821 (the libraries' list always; a library heard is paired by the code IT shows, Link-protocol 6a), not compiled, not run |
 | 12 | Nothing forgets a pairing; two rows of one name; "pairing through your account" said of a panel that takes no tickets | Seen. BUILT IN ZIP 821 (Forget it on a row not on the network; the id's end after a name two have; a library whose /info says no tickets is "not paired"), not run |
 | 14 | Pairing thought through again: one screen of libraries, the code always the library's, the link site an extra | A PROPOSAL with the owner's "Yeah" to its direction. THE READER'S PART BUILT IN ZIP 821; what is left is under 14 below |
@@ -533,3 +539,250 @@ LEFT OF 14, for the owner to say or for another zip:
   NOT ON GITHUB when this was written (PicoPanel's head 35a8fa3, "Pair
   again", 13:53: its notes/handoff-epubunum.md ends at 14). NOT READ, not
   taken over: the next zip's, once it is pushed.
+
+## 15. Seen on the SHIELD, 2026-12-20 13:41 - 13:44: two boxes, and whose name
+
+THE OWNER, pairing the SHIELD with the ResTouch panel (build 90, nick "ResTouch",
+name "PicoPanel-08ea"), two pictures of the reader:
+- THE READER ASKS (6a): "Pair with ResTouch - ResTouch shows a code of 6 digits now
+  - on its screen, in its window, or in its admin program. Set it here, then Pair."
+  with rows "Digit 1" to "Digit 4" in sight, 5, 6 and Pair below the box's edge.
+  He: "I'll get the layout fixed".
+- THE PANEL ASKS (6; `/pair/1` on its port 8000): "Pair with PicoPanel-08ea - Type
+  this code on PicoPanel-08ea: NNN NNN. It works for 5 minutes. Not you? Refuse."
+  He: "Note the non-nick name".
+
+WHY THE NAME THERE: the panel's call is `POST /pair?client=PicoPanel-08ea&id=<its
+id>` with `X-Link-Client: PicoPanel-08ea` - the name, by which pairings are kept
+(Link-protocol.md 6); its nick goes out in its announcements and /info only (8).
+The reader has the nick already: the id in the call is the id of a BookManager it
+has heard ("ResTouch" in the other box comes from there).
+
+PROPOSED, THE READER'S: in the box of a pairing asked FROM OUTSIDE, show the nick
+of the BookManager heard under the call's id, the name where none is heard or it
+has no nick - as the "Libraries" list does (14). Nothing in the protocol changes.
+OR, should the reader rather be told: the panel can add `&nick=` to the call - a
+word in Link-protocol.md first. Not done; the owner has not chosen (13:45).
+
+"THE READER'S ASK DID NOT REACH THE PANEL" STOOD HERE IN DELIVERY 91 AND WAS WRONG -
+PUT RIGHT IN 92. The owner 13:48: "There is nothing shown in the log when Shield
+tries to pair first", and from that it was concluded that no POST /pair had come.
+The panel's /log, seen whole at 14:21, has it:
+
+    13:37:03 link: NVIDIA+SHIELD+Android+TV at 192.168.1.60 asks to pair - its code
+             is on the panel's screen, 5 minutes
+
+THE SHIELD'S ASK ARRIVED AND WAS ANSWERED. A second asking while that code is good
+(the box of 13:41) is answered the same and was not written into /log until build
+92 - that silence was the panel's, mended there ("asks to pair again - the code on
+the panel's screen stays, N s more"). NOTHING OF THIS IS THE READER'S TO MEND; what
+stopped the pairing at 13:41 was the box's layout, which zip 822 changed, and he
+14:21: "pairing is good now".
+- SMALL, also the panel's and mended in 92: the name came in X-Link-Client with +
+  for its blanks and was shown so; + is a blank there now, as in the address.
+  (Link-protocol.md 5: "URL-encoded name" - %20 or +, both are taken.)
+
+THE DIRECTION, the owner 13:48: "I guess that reader asking to pair with ResTouch
+is the correct way to do things" - 14's: the reader asks, the library shows the
+code, it is typed on the reader.
+
+## 16. A book of sound was "REALLY slow to start" - the panel's /log (2026-12-20 14:18)
+
+THE OWNER 14:21, the SHIELD (zip 822) and the ResTouch panel (build 90): "book
+streaming was REALLY slow to start"; 14:22: "PicoPanel is StreamingFirst - it
+should at least stream fairly well". The book: /potter/Harry_Potter_and_the_
+Deathly_Hallows.epub, 1379 MB, its sound one file of 1372 MB with a 16.1 MB index
+at its end. FROM THE FIRST BLOCK ASKED TO THE SOUND ASKED FROM ITS BEGINNING: 78 s
+AT LEAST (the paste begins at 14:18:06, in the middle of the first blocks).
+
+| When | What the reader asked of the panel | The panel's part |
+|---|---|---|
+| 14:18:05 - :10 | the book's tail (463 KB) and its blocks at 5.0, 0 and 6.5 MB - twice, one after the other | each in 0.3 - 0.9 s, 1.0 - 1.6 MB/s |
+| 14:18:13 - :23 | blocks at 5.5, 6.0, 4.5, 0.5, 1.0 MB, 3 - 5 s apart | the same |
+| 14:18:23 - :44 | NOTHING, 21 s | - |
+| 14:18:44 - 14:19:11 | the tail and the blocks at 6.5, 5.0, 0 a third time; then 6.5, 4.5, 1.0, 0.5 again | 1 - 9 s each: the sound goes first |
+| 14:18:45, :46 | THE SOUND, from 0, then from 1355.9 of 1372.0 MB: its index | 3.1 MB after 5 s, 7.7 after 15, 11.8 after 30 |
+| 14:18:59 - 14:19:34 | ANOTHER BOOK, Harry_Potter_and_The_Goblet_of_Fire.epub: its tail and nine blocks of its first 4.7 MB | 1 - 4.7 s each |
+| 14:19:23 | the sound from 0 again: the index is in, it can play | 38 s after it was first asked |
+| 14:19:34 - :45 | the whole book (the copy, 10 s after the sound) - stopped by the reader after 11 s | crawled, as meant |
+
+WHAT IS THE READER'S IN THAT, for its session to judge:
+1. 39 s PASSED BEFORE THE SOUND WAS ASKED AT ALL: 13 blocks of the book first (the
+   same four twice), then 21 s in which the panel was asked nothing. Was that the
+   owner's own time (a box, a button), or the reader's? Its log of 14:18 says.
+2. THE SAME BLOCKS THREE AND FOUR TIMES in a minute (the tail, 0, 5.0, 6.5 MB) -
+   Link-protocol.md 7 has "the last 32 kept": kept per opening, it seems, and the
+   book is opened several times (5 here was the same, 2026-12-17).
+3. NINE BLOCKS AND THE TAIL OF ANOTHER BOOK while the player waited for its index: with the
+   repeats, some 9 MB of blocks beside 16 MB of index, over one panel's WiFi (1.0
+   - 1.6 MB/s in all, here). Which part of the reader reads a book that is not
+   the one opened, and can it wait until the sound plays?
+4. THE INDEX ITSELF: 16 MB before the first sound, each time the book is opened -
+   a quarter of a minute at this panel's best. Kept on the device between plays
+   (it is the file's last 16.1 MB, and the player asks for exactly that), a book
+   played before would begin at once.
+
+WHAT IS THE PANEL'S, and done or to do there (PicoPanel's spike.md 50):
+- Blocks beside a sound whose player waits had four segments on the way each,
+  the sound fourteen: with two blocks going the sound fell to 0.28 MB/s. Two each
+  since build 92.
+- The sound alone is slower from a panel than a block alone (some 0.65 against 1.0
+  - 1.6 MB/s): the panel's to look into.
+
+## 16's four questions, answered here (zip 823, 2026-12-20)
+
+Read in the code at 515b060 (0.0.822) against the panel's timeline. THE
+READER'S OWN LOG OF 14:18 WAS NOT SEEN: what is "read" below is what the
+code does, what is "likely" is what that makes of the panel's times.
+
+**1. Why the sound is asked for so late.** THE SOUND IS ASKED FOR WHEN PLAY
+IS PRESSED, never before (StartClip -> OpenClipAudio -> the player's
+OpenLater, FindBookSound): nothing of it is fetched while the book is
+opened. And this was the book's FIRST opening on that reader - Forget
+everything (0.0.820, the day before) had taken its index:
+- OpenBook's thread opens the book TWICE, one after the other:
+  TEpubBook.CreateHeader for the page shown first, then OpenBookIndexed's
+  whole read - each a stream of its own: the tail, 5.0, 0 and 6.5 MB,
+  twice (14:18:05 - :10).
+- The whole read goes on through the text (4.5 - 6.0, 0.5, 1.0 MB), a
+  block as each document is parsed: the 3 - 5 s between them are the
+  reader's.
+- THE 21 s WITH NOTHING ASKED are, likely, the reader's too: every word,
+  each clip's words, the chapters made (MakeChapters lays out the
+  documents - 6.2 s of Night Watch's first opening on the Shield, zip
+  389), the index written. "Reading the book - the first time takes
+  longest" is on the screen meanwhile.
+- 14:18:44 is the page: the thread that reads what a page needs (the
+  book's loader for the view's LoadLater, zip 812 - Epub.Book: its own
+  TEpubBook.CreateHeader) opens the book a THIRD time, for the page's
+  layout and pictures - the staged page's view and the book's view have
+  one each; :45 is Play - FindBookSound's stream, the block at 6.5 MB
+  where the sound's header is. A second apart: the owner pressed Play as
+  soon as there was a page.
+- So, likely: 39 s of the reader opening a book it had no index of, none
+  of them the owner's. The reader's log has it to the millisecond ("open:"
+  to "open: read in its thread", the note's "N chapters made in the thread
+  in N ms", "clip N: opening its audio").
+- A SECOND OPENING HAS THE INDEX: one stream, no text read, no 21 s.
+- OFFERED, NOT BUILT: ask for the sound when the book's package is known
+  (the staged header, seconds in), not at Play - its 38 s of index beside
+  the 39 s of opening, not after them. It costs a book that is opened and
+  not played 16 MB; with 4 built it matters for a book's first play only.
+
+**2. Why the same blocks three and four times.** As the handoff guessed:
+"the last 32 kept" was kept PER STREAM, and one book is many streams - the
+page shown first, the whole read, the page's thread, FindBookSound, the
+cover, the library's facts; each asked for the book's directory (its tail)
+and its first files again. BUILT IN ZIP 823: uStreamBlocks keeps the
+blocks fetched for EVERY stream of the same book (its server's id, its
+path, its size) - the newest 64 (32 MB), ten minutes at most.
+Of 16's twenty-one blocks of that book nine are asked for; of the eight
+beside the sound at 14:18:44 - 14:19:11, none. The reader's log says it now, a
+line a stream: "stream: <book> read - N block(s) asked of its server, M
+had from the blocks kept".
+
+**3. Why another book is read while the player waits.** The background
+preparation (uBookPrep, zip 390): 15 s after an opening is over
+(PREP_QUIET_MS) it reads, indexes and gives chapters to the books AFTER
+the open one - "the next of a series" - so that their first opening is
+quick. 14:18:44 + 15 s = 14:18:59, Goblet of Fire's first block. It knew
+the library (zip 819: no server's book while the library shows) and not
+the player. BUILT IN ZIP 823: while a streamed sound is asked for and not
+heard, no server's book is read for later - one under way ends with its
+block -, and it goes on 15 s after the sound is heard, or given up.
+
+**4. Whether the index can be kept on the device between plays.** YES - BUT
+NOT AS THE SOUND IS PLAYED NOW: Android's player (and FFmpeg, and iOS's)
+is given the server's /slice address and asks the server itself; the
+reader never sees a byte of the sound, so it has nothing to keep. The
+reader must stand between them - and it has what does that: its OWN
+/slice on 127.0.0.1 (TWebSliceServer, zips 472 and 486), through which a
+web library's sound goes already, read by the book's blocks. OFFERED, NOT
+BUILT - it changes how every streamed sound reaches its player, and what
+a panel sees of it:
+- (a) EVERYTHING THROUGH THE READER, BY BLOCKS: the player asks the
+  reader's /slice, the reader reads the book's blocks (/book - a panel
+  gives a block at 1.0 - 1.6 MB/s where it gives the sound at 0.65) and
+  keeps the sound's last blocks in a file beside the book's index (the
+  16.1 MB the player asked for from 1355.9 MB; a cap of 32 MB). The next
+  play has the index at once; the first has it in some 13 s, not 38.
+  AGAINST IT: the panel no longer sees a sound (no /slice call): "the sound
+  goes first" and the copy's crawl are told by /slice there.
+- (b) THE READER FOR THE INDEX, THE SERVER FOR THE SOUND: the player asks
+  the reader's /slice; a range in the sound's last 32 MB is answered by
+  the reader (kept, or fetched by blocks and kept), any other is passed
+  on to the server's /slice as the player asks (the reader a pipe). The
+  panel sees the sound as before, less its index.
+- EITHER WAY to be tried on one player first (the Shield's), behind a
+  switch: what a player asks, and in what order, is its own (11: "the
+  player took the index twice").
+- NOT THE READER'S: the index at the file's END. A book whose .m4b has it
+  at the front ("faststart") needs none of this - the player has it in its
+  first megabyte. EpubBuilder's and the books' makers' to say.
+
+## 15's proposal, built (zip 824, 2026-12-20)
+
+"In the box of a pairing asked FROM OUTSIDE, show the nick of the
+BookManager heard under the call's id, the name where none is heard or it
+has no nick." BUILT, the reader's way, nothing in the protocol changed -
+but BY THE NAME, not the id: the reader's link gives the form the caller's
+name and its code (TLinkServer.OnPairCode; uLink is BookManager's too and
+was left alone), and the name is what a panel announces itself by. So:
+"Pair with ResTouch - Type this code on ResTouch: NNN NNN" when a
+BookManager named PicoPanel-08ea with the nick ResTouch is heard; "Pair
+with PicoPanel-08ea" when it is not heard or has no nick; a BookManager on
+a computer as before. Two heard under one name: the first with a nick.
+NOT BUILT: the id through OnPairCode (were two of one name ever heard),
+and `&nick=` in the call (a reader that does not hear the panel - another
+network segment - would have its nick from there): the owner's to say.
+
+## Zips 823 and 824 seen: the Shield's log and the Presto's, one opening (2026-12-20 15:03)
+
+The owner's two logs of the same minute: the Shield's reader 0.0.824 and
+the Presto panel (build 93, -66 dBm). Order of the Phoenix (the book 797
+MiB; its sound 830.5 MB as the panel counts, 10.3 of them the index at
+its end), opened before on that Shield and left while it played. The
+panel's clock is some 3 s ahead of the Shield's.
+
+| The Shield's time | What | From |
+|---|---|---|
+| 15:03:31.3 | OK in the library: "open:" | the reader |
+| 31.3 - 35.8 | the book from its index, 4.4 s; of the server: the tail, the blocks at 2.0 and 5.5 MB (0.6 s each) | both |
+| 36.1 - 36.9 | the page laid out; one more block, at 2.5 MB | both |
+| 37.36 | "open: playing at once" - the sound asked for | the reader |
+| 37.4 | the sound from 0, then from 820.2 of 830.5 MB: its index | the panel |
+| 54.2 | "sound: ready after 16775 ms" - 10.3 MB at 0.66 MB/s | both |
+| 55.5 | "sound: heard" - 24.1 s after OK, 18.1 of them the sound's | the reader |
+| 15:04:05.9 | the copy goes on from 37.8 MB, 10 s after the sound was heard | both |
+| 15:04:09.9 | the library; the copy stopped, the player given back | both |
+
+- 823's BLOCKS, SEEN: FOUR blocks asked of the panel for the whole
+  opening, and the panel sent four. The reader's lines: the book's own
+  stream "3 block(s) asked of its server, 0 had from the blocks kept"; the
+  page's loader "1 asked, 3 had"; FindBookSound's "0 asked, 1 had". Before
+  823 those were 3 + 4 + 1 = eight. NOTHING BESIDE THE SOUND: no block
+  between the sound's asking and the copy.
+- 823's BACKGROUND, SEEN: "prep: a streamed sound is waited for" at the
+  asking, the list "(none)"; "prep: the sound is heard, or given up" 18 s
+  later; the next book begun 15 s after that.
+- ANSWER 1 PUT RIGHT: the sound is asked for BY THE READER when the
+  opening ends - "open: playing at once (clip 116, where it was left)"
+  (AutoPlay, queued from the end of OpenPage) - not by a press of Play. It
+  was written above that the owner pressed Play as soon as there was a
+  page; he had pressed OK in the library and nothing after. The rest
+  stands, and is surer: none of the first log's 39 s was his.
+- WHAT IS LEFT OF THE WAIT IS THE INDEX: 18.1 of 24.1 s. The panel gave
+  the sound at 0.63 - 0.67 MB/s and blocks at 0.64 - 1.00. Answer 4 (the
+  index kept on the device) would take those 17 s off every play after
+  the first; fetched by blocks it would be a third quicker the first
+  time. The owner's to say still.
+- THE INDEX ONCE: from 0, from 820.2, from 0 again - 11's "the player took
+  the index twice" not seen here.
+- TWO SMALL THINGS OF THE READER'S, seen in its log, NOT MENDED:
+  (a) "prep: preparing A_Darkness_at_Sethanon.epub" 0.7 s AFTER "library:
+  showing", four blocks asked of its server (not the Presto), then
+  "stopped ... the library shown": PrepQuiet is called at the END of
+  ShowLibrary, 1.2 s after it begins, and the background's quiet time ran
+  out in between. (b) "cache: ... 37 of 797 MB after 10.2 s (3.7 MB/s)"
+  when nothing had come yet: the copy went on from a part of 37.8 MB, and
+  the rate counts those bytes over the time since it was asked for.

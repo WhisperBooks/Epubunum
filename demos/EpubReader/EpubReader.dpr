@@ -54,6 +54,8 @@ uses
   // books prepared in the background (zip 390)
   uBookPrep in 'src\uBookPrep.pas',
   uStreamBook in 'src\uStreamBook.pas',
+  // a streamed book's blocks kept for every opening of it (zip 823)
+  uStreamBlocks in 'src\uStreamBlocks.pas',
   uBookStore in 'src\uBookStore.pas',
   uPlayerIOS in 'src\uPlayerIOS.pas',
   // a phone: BookManager sends it books (Indy, as BookManager's)

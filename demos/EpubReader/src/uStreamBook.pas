@@ -396,7 +396,9 @@ uses
   System.Generics.Defaults, System.Net.HttpClient, System.Net.URLClient, IdHTTP, IdIOHandlerStack, IdGlobal,
   IdContext, IdCustomHTTPServer, IdHTTPServer, IdSocketHandle, IdTCPClient, uLink, uDebugLog,
   // IsAudioBookName (zip 817)
-  uAudioBook;
+  uAudioBook,
+  // the blocks kept for every stream of a book (zip 823)
+  uStreamBlocks;
 
 const
   { A download from the cache's copy is copied this many bytes at a time,
@@ -576,6 +578,14 @@ type
     FCopy: TFileStream;
     { CopiesKeptCount when the copy was last looked for. }
     FCopySeen: Integer;
+    { The book as the blocks kept for every stream know it (uStreamBlocks,
+      zip 823): its server's id and its path there, or its address on the
+      web. }
+    FShareKey: string;
+    { Blocks this stream asked its server for, and blocks it was given
+      from those another stream had fetched (zip 823: said when it is
+      freed). }
+    FFetched, FShared: Integer;
     { The book's whole copy taken when one has been kept since it was last
       looked for (CopiesKeptCount): the blocks read from it from now on. }
     procedure TakeCopy;
@@ -2976,6 +2986,12 @@ begin
     Fetch(0, 1, Size);
     FSize := Size;
   end;
+  // the same book to every stream of it (zip 823): by its BookManager's
+  // id - which stays when its address changes - and its path there
+  if APeerId <> '' then
+    FShareKey := 'bm|' + APeerId + '|' + APath
+  else
+    FShareKey := Format('bm|%s:%d|%s', [AHost, APort, APath]);
 end;
 
 constructor TStreamBookStream.CreateWeb(const AUrl: string; ASize: Int64);
@@ -2986,10 +3002,18 @@ begin
   FBlocks := TList<TStreamBlock>.Create;
   FWeb := NewWebClient;
   FSize := ASize;
+  FShareKey := 'web|' + AUrl;
 end;
 
 destructor TStreamBookStream.Destroy;
 begin
+  // what this opening cost its server, and what the openings before it
+  // saved (zip 823 - PicoPanel's handoff 16: the same blocks asked three
+  // and four times in a minute, a stream each; the server's log had it,
+  // the reader's did not)
+  if FFetched + FShared > 0 then
+    DebugLog(Format('stream: %s read - %d block(s) asked of its server, %d had from the blocks kept',
+      [Copy(FPath, LastDelimiter('/\', FPath) + 1, MaxInt), FFetched, FShared]));
   FCopy.Free;
   FWeb.Free;
   FHttp.Free;
@@ -3111,8 +3135,19 @@ begin
     if Length(B.Data) > 0 then
       FCopy.ReadBuffer(B.Data[0], Length(B.Data));
   end
+  // fetched by another stream of this book a moment ago (zip 823: the
+  // book is opened for its first page, whole, for a page's pictures, for
+  // where its sound begins - each a stream, and each asked the server for
+  // the book's directory and first files again): had from there
+  else if SharedBlockFind(FShareKey, FSize, AIndex, B.Data) then
+    Inc(FShared)
   else
+  begin
     B.Data := Fetch(AIndex * STREAM_BLOCK, Min(Int64(STREAM_BLOCK), FSize - AIndex * STREAM_BLOCK), Size);
+    Inc(FFetched);
+    // ... and kept for the next one
+    SharedBlockKeep(FShareKey, FSize, AIndex, B.Data);
+  end;
   if FBlocks.Count >= STREAM_BLOCKS_KEPT then
     FBlocks.Delete(0);
   FBlocks.Add(B);

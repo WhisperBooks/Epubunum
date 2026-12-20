@@ -61,7 +61,9 @@ Constants (uLink.pas unless said):
 | LINK_ANSWER_MAX | 32 MiB | most bytes of a JSON answer a client reads (zip 660) |
 | LINK_INFO_MAX | 64 KiB | most bytes of an /info answer a client reads (zip 660) |
 | STREAM_BLOCK (uStreamBook) | 512 KiB | the reader's block size for a streamed book |
-| STREAM_BLOCKS_KEPT (uStreamBook) | 32 | blocks a streamed book keeps in memory (16 MB) |
+| STREAM_BLOCKS_KEPT (uStreamBook) | 32 | blocks ONE STREAM of a streamed book keeps in memory (16 MB) |
+| STREAM_SHARED_BLOCKS (uStreamBlocks) | 64 | blocks kept for EVERY stream of the same book (32 MB; zip 823) |
+| STREAM_SHARED_MS (uStreamBlocks) | 10 min | ... none given out longer after it was fetched |
 | STREAM_KEEP_FREE (uStreamBook) | 1 GiB | never taken from the device's free space |
 | STREAM_LOOK_MS (uReaderStreams) | 20 s | the reader asks a paired BookManager for /books this often |
 | STREAM_GONE_CHECK_MS (uReaderStreams) | 2 s | the reader checks who has gone this often |
@@ -531,6 +533,17 @@ its server's port is known.
   blocks of 512 KiB, the last 32 kept. The size comes from /books (else
   from `X-Link-Size` of a first 1-byte call). An EPUB is a ZIP: the
   central directory at the end first, then the entries asked for.
+  KEEP THE BLOCKS FOR THE BOOK, NOT FOR ONE OPENING OF IT (zip 823 - a
+  panel's log, PicoPanel's handoff 16: the directory and the first files
+  asked for three and four times in a minute). A reader opens one book
+  many times - its first page, the whole of it, a page's pictures, where
+  its sound begins, its cover - and the Delphi reader's every opening was
+  a stream with nothing kept. Its blocks are kept now by the server's id,
+  the path and the size, for ten minutes, 64 of them, whoever fetched
+  them. A READER MUST NOT read other books for later (their covers, their
+  indexes) while its player waits for a sound from the same server: on a
+  small server the two share one radio (zip 823: the Delphi reader's
+  background preparation waits until the sound is heard).
 - PLAYING ITS AUDIO: the audio stored in the EPUB uncompressed (STORED -
   EpubBuilder's books always): find the entry's data in the file (the
   local header at the entry's offset: 30 bytes + name length + extra

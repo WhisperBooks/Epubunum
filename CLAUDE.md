@@ -341,7 +341,9 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   start); since zip 821 uReaderPair (pairing begun on the reader, the
   plain routines: a code's six digits, two libraries of one name, a
   pairing's lines in the settings added and forgotten - under FPC by
-  themselves).
+  themselves); since zip 823 uStreamBlocks (a streamed book's blocks kept
+  for EVERY opening of it - uStreamBook's TStreamBookStream asks it before
+  it asks the server; under FPC by itself).
 - `demos/EpubBuilder` - uBuilder (window, queue, Big Picture pad flow,
   benchmarks, link server), uCalibration (calibration on the clearest
   120 s of a reference text, diagnostics), uHistory (build history and
@@ -812,15 +814,38 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 
 ## Next, in this order
 
+0 t. A STREAMED BOOK OF SOUND SLOW TO START (PicoPanel's handoff 16,
+   2026-12-20 - the owner: "book streaming was REALLY slow to start", 78 s
+   from a panel; notes/picopanel.md's last section has the four answers).
+   ZIP 823 BUILT TWO OF THEM - SEEN 2026-12-20 15:03 (the Shield's log
+   and the Presto's of one opening; notes/picopanel.md's last section):
+   four blocks asked where eight were, none beside the sound, the
+   background held until the sound was heard. 824 compiles (the log's
+   0.0.824). WHAT IS LEFT IS THE INDEX: 18 of that opening's 24 s. ANSWER
+   1 WAS PUT RIGHT THERE: the reader asks for the sound itself when the
+   opening ends (AutoPlay), not at a press. SMALL, NOT MENDED: PrepQuiet
+   comes at ShowLibrary's end (a server's book begun in between); the
+   copy's first rate counts the part it went on from. THE OWNER'S TO SAY,
+   NOT BUILT: (a) THE SOUND'S
+   INDEX KEPT ON THE DEVICE (16 MB before the first sound, every time) -
+   only with the reader's own /slice between the player and the server
+   (TWebSliceServer, a web library's way already), two ways written
+   there, and PicoPanel's session has a word in it (what a panel sees of
+   the sound); (b) THE SOUND ASKED FOR WHEN THE BOOK'S PACKAGE IS KNOWN,
+   not at Play. NOT LOOKED AT: the 21 s of a first opening with nothing
+   asked (words, chapters, the index - the Shield's processor), and 11's
+   "the player took the index twice".
 0 s. PAIRING FROM THE READER (PicoPanel's handoff 12 - 14, 2026-12-19; the
    owner 17:38 "Should be able to pair", 18:18 "reader needs changing and
    some thought"). ZIP 821 BUILT IT - SEEN 2026-12-20 13:45 as far as the
    code's box (the Shield, the owner's screenshot); ZIP 822 has the code's
-   digits across (the owner 13:55), NOT COMPILED BY DELPHI, NOT RUN: its
-   section at the end has TO SEE. FIRST: PICOPANEL'S HANDOFF 15 - the
-   owner named it at 13:55 and it was not on GitHub (35a8fa3); read it,
-   take it over into notes/picopanel.md. NOT YET SEEN OF 821: a pairing
-   going through, a wrong code, Forget it, two of one name, an account.
+   digits across (the owner 13:55) - SEEN: it compiles (pushed as
+   delivered, 515b060) and, PicoPanel's handoff 15, the owner 14:21:
+   "pairing is good now". The handoff's 15 is in notes/picopanel.md (zip
+   823); ITS PROPOSAL - the box of a pairing asked from outside names the
+   panel by its nick - is BUILT IN ZIP 824 (LinkAskerShown: by the name
+   heard), not compiled. NOT YET SEEN OF 821: a wrong code, Forget it, two
+   of one name, an account.
    THEN, the owner's to say (ui-design 8, notes/picopanel.md): OK = Pair or
    OK = the next cell; a phone's number pad; the list's words (its title:
    DECIDED 2026-12-19 23:17, "Private library" stays); Forget it for a
@@ -1611,131 +1636,17 @@ the cover never made of a file's name): moved to archive/CLAUDE.027 in zip
 (Zip 818 - audiobooks written up (notes/ui-audio-only.md 8 - 10; zips 807
 - 816 out to the archive): moved to archive/CLAUDE.027 in zip 821.)
 
-## Zip 819 (on top of zip 815 - 818: it holds their files too): back in the library, nothing more is asked of the server
+(Zip 819 - a book left for the library stops asking its server (the copy,
+the player, the background's server reads): moved to archive/CLAUDE.027 in
+zip 823.)
 
-NO PACKAGE REBUILD. No .dproj. 819's own files: demos/EpubReader/src/uMain.pas,
-uStreamBook.pas, uPlayer.pas, uPlayerFFmpeg.pas, uPlayerAndroid.pas,
-uPlayerIOS.pas, uBookPrep.pas, uChapters.pas, notes/ui-design-2.md,
-notes/Link-protocol.md, notes/ui-audio-only.md, CLAUDE.md,
-demos/common/uVersion.pas.
-- THE OWNER 2026-12-19 14:55: "when streaming anything when you return to
-  library stop requesting data from the server/picoPanel etc".
-- WHAT WENT ON UNTIL NOW (read in the code): the sound only paused, its
-  connection open; the whole copy for the cache to its end; the background
-  reading the next books of the server.
-- uMain LeaveStream (CloseOpenBook, OpenBook): TReaderPlayer.LetStreamGo,
-  StreamCacheStop, the copy not yet begun forgotten. PrepQuiet when the
-  library comes up: TBookPrep.Drop, StreamBackgroundStop (the block under
-  way ends it), PrepNames without a server's books; HideLibrary ends it.
-- The cache: a stopped copy goes on from where it was - an audiobook's too;
-  one unfinished copy kept at a time (DropOtherParts).
-- NOT STOPPED, on purpose: Download, a book BookManager sends, the server's
-  list, new books' titles and covers.
-- SEEN HERE: both tools as for 812. NOT COMPILED BY DELPHI. Under FPC with
-  real FFmpeg and a server that counts: paused, 1 connection open; let go,
-  none and no byte more, the window not held, also before the server had
-  answered. Android's player with its stand-in. The cache's stop and the
-  background's: READ ONLY, not run by anything.
-- TO SEE: the log on going back: "sound: the streamed sound let go", "cache:
-  ... stopped at N of M MB", then no "stream:" lines for that book; the
-  PicoPanel's screen quiet; the book opened again and its copy going on.
+(Zip 820 - Forget everything (uForget), a debug option: moved to
+archive/CLAUDE.027 in zip 823.)
 
-## Zip 820 (on top of zip 819): Forget everything, a debug option
-
-NO PACKAGE REBUILD. EpubReader.dproj IS IN IT (one unit added). Files:
-demos/EpubReader/src/uForget.pas (new), uMain.pas, uReaderMenu.pas
-(generated), EpubReader.dpr, EpubReader.dproj, README.md,
-tools/gen_reader_menu.py, notes/reader-menu.md, notes/reader-menu.json,
-notes/ui-design-3.md, CLAUDE.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-19 17:07: "Add a debug option that forgets everything -
-  clear all pairings, any cache, books downloaded etc". ui-design-3.md 6 has
-  what goes and what stays.
-- Menu revision 35: FORGET, Settings' last row, "debug" and "library".
-- uForget: ForgetWrite (the list, EpubReader.forget beside the settings;
-  without its last line it counts for nothing), ForgetNow in FormCreate
-  before LoadSettings. In the folder shared with EpubBuilder and BookManager
-  only files named by an MD5, as the reader names them, and EpubReader.json.
-- A NEW FILE THE READER KEEPS ANYWHERE ELSE must be added to ForgetNow.
-- SEEN HERE: both tools (project_check: only FastMM5). uForget under FPC on a
-  made-up folder: the reader's files gone; BookManager.ini, EpubBuilder.ini,
-  the logs, a book not listed and a .docx put in the list left; one in use
-  logged; a list cut off forgets nothing. uMain's part READ ONLY. NOT
-  COMPILED BY DELPHI.
-- TO SEE: the box on the Shield and on a phone (its answers on the screen);
-  the next start: dark, Public, no pairing; the log's "forget:" lines.
-
-## Zip 821 (on top of zip 820): a library paired from the reader by the code the library shows; Forget it
-
-NO PACKAGE REBUILD. EpubReader.dproj IS IN IT (one unit added: one
-DCCReference line on the file as pushed 22:49 - Android64 as it came).
-Files: demos/EpubReader/src/uReaderPair.pas (new), uMain.pas,
-uReaderLink.pas, EpubReader.dpr, EpubReader.dproj, README.md,
-notes/Link-protocol.md, notes/ui-design-3.md, notes/ui-design-4.md,
-notes/picopanel.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
-demos/common/uVersion.pas.
-- THE OWNER 2026-12-19 22:47, with PicoPanel's notes/handoff-epubunum.md:
-  "pairing issue that needs solutions". Its 13 (17:38: "I removed
-  everything on link so I could only pair with panel" - "Should be able to
-  pair"), 12 ("So which one is Presto?") and 14's proposal (18:21 "Yeah";
-  "people may not want to use link site anyway - probably a premium
-  option"). Its sections 10 - 14 are in notes/picopanel.md now, with what
-  this zip did of them and what it left.
-- WHY HE COULD NOT PAIR, read in 820's uMain: with no pairing StartPairing
-  went to the link site's box; in an account that box had Close and
-  nothing else; the reader could only BE ASKED to pair (6), and its link
-  ran only once StartLink was reached. It had no 6a.
-- NOW: StartPairing = StartLink, always. ShowLinkPanel's list has the
-  site as a row (LINK_ROW_SITE, not in an account); a row not paired ->
-  LinkManagerChosen -> LinkCodeAsk (POST /pair, client = the reader's
-  name, id = its id) -> the code's box, six LINK_ROW_DIGIT rows (left /
-  right: PadMenuStep; a tap or OK: PadMenuChoose; typed: KeyDownDo, before
-  the menu's keys) -> LinkCodeSend (/pair/confirm) -> LinkCodeAnswered:
-  PairTokenAdd, TReaderLink.SetTokens, LinkPairedHere. In an account the
-  ticket first (rpsTicket); TicketPaired goes on to the code by itself. A
-  row paired and away: FAwayId's box, LinkForget (PairLinesForget,
-  RemoveBooksFolder). Two of one name: PairRowNames.
-- THREE THINGS FOUND ON THE WAY, mended: (1) the link's server kept the
-  tokens of its start - a pairing by ticket made while the panel was open
-  was not known to it, and a pairing BookManager then asked for wrote the
-  settings' tokens over without it (TReaderLink.SetTokens); (2) the link
-  site's panel opened from the link panel and cancelled gave up the
-  library Select library had asked for (SiteCancel); (3) paired by ticket
-  with the site's panel opened from the link panel, the link went on
-  running with no panel (TicketPaired: StopLink).
-- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2:
-  uReaderPair by itself (digits, names, the settings' lines - 21 checks);
-  uMain's OWN TEXT of StartPairing, ShowLinkPanel, LinkManagerChosen,
-  LinkCodeAsked, LinkCodeAnswered, LinkDigitStep, LinkDigitTyped,
-  LinkBoxBack, LinkForget, LinkManagerState, TicketPaired, the chooser's
-  link rows, the menu's step and Back, the typed digit - compiled with a
-  stand-in menu, link and finder, and run through the handoff's cases (a
-  panel alone; a wrong code; a refusal; Back mid-way; two Prestos, one
-  forgotten; an account and a panel that takes no tickets): 111 checks.
-  NOT COMPILED BY DELPHI. NOT BY ANYTHING: the two threads' bodies
-  (LinkCodeAsk's and LinkCodeSend's - FPC 3.2.2 has no anonymous methods;
-  written as PairByTicket's), SiteCancel's change, uReaderLink's four
-  lines, KeyDownDo and PadMenuStep around their new lines, and that the
-  panel no longer closes by itself while a library's box is open
-  (LinkCloseWhenUp, LinkAutoClose - a paired one coming back would have
-  closed it under a code half set).
-- READ, NOT RUN: that BookManager (uLink), bookmanagerd (fpcBookManager
-  1ec56fc) and a PicoPanel (link.c) take client=NAME&id=ID on /pair and
-  answer "wrong code" in those words.
-- NOT KNOWN UNTIL IT RUNS: whether six rows, the text and the title fit
-  the Shield's screen and a phone's without scrolling; what a remote's
-  number keys send (KeyChar or vkNumpad0 - 9 are taken); how the box looks
-  made again every few seconds by the finder (the list always was); a
-  PicoPanel's screen while it waits; RemoveBooksFolder's ShowLibrary
-  behind the panel (Forget it - the panel is shown again over it).
-- TO SEE: the Shield after Forget everything, no account, a PicoPanel
-  alone: Select library > BookManager -> Private library with the panel
-  "not paired" and "Sign in to pair them all"; its row -> the code on the
-  PANEL -> six digits -> Pair -> its books. The log's "pair:" lines (never
-  the code or the token), and no "link site:" line before Sign in is
-  chosen. Then a wrong digit; Back mid-way; an old pairing's row -> Forget
-  it; two of one name; in an account, a panel -> its code by itself.
-- CLAUDE.md: zips 817 - 818 out to archive/CLAUDE.027 (it is 108 KB with
-  this section; "Next" is still half of it).
+(Zip 821 - a library paired from the reader by the code the library shows
+(Link-protocol 6a; uReaderPair), the libraries' list always, the link site
+a row of it, Forget it, two of one name: moved to archive/CLAUDE.027 in
+zip 823. SEEN since, with 822: "pairing is good now".)
 
 ## Zip 822 (on top of zip 821): the pairing code's six digits across
 
@@ -1785,4 +1696,91 @@ notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
   wrong code: the note in the text's place, the digits kept. A keyboard
   (desktop): digits typed, Backspace. A phone: a finger on a cell.
 
-Last number used: 822
+## Zip 823 (on top of zip 822): a streamed book's blocks kept for every opening; the background waits for the sound
+
+NO PACKAGE REBUILD. EpubReader.dproj IS IN IT (one unit added: one
+DCCReference line on the file as pushed 14:14). Files:
+demos/EpubReader/src/uStreamBlocks.pas (new), uStreamBook.pas, uMain.pas,
+EpubReader.dpr, EpubReader.dproj, README.md, notes/Link-protocol.md,
+notes/picopanel.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- THE OWNER 2026-12-20 14:35: "PicoPanel - Section 16 of the hand-off has
+  the timeline and four questions: why the sound is asked for so late, why
+  the same blocks are fetched three or four times, why another book is
+  read while the player waits, and whether the index can be kept on the
+  device between plays." Its 15 and 16 are in notes/picopanel.md, the four
+  answers under them. 822 SEEN meanwhile: pushed as delivered, "pairing is
+  good now" (14:21).
+- THE BLOCKS (question 2): TStreamBookStream kept its last 32 blocks PER
+  STREAM, and a book is opened by OpenBook twice (CreateHeader, then the
+  whole), by each view's page loader (Epub.Book's own CreateHeader), by
+  FindBookSound, by the cover and the library's facts - each a stream.
+  uStreamBlocks: SharedBlockFind before Fetch, SharedBlockKeep after it,
+  by FShareKey (bm|<server's id>|<path>, or web|<address>) and the size;
+  64 blocks, 10 minutes. A copy's blocks are not kept there (a file). The
+  stream says what it cost when it is freed ("stream: ... N block(s) asked
+  of its server, M had from the blocks kept").
+- THE BACKGROUND (question 3): PrepSoundState, from SoundWatch and
+  SoundWatchEnd - while SoundAwaited (tmSound runs and the sound is
+  streamed) StreamBackgroundStop is on, the job under way of a server's
+  book is dropped, PrepNames leaves such books out; heard or given up:
+  off again (unless the library shows), Hold(PREP_QUIET_MS). HideLibrary
+  no longer turns the stop off under a sound that is waited for.
+- QUESTIONS 1 AND 4: answered in notes/picopanel.md, NOTHING BUILT - "Next"
+  0 t has what is the owner's to say.
+- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2:
+  uStreamBlocks by itself, four threads at it too (27 checks);
+  uStreamBook's OWN TEXT of TStreamBookStream.Block, Read and Seek, the
+  keys and the log line with a stand-in server - the handoff's sequence:
+  nine blocks asked where the panel saw twenty-one (17 checks); uMain's
+  own SoundAwaited, PrepSoundState and SoundWatchEnd with stand-ins (10
+  checks). NOT COMPILED BY DELPHI. Not by anything: the two constructors'
+  and the destructor's new lines in place, PrepNames' and HideLibrary's
+  one line each.
+- NOT KNOWN UNTIL IT RUNS: how much of the 78 s it takes off - the panel
+  will say (the blocks beside the sound should be gone, and Goblet of
+  Fire's until the sound plays); whether ten minutes and 64 blocks are
+  the right bounds; the sound's own 38 s are untouched.
+- TO SEE: the Shield, a book of a panel never opened there (or after
+  Forget everything): the panel's /log - each block of the book once; no
+  other book's blocks between Play and the sound. The reader's log: the
+  "stream:" lines (the second and later ones "0 block(s) asked"), "prep: a
+  streamed sound is waited for ..." at Play and "... heard, or given up"
+  after.
+- CLAUDE.md: zips 819 - 821 out to archive/CLAUDE.027 (61 KB: the next
+  move begins CLAUDE.028). It is 108 KB with this section.
+
+## Zip 824 (on top of zip 823): a BookManager that asks to pair is named by its nick
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/picopanel.md, notes/ui-design-3.md, CLAUDE.md,
+demos/common/uVersion.pas.
+- PicoPanel's handoff 15 (the owner 2026-12-20 13:44, of the Shield's box
+  "Pair with PicoPanel-08ea" for the panel its list calls ResTouch: "Note
+  the non-nick name"; its proposal, the reader's part).
+- LinkAskerShown(FReaderLink.CodeFor) in ShowLinkPanel's box of a code to
+  type THERE: the nick of the BookManager heard (FStreams.Finder.Peers)
+  under the call's NAME, else the name. By the name, not the id: the
+  link's OnPairCode gives the name and the code, and uLink (BookManager's
+  too) was left alone.
+- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2, uMain's
+  own text of LinkAskerShown and ShowLinkPanel with stand-ins: a panel not
+  heard, heard with a nick, heard with none, a BookManager on a computer -
+  with 821's and 822's cases again (130 checks). NOT COMPILED BY DELPHI.
+- TO SEE: the panel's "Pair" for the Shield (its /pair/1): the Shield's
+  box says "Pair with ResTouch - Type this code on ResTouch: ...".
+
+## Zip 825 (on top of zip 824): the notes only - zips 823 and 824 seen
+
+NO PACKAGE REBUILD. No .dproj. NO CODE (the version's number alone).
+Files: notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-20 15:06, the Shield's log (0.0.824) and the Presto's
+  (build 93) of one opening, and 15:10 "now so I can give them to
+  picopanel": what the two say together is notes/picopanel.md's last
+  section, for PicoPanel's session to read. 823 SEEN (four blocks where
+  eight were, none beside the sound, the background held until the sound
+  was heard); 824 compiles; answer 1 put right (the reader asks for the
+  sound itself when the opening ends); the index is 18 of that opening's
+  24 s; two small things of the reader's seen and NOT MENDED ("Next" 0 t).
+
+Last number used: 825

@@ -398,6 +398,7 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="src\uAudioScreen.pas"/>
         <DCCReference Include="src\uBookPrep.pas"/>
         <DCCReference Include="src\uStreamBook.pas"/>
+        <DCCReference Include="src\uStreamBlocks.pas"/>
         <DCCReference Include="src\uBookStore.pas"/>
         <DCCReference Include="src\uPlayerIOS.pas"/>
         <DCCReference Include="..\common\uLink.pas"/>

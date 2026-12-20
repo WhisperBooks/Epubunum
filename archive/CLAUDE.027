@@ -854,3 +854,129 @@ archive/CLAUDE.027, archive/INDEX.md, demos/common/uVersion.pas.
   (9); what is his to decide (10).
 - CLAUDE.md was 122 KB: zips 807 - 816 moved to archive/CLAUDE.027. It is
   still past 80 KB - "Next" alone is 47 KB.
+
+## Zip 819 (on top of zip 815 - 818: it holds their files too): back in the library, nothing more is asked of the server
+
+NO PACKAGE REBUILD. No .dproj. 819's own files: demos/EpubReader/src/uMain.pas,
+uStreamBook.pas, uPlayer.pas, uPlayerFFmpeg.pas, uPlayerAndroid.pas,
+uPlayerIOS.pas, uBookPrep.pas, uChapters.pas, notes/ui-design-2.md,
+notes/Link-protocol.md, notes/ui-audio-only.md, CLAUDE.md,
+demos/common/uVersion.pas.
+- THE OWNER 2026-12-19 14:55: "when streaming anything when you return to
+  library stop requesting data from the server/picoPanel etc".
+- WHAT WENT ON UNTIL NOW (read in the code): the sound only paused, its
+  connection open; the whole copy for the cache to its end; the background
+  reading the next books of the server.
+- uMain LeaveStream (CloseOpenBook, OpenBook): TReaderPlayer.LetStreamGo,
+  StreamCacheStop, the copy not yet begun forgotten. PrepQuiet when the
+  library comes up: TBookPrep.Drop, StreamBackgroundStop (the block under
+  way ends it), PrepNames without a server's books; HideLibrary ends it.
+- The cache: a stopped copy goes on from where it was - an audiobook's too;
+  one unfinished copy kept at a time (DropOtherParts).
+- NOT STOPPED, on purpose: Download, a book BookManager sends, the server's
+  list, new books' titles and covers.
+- SEEN HERE: both tools as for 812. NOT COMPILED BY DELPHI. Under FPC with
+  real FFmpeg and a server that counts: paused, 1 connection open; let go,
+  none and no byte more, the window not held, also before the server had
+  answered. Android's player with its stand-in. The cache's stop and the
+  background's: READ ONLY, not run by anything.
+- TO SEE: the log on going back: "sound: the streamed sound let go", "cache:
+  ... stopped at N of M MB", then no "stream:" lines for that book; the
+  PicoPanel's screen quiet; the book opened again and its copy going on.
+
+## Zip 820 (on top of zip 819): Forget everything, a debug option
+
+NO PACKAGE REBUILD. EpubReader.dproj IS IN IT (one unit added). Files:
+demos/EpubReader/src/uForget.pas (new), uMain.pas, uReaderMenu.pas
+(generated), EpubReader.dpr, EpubReader.dproj, README.md,
+tools/gen_reader_menu.py, notes/reader-menu.md, notes/reader-menu.json,
+notes/ui-design-3.md, CLAUDE.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-19 17:07: "Add a debug option that forgets everything -
+  clear all pairings, any cache, books downloaded etc". ui-design-3.md 6 has
+  what goes and what stays.
+- Menu revision 35: FORGET, Settings' last row, "debug" and "library".
+- uForget: ForgetWrite (the list, EpubReader.forget beside the settings;
+  without its last line it counts for nothing), ForgetNow in FormCreate
+  before LoadSettings. In the folder shared with EpubBuilder and BookManager
+  only files named by an MD5, as the reader names them, and EpubReader.json.
+- A NEW FILE THE READER KEEPS ANYWHERE ELSE must be added to ForgetNow.
+- SEEN HERE: both tools (project_check: only FastMM5). uForget under FPC on a
+  made-up folder: the reader's files gone; BookManager.ini, EpubBuilder.ini,
+  the logs, a book not listed and a .docx put in the list left; one in use
+  logged; a list cut off forgets nothing. uMain's part READ ONLY. NOT
+  COMPILED BY DELPHI.
+- TO SEE: the box on the Shield and on a phone (its answers on the screen);
+  the next start: dark, Public, no pairing; the log's "forget:" lines.
+
+## Zip 821 (on top of zip 820): a library paired from the reader by the code the library shows; Forget it
+
+NO PACKAGE REBUILD. EpubReader.dproj IS IN IT (one unit added: one
+DCCReference line on the file as pushed 22:49 - Android64 as it came).
+Files: demos/EpubReader/src/uReaderPair.pas (new), uMain.pas,
+uReaderLink.pas, EpubReader.dpr, EpubReader.dproj, README.md,
+notes/Link-protocol.md, notes/ui-design-3.md, notes/ui-design-4.md,
+notes/picopanel.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- THE OWNER 2026-12-19 22:47, with PicoPanel's notes/handoff-epubunum.md:
+  "pairing issue that needs solutions". Its 13 (17:38: "I removed
+  everything on link so I could only pair with panel" - "Should be able to
+  pair"), 12 ("So which one is Presto?") and 14's proposal (18:21 "Yeah";
+  "people may not want to use link site anyway - probably a premium
+  option"). Its sections 10 - 14 are in notes/picopanel.md now, with what
+  this zip did of them and what it left.
+- WHY HE COULD NOT PAIR, read in 820's uMain: with no pairing StartPairing
+  went to the link site's box; in an account that box had Close and
+  nothing else; the reader could only BE ASKED to pair (6), and its link
+  ran only once StartLink was reached. It had no 6a.
+- NOW: StartPairing = StartLink, always. ShowLinkPanel's list has the
+  site as a row (LINK_ROW_SITE, not in an account); a row not paired ->
+  LinkManagerChosen -> LinkCodeAsk (POST /pair, client = the reader's
+  name, id = its id) -> the code's box, six LINK_ROW_DIGIT rows (left /
+  right: PadMenuStep; a tap or OK: PadMenuChoose; typed: KeyDownDo, before
+  the menu's keys) -> LinkCodeSend (/pair/confirm) -> LinkCodeAnswered:
+  PairTokenAdd, TReaderLink.SetTokens, LinkPairedHere. In an account the
+  ticket first (rpsTicket); TicketPaired goes on to the code by itself. A
+  row paired and away: FAwayId's box, LinkForget (PairLinesForget,
+  RemoveBooksFolder). Two of one name: PairRowNames.
+- THREE THINGS FOUND ON THE WAY, mended: (1) the link's server kept the
+  tokens of its start - a pairing by ticket made while the panel was open
+  was not known to it, and a pairing BookManager then asked for wrote the
+  settings' tokens over without it (TReaderLink.SetTokens); (2) the link
+  site's panel opened from the link panel and cancelled gave up the
+  library Select library had asked for (SiteCancel); (3) paired by ticket
+  with the site's panel opened from the link panel, the link went on
+  running with no panel (TicketPaired: StopLink).
+- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2:
+  uReaderPair by itself (digits, names, the settings' lines - 21 checks);
+  uMain's OWN TEXT of StartPairing, ShowLinkPanel, LinkManagerChosen,
+  LinkCodeAsked, LinkCodeAnswered, LinkDigitStep, LinkDigitTyped,
+  LinkBoxBack, LinkForget, LinkManagerState, TicketPaired, the chooser's
+  link rows, the menu's step and Back, the typed digit - compiled with a
+  stand-in menu, link and finder, and run through the handoff's cases (a
+  panel alone; a wrong code; a refusal; Back mid-way; two Prestos, one
+  forgotten; an account and a panel that takes no tickets): 111 checks.
+  NOT COMPILED BY DELPHI. NOT BY ANYTHING: the two threads' bodies
+  (LinkCodeAsk's and LinkCodeSend's - FPC 3.2.2 has no anonymous methods;
+  written as PairByTicket's), SiteCancel's change, uReaderLink's four
+  lines, KeyDownDo and PadMenuStep around their new lines, and that the
+  panel no longer closes by itself while a library's box is open
+  (LinkCloseWhenUp, LinkAutoClose - a paired one coming back would have
+  closed it under a code half set).
+- READ, NOT RUN: that BookManager (uLink), bookmanagerd (fpcBookManager
+  1ec56fc) and a PicoPanel (link.c) take client=NAME&id=ID on /pair and
+  answer "wrong code" in those words.
+- NOT KNOWN UNTIL IT RUNS: whether six rows, the text and the title fit
+  the Shield's screen and a phone's without scrolling; what a remote's
+  number keys send (KeyChar or vkNumpad0 - 9 are taken); how the box looks
+  made again every few seconds by the finder (the list always was); a
+  PicoPanel's screen while it waits; RemoveBooksFolder's ShowLibrary
+  behind the panel (Forget it - the panel is shown again over it).
+- TO SEE: the Shield after Forget everything, no account, a PicoPanel
+  alone: Select library > BookManager -> Private library with the panel
+  "not paired" and "Sign in to pair them all"; its row -> the code on the
+  PANEL -> six digits -> Pair -> its books. The log's "pair:" lines (never
+  the code or the token), and no "link site:" line before Sign in is
+  chosen. Then a wrong digit; Back mid-way; an old pairing's row -> Forget
+  it; two of one name; in an account, a panel -> its code by itself.
+- CLAUDE.md: zips 817 - 818 out to archive/CLAUDE.027 (it is 108 KB with
+  this section; "Next" is still half of it).

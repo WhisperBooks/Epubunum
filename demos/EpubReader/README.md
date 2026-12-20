@@ -1238,6 +1238,15 @@ back until the two are paired again.
   (`/book?path&offset&length`, the newest 32 kept) through Epub.Zip's
   EpubStreamOpener (`src/uStreamBook.pas`), so the library, the index,
   the chapters and the background preparation work as for any book.
+  One book is opened many times - for the page shown first, whole, for a
+  page's pictures, for where its sound begins - and since 0.0.823 a block
+  one opening fetched is not fetched again by the next
+  (`src/uStreamBlocks.pas`: the newest 64 blocks of all the streamed
+  books, ten minutes at most; the log's "stream: ... N block(s) asked of
+  its server, M had from the blocks kept"). While a streamed sound is
+  asked for and not heard yet the background preparation reads no other
+  book from a server (0.0.823: it began the next book 15 s after an
+  opening, beside a player still waiting for its sound).
 - Its audio is played by Android's player straight from BookManager
   (`/slice`, which answers the player's byte ranges) - the manifest
   allows plain http for that (`usesCleartextTraffic`: Android 9 on
