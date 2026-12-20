@@ -91,6 +91,8 @@ uses
   uReaderStreams in 'src\uReaderStreams.pas',
   // Get books from BookManager: the link's server and state (zip 430, stage 3b)
   uReaderLink in 'src\uReaderLink.pas',
+  // pairing with a library by the code it shows, and forgetting one (zip 821)
+  uReaderPair in 'src\uReaderPair.pas',
   // the lock screen and Control Centre (iOS; zip 439)
   uNowPlaying in 'src\uNowPlaying.pas',
   // the desktop's Differences window (zip 552)

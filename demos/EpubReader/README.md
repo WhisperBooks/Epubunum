@@ -931,6 +931,23 @@ shown: the link panel opens, naming the BookManagers heard and where the
 pairing is asked from (BookManager's Reader tab; a server with no
 window: its admin program's Devices tab), and BookManager becomes the
 library shown once one is paired - Cancel leaves the library as it was.
+Since 0.0.821 that panel (**Private library**) is where a library is
+paired FROM THE READER, with no account and no internet: choose a row
+that says "not paired" and the library - BookManager in its window, a
+server in its admin program, a PicoPanel on its screen - shows a code of
+6 digits; set it on the reader - six cells across (0.0.822; 0.0.821 had
+a row for each): Left / Right go to a cell, Up / Down change its number,
+a keyboard types it, a finger on a cell's upper or lower half takes its
+number up or down - and choose **Pair** (OK: it is the row selected).
+Pairing asked from BookManager's end, the
+code then shown by the reader, works as before. **Sign in to pair them
+all** (the link site: one code pairs every BookManager of an account) is
+a row of the same list - nothing is sent to the site until it is chosen
+(0.0.638 - 0.0.820 opened the site's box first when nothing was paired).
+A row "paired - not on the network", chosen, offers **Look again** and
+**Forget it** - the pairing ends and its books leave the library; two
+libraries of one name are told apart by the end of their ids ("Presto
+(f204)").
 Since 0.0.561 (every reader) a library's view is ALL its books: a book
 BookManager or a web library lists that this device has a copy of is
 shown there too, labelled "Downloaded" and read from the copy (until
@@ -1318,6 +1335,14 @@ Stage 3b (zip 430):
   code, the book coming, the books received); the panel itself stays the
   form's. One object for the form's life: Stop frees the server, a late
   event finds nothing to do.
+- `src/uReaderPair.pas` (zip 821) - pairing begun on the reader, its plain
+  routines: the six digits of the code a library shows (a step, the
+  code, where their cells are across an area - for drawing them and for a
+  finger on them, zip 822), two libraries of one name told apart, and a pairing's
+  lines in the settings added (PairTokenAdd) or forgotten
+  (PairLinesForget). No window, no network: the box, the cells' drawing
+  (CodeBoxPaint, in the pad menu's picture area) and the calls
+  (LinkCodeAsk, LinkCodeSend, LinkForget) are the form's.
 
 Not a stage of the split (zip 439):
 

@@ -140,6 +140,15 @@ type
     procedure Refuse;
     { The server runs (Start worked, not stopped). }
     function Running: Boolean;
+    { The BookManagers paired as the form keeps them now (zip 821): a
+      pairing the READER made while the link runs - by the code a library
+      shows, by a ticket of the link site - or one forgotten. The server
+      held the tokens of its Start; without this it did not take that
+      BookManager's calls, and the next pairing asked of it gave the form
+      its own list back, without that token. Nothing when it does not run
+      (the next Start is given the tokens).
+      @param(ATokens  token=id a line) }
+    procedure SetTokens(const ATokens: string);
     { What the panel says now. }
     property Status: string read FStatus write FStatus;
     { The pairing code shown ('' = none). }
@@ -205,6 +214,12 @@ end;
 function TReaderLink.Running: Boolean;
 begin
   Result := FServer <> nil;
+end;
+
+procedure TReaderLink.SetTokens(const ATokens: string);
+begin
+  if FServer <> nil then
+    FServer.SetTokens(ATokens);
 end;
 
 function TReaderLink.Start(const AName, AId, ABooksFolder, ATokens, ADeviceWord: string; AStreamFinder: TLinkFinder;

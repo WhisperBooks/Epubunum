@@ -4,15 +4,22 @@ PicoPanel (WhisperBooks/PicoPanel) is a small board (RP2350) with a card
 of books and link 2's server in its firmware: to a reader it is one more
 BookManager ("PicoPanel-f204"). Its session cannot change this
 repository; what it saw of the Delphi reader is here, taken over in zip
-809 from its notes/handoff-epubunum.md with the same section numbers.
+809 from its notes/handoff-epubunum.md with the same section numbers
+(sections 0 - 9), and in zip 821 its sections 10 - 14 as they stood on
+2026-12-19 22:47 (PicoPanel at c. its build 77).
 NOTHING HERE IS DECIDED OR BUILT but what its State says (zip 810: 9's 1
-and 2). "SEEN" is from the logs or the owner;
-"to look at there" means here, in epubunum.
+and 2; zip 821: 12, 13 and the reader's part of 14). "SEEN" is from the
+logs or the owner; "to look at there" means here, in epubunum.
 
 ## What is open, the worst first
 
 | Section | What | State |
 |---|---|---|
+| 13 | A house with a PicoPanel alone cannot pair the reader: with nothing paired the link site's box was the only way on | Read in the code and seen by the owner. BUILT IN ZIP 821 (the libraries' list always; a library heard is paired by the code IT shows, Link-protocol 6a), not compiled, not run |
+| 12 | Nothing forgets a pairing; two rows of one name; "pairing through your account" said of a panel that takes no tickets | Seen. BUILT IN ZIP 821 (Forget it on a row not on the network; the id's end after a name two have; a library whose /info says no tickets is "not paired"), not run |
+| 14 | Pairing thought through again: one screen of libraries, the code always the library's, the link site an extra | A PROPOSAL with the owner's "Yeah" to its direction. THE READER'S PART BUILT IN ZIP 821; what is left is under 14 below |
+| 11 | An audiobook's facts read three times, its index taken twice (21 s to the sound) | Seen in the ResTouch's log. Open |
+| 10 | The player kept open after a book is closed; 28.5 s to the first sound of a 29-hour .m4b | 10.4 DONE (zip 819, seen). 10.2 likely the same mend; 10.3 open |
 | 9 | Android: a streamed book's sound is opened in the window's thread - the reader freezes on a slow network and Android closes it | PROVED by Android's own record, 2026-12-19. BUILT IN ZIPS 810 - 811, not run yet (seen again 11:14 on 0.0.809, without them) |
 | 9 | The cache's copy starts 10 s after the sound is ASKED for, not after it plays | Read in the code and seen. BUILT IN ZIP 810 (10 s after it is heard), not run yet |
 | 9 | Another book's copy is dropped before the new one is in | Seen. Open |
@@ -298,3 +305,231 @@ TO DO THERE (1 AND 2 BUILT IN ZIP 810 - CLAUDE.md's section; 3 open):
    side - and one second after Android's dump of all threads. LIKELY, NOT
    PROVED: the dump's signals broke the select, and Indy took that for a
    timeout. If so it is a result of the freeze, not a cause.
+
+## 10. With 9 mended: a book closed and opened again at once (2026-12-19 11:42)
+
+SEEN, the SHIELD's 0.0.812 ("Opening the sound" shown, the window alive - 9.1
+is done) and PicoPanel's build 69 in a poor place: Order of the Phoenix played
+(ready after 28.5 s), stopped after 4 s, the library, the same book opened:
+"Not opened ... BookManager did not give the book's bytes at 5767168: HTTP/1.1
+503 Service Unavailable". (812's source was not on GitHub; what follows is from
+the two logs.)
+
+1. THE READER'S OWN COPY HELD THE SERVER: StreamCacheBook's fetch of the whole
+   book went on after the book was closed, and began again at 34228476 just as
+   the reader opened the book - the panel had one stream, the copy's. PICOPANEL
+   MENDS ITS SIDE in its delivery 70: a block is sent beside a copy. An older
+   panel refuses still: a 503 to a block asked again a few times over some
+   seconds, the copy stopped meanwhile, would open the book there too (2, the
+   same).
+2. THE PLAYER LOOKS TO BE KEPT OPEN after the book is closed (LIKELY, NOT
+   PROVED): the panel never saw the sound let go of - no "over" line in 13
+   minutes -, and the copy was held back for a player that still took its sound
+   for some 40 s after the stop. If so: reset or release it when a book is
+   closed; on a slow network the next book opens slower for a sound nobody
+   hears.
+3. 28.5 s TO THE FIRST SOUND: 5.2 MB had gone to the player after 15 s and it
+   was not ready. Likely the .m4b's index (one file of 29 hours, its "moov" at
+   the end), which the player must have whole. Beside it the reader asked four
+   blocks of 512 KB, at twice the sound's share until PicoPanel's 70.
+
+4. THE COPY GOES ON AFTER THE BOOK IS CLOSED: seen again 14:50, 105 of 568 MB of
+   a book left for the library. The owner 14:56: "Getting reader to stop after
+   you return to library" - in that session. DONE, seen 15:12 and 15:18: the copy
+   and the player both gone with the return.
+
+## 11. Audiobooks from a panel: ui-audio-only.md's slice 3 (2026-12-19 14:29)
+
+The owner put an .m4b on a panel's card and asked why it was not listed. SINCE
+PICOPANEL'S 73 - 74 IT IS: every .m4b, .m4a and .mp3, beside the .epub files.
+bookmanagerd lists .epub alone still. What was read in 0.0.815: such a book
+comes into the library; opened, OpenAudioBook hands its bookmanager:// name to
+TAudioBook.Create, which looks for a file on this device: "the file is not
+there" (uAudioBook.pas) - not seen yet, read.
+
+WHAT THE PANEL GIVES, all of it the link's calls as they are:
+- /books: an entry like any other - "path" from the card's top ("/Dune/Dune
+  01.mp3"), "name", "size", "modified", "folder" always "Books". NO KIND: the
+  name's end says it.
+- /book?offset=&length=: blocks of it, for its facts. Seen for an .epub of the
+  same size: 512 KB in 0.4 - 1 s at a fair signal, 2 - 3 at a poor one - so
+  only the parts needed, not the whole index (29 hours' is some 12 MB).
+- /slice?offset=0&length=<its size>: the sound, by Range, 12b's signed address;
+  without type= the answer is audio/mp4 or audio/mpeg.
+- A FOLDER OF .mp3 FILES is one entry a file; the paths say which lie together.
+- cover.jpg / folder.jpg beside it: NOT to be had - no call gives a file that is
+  no book. If wanted, the link says how first.
+
+TO DO THERE, as it looks from here: TAudioBook over a stream (its readers take a
+TStream already; only its opening is a file's), in the thread it has; the player
+given the /slice address whole; one name for a folder of .mp3 files (its section
+9's fault too); covers not looked for as in an .epub - read in the code, not
+seen: nothing keeps the cover maker from a streamed .m4b; Link-protocol.md 5:
+"404 unless the path is an .epub" and what /books lists; bookmanagerd the same.
+Readers that do not know them (webOS, Vega) are given them by a panel already.
+
+SEEN SINCE (2026-12-19 15:10 - 15:21): the owner's reader opens an .m4b from
+both panels and plays it. Two things in the ResTouch's log, not the Presto's
+(another device):
+- ITS FACTS WERE READ THREE TIMES (15:10:09, :11, :15): the same four blocks,
+  1.6 MB, each time - 8 s from the first to the sound's asking.
+- THE PLAYER TOOK THE INDEX TWICE as it looks: "asked from 505.3" at 15:10:17
+  and again 15:10:27, 12.1 MB taken for an index of 6.0. 21 s to the sound where
+  once would be some 10. Is it opened twice (asked again while it prepares)?
+
+## 12. A panel that was reset: two of one name (2026-12-19 17:02)
+
+THE OWNER, with the SHIELD's "Private library" (0.0.819): "So which one is
+Presto?" After /factory-reset (PicoPanel 77) a panel is a new BookManager: a new
+id, its nick given again. The list had "Presto - not paired" (heard: the new
+one), "Presto - paired - not on the network" (the old id), and two "PicoPanel -
+paired - not on the network" (ids from before its build 56).
+- NOTHING THERE FORGETS A PAIRING, as read in 815's uMain.pas: choosing a paired
+  row asks again whether it is heard; "Take it off" (Books folders) removes the
+  books, not the token. Wanted: "Forget it" on a row not heard.
+- TWO ROWS OF ONE NAME: something to tell them by - "(old)", when one is heard
+  and the other is not, or the end of its id.
+- "pairing through your account" is said of a panel that takes no tickets, whose
+  own answer says so: it never will. Better its other way: the code.
+
+## 13. A HOUSE WITH A PANEL ALONE CANNOT PAIR THE READER (2026-12-19 17:36)
+
+THE OWNER, after "forget everything" (0.0.820) and with every installation taken
+off the link site ON PURPOSE (17:38): "I removed everything on link so I could
+only pair with panel" - "Should be able to pair". He could not. It is the first
+thing the buyer of a panel will do.
+
+WHY, read in 5e1086a's uMain.pas: with nothing paired StartPairing goes to the
+link site's box alone. Not in an account: a code for a site the panel is not on.
+In an account: Close, nothing else. The 6-digit way (SITE_ROW_SIX, StartLink) is
+offered only when the site cannot be reached or its code has run out. Until
+StartLink the reader's link does not run, so a panel cannot ask it either
+(its /readers does not list it).
+
+WANTED, in this order:
+1. A BOOKMANAGER HEARD THAT TAKES NO TICKETS ("ticket" false in its /info) is
+   listed at once by its nick, whatever the link site says, and pairs by 6a, as
+   webOS and Vega do it: the reader asks (POST /pair), the code is on the PANEL'S
+   screen, typed on the reader (POST /pair/confirm). PicoPanel has it since 60.
+   No PC, no account, no internet.
+2. Until then: "Pair with a code instead" (SITE_ROW_SIX as it is) in the box
+   whenever a BookManager heard is refused or takes no tickets.
+The link site first is right where BookManagers are in an account; for a panel
+it is the wrong door.
+Small: the note names the last one refused only, and ends in two full stops.
+
+## 14. Pairing thought through again - a proposal (2026-12-19 18:18)
+
+THE OWNER, the pi5 paired at last: "that worked but was a bit weird ... reader
+needs changing and some thought". A PROPOSAL; its direction - the library shows
+the code, it is typed on the reader - had his "Yeah" (18:21), and: "people may not
+want to use link site anyway - probably a premium option".
+SO, IF IT IS ONE: all of this has to work with no account, and the reader asks the
+site nothing until "Sign in" is chosen (0.0.820 registered itself there as soon as
+the box was opened: its log, 17:31:43). fpcBookManager's panel shows "Link site -
+join" first while it is in no account: that goes to the end of its list too.
+
+WHAT WAS WEIRD: the method came before the library (a box about the link site,
+then which one); the boxes say what to do on another machine and offer Back; the
+code's direction depends on who began; with nothing paired and in an account
+there was no way on (13); old pairings cannot be taken away (12).
+
+ONE SCREEN, "Libraries": every BookManager heard and every one paired, by nick.
+| It is | Its row says | Chosen |
+|---|---|---|
+| paired, heard | its books | opens it |
+| heard, same account | "pairing..." | nothing to do: the ticket |
+| heard, anything else | "not paired" | pairs, below |
+| paired, not heard | "away" | Look again / Forget it |
+Under them: "Sign in to pair them all" (the link site) - an extra, never a gate.
+Nothing heard: what to look at (is it on; the same network).
+
+PAIRING IS ALWAYS THE SAME: choose the library on the reader, type there the code
+THE LIBRARY SHOWS (Link-protocol 6a, the reader asks). Shown by a PicoPanel and by
+fpcBookManager's panel on their screens, by BookManager in its window, by a server
+with no screen in its admin program - which the reader says. A ticket refused, or
+not taken, goes on to this by itself: no error first.
+6, the code shown by the reader, stays for who begins at the other end.
+
+TO BE CHECKED THERE: that each BookManager answers 6a and shows its code; one
+with the code turned off ("--code-pairing off") is to say so on its row; six
+digits by a TV's remote, as webOS has it.
+
+## What zip 821 built of 12 - 14, and what it left
+
+Written in epubunum's session (2026-12-19, late evening, on 4df68b1 = 0.0.820), NOT COMPILED BY DELPHI,
+NOT RUN on a device. The words are ui-design 5's last entry; the calls
+Link-protocol 6a.
+
+- 13.1 and 14's "PAIRING IS ALWAYS THE SAME": DONE AS ASKED. Select library
+  > BookManager opens the libraries' list whatever is paired and whatever
+  the link site says; a library heard and not paired is paired from its
+  row: the reader POSTs /pair (client = its name, id = its id, as
+  BookManager asks a reader and as webOS asks), the code is on the
+  library's screen, its six digits are set on the reader - in 821 a row a
+  digit, since 822 six cells across (below) - and Pair sends
+  /pair/confirm. No PC, no account, no internet. 13.2 is not needed then.
+- 14's "the reader asks the site nothing until Sign in is chosen": DONE.
+  "Sign in to pair them all" is the list's row before Done, shown while
+  the reader is in no account; nothing registers before it is chosen.
+- 14's "a ticket refused, or not taken, goes on to this by itself": DONE
+  for a library chosen in the list (its box waits for the ticket, then
+  asks for the code); the tickets tried by themselves in the background
+  go on as before and say nothing.
+- 12 "Forget it" on a row not heard: DONE - its box has Look again, Forget
+  it, Back. Forgetting takes the token(s), the name, the last address and
+  the link site's line out of the settings and the library's books folder
+  off the library. What the PANEL keeps of this reader stays: its to end.
+- 12 two rows of one name: the end of the id after the name of each
+  ("Presto (f204)", as a PicoPanel's own name ends) - not "(old)".
+- 12 "pairing through your account" of a panel that takes no tickets: its
+  row says "not paired" once its /info has said so (the first ticket try
+  of the run finds it out).
+- 13's "Small: the note names the last one refused only, and ends in two
+  full stops": NOT LOOKED AT - the note is the link site's panel's
+  (FTicketNote), which the list no longer leads to.
+
+LEFT OF 14, for the owner to say or for another zip:
+- THE TABLE'S WORDS: the rows keep 675's ("paired - 27 books", "paired -
+  not on the network", "not paired"); 14 has "its books", "away", and a
+  paired row chosen "opens it" - here it is asked again, as before.
+- "heard, same account - pairing... - nothing to do": the row says "not
+  paired - pairing through your account"; chosen, its box tries the ticket
+  and offers the code.
+- THE TITLE STAYS "Private library" (675), not 14's "Libraries": DECIDED,
+  the owner 2026-12-19 23:17.
+- "one with the code turned off (--code-pairing off) is to say so on its
+  row": the reader learns it only when it asks - the box then gives the
+  server's own words (bookmanagerd's 403: "has no screen and pairs through
+  link.epubunum.com only") and the other end's way. /info saying it would
+  let the row say it: not in the protocol.
+- "six digits by a TV's remote, as webOS has it": 821 had six rows, one a
+  digit; 822 six cells across (below). webOS's own box was not read in
+  these sessions.
+- EACH BOOKMANAGER ANSWERS 6a AND SHOWS ITS CODE - READ IN THE CODE of
+  all three (client=NAME&id=ID taken, the same refusals' words), TO BE
+  SEEN BY RUNNING: BookManager (its window's box, zip 539), bookmanagerd
+  (its admin program; fpcBookManager 1ec56fc), a PicoPanel (its screen,
+  build 60 on), fpcBookManager's panel.
+- The other readers (ReaderTVOS; webOS and Vega pair this way already)
+  and fpcBookManager's panel ("Link site - join" to the end of its list):
+  their own sessions.
+
+## Zip 821 seen, and zip 822: the code's cells across (2026-12-20)
+
+- SEEN (the owner's screenshot, the Shield 13:45): 0.0.821 compiles and
+  runs. Select library > BookManager > Private library > ResTouch (the Pi's
+  panel, not paired) > "Pair with ResTouch", its code asked for, the
+  digits' rows shown. Whether the pairing itself went through is not in
+  the picture.
+- THE OWNER 13:55, of that box - title, three lines of text, Digit 1 - 4
+  on the screen, Digit 5, 6, Pair and Back under its edge: "the pair
+  layout is bad - it would work horizontally and the up/down/left/right
+  keys could enter the code". ZIP 822 (BUILT, not compiled, not run): six
+  cells in one line in the box's picture area; Left / Right the cell, Up /
+  Down its number, OK Pair, Back back; a keyboard's digits typed; a finger
+  on a cell's upper or lower half. ui-design 5 has the words.
+- THE HANDOFF'S SECTION 15, named by the owner in the same message, WAS
+  NOT ON GITHUB when this was written (PicoPanel's head 35a8fa3, "Pair
+  again", 13:53: its notes/handoff-epubunum.md ends at 14). NOT READ, not
+  taken over: the next zip's, once it is pushed.

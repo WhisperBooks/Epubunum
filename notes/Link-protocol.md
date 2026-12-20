@@ -386,6 +386,44 @@ by a typed address and GET /info, section 4):
 A code asked for again replaces the one before. Any device on the network
 can make the box appear; only the code typed on the device pairs it.
 
+THE DELPHI READER PAIRS THIS WAY TOO (zip 821, 2026-12-19 - PicoPanel's
+handoff 13: a house with a PicoPanel alone could not pair it; BUILT, not
+compiled, not run). It has a server, so 6 still works for who begins at
+BookManager's end - but from the reader's own list of libraries a library
+heard and not paired is paired by 6a, and that is the ordinary way: the
+code is always the LIBRARY'S, typed on the reader. What it sends, with
+TLinkClient as BookManager uses it in 6:
+
+1. `POST /pair?client=<its name>&id=<its reader id>`, header
+   `X-Link-Client: <its name>` - the NAME in `client`, the id in `id`, as
+   BookManager asks a reader (6, step 1) and as the webOS reader asks.
+   EVERY SERVER MUST TAKE BOTH FORMS: the id from `id` when that is an id,
+   else from `client` when that is one (the Vega reader's form, above);
+   the name to show from X-Link-Client, else from `client` when that is no
+   id. READ IN THEIR CODE 2026-12-19, not run: TLinkServer (zip 697),
+   bookmanagerd (fpcBookManager 1ec56fc, uServer.DoPair - its delivery
+   30) and PicoPanel (its link.c, pair_caller / pair_name) do.
+2. The library shows its code - BookManager in its box, a PicoPanel on its
+   screen, a server with no window in its admin program.
+3. `POST /pair/confirm?client=<its name>&id=<its reader id>&code=NNNNNN`
+   -> the token. 403 "wrong code" leaves the code good (five tries): the
+   reader keeps the digits set and says so; any other refusal ("no code is
+   offered now: ask again", "wrong code five times: ask again", 429, the
+   box cancelled) is shown in the server's own words with Try again, which
+   is step 1 anew.
+4. The reader keeps `token=<the library's id>` (linkTokens) and its name
+   (linkNames) exactly as for a pairing made from the other end - an older
+   line of the same id goes - and proves the pairing by link 2 (12a)
+   before it sends anything more.
+
+A reader in an account (6b) tries the ticket first and goes on to 6a by
+itself when the ticket is refused or the library takes none (`"ticket"`
+false in its /info) - no error first. NOT IN THE PROTOCOL: a way for a
+server to say in /info that its code pairing is turned off; the reader
+learns it by asking (bookmanagerd with `--code-pairing off` answers /pair
+403 "this bookmanagerd has no screen and pairs through link.epubunum.com
+only" - the reader shows those words).
+
 ### 6b. A reader paired through the link site - code-only (zip 636 on)
 
 DECIDED (the owner, 2026-12-04 01:07 - 01:15; the proposal is
@@ -415,9 +453,17 @@ The site's calls are web/link's README ("The endpoints").
   (12c, zip 695): ticket.php gives a `secret` too, the call carries
   `&nonce=N`, and the answer is a PROOF - no token crosses the network;
   both ends make the token from the secret.
-- FIRST WAY IN (DECIDED): with no BookManager paired, the reader offers
-  the link site's code first; the 6-digit code (6, 6a) stays the second
-  way - no account, no internet, a guest's device.
+- FIRST WAY IN - CHANGED 2026-12-19 (zip 821; the owner 17:38 of a
+  reader that could not pair with a PicoPanel in a house with nothing
+  else, "Should be able to pair", and 18:21: "people may not want to use
+  link site anyway - probably a premium option"): THE LIBRARY'S OWN CODE
+  (6a) IS THE WAY IN, the link site an extra the reader offers under its
+  list of libraries ("Sign in to pair them all") and ASKS NOTHING OF
+  until that is chosen - not register.php either. Everything must work
+  with no account and no internet. (DECIDED 2026-12-04, and so built in
+  zips 638 - 820: with no BookManager paired the reader offered the link
+  site's code first, the 6-digit code only when the site could not be
+  reached.)
 - SIGN OUT (DECIDED): the reader's "Sign out of the link site" calls
   `release.php` and FORGETS ITS OWN TOKENS of BookManagers paired by
   ticket. A reader removed on the site keeps working until it signs out;

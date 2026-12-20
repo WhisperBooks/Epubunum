@@ -336,7 +336,12 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   panel's state, IOS_BROADCAST; the form's FReaderLink, kept for the
   form's life); since zip 552 uDifferences (the desktop's Differences
   window: a grid, rows given by uMain, a double-click calls back);
-  since zip 813 uAudioScreen (an audiobook's screen).
+  since zip 813 uAudioScreen (an audiobook's screen); since zip 820
+  uForget (Forget everything: what goes written down, done at the next
+  start); since zip 821 uReaderPair (pairing begun on the reader, the
+  plain routines: a code's six digits, two libraries of one name, a
+  pairing's lines in the settings added and forgotten - under FPC by
+  themselves).
 - `demos/EpubBuilder` - uBuilder (window, queue, Big Picture pad flow,
   benchmarks, link server), uCalibration (calibration on the clearest
   120 s of a reference text, diagnostics), uHistory (build history and
@@ -547,6 +552,21 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   /space every 20 s; EPUBs one at a time; the queue held while the
   device's link is off. Pairings persist (the reader's linkId /
   linkTokens; BookManager's [Paired]).
+- THE READER PAIRS FROM ITS OWN END TOO (zip 821, Link-protocol 6a - as
+  webOS and Vega): Select library > BookManager ALWAYS opens the list of
+  libraries (Private library); a row "not paired" is asked to show ITS
+  code (BookManager's window, a server's admin program, a PicoPanel's
+  screen), the six digits are set on the reader - SIX CELLS ACROSS in the
+  pad menu's picture area (zip 822; FCodeBox, CodeBoxPaint; uReaderPair's
+  PairCellRect is the sum for drawing them and for a finger on them): the
+  pad's four directions are the code's while that box shows (PadPress:
+  LinkCodeShows -> LinkCodeKey), OK is the row selected (Pair). No account,
+  no internet. The link site is a row of that list (Sign in to pair them
+  all) and is asked nothing before it is chosen. A row paired and not on
+  the network: Look again / Forget it. uMain: StartPairing,
+  ShowLinkPanel (its boxes: LINK_BOX_*), LinkManagerChosen, LinkCodeAsk /
+  LinkCodeAsked / LinkCodeSend / LinkCodeAnswered, LinkForget;
+  TReaderLink.SetTokens keeps the running link server's tokens in step.
 - STREAMING (a TV, and the iPad): BookManager serves its fetch folder to
   paired readers (/books, /book by 512 KB blocks, /slice with HTTP
   ranges for the audio; the token may come as ?token=). The reader's
@@ -792,6 +812,22 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 
 ## Next, in this order
 
+0 s. PAIRING FROM THE READER (PicoPanel's handoff 12 - 14, 2026-12-19; the
+   owner 17:38 "Should be able to pair", 18:18 "reader needs changing and
+   some thought"). ZIP 821 BUILT IT - SEEN 2026-12-20 13:45 as far as the
+   code's box (the Shield, the owner's screenshot); ZIP 822 has the code's
+   digits across (the owner 13:55), NOT COMPILED BY DELPHI, NOT RUN: its
+   section at the end has TO SEE. FIRST: PICOPANEL'S HANDOFF 15 - the
+   owner named it at 13:55 and it was not on GitHub (35a8fa3); read it,
+   take it over into notes/picopanel.md. NOT YET SEEN OF 821: a pairing
+   going through, a wrong code, Forget it, two of one name, an account.
+   THEN, the owner's to say (ui-design 8, notes/picopanel.md): OK = Pair or
+   OK = the next cell; a phone's number pad; the list's words (its title:
+   DECIDED 2026-12-19 23:17, "Private library" stays); Forget it for a
+   library that is on the network; a paired row opening its library. OWED TO THE
+   OTHER SESSIONS: ReaderTVOS pairs by 6 still (the Apple TV has no 6a);
+   fpcBookManager's panel shows "Link site - join" first; a server cannot
+   say in /info that its code pairing is off (Link-protocol 6a's end).
 0 r. AUDIOBOOKS IN THE READER (the owner 2026-12-19 13:35). A FIRST VERSION
    WORKS - 14:51, after 0.0.817, on Windows: "OK, needs work but its
    functional". EVERYTHING IS IN notes/ui-audio-only.md: 8 where each reader
@@ -1567,46 +1603,13 @@ archive/CLAUDE.027 in zip 807. ITS CLAIMS A PROGRAM MUST KEEP TRUE: no
 analytics or adverts; a log leaves a device only when its owner sends
 it; the link site and the leaderboard keep no address or name.)
 
-## Zip 817 (on top of zip 815 or 816 - it holds 816's files too): an audiobook streamed as a book's sound is
+(Zip 817 - an audiobook streamed as a book's sound is (AudioOpenPart:
+this device's copy, else OpenLater + FindBookSound; the contents' colours,
+the cover never made of a file's name): moved to archive/CLAUDE.027 in zip
+821. TO SEE there still: the real cover and title, the sound, a jump.)
 
-NO PACKAGE REBUILD. No .dproj. 817's own files:
-demos/EpubReader/src/uMain.pas, uStreamBook.pas, uBookImport.pas,
-uPlayer.pas, uPlayerIOS.pas, uReaderFiles.pas, uReaderCovers.pas,
-uAudioScreen.pas, README.md, notes/Link-protocol.md,
-notes/ui-audio-only.md, CLAUDE.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-19 14:40, a picture of 0.0.816 on Windows (Love
-  Triangle.m4b in a server's list): "FFMpeg cound not open...."; 14:42:
-  "These should be streamed exactly the same way audio is".
-- MY FAULT IN 816: the player was given the bookmanager:// address itself.
-  Chapters and tags came (read by /book blocks), the sound could not.
-- uMain AudioOpenPart: this device's copy, else OpenLater + FindBookSound
-  (an empty TSoundAsk.Entry = the whole file), as OpenClipAudio. SoundWatch,
-  tmSoundTimer, SoundFailed, StreamCopyWasKept know an audiobook.
-- IN THE SAME PICTURE: the contents black on dark (ApplyTheme after the list
-  is filled, as a book's); the cover made of the file's name. The cover,
-  READ IN THE CODE, NOT SEEN IN A LOG: the library is drawn at a start
-  before any server is heard, EnsureCover could not read the file and kept a
-  made one. Now never made there; NewAudio has one with no cover read again.
-- A server's audio files go through NewAudio on every platform (the .mp3
-  files of a folder one book); BookPathOf / BookBeside know its addresses.
-- SEEN HERE: both tools as for 812. NOT COMPILED BY DELPHI (iOS's lines not
-  by anything). The window's methods under FPC with a stand-in player: the
-  box, slow, Cancel, a failure, Play again, the copy taken over, jumps; the
-  48 checks of a book's own sound as before.
-- TO SEE: that book again: its real cover and title, the sound, a jump, the
-  log's "audiobook: streamed from"; later its copy.
-
-## Zip 818 (on top of zip 817): audiobooks written up
-
-NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
-notes/ui-audio-only.md, notes/ui-design-4.md, CLAUDE.md,
-archive/CLAUDE.027, archive/INDEX.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-19 14:51: "OK, needs work but its functional, Writer it
-  all up".
-- notes/ui-audio-only.md: where it stands, reader by reader; what needs work
-  (9); what is his to decide (10).
-- CLAUDE.md was 122 KB: zips 807 - 816 moved to archive/CLAUDE.027. It is
-  still past 80 KB - "Next" alone is 47 KB.
+(Zip 818 - audiobooks written up (notes/ui-audio-only.md 8 - 10; zips 807
+- 816 out to the archive): moved to archive/CLAUDE.027 in zip 821.)
 
 ## Zip 819 (on top of zip 815 - 818: it holds their files too): back in the library, nothing more is asked of the server
 
@@ -1661,4 +1664,125 @@ notes/ui-design-3.md, CLAUDE.md, demos/common/uVersion.pas.
 - TO SEE: the box on the Shield and on a phone (its answers on the screen);
   the next start: dark, Public, no pairing; the log's "forget:" lines.
 
-Last number used: 820
+## Zip 821 (on top of zip 820): a library paired from the reader by the code the library shows; Forget it
+
+NO PACKAGE REBUILD. EpubReader.dproj IS IN IT (one unit added: one
+DCCReference line on the file as pushed 22:49 - Android64 as it came).
+Files: demos/EpubReader/src/uReaderPair.pas (new), uMain.pas,
+uReaderLink.pas, EpubReader.dpr, EpubReader.dproj, README.md,
+notes/Link-protocol.md, notes/ui-design-3.md, notes/ui-design-4.md,
+notes/picopanel.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
+demos/common/uVersion.pas.
+- THE OWNER 2026-12-19 22:47, with PicoPanel's notes/handoff-epubunum.md:
+  "pairing issue that needs solutions". Its 13 (17:38: "I removed
+  everything on link so I could only pair with panel" - "Should be able to
+  pair"), 12 ("So which one is Presto?") and 14's proposal (18:21 "Yeah";
+  "people may not want to use link site anyway - probably a premium
+  option"). Its sections 10 - 14 are in notes/picopanel.md now, with what
+  this zip did of them and what it left.
+- WHY HE COULD NOT PAIR, read in 820's uMain: with no pairing StartPairing
+  went to the link site's box; in an account that box had Close and
+  nothing else; the reader could only BE ASKED to pair (6), and its link
+  ran only once StartLink was reached. It had no 6a.
+- NOW: StartPairing = StartLink, always. ShowLinkPanel's list has the
+  site as a row (LINK_ROW_SITE, not in an account); a row not paired ->
+  LinkManagerChosen -> LinkCodeAsk (POST /pair, client = the reader's
+  name, id = its id) -> the code's box, six LINK_ROW_DIGIT rows (left /
+  right: PadMenuStep; a tap or OK: PadMenuChoose; typed: KeyDownDo, before
+  the menu's keys) -> LinkCodeSend (/pair/confirm) -> LinkCodeAnswered:
+  PairTokenAdd, TReaderLink.SetTokens, LinkPairedHere. In an account the
+  ticket first (rpsTicket); TicketPaired goes on to the code by itself. A
+  row paired and away: FAwayId's box, LinkForget (PairLinesForget,
+  RemoveBooksFolder). Two of one name: PairRowNames.
+- THREE THINGS FOUND ON THE WAY, mended: (1) the link's server kept the
+  tokens of its start - a pairing by ticket made while the panel was open
+  was not known to it, and a pairing BookManager then asked for wrote the
+  settings' tokens over without it (TReaderLink.SetTokens); (2) the link
+  site's panel opened from the link panel and cancelled gave up the
+  library Select library had asked for (SiteCancel); (3) paired by ticket
+  with the site's panel opened from the link panel, the link went on
+  running with no panel (TicketPaired: StopLink).
+- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2:
+  uReaderPair by itself (digits, names, the settings' lines - 21 checks);
+  uMain's OWN TEXT of StartPairing, ShowLinkPanel, LinkManagerChosen,
+  LinkCodeAsked, LinkCodeAnswered, LinkDigitStep, LinkDigitTyped,
+  LinkBoxBack, LinkForget, LinkManagerState, TicketPaired, the chooser's
+  link rows, the menu's step and Back, the typed digit - compiled with a
+  stand-in menu, link and finder, and run through the handoff's cases (a
+  panel alone; a wrong code; a refusal; Back mid-way; two Prestos, one
+  forgotten; an account and a panel that takes no tickets): 111 checks.
+  NOT COMPILED BY DELPHI. NOT BY ANYTHING: the two threads' bodies
+  (LinkCodeAsk's and LinkCodeSend's - FPC 3.2.2 has no anonymous methods;
+  written as PairByTicket's), SiteCancel's change, uReaderLink's four
+  lines, KeyDownDo and PadMenuStep around their new lines, and that the
+  panel no longer closes by itself while a library's box is open
+  (LinkCloseWhenUp, LinkAutoClose - a paired one coming back would have
+  closed it under a code half set).
+- READ, NOT RUN: that BookManager (uLink), bookmanagerd (fpcBookManager
+  1ec56fc) and a PicoPanel (link.c) take client=NAME&id=ID on /pair and
+  answer "wrong code" in those words.
+- NOT KNOWN UNTIL IT RUNS: whether six rows, the text and the title fit
+  the Shield's screen and a phone's without scrolling; what a remote's
+  number keys send (KeyChar or vkNumpad0 - 9 are taken); how the box looks
+  made again every few seconds by the finder (the list always was); a
+  PicoPanel's screen while it waits; RemoveBooksFolder's ShowLibrary
+  behind the panel (Forget it - the panel is shown again over it).
+- TO SEE: the Shield after Forget everything, no account, a PicoPanel
+  alone: Select library > BookManager -> Private library with the panel
+  "not paired" and "Sign in to pair them all"; its row -> the code on the
+  PANEL -> six digits -> Pair -> its books. The log's "pair:" lines (never
+  the code or the token), and no "link site:" line before Sign in is
+  chosen. Then a wrong digit; Back mid-way; an old pairing's row -> Forget
+  it; two of one name; in an account, a panel -> its code by itself.
+- CLAUDE.md: zips 817 - 818 out to archive/CLAUDE.027 (it is 108 KB with
+  this section; "Next" is still half of it).
+
+## Zip 822 (on top of zip 821): the pairing code's six digits across
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+uReaderPair.pas, README.md, notes/ui-design-3.md, notes/ui-design-4.md,
+notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-20 13:55, with the Shield's screenshot of 0.0.821 (so
+  821 COMPILES AND RUNS as far as the code's box: title, three lines,
+  Digit 1 - 4; Digit 5, 6, Pair and Back under the box's edge): "the pair
+  layout is bad - it would work horizontally and the up/down/left/right
+  keys could enter the code". And "See section 15 of
+  notes/handoff-epubunum.md in PicoPanel" - NOT ON GITHUB (35a8fa3 13:53
+  ends at 14; looked again when this zip was cut): NOT IN THIS ZIP.
+- ALSO IN IT: the title stays "Private library" (the owner 2026-12-19
+  23:17) - the notes only.
+- NOW: the code's box has two rows (Pair - selected -, Back) under SIX
+  CELLS drawn in the pad menu's picture area (FCodeBox, a TPaintBox as the
+  colour pop-up's preview; CodeBoxPaint). FPairCursor is the cell. PadPress
+  gives the four directions to LinkCodeKey while LinkCodeShows (before the
+  menu's own up / down / left / right); KeyDownDo a typed digit to
+  LinkDigitTyped and Backspace to a cell back; PadMenuGesture the wheel;
+  CodeBoxMouseDown a finger or the mouse (PairCellAt: the cell, its upper
+  or lower half). The text is two lines; a wrong code's note takes its
+  place. 821's LINK_ROW_DIGIT, PairDigitValue and PadMenuStep's link
+  branch went.
+- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2:
+  uReaderPair by itself, the cells' sums too (59 checks); uMain's OWN TEXT
+  of 821's methods and of LinkCodeShows, LinkCodeKey, LinkDigitStep,
+  LinkDigitTyped, CodeBoxPaint, CodeBoxMouseDown, PadPress's and
+  KeyDownDo's new lines, with a stand-in menu and a canvas that writes
+  down what is drawn - 821's cases again and a D-pad, a keyboard and a
+  finger setting a code (125 checks). A PICTURE WAS DRAWN from what
+  CodeBoxPaint gave that canvas, over the owner's screenshot (a script's
+  drawing, not FMX's): six cells in a line, the cursor's with its two
+  marks, the two rows, the box a good deal lower than the screen. NOT
+  COMPILED BY DELPHI. Not by anything: the two threads (as in 821),
+  PadMenuGesture's two lines.
+- NOT KNOWN UNTIL IT RUNS: how FMX draws it - the numbers' place in their
+  cells (FillText centred), the strokes' weight, the cells over the
+  rows' first line or clear of it; whether a finger on a cell reaches the
+  paint box (the picture area itself takes no touches, its children
+  should); whether the box made again every few seconds by the finder
+  flickers the cells; a remote's number keys.
+- TO SEE: the Shield, Private library > a row "not paired": the six cells,
+  the first one lit with a mark over and under it; Left / Right move it,
+  Up / Down change the number, OK pairs, Back goes back to the list. A
+  wrong code: the note in the text's place, the digits kept. A keyboard
+  (desktop): digits typed, Backspace. A phone: a finger on a cell.
+
+Last number used: 822

@@ -813,3 +813,44 @@ CLAUDE.md, demos/common/uVersion.pas. notes/audiobooks.md IS TO BE DELETED
 - TO SEE: an .m4b and a folder of .mp3 files in a books folder; "Adding
   books"; play, 10 s, chapters, Bedtime; the app left and back; on iOS the
   lock screen. With the log ("audiobook:" lines).
+
+## Zip 817 (on top of zip 815 or 816 - it holds 816's files too): an audiobook streamed as a book's sound is
+
+NO PACKAGE REBUILD. No .dproj. 817's own files:
+demos/EpubReader/src/uMain.pas, uStreamBook.pas, uBookImport.pas,
+uPlayer.pas, uPlayerIOS.pas, uReaderFiles.pas, uReaderCovers.pas,
+uAudioScreen.pas, README.md, notes/Link-protocol.md,
+notes/ui-audio-only.md, CLAUDE.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-19 14:40, a picture of 0.0.816 on Windows (Love
+  Triangle.m4b in a server's list): "FFMpeg cound not open...."; 14:42:
+  "These should be streamed exactly the same way audio is".
+- MY FAULT IN 816: the player was given the bookmanager:// address itself.
+  Chapters and tags came (read by /book blocks), the sound could not.
+- uMain AudioOpenPart: this device's copy, else OpenLater + FindBookSound
+  (an empty TSoundAsk.Entry = the whole file), as OpenClipAudio. SoundWatch,
+  tmSoundTimer, SoundFailed, StreamCopyWasKept know an audiobook.
+- IN THE SAME PICTURE: the contents black on dark (ApplyTheme after the list
+  is filled, as a book's); the cover made of the file's name. The cover,
+  READ IN THE CODE, NOT SEEN IN A LOG: the library is drawn at a start
+  before any server is heard, EnsureCover could not read the file and kept a
+  made one. Now never made there; NewAudio has one with no cover read again.
+- A server's audio files go through NewAudio on every platform (the .mp3
+  files of a folder one book); BookPathOf / BookBeside know its addresses.
+- SEEN HERE: both tools as for 812. NOT COMPILED BY DELPHI (iOS's lines not
+  by anything). The window's methods under FPC with a stand-in player: the
+  box, slow, Cancel, a failure, Play again, the copy taken over, jumps; the
+  48 checks of a book's own sound as before.
+- TO SEE: that book again: its real cover and title, the sound, a jump, the
+  log's "audiobook: streamed from"; later its copy.
+
+## Zip 818 (on top of zip 817): audiobooks written up
+
+NO PACKAGE REBUILD (notes only; uVersion's number). No .dproj. Files:
+notes/ui-audio-only.md, notes/ui-design-4.md, CLAUDE.md,
+archive/CLAUDE.027, archive/INDEX.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-19 14:51: "OK, needs work but its functional, Writer it
+  all up".
+- notes/ui-audio-only.md: where it stands, reader by reader; what needs work
+  (9); what is his to decide (10).
+- CLAUDE.md was 122 KB: zips 807 - 816 moved to archive/CLAUDE.027. It is
+  still past 80 KB - "Next" alone is 47 KB.

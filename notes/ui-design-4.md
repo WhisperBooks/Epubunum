@@ -132,6 +132,13 @@ where they were the only record - the owner's to take up or drop):
   writer's - 5): "paired - checking / could not be checked / not
   answering" in the link panel, "<name> could not be checked" in an empty
   Private library.
+- PAIRING BY THE LIBRARY'S CODE (zip 821, the writer's - 5's last entry;
+  the digits' layout is decided, zip 822: cells across): a phone's own
+  number pad for it; OK = Pair, or OK = the next cell and Pair after the
+  last; the list's rows' words ("paired - not on the network" /
+  "away" - its title is decided, 5: Private library); Forget it for
+  a library that IS on the network; a paired row chosen opening its
+  library, not only asking it again.
 - A SETTINGS VERSION and a "Reset settings" row: a changed default never
   reaches an old settings file (the Deck kept an old Highlight word).
 - "BACK TO WHERE I WAS" after a jump (Contents, a chapter, Find) - a free

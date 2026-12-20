@@ -141,6 +141,85 @@ and typed on the other.
   right for the owner's own BookManager; once 12 is built only a
   BookManager that proved the pairing can offer. OPEN whether a reader
   also lists what came ("3 books added from <name>").
+- **THE LIBRARIES' LIST IS THE WAY IN; THE CODE IS ALWAYS THE LIBRARY'S,
+  TYPED ON THE READER; THE LINK SITE IS AN EXTRA** (the owner 2026-12-19
+  17:38, every installation taken off the link site on purpose and a
+  PicoPanel beside the Shield: "I removed everything on link so I could
+  only pair with panel" - "Should be able to pair"; 18:18, a Pi paired at
+  last: "that worked but was a bit weird ... reader needs changing and
+  some thought"; 18:21 "Yeah" to the library showing the code and it being
+  typed on the reader, and "people may not want to use link site anyway -
+  probably a premium option". PicoPanel's handoff 12 - 14, notes/
+  picopanel.md). IT CHANGES 3 ABOVE: the site's code is no longer the
+  first way in. BUILT 0.0.821, NOT COMPILED, NOT RUN:
+  - Select library > BookManager with nothing of one to show opens
+    **Private library** - the list of 675 - ALWAYS, also with none paired
+    (638 - 820: the link site's box, with no way on from it in an account).
+    Nothing is asked of the link site, and the reader is not made known to
+    it, until its row is chosen.
+  - The list: the BookManagers' rows as before; **Look on this network**;
+    **Sign in to pair them all** (value link.epubunum.com; only while this
+    reader is in no account) - the site's code box of 638, its Cancel back
+    to the list; **Done**. With no library heard and none paired it says
+    so above the rows: "No library is heard on this network yet. Is it
+    switched on, and on the same network as this TV? It shows here by
+    itself when it is."
+  - TWO OF ONE NAME (a PicoPanel reset is a new BookManager with the nick
+    given again - the owner 17:02: "So which one is Presto?"): each with
+    the end of its id, "Presto (f204)" - as a PicoPanel's own name ends.
+  - A row NOT PAIRED, chosen, is paired there and then: **Pair with
+    <name>** says "Asking <name> to show its code...", then "<name> shows a
+    code of 6 digits - on its screen, in its window or in its admin
+    program." over THE CODE'S SIX CELLS ACROSS and two rows, **Pair**
+    (selected: OK pairs) and **Back**.
+    THE CELLS (DECIDED - the owner 2026-12-20 13:55, with the Shield's
+    0.0.821 box, a row of the menu for each digit and four of its eight
+    rows on the screen: "the pair layout is bad - it would work
+    horizontally and the up/down/left/right keys could enter the code".
+    BUILT 0.0.822, not compiled, not run): six framed cells in one line,
+    three and three ("047 112"), each a number; the cursor's cell in the
+    chosen row's colour with a mark over it and one under it - up, down.
+    **Left / Right**: the cell (the first and the last are ends). **Up /
+    Down**: its number, 9 and 0 next to each other. **OK**: Pair. **Back**:
+    back to the list. A keyboard's digits and a remote's number keys type
+    the cursor's cell and go on to the next; Backspace goes back a cell
+    (on the first it is Back); the mouse's wheel is Up / Down. A FINGER (a
+    phone, a tablet): a cell's upper half takes its number up, its lower
+    half down - every cell has its marks there, there being no cursor to
+    move. The cells are drawn in the box's picture area (as the colour
+    pop-up's preview), not rows: nothing scrolls. A box made again by the
+    network keeps its cursor and its digits; so does one whose library is
+    not heard for a moment. A wrong code: "That is not the code <name>
+    shows - look again." IN PLACE OF the text, and the digits as they
+    were. Anything else: the library's own
+    words, **Try again** (a new code), and in one sentence the other end's
+    way (choose this device on BookManager's Reader tab - the code to type
+    there then shows here, the box of 675 as it was). Paired, the panel
+    closes by itself and BookManager is the library shown, as ever.
+  - IN AN ACCOUNT a row chosen tries its ticket first ("pairing through
+    your account", **Pair with a code instead**, **Try again now**) and
+    goes on to the code BY ITSELF when the ticket is refused or the library
+    takes none - no error first. A library whose own /info says it takes
+    no tickets (a PicoPanel) is "not paired" in the list, never "pairing
+    through your account".
+  - A row PAIRED AND NOT ON THE NETWORK, chosen: its box - "<name> is
+    paired with this TV, but is not on the network now. Is it switched on,
+    and on the same network? / Forget it: the pairing ends and its books
+    leave the library here. To read them again it is paired again." -
+    **Look again**, **Forget it**, **Back**. (Until 821 nothing forgot one
+    pairing: Books folders' Take it off took the books and kept the token.)
+    A paired row that IS on the network is asked again, as before.
+  - 0.0.821 SEEN (the owner's screenshot, the Shield 2026-12-20 13:45): it
+    compiles and runs; Private library > ResTouch (a Pi's panel) > its box
+    asked for the code and showed the digits' rows.
+    OFFERED, NOT ANSWERED (8): a phone's own number pad for the code; OK
+    on a cell going on to the next and pairing after the last (as some
+    TVs' PIN boxes) in place of OK = Pair; the rows' words of the
+    handoff's table ("away", "its books"); Forget it on a row that is on
+    the network too; a paired row chosen opening its library.
+  - THE TITLE STAYS **Private library** (DECIDED - the owner 2026-12-19
+    23:17, asked "Private library" or "Libraries", the handoff's word:
+    "Private library"). As built; nothing to change.
 
 ## 6. The menus
 

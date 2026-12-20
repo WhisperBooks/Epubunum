@@ -87,6 +87,9 @@ uses
   // the link site (link.epubunum.com): this reader in its owner's account,
   // paired with the account's BookManagers without a code (zip 638)
   uLinkSite,
+  // pairing with a library by the code it shows, and forgetting one: the
+  // plain routines (zip 821)
+  uReaderPair,
   // the lock screen and Control Centre (iOS; zip 439)
   uNowPlaying,
   // the desktop's Differences window (zip 552)
@@ -1085,6 +1088,39 @@ type
     { The unpaired BookManager whose box the link panel shows ('' = the
       list; zip 675). }
     FLinkPairId: string;
+    { That BookManager's pairing, begun here (zip 821, Link-protocol 6a):
+      where it stands. }
+    FPairStage: TPairStage;
+    { The digits set so far of the code it shows. }
+    FPairDigits: TPairDigits;
+    { The digit up / down change and a digit typed sets: the cell left /
+      right move to, 0 the first (zip 822). }
+    FPairCursor: Integer;
+    { The code's six cells, drawn across the pad menu's picture area (zip
+      822; made when first shown, the form's). }
+    FCodeBox: TPaintBox;
+    { Its name as its row had it. }
+    FPairName: string;
+    { Where it answers: its address. }
+    FPairHost: string;
+    { Where it answers: its port. }
+    FPairPort: Integer;
+    { Why the last try did not work, in the box's words ('' = nothing to
+      say). }
+    FPairNote: string;
+    { Counts what is asked of it: an answer to anything but the last
+      asking changes no box. }
+    FPairSeq: Integer;
+    { The paired BookManager that is not on the network whose box the link
+      panel shows - Look again, Forget it ('' = none; zip 821). }
+    FAwayId: string;
+    { The BookManagers whose own /info said they take no tickets (their
+      ids, lower case, a ';' after each): never "pairing through your
+      account" (zip 821). }
+    FNoTickets: string;
+    { Which of its boxes the link panel showed last (LINK_BOX_*): shown
+      again, the row selected stays (zip 821). }
+    FLinkBox: Integer;
     { Download to's places (a desktop, iOS - zip 682): those the book fits,
       as FDownloadPlaces' rows. }
     FDownloadTargets: TArray<TStoreTarget>;
@@ -1370,10 +1406,13 @@ type
     { A BookManager is paired: FLinkTokens has a token line.
       @returns(the answer) }
     function LinkPaired: Boolean;
-    { Select library > BookManager with nothing of a BookManager to show
-      (zip 638 - code-only linking, Link-protocol 6b): none paired, the
-      link site's panel first (its code; the 6-digit code its second
-      row); one paired, the link panel as before (StartLink). }
+    { Select library > BookManager with nothing of a BookManager to show:
+      the link panel, ALWAYS (zip 821) - its list of the libraries heard
+      and paired; one not paired is paired from its row by the code it
+      shows, and the link site is a row of the list, asked nothing until
+      it is chosen. (Zips 638 - 820: with none paired the link site's
+      panel came first, and a house with a PicoPanel alone could not
+      pair.) }
     procedure StartPairing;
     { The link site's panel: the code to type at link.epubunum.com (or
       that this reader is in an account, or why the site could not be
@@ -1462,6 +1501,68 @@ type
       @param(AToken  the token ('' = not paired))
       @param(AError  why not ('' = paired)) }
     procedure TicketPaired(const AId, AName, AToken, AError: string);
+    { A BookManager's row of the link panel chosen (zip 821): one paired
+      and heard is asked again; one paired and not on the network opens
+      its box (Look again, Forget it); one not paired is paired - in an
+      account by its ticket first, else, and when it takes no tickets, by
+      the code it shows (LinkCodeAsk). The caller shows the panel again.
+      @param(AId  its id, as the row has it) }
+    procedure LinkManagerChosen(const AId: string);
+    { Asks the BookManager of the box shown (FLinkPairId, FPairHost,
+      FPairPort) to show its pairing code - POST /pair in a thread,
+      Link-protocol 6a; LinkCodeAsked then, in the window's thread. The
+      caller shows the panel again. Zip 821. }
+    procedure LinkCodeAsk;
+    { LinkCodeAsk's answer: the box for the code's digits, or why it shows
+      none.
+      @param(ASeq  FPairSeq as it was when asked)
+      @param(AError  why not ('' = it shows its code)) }
+    procedure LinkCodeAsked(ASeq: Integer; const AError: string);
+    { Sends the digits set (POST /pair/confirm in a thread);
+      LinkCodeAnswered then, in the window's thread. The caller shows the
+      panel again. Zip 821. }
+    procedure LinkCodeSend;
+    { LinkCodeSend's answer: the token kept (as a pairing BookManager
+      asked for: LinkPairedHere), or the digits again after a wrong code,
+      or why not. A token is kept whatever the panel shows by then.
+      @param(ASeq  FPairSeq as it was when sent)
+      @param(AId  the BookManager's id)
+      @param(AName  its name)
+      @param(AToken  the token ('' = not paired))
+      @param(AError  why not ('' = paired)) }
+    procedure LinkCodeAnswered(ASeq: Integer; const AId, AName, AToken, AError: string);
+    { The code's box shows (zip 822): the pad's four directions, a digit
+      typed and the wheel are the code's. }
+    function LinkCodeShows: Boolean;
+    { A direction in the code's box (zip 822 - the owner: "it would work
+      horizontally and the up/down/left/right keys could enter the code"):
+      left / right the cell, up / down its number.
+      @param(AButton  PAD_UP, PAD_DOWN, PAD_LEFT or PAD_RIGHT) }
+    procedure LinkCodeKey(AButton: Integer);
+    { The number of the cell the cursor is on a step up or down, 9 and 0
+      next to each other.
+      @param(ADelta  1 up, -1 down) }
+    procedure LinkDigitStep(ADelta: Integer);
+    { A digit typed on a keyboard, or by a remote's number keys: the
+      cursor's cell, the cursor on to the next then.
+      @param(ADigit  0 - 9) }
+    procedure LinkDigitTyped(ADigit: Integer);
+    { The code's cells drawn (FCodeBox): six across, the cursor's in the
+      menu's chosen colour with a mark over and under it - up and down. }
+    procedure CodeBoxPaint(Sender: TObject; Canvas: TCanvas);
+    { A finger or the mouse on the cells: the cell touched is the
+      cursor's, its upper half a number up, its lower half one down. }
+    procedure CodeBoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+    { A box of the link panel over its list (an unpaired BookManager's, one
+      that is away) is left: the list is what ShowLinkPanel shows next. A
+      pairing's answer still on its way changes no box then.
+      @returns(@false when the list was showing already) }
+    function LinkBoxBack: Boolean;
+    { Forget it (zip 821): the pairing with the BookManager AId out of the
+      settings, its books out of the library; the panel shown again. What
+      that BookManager keeps of this reader is its own.
+      @param(AId  its id) }
+    procedure LinkForget(const AId: string);
     { The streaming finder's change: the link's BookManagers answered
       directly (FReaderLink's, while it runs). }
     procedure LinkFinderChange(Sender: TObject);
@@ -2677,8 +2778,10 @@ type
       @returns(the words) }
     function LinkManagerState(const AId: string; AHeard, APaired: Boolean): string;
     { The link site's pairing (its code, or Looking for your BookManagers
-      in an account), its Cancel going back to AFrom (zip 675: StartPairing's
-      own part, also reached from an unpaired BookManager's box).
+      in an account), its Cancel going back to AFrom. Since zip 821 only
+      the link panel's row Sign in to pair them all comes here (zips 638 -
+      820: StartPairing with none paired; zip 675: an unpaired
+      BookManager's box).
       @param(AFrom  MODE_MAIN, MODE_FOLDERS, MODE_START or MODE_LINK) }
     procedure StartSitePairing(AFrom: Integer);
     { The storage places as a download or an offer is put in them (zip
@@ -3314,6 +3417,35 @@ const
   LINK_ROW_TICKET = 6;
   { An unpaired BookManager's box: Back to the list. }
   LINK_ROW_BACK = 7;
+  { An unpaired BookManager's box (zip 821): its code asked for - Pair
+    with a code instead, Try again. }
+  LINK_ROW_CODE = 8;
+  { (9 was a digit's row, zip 821: the digits are cells across since zip
+    822, not rows.) }
+  { The code's box: Pair - the digits sent. }
+  LINK_ROW_PAIR = 10;
+  { A BookManager that is away: Look again. }
+  LINK_ROW_LOOK = 11;
+  { A BookManager that is away: Forget it (FLinkRowIds has its id). }
+  LINK_ROW_FORGET = 12;
+  { The link panel's boxes (FLinkBox, zip 821): the list. }
+  LINK_BOX_LIST = 0;
+  { A BookManager asks to pair: the code to type there. }
+  LINK_BOX_ASKED = 1;
+  { A paired BookManager that is not on the network. }
+  LINK_BOX_AWAY = 2;
+  { An unpaired one, in an account: its ticket tried. }
+  LINK_BOX_TICKET = 3;
+  { An unpaired one asked to show its code, or the code being sent. }
+  LINK_BOX_WAIT = 4;
+  { The digits of the code it shows. }
+  LINK_BOX_CODE = 5;
+  { It could not be paired: why. }
+  LINK_BOX_FAILED = 6;
+  { PairByTicket's words for a BookManager whose /info says it takes no
+    tickets - TicketPaired knows them: such a one is never paired through
+    the account, only by its code (zip 821). }
+  TICKET_WHY_NONE = 'it takes no tickets (it is in no account at link.epubunum.com, or is an older build)';
   { A TV: a held key (OK, Play / Pause, Menu) coming down again within
     this many ms of its last coming down is a repeat, not a press (zip
     394; a key up lost: after this, a press). }
@@ -8460,6 +8592,14 @@ begin
   // the menu first: it is over everything
   if FPadMenu.Showing then
   begin
+    // a pairing code's box (zip 822): its six digits are across, and the
+    // four directions are theirs - left / right the digit, up / down its
+    // number. OK is the row selected (Pair), Back is Back
+    if LinkCodeShows and (AButton in [PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT]) then
+    begin
+      LinkCodeKey(AButton);
+      Exit;
+    end;
     case AButton of
       PAD_UP, PAD_DOWN:
         begin
@@ -8563,12 +8703,10 @@ begin
         // books come from)
         else if FMenuMode = MODE_LINK then
         begin
-          // a BookManager's box: the list again (zip 675)
-          if FLinkPairId <> '' then
-          begin
-            FLinkPairId := '';
-            ShowLinkPanel;
-          end
+          // a BookManager's box: the list again (zip 675; zip 821: the
+          // code's box and an away one's too)
+          if LinkBoxBack then
+            ShowLinkPanel
           else
             LinkCancel;
         end
@@ -10492,19 +10630,22 @@ end;
 
 procedure TfrmMain.StartPairing;
 begin
-  // a BookManager paired already: the link panel, as before (pairing
-  // another one, or one renamed)
+  // ALWAYS THE LIST (zip 821 - PicoPanel's handoff 13 and 14; the owner
+  // 2026-12-19 17:38, with nothing but a PicoPanel to pair with: "Should
+  // be able to pair", and 18:21 "people may not want to use link site
+  // anyway - probably a premium option"): every library heard and every
+  // one paired, a row each; one not paired is paired from its row by the
+  // code it shows - no account, no internet. The link site is a row of
+  // that list (Sign in to pair them all), and is asked NOTHING until the
+  // row is chosen. Zips 638 - 820: with none paired its box came first
+  // and was the only way on (the 6-digit code only when the site could
+  // not be reached) - and opening it made this reader known to the site.
   if LinkPaired then
-  begin
-    StartLink;
-    Exit;
-  end;
-  // none paired: the link site's code first, the 6-digit code its second
-  // row (DECIDED, the owner 2026-12-04 01:15)
-  if FMenuMode in [MODE_FOLDERS, MODE_MAIN] then
-    StartSitePairing(FMenuMode)
+    DebugLog('link: the libraries'' list (pairing another one, or looking at those paired)')
   else
-    StartSitePairing(MODE_START);
+    DebugLog('link: the libraries'' list - none paired yet; one heard is paired by the code it shows, the ' +
+      'link site is asked nothing until Sign in is chosen');
+  StartLink;
 end;
 
 procedure TfrmMain.StartSitePairing(AFrom: Integer);
@@ -10512,8 +10653,8 @@ begin
   FSiteFrom := AFrom;
   if FSiteClaimed then
   begin
-    DebugLog('link site: no BookManager paired - this reader is in an account (asked again); the ' +
-      'BookManagers heard are paired by ticket');
+    DebugLog('link site: Sign in chosen - this reader is in an account (asked again); the BookManagers ' +
+      'heard are paired by ticket');
     FSiteError := '';
     // the BookManagers heard tried again now, not in TICKET_RETRY_MS
     FTicketNote := '';
@@ -10527,15 +10668,15 @@ begin
   else if (FSiteCode <> '') and (Now < FSiteCodeUntil) then
   begin
     // the code shown before still works: shown again, asked about again
-    DebugLog('link site: no BookManager paired - the code shown before, still good');
+    DebugLog('link site: Sign in chosen - the code shown before, still good');
     ShowSitePanel;
     if tmSite <> nil then
       tmSite.Enabled := True;
   end
   else
   begin
-    DebugLog('link site: no BookManager paired - a code of the link site asked for (the 6-digit code is the ' +
-      'second way)');
+    DebugLog('link site: Sign in chosen - a code of the link site asked for (this reader is made known ' +
+      'to the site now, not before)');
     SiteStop;
     FSiteError := '';
     ShowSitePanel;
@@ -10582,9 +10723,10 @@ begin
   end
   else if FSiteError <> '' then
   begin
-    Text := FSiteError + sLineBreak + sLineBreak + Format('Try again - or, with no internet, pair at ' +
-      'BookManager instead: its Reader tab pairs this %s with a 6-digit code.', [DeviceWord]);
-    Items := [TPadMenu.Item('Try again'), TPadMenu.Item('Pair at BookManager instead'),
+    // (zip 821: the second way is the library's own code, typed here)
+    Text := FSiteError + sLineBreak + sLineBreak + Format('Try again - or pair this %s with a library by ' +
+      'the code the library shows: that needs no internet.', [DeviceWord]);
+    Items := [TPadMenu.Item('Try again'), TPadMenu.Item('Pair with a code instead'),
       TPadMenu.Item('Cancel')];
     FSiteRows := [SITE_ROW_AGAIN, SITE_ROW_SIX, SITE_ROW_CANCEL];
     Sel := 0;
@@ -10807,7 +10949,7 @@ begin
         // the code kept while it works; no asking meanwhile
         if tmSite <> nil then
           tmSite.Enabled := False;
-        DebugLog('link site: Pair with a 6-digit code chosen - the link panel');
+        DebugLog('link site: Pair with a code instead chosen - the libraries'' list');
         StartLink;
       end;
     SITE_ROW_AGAIN:
@@ -10829,6 +10971,15 @@ begin
   if tmSite <> nil then
     tmSite.Enabled := False;
   DebugLog('link site: the panel closed - ' + AWhy);
+  // opened from the link panel's list (zip 821: its Sign in row; zip 675:
+  // a BookManager's box): the list again - and the library Select library
+  // asked for still waits for a pairing made there (until 821 it was given
+  // up here, though the panel went on)
+  if (FSiteFrom = MODE_LINK) and LinkRunning then
+  begin
+    ShowLinkPanel;
+    Exit;
+  end;
   // Select library > BookManager not paired after all: the library shown
   // stays as it was (as StopLink)
   if FLibraryPending then
@@ -10836,11 +10987,8 @@ begin
     FLibraryPending := False;
     DebugLog('library: no BookManager paired - ' + LibraryName(ShownLibrary) + ' stays shown');
   end;
-  // back to where it was opened from (as LinkCancel); from a BookManager's
-  // box in the link panel: the panel (zip 675)
-  if (FSiteFrom = MODE_LINK) and LinkRunning then
-    ShowLinkPanel
-  else if FSiteFrom = MODE_FOLDERS then
+  // back to where it was opened from (as LinkCancel)
+  if FSiteFrom = MODE_FOLDERS then
     ShowFoldersMenu
   else if FSiteFrom = MODE_MAIN then
   begin
@@ -11290,7 +11438,8 @@ begin
           if Version < LINK_PROOF_VERSION then
             Why := 'it speaks link 1 - needs updating'
           else if not Takes then
-            Why := 'it takes no tickets (it is in no account at link.epubunum.com, or is an older build)'
+            // (TicketPaired knows these words: zip 821)
+            Why := TICKET_WHY_NONE
           else
           begin
             Site := TLinkSite.Create(SITE_APP, ReaderId, Key);
@@ -11324,6 +11473,13 @@ var
   Lines: TStringList;
 begin
   FTicketBusy := False;
+  // whether it takes tickets at all, as its own /info said just now (zip
+  // 821 - PicoPanel's handoff 12: "pairing through your account" was said
+  // of a panel that takes none and never will): its row says "not paired"
+  // then, and choosing it goes straight to its code
+  FNoTickets := StringReplace(FNoTickets, LowerCase(AId) + ';', '', [rfReplaceAll]);
+  if (AToken = '') and (AError = TICKET_WHY_NONE) then
+    FNoTickets := FNoTickets + LowerCase(AId) + ';';
   if AToken = '' then
   begin
     DebugLog(Format('link site: %s (%s) not paired by ticket - %s; tried again in %d minutes', [AName, AId,
@@ -11331,6 +11487,18 @@ begin
     FTicketNote := Format('%s: %s.', [AName, AError]);
     if (FMenuMode = MODE_SITE) and (FPadMenu <> nil) and FPadMenu.Showing then
       ShowSitePanel;
+    if (FMenuMode = MODE_LINK) and (FPadMenu <> nil) and FPadMenu.Showing then
+    begin
+      // its box waits for the ticket: on to its code by itself - no error
+      // first (zip 821, the handoff's 14)
+      if (FPairStage = rpsTicket) and SameText(FLinkPairId, AId) then
+      begin
+        DebugLog(Format('pair: %s is not paired through the account - its own code instead', [AName]));
+        LinkCodeAsk;
+      end;
+      // (and the list's rows say what is known now)
+      ShowLinkPanel;
+    end;
     Exit;
   end;
   // kept as a code's pairing is (token=id - zip 697), and as one by
@@ -11354,6 +11522,12 @@ begin
   FTicketNote := '';
   SaveSettings;
   DebugLog(Format('link site: paired by ticket with %s (%s) - no code typed', [AName, AId]));
+  // the link's own server, while it runs, takes that BookManager's calls
+  // by the token too - and keeps it when it next gives its tokens back
+  // (zip 821: it held the tokens of its start, and a pairing BookManager
+  // then asked for wrote those over this one)
+  if FReaderLink <> nil then
+    FReaderLink.SetTokens(FLinkTokens);
   // its books streamed from now on (the look finds the token)
   if FStreams <> nil then
     FStreams.Look(True);
@@ -11367,9 +11541,456 @@ begin
     FLibraryChoice := LIBRARY_BOOKMANAGER;
     SaveSettings;
     DebugLog('library: paired by ticket - BookManager is the library shown now');
+    // the site's panel was opened from the link panel (zip 821: its Sign in
+    // row): the link ends with it
+    if LinkRunning then
+      StopLink('paired through the link site');
     FPadMenu.Hide;
     ShowLibrary;
+  end
+  // the link panel shows (its list, or that BookManager's box - zip 821):
+  // as a pairing BookManager asked for - the library Select library asked
+  // for is shown, the panel closes by itself a moment later
+  else if (FMenuMode = MODE_LINK) and (FPadMenu <> nil) and FPadMenu.Showing and (FReaderLink <> nil) then
+  begin
+    if SameText(FLinkPairId, AId) then
+      LinkBoxBack;
+    LinkPairedHere(AId, AName);
+    ShowLinkPanel;
   end;
+end;
+
+{ --- a library paired from the reader, by the code the library shows (zip
+  821; Link-protocol 6a) - and one forgotten }
+
+procedure TfrmMain.LinkManagerChosen(const AId: string);
+var
+  Ids, Names, Hosts: TArray<string>;
+  Heard, Paired: TArray<Boolean>;
+  Ports: TArray<Integer>;
+  K: Integer;
+begin
+  LinkManagers(Ids, Names, Heard, Paired, Hosts, Ports);
+  // (as the rows name them: two of one name each with its id's end)
+  Names := PairRowNames(Ids, Names);
+  for K := 0 to High(Ids) do
+    if SameText(Ids[K], AId) then
+    begin
+      if Paired[K] and Heard[K] then
+      begin
+        // a paired one, not answering perhaps: asked again (zip 675)
+        if FStreams <> nil then
+          FStreams.Look(True);
+      end
+      else if Paired[K] then
+        // paired, not on the network: its box - Look again, Forget it
+        FAwayId := Ids[K]
+      else
+      begin
+        // heard, not paired: its box until it is paired. Where it answers
+        // is kept - an announcement missed while its code is set must not
+        // lose it
+        Inc(FPairSeq);
+        FLinkPairId := Ids[K];
+        FPairName := Names[K];
+        FPairHost := Hosts[K];
+        FPairPort := Ports[K];
+        FPairNote := '';
+        // in an account: by its ticket first (TicketPaired goes on to its
+        // code by itself when that does not pair it). In no account, and
+        // one whose /info says it takes no tickets: its code at once
+        if FSiteClaimed and (FSiteKey <> '') and (Pos(Ids[K] + ';', FNoTickets) = 0) then
+        begin
+          FPairStage := rpsTicket;
+          if FTicketTried <> nil then
+            FTicketTried.Remove(Ids[K]);
+          FTicketNote := '';
+          StreamUnpaired(Ids[K], Names[K], Hosts[K], Ports[K]);
+        end
+        else
+          LinkCodeAsk;
+      end;
+      Break;
+    end;
+end;
+
+procedure TfrmMain.LinkCodeAsk;
+var
+  Host, ReaderId, ReaderName: string;
+  Port, Seq: Integer;
+begin
+  if (FLinkPairId = '') or (FPairHost = '') or (FPairPort <= 0) then
+    Exit;
+  EnsureLinkId;
+  ReaderId := FLinkId;
+  // (as the link's own server is named: StartLinkServer)
+  ReaderName := ReaderLinkName;
+  if ReaderName = '' then
+    ReaderName := 'Android device';
+  Host := FPairHost;
+  Port := FPairPort;
+  Inc(FPairSeq);
+  Seq := FPairSeq;
+  FPairStage := rpsAsking;
+  FPairNote := '';
+  PairDigitsClear(FPairDigits);
+  FPairCursor := 0;
+  DebugLog(Format('pair: %s (%s) asked to show its code, at %s:%d - the code is typed here (Link-protocol 6a)',
+    [FPairName, FLinkPairId, Host, Port]));
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Client: TLinkClient;
+      Why: string;
+    begin
+      Why := '';
+      Client := nil;
+      try
+        try
+          // client = this reader's name, id = its id: the library shows
+          // the name and keeps the token under the id (as BookManager
+          // asks a reader, and as the webOS reader asks - Link-protocol
+          // 6a; a PicoPanel takes the name from X-Link-Client)
+          Client := TLinkClient.Create(Host, Port, ReaderName, '');
+          Client.PairAsk(ReaderId);
+        except
+          on E: Exception do
+          begin
+            Why := E.Message;
+            if Why = '' then
+              Why := E.ClassName;
+          end;
+        end;
+      finally
+        Client.Free;
+      end;
+      TThread.Queue(nil,
+        procedure
+        begin
+          if not GSiteGone then
+            LinkCodeAsked(Seq, Why);
+        end);
+    end).Start;
+end;
+
+procedure TfrmMain.LinkCodeAsked(ASeq: Integer; const AError: string);
+begin
+  // left meanwhile (Back, Done, another one chosen): not this box's
+  if (ASeq <> FPairSeq) or (FPairStage <> rpsAsking) then
+    Exit;
+  if AError <> '' then
+  begin
+    DebugLog(Format('pair: %s shows no code - %s', [FPairName, AError]));
+    FPairStage := rpsFailed;
+    FPairNote := Format('%s did not show a code: %s.', [FPairName, AError]);
+  end
+  else
+  begin
+    // (never the code itself: it is on the library's screen)
+    DebugLog(Format('pair: %s shows its code - set here, a row a digit', [FPairName]));
+    FPairStage := rpsCode;
+  end;
+  if (FMenuMode = MODE_LINK) and (FPadMenu <> nil) and FPadMenu.Showing then
+    ShowLinkPanel;
+end;
+
+procedure TfrmMain.LinkCodeSend;
+var
+  Host, ReaderId, ReaderName, Code, ServerId, Name: string;
+  Port, Seq: Integer;
+begin
+  if (FLinkPairId = '') or (FPairStage <> rpsCode) or (FPairHost = '') or (FPairPort <= 0) then
+    Exit;
+  EnsureLinkId;
+  ReaderId := FLinkId;
+  ReaderName := ReaderLinkName;
+  if ReaderName = '' then
+    ReaderName := 'Android device';
+  Host := FPairHost;
+  Port := FPairPort;
+  ServerId := FLinkPairId;
+  Name := FPairName;
+  Code := PairCodeOf(FPairDigits);
+  Inc(FPairSeq);
+  Seq := FPairSeq;
+  FPairStage := rpsSending;
+  FPairNote := '';
+  // (the digits are not logged)
+  DebugLog(Format('pair: the code set for %s (%s) sent', [Name, ServerId]));
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Client: TLinkClient;
+      Token, Why: string;
+    begin
+      Token := '';
+      Why := '';
+      Client := nil;
+      try
+        try
+          Client := TLinkClient.Create(Host, Port, ReaderName, '');
+          Token := Client.PairConfirm(Code, ReaderId);
+        except
+          on E: Exception do
+          begin
+            Token := '';
+            Why := E.Message;
+            if Why = '' then
+              Why := E.ClassName;
+          end;
+        end;
+      finally
+        Client.Free;
+      end;
+      TThread.Queue(nil,
+        procedure
+        begin
+          if not GSiteGone then
+            LinkCodeAnswered(Seq, ServerId, Name, Token, Why);
+        end);
+    end).Start;
+end;
+
+procedure TfrmMain.LinkCodeAnswered(ASeq: Integer; const AId, AName, AToken, AError: string);
+var
+  Mine, Shows: Boolean;
+begin
+  // the box still waits for this answer (not left, nothing else asked)
+  Mine := (ASeq = FPairSeq) and (FPairStage = rpsSending) and SameText(FLinkPairId, AId);
+  Shows := (FMenuMode = MODE_LINK) and (FPadMenu <> nil) and FPadMenu.Showing and LinkRunning;
+  if AToken = '' then
+  begin
+    DebugLog(Format('pair: not paired with %s (%s) - %s', [AName, AId, AError]));
+    if not Mine then
+      Exit;
+    if PairWrongCode(AError) then
+    begin
+      // its code is still good (five tries): the digits stay, set again
+      FPairStage := rpsCode;
+      FPairNote := Format('That is not the code %s shows - look again.', [AName]);
+    end
+    else
+    begin
+      // none to try any more (run out, refused there, too many wrong
+      // ones): its own words, and Try again asks for a new one
+      FPairStage := rpsFailed;
+      FPairNote := Format('%s did not pair: %s.', [AName, AError]);
+    end;
+    if Shows then
+      ShowLinkPanel;
+    Exit;
+  end;
+  // PAIRED - kept whatever the panel shows by now: the library holds the
+  // pairing. As one BookManager asked for: token=id (zip 697), an older
+  // pairing with it gone; not the link site's (Sign out keeps it)
+  PairTokenAdd(AToken, AId, FLinkTokens, FSiteTokens);
+  SaveSettings;
+  DebugLog(Format('pair: paired with %s (%s) by the code it showed - no account, no internet', [AName, AId]));
+  // the link's own server, while it runs, takes that library's calls by
+  // the token too, and keeps it when it next gives its tokens back
+  if FReaderLink <> nil then
+    FReaderLink.SetTokens(FLinkTokens);
+  if Mine then
+    LinkBoxBack;
+  // its name kept, its books in the library, the library Select library
+  // asked for shown, the panel closing by itself: LinkPairedHere, as for
+  // a pairing made from the other end
+  if FReaderLink <> nil then
+    LinkPairedHere(AId, AName)
+  else if FStreams <> nil then
+    FStreams.Look(True);
+  if Shows then
+    ShowLinkPanel;
+end;
+
+function TfrmMain.LinkCodeShows: Boolean;
+begin
+  Result := (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_LINK) and (FPairStage = rpsCode) and
+    (FLinkBox = LINK_BOX_CODE);
+end;
+
+procedure TfrmMain.LinkCodeKey(AButton: Integer);
+begin
+  if FPairStage <> rpsCode then
+    Exit;
+  case AButton of
+    // up is a number up (the mark over the cell), down one down
+    PAD_UP: LinkDigitStep(1);
+    PAD_DOWN: LinkDigitStep(-1);
+    // the cell: the first and the last are ends
+    PAD_LEFT: FPairCursor := PairCursorStep(FPairCursor, -1);
+    PAD_RIGHT: FPairCursor := PairCursorStep(FPairCursor, 1);
+  end;
+  // only the cells are drawn again: the box is not made again for a key
+  if FCodeBox <> nil then
+    FCodeBox.Repaint;
+end;
+
+procedure TfrmMain.LinkDigitStep(ADelta: Integer);
+begin
+  if FPairStage <> rpsCode then
+    Exit;
+  FPairCursor := PairCursorStep(FPairCursor, 0);
+  FPairDigits[FPairCursor] := PairDigitStep(FPairDigits[FPairCursor], ADelta);
+  if FCodeBox <> nil then
+    FCodeBox.Repaint;
+end;
+
+procedure TfrmMain.LinkDigitTyped(ADigit: Integer);
+begin
+  if (FPairStage <> rpsCode) or (ADigit < 0) or (ADigit > 9) then
+    Exit;
+  FPairCursor := PairCursorStep(FPairCursor, 0);
+  FPairDigits[FPairCursor] := ADigit;
+  // on to the next cell; after the last it stays - OK is Pair
+  FPairCursor := PairCursorStep(FPairCursor, 1);
+  if FCodeBox <> nil then
+    FCodeBox.Repaint;
+end;
+
+procedure TfrmMain.CodeBoxPaint(Sender: TObject; Canvas: TCanvas);
+var
+  T: TReaderTheme;
+  Area, R: TRectF;
+  I: Integer;
+  U, Mid, Half, Tip, Foot, Faint: Single;
+  Fore: TAlphaColor;
+  AllMarks: Boolean;
+begin
+  Area := TControl(Sender).LocalRect;
+  if (Area.Width < 40) or (Area.Height < 20) or (FPadMenu = nil) then
+    Exit;
+  // the menu's colours (PadMenuColors): its text's, its chosen row's
+  T := ThemeNow;
+  Fore := View1.TextColor;
+  U := PairCellUnit(Area, FPadMenu.FontSize);
+  // an e-ink theme fades nothing (zip 768)
+  if T.EInk then
+    Faint := 1
+  else
+    Faint := 0.4;
+  // a phone or tablet used by touch has no cursor to move: every cell
+  // has its marks - its upper half is a number up, its lower half one
+  // down (PadFootHints' test of "no keys to name")
+  AllMarks := TouchBuild and not FTV and (FPad = nil) and not FKeyUsed;
+  Canvas.Font.Size := U * 1.5;
+  Canvas.Stroke.Kind := TBrushKind.Solid;
+  Canvas.Stroke.Color := Fore;
+  for I := 0 to PAIR_DIGITS - 1 do
+  begin
+    R := PairCellRect(I, Area, FPadMenu.FontSize);
+    // the cell: the cursor's in the chosen row's colour and framed; the
+    // others a faint frame
+    if I = FPairCursor then
+    begin
+      Canvas.Fill.Kind := TBrushKind.Solid;
+      Canvas.Fill.Color := T.MenuChosen;
+      Canvas.FillRect(R, U * 0.25, U * 0.25, AllCorners, 1);
+      Canvas.Stroke.Thickness := Max(2, U * 0.08);
+      Canvas.DrawRect(R, U * 0.25, U * 0.25, AllCorners, 1);
+    end
+    else
+    begin
+      Canvas.Stroke.Thickness := Max(1, U * 0.04);
+      Canvas.DrawRect(R, U * 0.25, U * 0.25, AllCorners, Faint);
+    end;
+    // its number
+    Canvas.Fill.Kind := TBrushKind.Solid;
+    Canvas.Fill.Color := Fore;
+    Canvas.FillText(R, IntToStr(FPairDigits[I]), False, 1, [], TTextAlign.Center, TTextAlign.Center);
+    // the marks: up over it, down under it - two strokes each, no glyph
+    // of a font that may not have it
+    if (I = FPairCursor) or AllMarks then
+    begin
+      Mid := (R.Left + R.Right) / 2;
+      Half := U * 0.42;
+      Canvas.Stroke.Thickness := Max(2, U * 0.11);
+      Tip := R.Top - U * 0.62;
+      Foot := R.Top - U * 0.28;
+      Canvas.DrawLine(PointF(Mid - Half, Foot), PointF(Mid, Tip), 1);
+      Canvas.DrawLine(PointF(Mid, Tip), PointF(Mid + Half, Foot), 1);
+      Tip := R.Bottom + U * 0.62;
+      Foot := R.Bottom + U * 0.28;
+      Canvas.DrawLine(PointF(Mid - Half, Foot), PointF(Mid, Tip), 1);
+      Canvas.DrawLine(PointF(Mid, Tip), PointF(Mid + Half, Foot), 1);
+    end;
+  end;
+end;
+
+procedure TfrmMain.CodeBoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+var
+  Cell: Integer;
+  Upper: Boolean;
+begin
+  if (Button <> TMouseButton.mbLeft) or not LinkCodeShows then
+    Exit;
+  Cell := PairCellAt(X, Y, TControl(Sender).LocalRect, FPadMenu.FontSize, Upper);
+  if Cell < 0 then
+    Exit;
+  // the cell touched is the cursor's; its upper half a number up, its
+  // lower half one down
+  FPairCursor := Cell;
+  if Upper then
+    LinkDigitStep(1)
+  else
+    LinkDigitStep(-1);
+end;
+
+function TfrmMain.LinkBoxBack: Boolean;
+begin
+  Result := (FLinkPairId <> '') or (FAwayId <> '');
+  // the code's cells are their box's only (zip 822)
+  if FCodeBox <> nil then
+    FCodeBox.Visible := False;
+  if FLinkPairId <> '' then
+  begin
+    // what was asked of it and is not answered yet changes no box
+    // (a token that still comes is kept: LinkCodeAnswered)
+    Inc(FPairSeq);
+    FLinkPairId := '';
+    FPairStage := rpsNone;
+    FPairNote := '';
+  end;
+  FAwayId := '';
+end;
+
+procedure TfrmMain.LinkForget(const AId: string);
+var
+  Tree, Name: string;
+  I, N: Integer;
+begin
+  if AId = '' then
+    Exit;
+  Tree := StreamTree(AId);
+  Name := ServerShortName(StreamFolderName(Tree));
+  // the pairing out of the settings: its tokens (the link site's too), the
+  // name it was shown by, where it was last reached
+  N := PairLinesForget(AId, FLinkTokens, FLinkNames, FLinkHosts, FSiteTokens);
+  // (taken off the library by hand once: paired again, its books come)
+  for I := High(FStreamSeen) downto 0 do
+    if SameText(FStreamSeen[I], AId) then
+      Delete(FStreamSeen, I, 1);
+  LinkBoxBack;
+  SaveSettings;
+  DebugLog(Format('pair: %s (%s) forgotten - %d pairing(s) with it out of the settings; what it keeps of ' +
+    'this reader is its own', [Name, AId, N]));
+  // the link's own server takes its calls no more; it is not asked for
+  // /info where it last was
+  if FReaderLink <> nil then
+    FReaderLink.SetTokens(FLinkTokens);
+  if FStreams <> nil then
+    FStreams.SetKnown(FLinkHosts);
+  // its books out of the library, as Books folders' Take it off (they were
+  // faint - "Unavailable" - and, the same card in a panel that was reset,
+  // beside the new one's)
+  for I := High(FBooksTrees) downto 0 do
+    if SameText(FBooksTrees[I], Tree) then
+    begin
+      RemoveBooksFolder(I);
+      Break;
+    end;
+  // (the library made again is in front: the panel over it again)
+  ShowLinkPanel;
 end;
 
 procedure TfrmMain.StartLink;
@@ -11494,6 +12115,10 @@ begin
     // Look on this network's last words are not this panel's (zip 673)
     if (FStreams = nil) or not FStreams.Scanning then
       FScanNote := '';
+    // the panel opens on its list (zip 821): a box of the last time, and a
+    // pairing's answer still on its way, are not this panel's
+    LinkBoxBack;
+    FLinkBox := LINK_BOX_LIST;
     EnsureLinkId;
     Name := ReaderLinkName;
     if Name = '' then
@@ -11543,6 +12168,9 @@ begin
     FLibraryPending := False;
     DebugLog('library: no BookManager paired - ' + LibraryName(ShownLibrary) + ' stays shown');
   end;
+  // (a pairing code's cells are the link panel's only: zip 822)
+  if FCodeBox <> nil then
+    FCodeBox.Visible := False;
   if not LinkRunning then
     Exit;
   FReaderLink.Stop;
@@ -11597,9 +12225,9 @@ end;
 
 procedure TfrmMain.ShowLinkPanel;
 var
-  Text, Short: string;
+  Text, Short, Name: string;
   Items: TArray<TPadMenuItem>;
-  Sel, I, K: Integer;
+  I, K: Integer;
   Again: Boolean;
   Ids, Names, Hosts: TArray<string>;
   Heard, Paired: TArray<Boolean>;
@@ -11612,11 +12240,52 @@ var
     FLinkRowIds := FLinkRowIds + [AId];
   end;
 
+  // one of the panel's boxes shown (zip 821); the same box shown again
+  // while it shows - Look on this network, the finder's change every few
+  // seconds - keeps the row selected (zip 673: the list's; a code's digit
+  // being set must not jump to the first)
+  procedure ShowRows(ABox: Integer; const ATitle, ABody: string; ASelect: Integer);
+  var
+    S: Integer;
+  begin
+    S := ASelect;
+    if Again and (FLinkBox = ABox) and (FPadMenu.Selected >= 0) and (FPadMenu.Selected <= High(Items)) then
+      S := FPadMenu.Selected;
+    FLinkBox := ABox;
+    FMenuMode := MODE_LINK;
+    PadMenuColors;
+    // the code's cells (zip 822) in the box's picture area, for its box
+    // only - as the colour pop-up's preview
+    if ABox = LINK_BOX_CODE then
+    begin
+      if FCodeBox = nil then
+      begin
+        FCodeBox := TPaintBox.Create(Self);
+        FCodeBox.Parent := FPadMenu.PictureArea;
+        FCodeBox.Align := TAlignLayout.Client;
+        FCodeBox.HitTest := True;
+        FCodeBox.OnPaint := CodeBoxPaint;
+        FCodeBox.OnMouseDown := CodeBoxMouseDown;
+      end;
+      FPadMenu.NextPictureHeight := PairCellsHeight(FPadMenu.FontSize);
+    end
+    else if FCodeBox <> nil then
+      FCodeBox.Visible := False;
+    if ABody <> '' then
+      FPadMenu.ShowText(ATitle, ABody, Items, S, '')
+    else
+      FPadMenu.Show(ATitle, Items, S, '');
+    if ABox = LINK_BOX_CODE then
+    begin
+      FCodeBox.Visible := True;
+      FCodeBox.BringToFront;
+      FCodeBox.Repaint;
+    end;
+  end;
+
 begin
   if (FPadMenu = nil) or (FReaderLink = nil) then
     Exit;
-  // shown again while it shows (Look on this network, the finder's
-  // change): the row selected stays selected (zip 673)
   Again := FPadMenu.Showing and (FMenuMode = MODE_LINK);
   Items := nil;
   FLinkRows := nil;
@@ -11627,19 +12296,43 @@ begin
   // A BookManager asks to pair: its code - nothing else
   if FReaderLink.Code <> '' then
   begin
-    FLinkPairId := '';
+    LinkBoxBack;
     Short := ServerShortName(FReaderLink.CodeFor);
     Text := Format('Type this code on %s:   %s %s' + sLineBreak + sLineBreak +
       'It works for 5 minutes. Not you? Refuse.', [Short, Copy(FReaderLink.Code, 1, 3),
       Copy(FReaderLink.Code, 4, MaxInt)]);
     AddRow(LINK_ROW_REFUSE, '', TPadMenu.Item('Refuse'));
     AddRow(LINK_ROW_CANCEL, '', TPadMenu.Item('Cancel'));
-    FMenuMode := MODE_LINK;
-    PadMenuColors;
-    FPadMenu.ShowText('Pair with ' + Short, Text, Items, 1, '');
+    ShowRows(LINK_BOX_ASKED, 'Pair with ' + Short, Text, 1);
     Exit;
   end;
   LinkManagers(Ids, Names, Heard, Paired, Hosts, Ports);
+  // two of one name (zip 821 - a PicoPanel reset is a new BookManager with
+  // the nick given again; the owner: "So which one is Presto?"): each
+  // with the end of its id
+  Names := PairRowNames(Ids, Names);
+  // A BookManager paired and not on the network, chosen (zip 821): its own
+  // box - until it is heard again, or forgotten
+  if FAwayId <> '' then
+  begin
+    K := -1;
+    for I := 0 to High(Ids) do
+      if SameText(Ids[I], FAwayId) then
+        K := I;
+    if (K < 0) or Heard[K] or not Paired[K] then
+      FAwayId := ''
+    else
+    begin
+      Text := Format('%s is paired with this %s, but is not on the network now. Is it switched on, and on ' +
+        'the same network?' + sLineBreak + sLineBreak + 'Forget it: the pairing ends and its books leave ' +
+        'the library here. To read them again it is paired again.', [Names[K], DeviceWord]);
+      AddRow(LINK_ROW_LOOK, Ids[K], TPadMenu.Item('Look again'));
+      AddRow(LINK_ROW_FORGET, Ids[K], TPadMenu.Item('Forget it'));
+      AddRow(LINK_ROW_BACK, '', TPadMenu.Item('Back'));
+      ShowRows(LINK_BOX_AWAY, Names[K], Text, 0);
+      Exit;
+    end;
+  end;
   // A BookManager not paired, chosen: its own box - until it is paired
   if FLinkPairId <> '' then
   begin
@@ -11647,31 +12340,68 @@ begin
     for I := 0 to High(Ids) do
       if SameText(Ids[I], FLinkPairId) then
         K := I;
-    if (K < 0) or Paired[K] then
-      FLinkPairId := ''
+    // paired meanwhile: the list. No longer heard: the list too - but not
+    // while its code is asked for, set or sent (an announcement missed
+    // must not take the digits away; where it answered is kept)
+    if (FPairStage = rpsNone) or ((K >= 0) and Paired[K]) or ((K < 0) and (FPairStage = rpsTicket)) then
+      LinkBoxBack
     else
     begin
-      if FSiteClaimed then
-      begin
-        Text := Format('This %s is in your account at link.epubunum.com: it pairs with %s by itself when %s ' +
-          'is in the same account.', [DeviceWord, Names[K], Names[K]]);
-        if FTicketNote <> '' then
-          Text := Text + sLineBreak + sLineBreak + FTicketNote;
-        AddRow(LINK_ROW_TICKET, Ids[K], TPadMenu.Item('Try again now'));
-      end
+      Name := FPairName;
+      case FPairStage of
+        // in an account: by its ticket - its code the other way
+        rpsTicket:
+          begin
+            Text := Format('This %s is in your account at link.epubunum.com: it pairs with %s by itself ' +
+              'when %s is in the same account.', [DeviceWord, Name, Name]);
+            if FTicketNote <> '' then
+              Text := Text + sLineBreak + sLineBreak + FTicketNote;
+            AddRow(LINK_ROW_CODE, '', TPadMenu.Item('Pair with a code instead'));
+            AddRow(LINK_ROW_TICKET, '', TPadMenu.Item('Try again now'));
+            AddRow(LINK_ROW_BACK, '', TPadMenu.Item('Back'));
+            ShowRows(LINK_BOX_TICKET, 'Pair with ' + Name, Text, 0);
+          end;
+        // it shows its code: SIX CELLS ACROSS (zip 822 - the owner, of
+        // 821's row a digit, four of its eight rows on the Shield's
+        // screen: "the pair layout is bad - it would work horizontally and
+        // the up/down/left/right keys could enter the code"), drawn in the
+        // picture area (ShowRows); left / right the cell, up / down its
+        // number, a digit typed, a finger on a cell's upper or lower half.
+        // Two rows under them: Pair - selected, so OK pairs - and Back
+        // (the pad's Back; a finger's and the mouse's row). Two lines of
+        // text at most: the note of a wrong code IN PLACE OF where the
+        // code is, not over it
+        rpsCode:
+          begin
+            if FPairNote <> '' then
+              Text := FPairNote
+            else
+              Text := Format('%s shows a code of 6 digits - on its screen, in its window or in its admin ' +
+                'program.', [Name]);
+            AddRow(LINK_ROW_PAIR, '', TPadMenu.Item('Pair'));
+            AddRow(LINK_ROW_BACK, '', TPadMenu.Item('Back'));
+            ShowRows(LINK_BOX_CODE, 'Pair with ' + Name, Text, 0);
+          end;
+        // it showed none, or did not take the code: why, and the other
+        // end's way (Link-protocol 6: asked from there, the code shown here)
+        rpsFailed:
+          begin
+            Text := FPairNote + sLineBreak + sLineBreak + Format('Or pair from %s itself: choose this %s ' +
+              'there (BookManager''s Reader tab; a server''s admin program, Ask it to pair) - the code to ' +
+              'type there then shows here.', [Name, DeviceWord]);
+            AddRow(LINK_ROW_CODE, '', TPadMenu.Item('Try again'));
+            AddRow(LINK_ROW_BACK, '', TPadMenu.Item('Back'));
+            ShowRows(LINK_BOX_FAILED, 'Pair with ' + Name, Text, 0);
+          end;
       else
-      begin
-        Text := 'Pair through the link site: one code, typed at link.epubunum.com - then every BookManager of ' +
-          'your account pairs by itself.';
-        AddRow(LINK_ROW_SITE, Ids[K], TPadMenu.Item('Pair through the link site'));
+        // asked for its code, or the code sent: a moment
+        if FPairStage = rpsSending then
+          Text := Format('Pairing with %s...', [Name])
+        else
+          Text := Format('Asking %s to show its code...', [Name]);
+        AddRow(LINK_ROW_BACK, '', TPadMenu.Item('Back'));
+        ShowRows(LINK_BOX_WAIT, 'Pair with ' + Name, Text, 0);
       end;
-      Text := Text + sLineBreak + sLineBreak + Format('Or on %s itself: choose %s on its Reader tab (a server ' +
-        'with no window: its admin program''s Devices tab, Ask it to pair) - the code to type there then ' +
-        'shows here.', [Names[K], ReaderLinkName]);
-      AddRow(LINK_ROW_BACK, '', TPadMenu.Item('Back'));
-      FMenuMode := MODE_LINK;
-      PadMenuColors;
-      FPadMenu.ShowText('Pair with ' + Names[K], Text, Items, 0, '');
       Exit;
     end;
   end;
@@ -11688,10 +12418,12 @@ begin
     else
       AddRow(LINK_ROW_ADDRESS, '', TPadMenu.Item('Look on this network', #$203A));
   end;
+  // the link site (zip 821): an extra under the libraries, never a gate -
+  // and asked nothing until this row is chosen. In an account the rows
+  // above say it ("pairing through your account"); Settings signs out
+  if not FSiteClaimed then
+    AddRow(LINK_ROW_SITE, '', TPadMenu.Item('Sign in to pair them all', 'link.epubunum.com'));
   AddRow(LINK_ROW_DONE, '', TPadMenu.Item('Done'));
-  Sel := 0;
-  if Again and (FPadMenu.Selected >= 0) and (FPadMenu.Selected <= High(Items)) then
-    Sel := FPadMenu.Selected;
   // no text - but what a phone has been sent through it
   Text := '';
   if FReaderLink.Progress <> '' then
@@ -11703,12 +12435,12 @@ begin
     Text := Text + Format('Received: %d book(s), the last "%s" - in the library.', [FReaderLink.Received,
       FReaderLink.Last]);
   end;
-  FMenuMode := MODE_LINK;
-  PadMenuColors;
-  if Text <> '' then
-    FPadMenu.ShowText('Private library', Text, Items, Sel, '')
-  else
-    FPadMenu.Show('Private library', Items, Sel, '');
+  // ... and, with no library heard and none paired, what to look at (zip
+  // 821: an empty list said nothing)
+  if (Text = '') and (Length(Ids) = 0) then
+    Text := Format('No library is heard on this network yet. Is it switched on, and on the same network ' +
+      'as this %s? It shows here by itself when it is.', [DeviceWord]);
+  ShowRows(LINK_BOX_LIST, 'Private library', Text, 0);
 end;
 
 procedure TfrmMain.LinkFinderChange(Sender: TObject);
@@ -11801,6 +12533,14 @@ begin
   if not FLinkAwaitsManager or not LinkRunning or (FReaderLink = nil) or not BookManagerUp then
     Exit;
   FLinkAwaitsManager := False;
+  // a library's box is open (zip 821: another one's code being set, one
+  // being looked at to forget): the panel is in use - it stays, Done ends
+  // it
+  if (FLinkPairId <> '') or (FAwayId <> '') then
+  begin
+    DebugLog('link: a paired BookManager is on the network now - the panel stays, a library''s box is open');
+    Exit;
+  end;
   DebugLog('link: a paired BookManager is on the network now - the panel closes by itself');
   // BookManager was what Select library asked for (zip 560): shown now
   if FLibraryPending then
@@ -11940,6 +12680,9 @@ procedure TfrmMain.LinkAutoClose(Sender: TObject);
 begin
   tmLinkClose.Enabled := False;
   if not LinkRunning then
+    Exit;
+  // a library's box was opened meanwhile (zip 821): the panel is in use
+  if (FPadMenu <> nil) and (FMenuMode = MODE_LINK) and ((FLinkPairId <> '') or (FAwayId <> '')) then
     Exit;
   if (FPadMenu <> nil) and (FMenuMode = MODE_LINK) then
     LinkDone('paired (or a paired BookManager back) - its books are streamed, the panel closed by itself')
@@ -13149,7 +13892,9 @@ var
 begin
   if not APaired then
   begin
-    if FSiteClaimed then
+    // in an account: by its ticket - but never said of one whose own /info
+    // says it takes none (a PicoPanel; zip 821): its code pairs it
+    if FSiteClaimed and (Pos(LowerCase(AId) + ';', FNoTickets) = 0) then
       Exit('not paired - pairing through your account');
     Exit('not paired');
   end;
@@ -13540,12 +14285,7 @@ end;
 
 procedure TfrmMain.PadMenuChoose(Sender: TObject; AIndex: Integer);
 var
-  Id, Sel, K: Integer;
-  // the link panel's BookManagers (zip 675)
-  MgrId: string;
-  LIds, LNames, LHosts: TArray<string>;
-  LHeard, LPaired: TArray<Boolean>;
-  LPorts: TArray<Integer>;
+  Id, Sel: Integer;
 begin
   if AIndex < 0 then
     Exit;
@@ -13684,45 +14424,66 @@ begin
       LINK_ROW_CANCEL:
         // Cancel: back to where books come from
         LinkCancel;
-      // a BookManager's row (zip 675): one not paired opens its box (in an
-      // account its ticket is tried again at once); a paired one not
-      // answering is asked again
-      LINK_ROW_MANAGER, LINK_ROW_TICKET:
+      // a BookManager's row (zip 675; zip 821): a paired one is asked
+      // again, one that is away opens its box (Look again, Forget it), one
+      // not paired is paired - by its ticket in an account, else by the
+      // code it shows
+      LINK_ROW_MANAGER:
         begin
-          MgrId := FLinkRowIds[AIndex];
-          LinkManagers(LIds, LNames, LHeard, LPaired, LHosts, LPorts);
-          for K := 0 to High(LIds) do
-            if SameText(LIds[K], MgrId) then
-            begin
-              if LPaired[K] then
-              begin
-                if FStreams <> nil then
-                  FStreams.Look(True);
-              end
-              else
-              begin
-                FLinkPairId := MgrId;
-                if FSiteClaimed and LHeard[K] then
-                begin
-                  if FTicketTried <> nil then
-                    FTicketTried.Remove(MgrId);
-                  FTicketNote := '';
-                  StreamUnpaired(MgrId, LNames[K], LHosts[K], LPorts[K]);
-                end;
-              end;
-            end;
+          LinkManagerChosen(FLinkRowIds[AIndex]);
           ShowLinkPanel;
         end;
+      // its box, in an account: the ticket tried again at once
+      LINK_ROW_TICKET:
+        begin
+          if FLinkPairId <> '' then
+          begin
+            if FTicketTried <> nil then
+              FTicketTried.Remove(LowerCase(FLinkPairId));
+            FTicketNote := '';
+            FPairStage := rpsTicket;
+            StreamUnpaired(FLinkPairId, FPairName, FPairHost, FPairPort);
+          end;
+          ShowLinkPanel;
+        end;
+      // its box (zip 821): asked to show its code - Pair with a code
+      // instead, Try again
+      LINK_ROW_CODE:
+        begin
+          LinkCodeAsk;
+          ShowLinkPanel;
+        end;
+      // the code's box: Pair sends the digits set (the cells are not
+      // rows: LinkCodeKey, CodeBoxMouseDown)
+      LINK_ROW_PAIR:
+        begin
+          LinkCodeSend;
+          ShowLinkPanel;
+        end;
+      // one that is away (zip 821): looked for again - the list says what
+      // is heard; or forgotten
+      LINK_ROW_LOOK:
+        begin
+          LinkBoxBack;
+          if FStreams <> nil then
+          begin
+            FStreams.LookAgain;
+            FStreams.Look(True);
+          end;
+          ShowLinkPanel;
+        end;
+      LINK_ROW_FORGET:
+        LinkForget(FLinkRowIds[AIndex]);
       LINK_ROW_SITE:
         begin
-          // the link site's code (as a first pairing's); its Cancel comes
-          // back here
-          FLinkPairId := '';
+          // Sign in to pair them all (zip 821; a BookManager's box had it,
+          // zip 675): the link site's code - its Cancel comes back here
+          LinkBoxBack;
           StartSitePairing(MODE_LINK);
         end;
       LINK_ROW_BACK:
         begin
-          FLinkPairId := '';
+          LinkBoxBack;
           ShowLinkPanel;
         end;
     else
@@ -14155,6 +14916,8 @@ begin
   // the colour pop-up's preview (zip 722)
   if FColourPreview <> nil then
     FColourPreview.Visible := False;
+  // (a pairing code's cells stay: a tap beside the link panel closes
+  // nothing - below)
   // a tap beside the box: "No books yet" stays (without a book there is
   // nothing behind it; owner, zip 345: "you should have to load a book");
   // the link panel too (Done ends the link)
@@ -14450,6 +15213,7 @@ end;
 procedure TfrmMain.KeyDownDo(Sender: TObject; var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
 var
   SystemBack: Boolean;
+  Digit: Integer;
 begin
   // the system's Back (a phone's, a TV remote's): not a keyboard - the
   // menus' foot stays without keys for it (zip 454)
@@ -14566,6 +15330,33 @@ begin
   // typing in the find box is text, not the reader's keys (P, D, L, R ...)
   if (edFind <> nil) and edFind.IsFocused then
     Exit;
+  // a pairing code's box (zip 821; zip 822: cells across): a digit typed
+  // - a keyboard's, the number keys of a remote that has them - is the
+  // cursor's cell, and the cursor goes on; Backspace takes it back a cell.
+  // (The arrows are the menu's keys below: PadPress gives them to the code)
+  if LinkCodeShows then
+  begin
+    Digit := -1;
+    if (KeyChar >= '0') and (KeyChar <= '9') then
+      Digit := Ord(KeyChar) - Ord('0')
+    else if (Key >= vkNumpad0) and (Key <= vkNumpad9) then
+      Digit := Key - vkNumpad0;
+    if Digit >= 0 then
+    begin
+      LinkDigitTyped(Digit);
+      Key := 0;
+      KeyChar := #0;
+      Exit;
+    end;
+    // (on the first cell Backspace is the menu's: Back)
+    if (Key = vkBack) and (FPairCursor > 0) then
+    begin
+      LinkCodeKey(PAD_LEFT);
+      Key := 0;
+      KeyChar := #0;
+      Exit;
+    end;
+  end;
   // Android's Back: out of the menu; from the library to the open book;
   // from the book to the library. Not taken in the library with no book
   // open: the system then leaves the app, as Back does everywhere
@@ -19710,6 +20501,11 @@ begin
     DebugLog('menu: right click - Back');
     PadPress(PAD_BACK);
   end
+  // a pairing code's box (zip 822): the wheel is the cursor's number
+  else if LinkCodeShows and (AGesture = PADMENU_WHEEL_UP) then
+    LinkCodeKey(PAD_UP)
+  else if LinkCodeShows and (AGesture = PADMENU_WHEEL_DOWN) then
+    LinkCodeKey(PAD_DOWN)
   else if AGesture = PADMENU_WHEEL_UP then
     FPadMenu.Move(-1)
   else if AGesture = PADMENU_WHEEL_DOWN then
