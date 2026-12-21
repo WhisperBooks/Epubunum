@@ -208,7 +208,9 @@ CONTROLS = [
     ("Play / pause; choose", ["Play"], "Enter", "enter", "A"),
     ("Back: the library; close the menu", ["Back"], "Backspace", "backspace", "B"),
     ("This menu", ["Menu"], "Esc", "esc", "Start"),
-    ("Select library", ["Library"], "Tab", "tab", "Select"),
+    # ("Select library" until zip 827 - the menu's row's words, the owner
+    # 2026-12-21: "change the text for "Select library" to "Library"")
+    ("Library", ["Library"], "Tab", "tab", "Select"),
     ("Paragraph back / on (the page follows)", ["Up", "Down"], "Up / Down", "up down", "D-pad up / down"),
     ("Sentence back / on", ["Left", "Right"], "Left / Right", "left right", "D-pad left / right"),
     ("Chapter back / on", ["ChapterPrev", "ChapterNext"], "Page Up / Page Down", "pgup pgdn", "LT / RT"),

@@ -1,5 +1,5 @@
 {
-  "revision": 35,
+  "revision": 36,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -20,9 +20,9 @@
     },
     {
       "id": "LINK",
-      "text": "Select library",
+      "text": "Library",
       "book": false,
-      "about": "Downloaded, Cached, BookManager or a web library."
+      "about": "Downloaded, Cached, BookManager or a web library (\"Select library\" until zip 827)."
     },
     {
       "id": "LIBRARY",

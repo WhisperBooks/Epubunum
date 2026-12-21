@@ -19,7 +19,7 @@ deploys Skia's library (`sk4d.dll`, `libsk4d.so`, ...) next to the program.
 
 THE KEYS, THE PAD, THE REMOTE AND THE MOUSE are in `notes/ui-design.md`
 3c (the one table - the keyboard is the pad: Enter = A, Backspace = B, the
-arrows = the D-pad, Esc the menu, Tab Select library, Page Up / Down the
+arrows = the D-pad, Esc the menu, Tab Library, Page Up / Down the
 chapter, Home the start of the book, End Contents) and Settings >
 Controls in the reader. The table below is a desktop WINDOW's own bar and
 menus.
@@ -27,7 +27,7 @@ menus.
 | | |
 |---|---|
 | File > Open, Ctrl+O | choose a book |
-| Library (the tool bar's first button) | the covers of every book in the library. The library has its own bar there (0.0.562): Select library..., Open a book..., the order, and the library's name and count. File > Library is gone |
+| Library (the tool bar's first button) | the covers of every book in the library. The library has its own bar there (0.0.562): Library..., Open a book..., the order, and the library's name and count. File's old Library item (to the library) is gone; File > Library... since 0.0.827 is the choice of WHICH library ("Select library..." before) |
 | File > Recently Opened | the last 10 books, each reopened where you left off |
 | File > Exit | close (the place in the book is kept) |
 | Edit > Find, Ctrl+F | the find bar: words or the start of a word, anywhere in the book; Enter / F3 next, Shift+Enter / Shift+F3 previous, Esc closes. A match is lit and Play starts there |
@@ -241,7 +241,7 @@ this is needed only when the controls change.
 | Shoulders | nothing since 0.0.571 (layout revision 6): the D-pad steps by sentence. The actions Previous / Next sentence are still there to bind in Steam | - | - |
 | Triggers (full pull) | chapter back / on | - | - |
 | Start / Menu | the menu | the menu | close |
-| Select / View | Select library: Downloaded, BookManager, Public (0.0.580; B goes to the library itself) | Select library | Select library |
+| Select / View | Library: Downloaded, BookManager, Public (0.0.580; B goes to the library itself) | Library | Library |
 
 The menu: (on a book's page, since zip 513, first **Play** - or **Pause** while the book
 plays: the menu closes and the book plays or pauses; faded for a book
@@ -496,8 +496,8 @@ Android 17). What differs from a desktop:
   is needed to leave.
 - **From BookManager** (zips 354 - 362): **Get books from BookManager**
   (the Menu's third row, Menu > Books folders, or "No books yet"; since
-  zip 480 **Select library > BookManager** there, and a phone STREAMS
-  BookManager's books as the iPad does - see Select library) starts
+  zip 480 **Library > BookManager** there, and a phone STREAMS
+  BookManager's books as the iPad does - see Library) starts
   the link and shows its
   panel; nothing of it runs otherwise. While the panel is open the phone
   says where it is on the network, answers BookManager directly, keeps
@@ -517,7 +517,7 @@ Android 17). What differs from a desktop:
   BookManager's books, nothing is sent to them) needs no Done: the panel
   closes by itself 1.5 s after pairing, and the library shows the books -
   and since zip 477 also when it was opened with no paired BookManager on
-  the network (Select library > BookManager with BookManager closed) and
+  the network (Library > BookManager with BookManager closed) and
   a paired one comes ("link: a paired BookManager is on the network now -
   the panel closes by itself"). Opened while one is there already, it
   stays open (pairing another, or sending books).
@@ -912,10 +912,13 @@ Objective-C class made at run time. The book's cover is shown there too
 (zip 440: the library's own cover PNG, through MPMediaItemArtwork's
 request handler - a block made by hand, as Delphi makes none).
 
-**THE DESKTOPS (zip 484): Select library** (File > Select library..., and
+**THE DESKTOPS (zip 484): Library** - the choice of WHICH library is
+shown; the row, the box, the library bar's button and File's item were
+"Select library" until 0.0.827 (the owner 2026-12-21) and are "Library"
+now, in every menu of the reader - (File > Library..., and
 the pad / Esc menu's row) offers Downloaded - this computer's books, the
 default - Public and, since zip 487, BookManager: the desktop reader
-pairs (Select library > BookManager opens the link panel; BookManager's
+pairs (Library > BookManager opens the link panel; BookManager's
 Reader tab lists it by the computer's name) and streams BookManager's
 books as the iPad does - also with BookManager on the same computer (the
 finder shares UDP 47820). There, BookManager's books are this computer's
@@ -923,9 +926,9 @@ own files (its Transcribed folder): one library entry per file name, the
 computer's copy first, so they are in Downloaded and BookManager's view
 is empty - since zip 488 it says so ("All 12 of BookManager's books are
 on this computer already - they are in Downloaded"). An empty desktop
-library always says why (Downloaded: File > Open / Select library;
+library always says why (Downloaded: File > Open / Library;
 BookManager not paired or away; Public's list not come). Since 0.0.560
-(every reader) Select library > BookManager with no paired BookManager
+(every reader) Library > BookManager with no paired BookManager
 on the network and none of its books known does not change the library
 shown: the link panel opens, naming the BookManagers heard and where the
 pairing is asked from (BookManager's Reader tab; a server with no
@@ -956,22 +959,22 @@ books as the computer has was an empty library).
 A phone, tablet or TV
 since zip 490 too: its empty library's box (No books yet) is then "No new
 books in BookManager" - "All N of BookManager's books are on this TV
-already, so they are in the Downloaded library: Select library >
+already, so they are in the Downloaded library: Library >
 Downloaded" (the Shield, its memory card holding the same books). Since
 zip 520 one routine (EmptyLibraryWords) words every library's empty box:
 Downloaded with nothing in it ("Nothing downloaded" - what goes in it and
 how), all of a library's books here already (above), BookManager not heard
 ("BookManager is not here") or listing none, a web library not answered
-("No books from Public") or listing none - Select library chosen first;
+("No books from Public") or listing none - Library chosen first;
 the first start's "No books yet" only when none of these says why. Since
-zip 524 the box is Select library itself (owner: "We got rid of all that
+zip 524 the box is Library itself (owner: "We got rid of all that
 text and replaced it with this"): its title says why (Nothing
 downloaded, No new books in BookManager, BookManager is not here, No
 answer from Public ...) and its rows are the libraries - no paragraph,
 no Choose a books folder or Exit rows (both in the menu, which Menu
 opens from the box - a Fire TV's remote, a keyboard). Downloaded is faded in Select
 library while it has no books (it used to show the empty box again).
-Since zip 525 Select library's last library row on Android (phone,
+Since zip 525 Library's last library row on Android (phone,
 tablet, TV) is Choose a books folder - in the empty box too, so a books
 folder is always one step away; a folder chosen (from there or from
 Books folders) shows Downloaded, where its books are. The
@@ -986,9 +989,9 @@ FFmpeg opens as an http address (TFFmpegReaderPlayer.OpenUrl); the first
 Play keeps a whole copy in the cache (%LOCALAPPDATA% on Windows). Not yet
 on a desktop: Download book.
 
-**Select library: BookManager or Public (zip 471; Android zip 480).** On
+**Library: BookManager or Public (zip 471; Android zip 480).** On
 an iPhone / iPad - and since zip 480 on an Android phone, tablet or TV -
-the menu's **Select library** replaces Get books from BookManager (the
+the menu's **Library** replaces Get books from BookManager (the
 main menu - its value names the library shown - the empty library's
 box, and on Android Menu > Books folders; Books folders itself stays):
 rows BookManager, Public, Downloaded, Back (to the menu it came from) -
@@ -1034,7 +1037,7 @@ desktop's FFmpeg always plays through the /slice), and logs each call
 ("slice: <book> bytes A-B (N) of the audio - from the copy here"). The log: "slice: the web libraries' audio is played
 through 127.0.0.1:47840 ...", "clip N: streaming ... from Public library
 (...)". The log:
-"library: Select library - ... shown", "library: Public chosen", "stream:
+"library: the Library box (which one) - ... shown", "library: Public chosen", "stream:
 the Public library's list asked for - https://...", "stream: the Public
 library has 2 book(s) - its books can be read (N s)". WHAT A BOOK
 ALLOWS (zip 473): each book of BookManager's /books and of library.json
@@ -1096,7 +1099,7 @@ downloaded - <why>". A book not downloadable is never kept in the cache (a copy
 kept before is dropped). A book downloaded no longer keeps its copy in the
 cache too (zip 497: "cache: <book> - its copy dropped, the book is
 downloaded (N MB back)") - except the book open at the time, which is read
-from that copy until it is opened again. Select library and the Public library: iOS
+from that copy until it is opened again. Library and the Public library: iOS
 (zip 471) and Android (zip 480); the desktops do not have them yet.
 
 The Apple TV is not this program: Delphi has no tvOS target - a separate

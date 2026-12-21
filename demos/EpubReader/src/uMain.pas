@@ -3817,7 +3817,9 @@ begin
   layLibBar.Visible := False;
   // (no Back to the book since zip 577: a book is opened by its cover -
   // the open book's too)
-  btnLibSelect := BarButton('Select library...', 'Downloaded, Cached, BookManager or the Public library', 120,
+  // ("Select library..." until zip 827 - the owner 2026-12-21: "On All
+  // Readers menus change the text for "Select library" to "Library"")
+  btnLibSelect := BarButton('Library...', 'Downloaded, Cached, BookManager or the Public library', 120,
     miSelectLibraryClick);
   btnLibOpen := BarButton('Open a book...', 'Open a book from a file (Ctrl+O)', 120, btnOpenClick);
   cbLibSort := TComboBox.Create(Self);
@@ -4172,7 +4174,8 @@ begin
   // (File > Library: gone in zip 562 - the tool bar's Library button and
   // the library bar's Back to the book do it)
   // Downloaded or Public (zip 484)
-  Item(M, '&Select library...', miSelectLibraryClick);
+  // ("&Select library..." until zip 827)
+  Item(M, '&Library...', miSelectLibraryClick);
   S := Item(M, 'Library &order', nil);
   for Sort := Low(TLibrarySort) to High(TLibrarySort) do
   begin
@@ -5534,12 +5537,13 @@ begin
   begin
     Shown := ShownLibrary;
     Listed := LibraryListedCount(Shown);
-    // where Select library is: Big Picture has no menu bar (zip 560 - it
-    // said "File > Select library..." there)
+    // where Library (the choice of one - "Select library" until zip 827) is:
+    // Big Picture has no menu bar (zip 560 - it said "File > Select
+    // library..." there)
     if MenuLayout then
-      Where := 'the menu''s Select library'
+      Where := 'the menu''s Library'
     else
-      Where := 'File > Select library...';
+      Where := 'File > Library...';
     // a BookManager on the network (paired or not)
     HeardName := '';
     OldName := '';
@@ -5565,9 +5569,9 @@ begin
         'room (%s for the other libraries).', [Where])
     else if (Shown = LIBRARY_DOWNLOADED) and MenuLayout then
       // (its "Open a book" left the menu in zip 582)
-      Empty := 'No books yet: the menu''s Select library for Private (your own server) or Public.'
+      Empty := 'No books yet: the menu''s Library for Private (your own server) or Public.'
     else if Shown = LIBRARY_DOWNLOADED then
-      Empty := 'No books yet: File > Open... (Ctrl+O) to read one, or File > Select library... for Private ' +
+      Empty := 'No books yet: File > Open... (Ctrl+O) to read one, or File > Library... for Private ' +
         '(your own server) or Public.'
     else if Listed > 0 then
       Empty := Format('All %d of %s''s books are on this %s already - they are in Downloaded (%s).', [Listed,
@@ -10523,15 +10527,16 @@ begin
     else
       Items := Items + [TPadMenu.Item(BookFolderName(FBooksTrees[I]))];
   end;
-  // Select library in place of Get books from BookManager (zip 480)
-  Items := Items + [TPadMenu.Item('Add a folder'), TPadMenu.Item('Select library', LibraryName(ShownLibrary)),
+  // Select library in place of Get books from BookManager (zip 480) -
+  // "Library" since zip 827
+  Items := Items + [TPadMenu.Item('Add a folder'), TPadMenu.Item('Library', LibraryName(ShownLibrary)),
     TPadMenu.Item('Back')];
   PadMenuColors;
   // the device's storage and a memory card are both in Android's picker
   // ("device", not "phone": zip 774)
   FPadMenu.ShowText('Books folders', 'Every EPUB book and audiobook in these folders and in their folders is in ' +
     'the library, ' +
-    'read where it is. Add the device''s folder, a memory card''s, or both - or Select library: BookManager ' +
+    'read where it is. Add the device''s folder, a memory card''s, or both - or Library: BookManager ' +
     'on your computer, or the Public library.', Items, Length(FBooksTrees), '');
 end;
 
@@ -13443,8 +13448,9 @@ begin
   // (no Back row since zip 734 - Back, B, Esc and a tap beside go back)
   Items := LibraryRows(Shown, False, Sel);
   PadMenuColors;
-  FPadMenu.Show('Select library', Items, Sel, '');
-  DebugLog('library: Select library - ' + LibraryName(Shown) + ' shown');
+  // (the box's title is the row's words: "Select library" until zip 827)
+  FPadMenu.Show('Library', Items, Sel, '');
+  DebugLog('library: the Library box (which one) - ' + LibraryName(Shown) + ' shown');
 end;
 
 procedure TfrmMain.LibraryChosen(AIndex: Integer);
@@ -19824,13 +19830,13 @@ begin
   // Downloaded, empty
   if SameText(AShown, LIBRARY_DOWNLOADED) then
   begin
-    DebugLog('library: empty - Downloaded has no books (Select library offered)');
+    DebugLog('library: empty - Downloaded has no books (the Library box''s rows offered)');
     Exit('Nothing downloaded');
   end;
   // Cached, empty (zip 585)
   if SameText(AShown, LIBRARY_CACHED) then
   begin
-    DebugLog('library: empty - Cached has no books (Select library offered)');
+    DebugLog('library: empty - Cached has no books (the Library box''s rows offered)');
     Exit('Nothing cached');
   end;
   // a library whose books are all on this device already (zip 490)

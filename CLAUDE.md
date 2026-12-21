@@ -555,7 +555,7 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   device's link is off. Pairings persist (the reader's linkId /
   linkTokens; BookManager's [Paired]).
 - THE READER PAIRS FROM ITS OWN END TOO (zip 821, Link-protocol 6a - as
-  webOS and Vega): Select library > BookManager ALWAYS opens the list of
+  webOS and Vega): Library ("Select library" until zip 827) > BookManager ALWAYS opens the list of
   libraries (Private library); a row "not paired" is asked to show ITS
   code (BookManager's window, a server's admin program, a PicoPanel's
   screen), the six digits are set on the reader - SIX CELLS ACROSS in the
@@ -1650,140 +1650,21 @@ archive/CLAUDE.027 in zip 823.)
 a row of it, Forget it, two of one name: moved to archive/CLAUDE.027 in
 zip 823. SEEN since, with 822: "pairing is good now".)
 
-## Zip 822 (on top of zip 821): the pairing code's six digits across
+(Zip 822 - the pairing code's six digits across, the arrows entering
+them (uReaderPair's cells; uMain's code box): moved to archive/CLAUDE.028
+in zip 827. SEEN: "pairing is good now".)
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-uReaderPair.pas, README.md, notes/ui-design-3.md, notes/ui-design-4.md,
-notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-20 13:55, with the Shield's screenshot of 0.0.821 (so
-  821 COMPILES AND RUNS as far as the code's box: title, three lines,
-  Digit 1 - 4; Digit 5, 6, Pair and Back under the box's edge): "the pair
-  layout is bad - it would work horizontally and the up/down/left/right
-  keys could enter the code". And "See section 15 of
-  notes/handoff-epubunum.md in PicoPanel" - NOT ON GITHUB (35a8fa3 13:53
-  ends at 14; looked again when this zip was cut): NOT IN THIS ZIP.
-- ALSO IN IT: the title stays "Private library" (the owner 2026-12-19
-  23:17) - the notes only.
-- NOW: the code's box has two rows (Pair - selected -, Back) under SIX
-  CELLS drawn in the pad menu's picture area (FCodeBox, a TPaintBox as the
-  colour pop-up's preview; CodeBoxPaint). FPairCursor is the cell. PadPress
-  gives the four directions to LinkCodeKey while LinkCodeShows (before the
-  menu's own up / down / left / right); KeyDownDo a typed digit to
-  LinkDigitTyped and Backspace to a cell back; PadMenuGesture the wheel;
-  CodeBoxMouseDown a finger or the mouse (PairCellAt: the cell, its upper
-  or lower half). The text is two lines; a wrong code's note takes its
-  place. 821's LINK_ROW_DIGIT, PairDigitValue and PadMenuStep's link
-  branch went.
-- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2:
-  uReaderPair by itself, the cells' sums too (59 checks); uMain's OWN TEXT
-  of 821's methods and of LinkCodeShows, LinkCodeKey, LinkDigitStep,
-  LinkDigitTyped, CodeBoxPaint, CodeBoxMouseDown, PadPress's and
-  KeyDownDo's new lines, with a stand-in menu and a canvas that writes
-  down what is drawn - 821's cases again and a D-pad, a keyboard and a
-  finger setting a code (125 checks). A PICTURE WAS DRAWN from what
-  CodeBoxPaint gave that canvas, over the owner's screenshot (a script's
-  drawing, not FMX's): six cells in a line, the cursor's with its two
-  marks, the two rows, the box a good deal lower than the screen. NOT
-  COMPILED BY DELPHI. Not by anything: the two threads (as in 821),
-  PadMenuGesture's two lines.
-- NOT KNOWN UNTIL IT RUNS: how FMX draws it - the numbers' place in their
-  cells (FillText centred), the strokes' weight, the cells over the
-  rows' first line or clear of it; whether a finger on a cell reaches the
-  paint box (the picture area itself takes no touches, its children
-  should); whether the box made again every few seconds by the finder
-  flickers the cells; a remote's number keys.
-- TO SEE: the Shield, Private library > a row "not paired": the six cells,
-  the first one lit with a mark over and under it; Left / Right move it,
-  Up / Down change the number, OK pairs, Back goes back to the list. A
-  wrong code: the note in the text's place, the digits kept. A keyboard
-  (desktop): digits typed, Backspace. A phone: a finger on a cell.
+(Zip 823 - a streamed book's blocks kept for every opening
+(uStreamBlocks), the background's preparation waiting for the sound: moved
+to archive/CLAUDE.028 in zip 827. SEEN in 0.0.824's logs: 4 blocks asked
+where 8 were, none beside the sound.)
 
-## Zip 823 (on top of zip 822): a streamed book's blocks kept for every opening; the background waits for the sound
+(Zip 824 - a BookManager that asks to pair named by its nick
+(LinkAskerShown): moved to archive/CLAUDE.028 in zip 827.)
 
-NO PACKAGE REBUILD. EpubReader.dproj IS IN IT (one unit added: one
-DCCReference line on the file as pushed 14:14). Files:
-demos/EpubReader/src/uStreamBlocks.pas (new), uStreamBook.pas, uMain.pas,
-EpubReader.dpr, EpubReader.dproj, README.md, notes/Link-protocol.md,
-notes/picopanel.md, CLAUDE.md, archive/CLAUDE.027, archive/INDEX.md,
-demos/common/uVersion.pas.
-- THE OWNER 2026-12-20 14:35: "PicoPanel - Section 16 of the hand-off has
-  the timeline and four questions: why the sound is asked for so late, why
-  the same blocks are fetched three or four times, why another book is
-  read while the player waits, and whether the index can be kept on the
-  device between plays." Its 15 and 16 are in notes/picopanel.md, the four
-  answers under them. 822 SEEN meanwhile: pushed as delivered, "pairing is
-  good now" (14:21).
-- THE BLOCKS (question 2): TStreamBookStream kept its last 32 blocks PER
-  STREAM, and a book is opened by OpenBook twice (CreateHeader, then the
-  whole), by each view's page loader (Epub.Book's own CreateHeader), by
-  FindBookSound, by the cover and the library's facts - each a stream.
-  uStreamBlocks: SharedBlockFind before Fetch, SharedBlockKeep after it,
-  by FShareKey (bm|<server's id>|<path>, or web|<address>) and the size;
-  64 blocks, 10 minutes. A copy's blocks are not kept there (a file). The
-  stream says what it cost when it is freed ("stream: ... N block(s) asked
-  of its server, M had from the blocks kept").
-- THE BACKGROUND (question 3): PrepSoundState, from SoundWatch and
-  SoundWatchEnd - while SoundAwaited (tmSound runs and the sound is
-  streamed) StreamBackgroundStop is on, the job under way of a server's
-  book is dropped, PrepNames leaves such books out; heard or given up:
-  off again (unless the library shows), Hold(PREP_QUIET_MS). HideLibrary
-  no longer turns the stop off under a sound that is waited for.
-- QUESTIONS 1 AND 4: answered in notes/picopanel.md, NOTHING BUILT - "Next"
-  0 t has what is the owner's to say.
-- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2:
-  uStreamBlocks by itself, four threads at it too (27 checks);
-  uStreamBook's OWN TEXT of TStreamBookStream.Block, Read and Seek, the
-  keys and the log line with a stand-in server - the handoff's sequence:
-  nine blocks asked where the panel saw twenty-one (17 checks); uMain's
-  own SoundAwaited, PrepSoundState and SoundWatchEnd with stand-ins (10
-  checks). NOT COMPILED BY DELPHI. Not by anything: the two constructors'
-  and the destructor's new lines in place, PrepNames' and HideLibrary's
-  one line each.
-- NOT KNOWN UNTIL IT RUNS: how much of the 78 s it takes off - the panel
-  will say (the blocks beside the sound should be gone, and Goblet of
-  Fire's until the sound plays); whether ten minutes and 64 blocks are
-  the right bounds; the sound's own 38 s are untouched.
-- TO SEE: the Shield, a book of a panel never opened there (or after
-  Forget everything): the panel's /log - each block of the book once; no
-  other book's blocks between Play and the sound. The reader's log: the
-  "stream:" lines (the second and later ones "0 block(s) asked"), "prep: a
-  streamed sound is waited for ..." at Play and "... heard, or given up"
-  after.
-- CLAUDE.md: zips 819 - 821 out to archive/CLAUDE.027 (61 KB: the next
-  move begins CLAUDE.028). It is 108 KB with this section.
-
-## Zip 824 (on top of zip 823): a BookManager that asks to pair is named by its nick
-
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-notes/picopanel.md, notes/ui-design-3.md, CLAUDE.md,
-demos/common/uVersion.pas.
-- PicoPanel's handoff 15 (the owner 2026-12-20 13:44, of the Shield's box
-  "Pair with PicoPanel-08ea" for the panel its list calls ResTouch: "Note
-  the non-nick name"; its proposal, the reader's part).
-- LinkAskerShown(FReaderLink.CodeFor) in ShowLinkPanel's box of a code to
-  type THERE: the nick of the BookManager heard (FStreams.Finder.Peers)
-  under the call's NAME, else the name. By the name, not the id: the
-  link's OnPairCode gives the name and the code, and uLink (BookManager's
-  too) was left alone.
-- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2, uMain's
-  own text of LinkAskerShown and ShowLinkPanel with stand-ins: a panel not
-  heard, heard with a nick, heard with none, a BookManager on a computer -
-  with 821's and 822's cases again (130 checks). NOT COMPILED BY DELPHI.
-- TO SEE: the panel's "Pair" for the Shield (its /pair/1): the Shield's
-  box says "Pair with ResTouch - Type this code on ResTouch: ...".
-
-## Zip 825 (on top of zip 824): the notes only - zips 823 and 824 seen
-
-NO PACKAGE REBUILD. No .dproj. NO CODE (the version's number alone).
-Files: notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-20 15:06, the Shield's log (0.0.824) and the Presto's
-  (build 93) of one opening, and 15:10 "now so I can give them to
-  picopanel": what the two say together is notes/picopanel.md's last
-  section, for PicoPanel's session to read. 823 SEEN (four blocks where
-  eight were, none beside the sound, the background held until the sound
-  was heard); 824 compiles; answer 1 put right (the reader asks for the
-  sound itself when the opening ends); the index is 18 of that opening's
-  24 s; two small things of the reader's seen and NOT MENDED ("Next" 0 t).
+(Zip 825 - the notes only, zips 823 and 824 seen (the Shield's and the
+Presto's logs joined - notes/picopanel.md): moved to archive/CLAUDE.028 in
+zip 827.)
 
 ## Zip 826 (on top of zip 825): the background stopped as the library comes; the copy's speed in the log
 
@@ -1811,4 +1692,46 @@ uStreamBook.pas, notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
   device - PicoPanel says (b); the sound asked for when the book's package
   is known.
 
-Last number used: 826
+## Zip 827 (on top of zip 826): "Select library" is "Library" in every menu of the reader
+
+NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py,
+tools/gen_reader_input.py, demos/EpubReader/src/uReaderMenu.pas,
+uReaderInput.pas, uMain.pas, notes/reader-menu.md, notes/reader-menu.json,
+notes/ui-design-3.md, notes/ui-design-4.md, notes/Web-libraries.md,
+demos/EpubReader/README.md, CLAUDE.md, archive/CLAUDE.028 (new),
+archive/INDEX.md, demos/common/uVersion.pas.
+- THE OWNER 2026-12-21 09:16: "On All Readers menus change the text for
+  "Select library" to "Library"". WORDS ONLY: no row moved, no action
+  changed, no key changed.
+- The tables: gen_reader_menu.py's LINK "Library" (MENU_REVISION 36) and
+  gen_reader_input.py's Controls row "Library" (the page's text only - no
+  LAYOUT_REVISION, the script's own rule; the .vdf files come out as they
+  were and are not in the zip). The three menu files and uReaderInput.pas
+  are the scripts' output, not edited by hand.
+- uMain.pas, the words the tables do not carry: the box's title; the
+  empty library's and Books folders' row; "the menu's Library" / "File >
+  Library..." in the empty library's sentences; the library bar's
+  "Library..."; File's "&Library..." (no other L in File); three log
+  lines ("library: the Library box (which one) - <name> shown").
+  COMMENTS AND NAMES KEEP "Select library" (miSelectLibraryClick,
+  btnLibSelect, ShowLibrarySelect ...): the same row, and so do the notes
+  and zip sections before this one.
+- TWO ROWS OF ONE WORD: the page's menu has had "Library" (LIBRARY - from
+  a page to the library) since 585, on a phone. LINK is in the library's
+  menu only and LIBRARY in the page's only, so no menu shows both - said
+  to the owner.
+- THE OTHER READERS (ReaderTVOS, ReaderVega, the webOS reader) are other
+  repositories: OWED there, from reader-menu.json's revision 36
+  (ui-design 9's table).
+- CLAUDE.md: zips 822 - 825 out to a new archive/CLAUDE.028 (.027 is
+  61 KB); 826 stays, not reported seen yet.
+- SEEN HERE: gen_reader_menu.py --check unchanged x3; gen_reader_input.py
+  run against G3DGames/TSteamAPI's writer - first with nothing changed
+  (the unit came out byte for byte: the writer is the one it was made
+  with), then with the row; both tools (project_check: only FastMM5).
+  NOT COMPILED BY DELPHI.
+- TO SEE: any reader - the library's menu's row and its box's title say
+  Library; an empty Downloaded; a desktop's File menu and library bar;
+  Settings > Controls.
+
+Last number used: 827

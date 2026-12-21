@@ -124,7 +124,7 @@ const
       Fallback: 'B'),
     (Text: 'This menu'; PadA: 'Menu'; PadB: ''; Keys: 'Esc'; Lit: 'esc';
       Fallback: 'Start'),
-    (Text: 'Select library'; PadA: 'Library'; PadB: ''; Keys: 'Tab'; Lit: 'tab';
+    (Text: 'Library'; PadA: 'Library'; PadB: ''; Keys: 'Tab'; Lit: 'tab';
       Fallback: 'Select'),
     (Text: 'Paragraph back / on (the page follows)'; PadA: 'Up'; PadB: 'Down'; Keys: 'Up / Down'; Lit: 'up down';
       Fallback: 'D-pad up / down'),

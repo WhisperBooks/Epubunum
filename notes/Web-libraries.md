@@ -21,7 +21,7 @@ tablets and TVs since zip 480 (the same code - only uMain's gates
 opened); the desktop reader since zip 484 (Public and Downloaded; its
 audio through the same /slice, opened by FFmpeg); BookManager there too
 since zip 487 (the link, pairing and streaming; its name the computer's,
-COMPUTERNAME / HOSTNAME). Select library's rows (zip 499, owner 2026-11-30: the paragraph
+COMPUTERNAME / HOSTNAME). The rows of Library ("Select library" until 0.0.827; zip 499, owner 2026-11-30: the paragraph
 above them left no room on a TV): BookManager "Your own books", Public
 "Free older books", Downloaded "Books you've copied here" - the Apple TV's
 chooser may use the same words.

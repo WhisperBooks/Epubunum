@@ -240,6 +240,19 @@ they are BUILT - read that, not this section, for what is where) and
 0.0.581 with the menus as they were, nothing moved: the mechanism
 first. A row is added, moved or taken out in the tables only.
 
+- **"SELECT LIBRARY" IS "LIBRARY"** (DECIDED - the owner 2026-12-21 09:16:
+  "On All Readers menus change the text for "Select library" to
+  "Library""). BUILT 0.0.827 in the Delphi reader, not compiled: the
+  library's menu's row (LINK - reader-menu.json's revision 36), the box it
+  opens (its title), the empty library's and Books folders' row and their
+  sentences ("the menu's Library", "File > Library..."), a desktop's
+  library bar ("Library...") and File menu ("&Library..."), Settings >
+  Controls ("Library - Tab / Select"). The page's menu on a phone has had
+  a row "Library" since 585 (LIBRARY: from a page to the library): the two
+  are never in one menu. OWED: ReaderTVOS, ReaderVega and the webOS
+  reader, from the json. The notes before this entry, and the code's
+  comments, say "Select library" still: the same row.
+
 **The three states** (DECIDED): a menu is opened (1) in the library with
 no book selected - ONLY AN EMPTY ONE since 0.0.689 (3.5: a library with
 books always has a cover chosen), (2) in the library with a book selected, (3) in a

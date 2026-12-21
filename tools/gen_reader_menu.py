@@ -175,7 +175,12 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #       forgets everything - clear all pairings, any cache, books
 #       downloaded etc" - FORGET, Settings' last row, "debug", in the
 #       library only
-MENU_REVISION = 35
+#  36 - 2026-12-21 (zip 827), the owner 09:16: "On All Readers menus
+#       change the text for "Select library" to "Library"" - LINK's words.
+#       (LIBRARY, a phone's row in the PAGE's menu that goes to the
+#       library, is "Library" too: the two are never in one menu - LINK is
+#       the library's menu's, LIBRARY the page's)
+MENU_REVISION = 36
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -189,7 +194,7 @@ MENU_REVISION = 35
 ITEMS = [
     ("RESUME", "Back to the book", False, "Closes the menu: the page again."),
     ("OPEN", "Open a book", False, "Android: its Books folders (the menu's words there). Not in a desktop's menus."),
-    ("LINK", "Select library", False, "Downloaded, Cached, BookManager or a web library."),
+    ("LINK", "Library", False, "Downloaded, Cached, BookManager or a web library (\"Select library\" until zip 827)."),
     ("LIBRARY", "Library", False, "From a page to the library."),
     ("SORT", "Library order", False, "Recent, Title, Author, Year, Genre (left / right, or chosen: the next)."),
     ("CONTENTS", "Contents", True, "The open book's chapters."),

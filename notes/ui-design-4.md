@@ -46,6 +46,7 @@ as well wait for AppleTV to be available again and do them all at once").
 | The touch bar's buttons in the theme's colours (6; 0.0.767) | - (no touch bar) | - (no touch bar) | Android 0.0.767 SEEN 2026-12-11 (the Boox) | - (their own bars) | - (their own bars) |
 | Follow reading - Scroll / Page turns (6; 0.0.766; a whole line at the foot 0.0.769) | 0.0.766, not compiled | 0.0.766, not compiled | Android 0.0.768 SEEN 2026-12-11 (the foot cut - 769) | OWED (reader-menu.json's FOLLOW) | OWED (the same) |
 | Network while reading - Paused / On (6; 0.0.772) | 0.0.772, not compiled | 0.0.772, not compiled | 0.0.772, not compiled | OWED (reader-menu.json's NET_READING) | OWED (the same) |
+| "Select library" is "Library" (6; 0.0.827) | 0.0.827, not compiled | 0.0.827, not compiled | 0.0.827, not compiled | OWED (reader-menu.json's LINK, revision 36) | OWED (the same; the webOS reader too) |
 | Highlight Off (6; 0.0.765) | 0.0.765, not compiled | 0.0.765, not compiled | 0.0.765, not compiled | OWED (reader-menu.json's HIGHLIGHT) | OWED (the same) |
 | The cache's copy waits for the sound (3a.4) | 0.0.702; heard, not asked for 0.0.810, not run | the same | 0.0.702 (seen: the Shield); heard 0.0.810, not run | TO CHECK | TO CHECK |
 | Audiobooks | `notes/ui-audio-only.md` 8 | the same | the same | the same | the same |
