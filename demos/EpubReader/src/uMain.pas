@@ -1121,6 +1121,12 @@ type
       ids, lower case, a ';' after each): never "pairing through your
       account" (zip 821). }
     FNoTickets: string;
+    { The BookManagers whose proof said this run that they hold no pairing
+      with this reader any more - ended there (zip 828, PicoPanel's handoff
+      18): their ids, lower case, a ';' after each. Their rows say so, and
+      none is paired again by a ticket by itself (only from its row). Not
+      kept between runs. }
+    FPairEnded: string;
     { Which of its boxes the link panel showed last (LINK_BOX_*): shown
       again, the row selected stays (zip 821). }
     FLinkBox: Integer;
@@ -1658,7 +1664,12 @@ type
       read from the copy there now - a books folder's (the device's own)
       before BookManager's; its place, index, cover and counts stay (all
       kept by the file name). The open book is left as it is. After
-      ListBooksFolders. }
+      ListBooksFolders. A DESKTOP TOO since zip 829 (the owner 2026-12-22:
+      "If one is on then they are visible but turning that one off and the
+      other on shows them as unavailable even though they are on the
+      connected picopanel"), its streamed books only: one whose BookManager
+      is away is read from another that lists it - a desktop's own files
+      keep their rules (Consider, DropMissingBooks). }
     procedure RehomeBooks;
     { A library cover marked as a book that cannot be read now: a dark
       shade over it and "Unavailable" in its middle (zips 401, 402).
@@ -1703,6 +1714,13 @@ type
     { FStreams' OnProved (zip 690): a BookManager's proof came - the link
       panel and the library show where it stands. }
     procedure StreamProved;
+    { FStreams' OnPairingGone (zip 828, PicoPanel's handoff 18): the
+      BookManager AId holds no pairing with this reader now (ended at a
+      PicoPanel; a BookManager that forgot it) - its tokens out of the
+      settings (its name and where it is stay: it is heard), its row
+      "not paired - ended there", paired again from that row.
+      @param(AId  its id) }
+    procedure StreamPairingGone(const AId: string);
     { A BookManager's books changed, or it came or went: the library shows
       it (later when a menu is over it). }
     procedure StreamListChanged;
@@ -2088,6 +2106,9 @@ type
     procedure LibraryNote(const AText: string);
     { File > Exit. }
     procedure miExitClick(Sender: TObject);
+    { A TV's Back in the library (zip 835, the owner 2026-12-22 16:02):
+      "Exit EpubReader?", Yes / No, No selected; Back again is No. }
+    procedure AskExit;
     { Makes the find bar (hidden). }
     procedure BuildFindBar;
     { Edit > Find: shows the find bar, the text selected. }
@@ -2176,7 +2197,10 @@ type
       time it shows. }
     procedure StreamOfferArrived(const AFile: string);
     { The streamed book of the same file name as the book ABook, from the
-      BookManagers' lists ('' = none listed). }
+      BookManagers' lists ('' = none listed): one whose BookManager is on
+      the network (or with a copy kept here) first - since zip 829 (the
+      owner 2026-12-22: two PicoPanels with the same books); the first
+      listed when none is, even one switched off, as before. }
     function StreamTwinOf(const ABook: string): string;
     { The copy of the book ABook on this device that may be removed (zip
       444): a streamed book's copy kept in the cache, or a book in this
@@ -3325,6 +3349,8 @@ const
   MODE_FORGET = 27;
   { It is written down: the reader closes. }
   MODE_FORGOTTEN = 28;
+  { A TV's Back in the library: Exit EpubReader? Yes / No (zip 835). }
+  MODE_EXIT_ASK = 29;
   { The reading modes as the menus name them (zip 705, ui-design 6b). }
   READ_MODE_NAMES: array[0..3] of string = ('Normal', 'Learning', 'Bedtime', 'Recall');
   { Bedtime: the bookmarks kept (the owner 2026-12-07 10:20: "Lets make it
@@ -4768,8 +4794,10 @@ begin
   // be swapped at any time"; zip 399): Android asked again, the folders
   // looked at again, and another copy taken when there is one
   F := FRecent[AIndex].FileName;
-  if TouchBuild and IsBookAddress(F) and ((IsStreamName(F) and not StreamReachable(F)) or
-    (not IsStreamName(F) and not BookExists(F))) then
+  // (a streamed book's server away: a desktop too since zip 829 - another
+  // server may list it)
+  if IsBookAddress(F) and ((IsStreamName(F) and not StreamReachable(F)) or
+    (TouchBuild and not IsStreamName(F) and not BookExists(F))) then
   begin
     DebugLog('library: ' + BookFileName(F) + ' is not where it was - the books folders looked at again');
     ListBooksFolders;
@@ -5214,6 +5242,9 @@ begin
     // folder) for ScanTranscribed to take in
     WebLook(False);
     ListBooksFolders;
+    // a book of two servers, the one it was read from away: read from the
+    // other (zip 829 - a phone's way since zip 399)
+    RehomeBooks;
     // the files are looked for (zip 563, owner 05:51: "Verify downloaded
     // books are still there"): one gone is read from the library that
     // lists it, else taken off - until 563 a desktop kept it, faint
@@ -7285,6 +7316,18 @@ begin
   Close;
 end;
 
+procedure TfrmMain.AskExit;
+begin
+  if FPadMenu = nil then
+    Exit;
+  DebugLog('exit: Back in the library - asked');
+  FMenuMode := MODE_EXIT_ASK;
+  PadMenuColors;
+  // No first: a press too many of OK stays, and one of Back is No
+  FPadMenu.ShowText('Exit EpubReader?', 'Your place in each book is kept.', [TPadMenu.Item('Yes'),
+    TPadMenu.Item('No')], 1, '');
+end;
+
 procedure TfrmMain.BuildFindBar;
 var
   B: TButton;
@@ -7679,6 +7722,10 @@ begin
   FDebug := S.Debug;
   FBooksTrees := S.BooksTrees;
   FLinkId := S.LinkId;
+  // which id the BookManagers know this reader by (zip 828, PicoPanel's
+  // handoff 19: two pairings of one reader on a panel)
+  if FLinkId <> '' then
+    DebugLog('link: this reader''s id ' + FLinkId + ' (kept in the settings)');
   FLinkTokens := S.LinkTokens;
   FLinkNames := S.LinkNames;
   // token=name lines of a build before: token=id (zip 697)
@@ -10461,6 +10508,10 @@ begin
     begin
       if not Here(A) then
         Continue;
+      // a desktop (zip 829): a server's copies only - its own files keep
+      // their rules
+      if not TouchBuild and not IsStreamName(A) then
+        Continue;
       // by the book's identity (zip 533: BookKey)
       Key := BookKey(A);
       if not Best.TryGetValue(Key, Was) then
@@ -10477,6 +10528,9 @@ begin
       // the open book: as it is (it is being read from where it is)
       if (EpubUnum1.Book <> nil) and (FBookFile <> '') and SameBookKey(F, FBookFile) then
         Continue;
+      // a desktop (zip 829): only a streamed entry moves
+      if not TouchBuild and not IsStreamName(F) then
+        Continue;
       if not Best.TryGetValue(BookKey(F), Now_) or SameText(Now_, F) then
         Continue;
       // to the copy there now; from BookManager's to the device's own
@@ -10486,6 +10540,11 @@ begin
         // 453)
         if IsStreamName(F) and not IsStreamName(Now_) then
           FRecent[I].Stream := F;
+        // from one server to another (zip 829 - two PicoPanels with the
+        // same books): said, by name
+        if IsStreamName(F) and IsStreamName(Now_) then
+          DebugLog('library: ' + BookFileName(F) + ' read from ' + StreamFolderName(Now_) + ' while ' +
+            StreamFolderName(F) + ' is away (' + Now_ + ')');
         FRecent[I].FileName := Now_;
         Inc(Moved);
         if IsStreamName(Now_) then
@@ -10698,6 +10757,10 @@ begin
   // site too (zip 638)
   FLinkId := TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '').ToLower;
   SaveSettings;
+  // (zip 828, PicoPanel's handoff 19): a BookManager paired before with an
+  // older id keeps that pairing, dead, until it is ended there
+  DebugLog('link: this reader''s id ' + FLinkId + ' made now - no settings had one (first start, Forget ' +
+    'everything, the app''s data gone)');
 end;
 
 function TfrmMain.LinkPaired: Boolean;
@@ -11473,6 +11536,10 @@ var
 begin
   if GSiteGone or FTicketBusy or not FSiteClaimed or (FSiteKey = '') or (AId = '') or (AHost = '') or
     (APort <= 0) then
+    Exit;
+  // it ended our pairing this run (zip 828): not paired again by itself -
+  // its row asks
+  if Pos(LowerCase(AId) + ';', FPairEnded) > 0 then
     Exit;
   if FTicketTried = nil then
     FTicketTried := TDictionary<string, UInt64>.Create;
@@ -12805,7 +12872,16 @@ begin
     if IsStreamName(T) then
       for N in StreamBooks(T, Note) do
         if SameBookKey(N, ABook) then
-          Exit(N);
+        begin
+          // one that can be read now first (zip 829): the same books on
+          // two servers, the first switched off - until 829 its copy was
+          // the answer still
+          if StreamReachable(N) then
+            Exit(N);
+          if Result = '' then
+            Result := N;
+          Break;
+        end;
 end;
 
 function TfrmMain.DeviceCopyFile(const ABook: string; out AWhy: string): string;
@@ -13853,6 +13929,8 @@ begin
   EnsureLinkId;
   FStreams.ReaderId := FLinkId;
   FStreams.OnProved := StreamProved;
+  // a pairing ended at the other end (zip 828): forgotten here
+  FStreams.OnPairingGone := StreamPairingGone;
   // link 2's calls (zip 692): signed with this reader's id - the token
   // never sent to BookManager (uStreamBook, Link-protocol 12b)
   StreamReaderId := FLinkId;
@@ -13999,6 +14077,9 @@ var
 begin
   if not APaired then
   begin
+    // ended there this run (zip 828): said so - its row pairs it again
+    if Pos(LowerCase(AId) + ';', FPairEnded) > 0 then
+      Exit('not paired - it ended our pairing');
     // in an account: by its ticket - but never said of one whose own /info
     // says it takes none (a PicoPanel; zip 821): its code pairs it
     if FSiteClaimed and (Pos(LowerCase(AId) + ';', FNoTickets) = 0) then
@@ -14197,6 +14278,30 @@ begin
   WebLook(False);
   if FStreamPending then
     StreamListChanged;
+end;
+
+procedure TfrmMain.StreamPairingGone(const AId: string);
+var
+  Name: string;
+  N: Integer;
+begin
+  if AId = '' then
+    Exit;
+  Name := ServerShortName(StreamFolderName(StreamTree(AId)));
+  // only its tokens (the link site's too): its name and where it was
+  // reached stay - it is heard, and pairs again from its row
+  N := PairTokensForget(AId, FLinkTokens, FSiteTokens);
+  if Pos(LowerCase(AId) + ';', FPairEnded) = 0 then
+    FPairEnded := FPairEnded + LowerCase(AId) + ';';
+  if N = 0 then
+    Exit;
+  SaveSettings;
+  DebugLog(Format('pair: %s (%s) ended our pairing - %d pairing(s) with it out of the settings; paired again ' +
+    'from its row (its code), not by itself', [Name, AId, N]));
+  // the link's own server takes its calls no more
+  if FReaderLink <> nil then
+    FReaderLink.SetTokens(FLinkTokens);
+  // (the link panel and the library: StreamProved, after this)
 end;
 
 procedure TfrmMain.StreamProved;
@@ -14463,6 +14568,22 @@ begin
     begin
       ShowPadMenu;
       SelectMain(MENU_FORGET);
+    end;
+    Exit;
+  end;
+  // a TV's Back in the library: Yes / No (zip 835)
+  if FMenuMode = MODE_EXIT_ASK then
+  begin
+    if AIndex = 0 then
+    begin
+      DebugLog('exit: Yes');
+      ExitReader;
+    end
+    else
+    begin
+      FPadMenu.Hide;
+      // (an empty library's box again)
+      OfferBooksIfEmpty;
     end;
     Exit;
   end;
@@ -15480,24 +15601,30 @@ begin
       Key := 0;
       Exit;
     end;
-    // "No books yet": Back leaves the app, as with an empty library - not
-    // on a TV: its Exit does (below)
+    // "No books yet": Back leaves the app, as with an empty library - on a
+    // TV asked first (zip 835; nothing until then)
     if (FPadMenu <> nil) and FPadMenu.Showing and (FMenuMode = MODE_START) then
     begin
       if FTV then
+      begin
         Key := 0;
+        AskExit;
+      end;
       Exit;
     end;
-    // a TV: Back in the library does nothing - never back to the book
+    // a TV: Back in the library asks "Exit EpubReader?" (zip 835, the
+    // owner 2026-12-22 16:02: "make the Back button in the remote Exit the
+    // App asking for Y/N confirmation first - this is a common pattern on
+    // Android") - the library only, no menu over it. Never back to the book
     // (Back never toggles: page -> library -> page ... did; owner 11:41,
-    // zip 385) and NOT out of the app either: the menu's Exit is the way
-    // out (owner 2026-11-27 20:52: "Holding the back button down causes
-    // the app to quit. It would be better if you had to do this by menu
-    // option" - zip 385 left the app there, Android TV's rule)
+    // zip 385), and never out unasked: until 835 it did nothing here
+    // (owner 2026-11-27 20:52: "Holding the back button down causes the app
+    // to quit"). Held, it is one press (TvKeyIgnored); pressed again, No
     if FTV and LibraryShowing and not ((FPadMenu <> nil) and FPadMenu.Showing) and
       not ((FCoverPick <> nil) and FCoverPick.Showing) then
     begin
       Key := 0;
+      AskExit;
       Exit;
     end;
     if ((FPadMenu <> nil) and FPadMenu.Showing) or (LibraryShowing and (EpubUnum1.Book <> nil)) then
@@ -19491,7 +19618,7 @@ const
     (Button: 'Right'; Pic: 'right'; Does: 'Sentence on'),
     (Button: 'OK'; Pic: 'ok'; Does: 'Menu; choose'),
     (Button: 'Play / Pause'; Pic: 'playpause'; Does: 'Play or pause'),
-    (Button: 'Back'; Pic: 'back'; Does: 'Close; library'),
+    (Button: 'Back'; Pic: 'back'; Does: 'Library; exit'),
     (Button: 'Menu'; Pic: 'menu'; Does: 'The menu'),
     (Button: 'Home'; Pic: 'home'; Does: 'The TV''s home'),
     (Button: 'Rewind'; Pic: 'rewind'; Does: 'Not used yet'),

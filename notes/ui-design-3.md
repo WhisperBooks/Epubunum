@@ -209,6 +209,13 @@ and typed on the other.
     **Look again**, **Forget it**, **Back**. (Until 821 nothing forgot one
     pairing: Books folders' Take it off took the books and kept the token.)
     A paired row that IS on the network is asked again, as before.
+  - A PAIRING ENDED AT THE LIBRARY (a PicoPanel's "End it", its build 100
+    - PicoPanel's handoff 18): the reader forgets it when the library's
+    own proof says it holds none, and its row says **not paired - it ended
+    our pairing**; chosen, it pairs again as any library not paired (a
+    panel: by the code it shows). Never paired again by a ticket by
+    itself. BUILT 0.0.828, not compiled. (Until 828 the row said "paired -
+    could not be checked" and the reader asked again every 10 s.)
   - A PAIRING ASKED FROM THE OTHER END (675's box, "Pair with <name> - Type
     this code on <name>: NNN NNN"): <name> is the BookManager's NICK when
     it is heard and has one, as its row in the list (the owner 2026-12-20

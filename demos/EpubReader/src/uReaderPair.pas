@@ -160,6 +160,15 @@ procedure PairTokenAdd(const AToken, AId: string; var ATokens, ASiteTokens: stri
   @returns(how many pairings with it went) }
 function PairLinesForget(const AId: string; var ATokens, ANames, AHosts, ASiteTokens: string): Integer;
 
+{ A pairing the library ended (zip 828, PicoPanel's handoff 18): only its
+  tokens out - the library's own and the link site's - its name and where
+  it was reached are kept, for it is heard and pairs again from its row.
+  @param(AId  the library's id)
+  @param(ATokens  linkTokens, token=id a line)
+  @param(ASiteTokens  siteTokens, a token a line)
+  @returns(the pairings taken out) }
+function PairTokensForget(const AId: string; var ATokens, ASiteTokens: string): Integer;
+
 implementation
 
 procedure PairDigitsClear(out ADigits: TPairDigits);
@@ -416,6 +425,19 @@ begin
     DropSiteTokens(Gone, ASiteTokens);
     DropLineOf(AId, ANames);
     DropLineOf(AId, AHosts);
+  finally
+    Gone.Free;
+  end;
+end;
+
+function PairTokensForget(const AId: string; var ATokens, ASiteTokens: string): Integer;
+var
+  Gone: TStringList;
+begin
+  Gone := TStringList.Create;
+  try
+    Result := DropTokensOf(AId, ATokens, Gone);
+    DropSiteTokens(Gone, ASiteTokens);
   finally
     Gone.Free;
   end;

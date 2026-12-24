@@ -384,7 +384,7 @@ remote; it may change as it is used.
 | Up / Down | the paragraph before / the next one: the reading and the highlight move there, and a book that is playing reads on from there. Held, it keeps moving |
 | Left / Right | the sentence before / the next one. Left first goes to the start of the sentence being read; again, or within 1.5 s of its start while playing, to the one before |
 | Play / Pause (a pad: its lower face button) | play, pause |
-| Back (a pad: its right face button) | the library the book was opened from (the owner: "[B] should return to the calling library"). In the library Back does NOTHING - the book is opened by choosing its cover (3.13) |
+| Back (a pad: its right face button) | the library the book was opened from (the owner: "[B] should return to the calling library"). In the library a pad's Back does NOTHING - the book is opened by choosing its cover (3.13). A TV REMOTE'S BACK THERE ASKS "Exit EpubReader?" Yes / No, No selected, Back again = No (DECIDED, the owner 2026-12-22 16:02: "make the Back button in the remote Exit the App asking for Y/N confirmation first - this is a common pattern on Android"; "This should only happen from the Library's main menu" - read as the library with no menu over it, an empty one's box too). BUILT 0.0.835, Android TV, not compiled |
 | Menu (a remote: Select / OK; a pad: Start) | the page's menu |
 | A pad's Select / View | Select library - the libraries' rows; choosing one shows it, Back closes the rows (the same in the library and in a menu). BUILT 0.0.580, not run; the owner: "it may prove a nice way to select the library to use" |
 

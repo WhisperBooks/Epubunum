@@ -65,6 +65,8 @@ type
     it (zip 638's code-only linking: the form pairs by a ticket of the
     link site when both are in the same account). }
   TReaderPeerEvent = procedure(const AId, AName, AHost: string; APort: Integer) of object;
+  { A BookManager told by its id (zip 828: OnPairingGone). }
+  TReaderIdEvent = procedure(const AId: string) of object;
   { The addresses the paired BookManagers were last reached at changed:
     AText is them all, id=host:port a line (the form keeps it - zip 671). }
   TReaderKnownEvent = procedure(const AText: string) of object;
@@ -223,6 +225,8 @@ type
     FReaderId: string;
     { Backing field of OnProved. }
     FOnProved: TReaderStreamsEvent;
+    { Backing field of OnPairingGone. }
+    FOnPairingGone: TReaderIdEvent;
     { Backing field of Paused (zip 772). }
     FPaused: Boolean;
     { When the network was last on again (TThread.GetTickCount64; Resume):
@@ -346,6 +350,12 @@ type
     { A BookManager's proof came: the link panel and the library shown
       again. }
     property OnProved: TReaderStreamsEvent read FOnProved write FOnProved;
+    { A paired BookManager's proof says it holds no pairing with this reader
+      now (zip 828, PicoPanel's handoff 18: ended at the panel; a Delphi
+      BookManager forgot it): the form forgets the pairing - it is not asked
+      again with the old token - and the BookManager is paired again from
+      its row. The window's thread, before Look and OnProved. }
+    property OnPairingGone: TReaderIdEvent read FOnPairingGone write FOnPairingGone;
     { The finder (its peers, its watch note). }
     property Finder: TLinkFinder read FFinder;
     { The tokens: asked at every look. }
@@ -1019,6 +1029,13 @@ begin
   Result := False;
   if (AId = '') or (AHost = '') or (APort <= 0) or (AToken = '') then
     Exit;
+  // a call refused as "not paired" since (zip 828; uStreamBook): proved
+  // again now - its answer says whether the pairing is still held
+  if StreamPairDoubted(AId) and FProofs.ContainsKey(LowerCase(AId)) then
+  begin
+    FProofs.Remove(LowerCase(AId));
+    DebugLog(Format('stream: %s refused a call as not paired - its pairing proved again', [AId]));
+  end;
   if FProofs.TryGetValue(LowerCase(AId), R) and SameText(R.Addr, Format('%s:%d', [AHost, APort])) and
     (R.Token = AToken) then
   begin
@@ -1128,6 +1145,16 @@ begin
     for I := FProofSaid.Count - 1 downto 0 do
       if FProofSaid[I].StartsWith(AKey + ' ') then
         FProofSaid.Delete(I);
+  end
+  else if (AState = rpRefused) and (AWhy = LINK_WHY_NO_PAIRING) and Assigned(FOnPairingGone) then
+  begin
+    // it holds no pairing with this reader now (zip 828, PicoPanel's
+    // handoff 18): forgotten - never asked again and again with the old
+    // token (every PROOF_RETRY_MS until zip 828); paired again from its row
+    DebugLog(Format('stream: %s at %s holds no pairing with this reader now (ended there) - forgotten here, ' +
+      'not asked again with its old token', [AKey, R.Addr]));
+    FProofs.Remove(AKey);
+    FOnPairingGone(AKey);
   end
   else
   begin

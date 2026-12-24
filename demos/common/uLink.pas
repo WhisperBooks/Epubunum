@@ -141,6 +141,12 @@ const
   { The link that first proves a pairing (zip 690, Link-protocol 12a): a
     server below it is sent nothing (12d). }
   LINK_PROOF_VERSION = 2;
+  { What Prove says of a server that holds no pairing with the caller -
+    LinkSessionFor raises "not paired - ..." for it (zip 698): the caller
+    forgets the pairing and pairs again, as after link 1's 401. In the
+    interface since zip 828: the reader's proofs (uReaderStreams) forget a
+    pairing on it too. }
+  LINK_WHY_NO_PAIRING = 'holds no pairing with this program';
   { How long a link 2 session lasts unused, s (zip 692, Link-protocol 12b):
     each call that uses it gives it this long again. }
   LINK_SESSION_LASTS = 600;
@@ -175,6 +181,9 @@ type
     Port: Integer;
     { When it was last heard. }
     Seen: TDateTime;
+    { When it last answered at the address asked (Watch), 0 = never: Seen
+      is of an announcement too (zip 840). }
+    Answered: TDateTime;
   end;
 
   { The builders heard. }
@@ -592,6 +601,16 @@ type
     FWatchNote: string;
     { Backing field of IgnoreAnnouncements. }
     FIgnoreAnnouncements: Boolean;
+    { Watched addresses that could not be reached, and how many times
+      running (under FLock; Reached). }
+    FSilent: TDictionary<string, Integer>;
+    { The watcher asked an address (any thread; zip 842). One that cannot
+      be reached WATCH_SILENT times running is gone at once, and its
+      announcements are not believed until it answers: a Fire TV went on
+      getting them for 34 - 41 s after the PicoPanel was unplugged.
+      @param(AHost  the address, as Watch was given it, without the port)
+      @param(AYes  somebody is there - it answered, or refused the port) }
+    procedure Reached(const AHost: string; AYes: Boolean);
     { An announcement came. }
     procedure UdpRead(AThread: TIdUDPListenerThread; const AData: TIdBytes; ABinding: TIdSocketHandle);
     { A program is here (an announcement, or a watched address answering):
@@ -1163,14 +1182,12 @@ uses
   IdIOHandler, IdIOHandlerStack, IdTCPConnection,
   // Id_WSAECONNREFUSED: a watched address's port with nobody on it
   IdStackConsts,
+  // EIdReadTimeout: a watched address connected to, and busy (zip 842)
+  IdExceptionCore,
   // HMAC-SHA256 (zip 690, Link-protocol 12)
   System.Hash;
 
 const
-  { What Prove says of a server that holds no pairing with the caller -
-    LinkSessionFor raises "not paired - ..." for it (zip 698): the caller
-    forgets the pairing and pairs again, as after link 1's 401. }
-  LINK_WHY_NO_PAIRING = 'holds no pairing with this program';
   { Book files. }
   BOOK_EXTS: array[0..4] of string = ('.epub', '.mobi', '.prc', '.azw', '.azw3');
   { Audio files. }
@@ -1186,6 +1203,10 @@ const
   WATCH_CONNECT_MS = 1500;
   { How long its /info may take (ms). }
   WATCH_READ_MS = 3000;
+  { A watched address not reached this many times running is not there,
+    whatever its announcements say (zip 842): 9 - 15 s, by how many others
+    are being asked. Three, for a panel too busy to answer once. }
+  WATCH_SILENT = 3;
 
 type
   { An upload's .part file: where it goes when whole, and how big. }
@@ -4464,6 +4485,7 @@ var
 begin
   inherited Create;
   FLock := TCriticalSection.Create;
+  FSilent := TDictionary<string, Integer>.Create;
   FUdp := TIdUDPServer.Create(nil);
   FUdp.ThreadedEvent := True;
   FUdp.OnUDPRead := UdpRead;
@@ -4531,6 +4553,7 @@ begin
     // ending anyway
   end;
   FUdp.Free;
+  FSilent.Free;
   FLock.Free;
   inherited;
 end;
@@ -4618,7 +4641,7 @@ var
   ChangeEvent: TNotifyEvent;
   HeardEvent: TLinkRequestEvent;
   Said: string;
-  I: Integer;
+  I, Times: Integer;
   Changed: Boolean;
   P: TLinkPeer;
 begin
@@ -4626,6 +4649,10 @@ begin
   Changed := True;
   FLock.Enter;
   try
+    // an announcement from an address asked and not reached: a late one
+    // (zip 842)
+    if (P.Answered = 0) and FSilent.TryGetValue(P.Host, Times) and (Times >= WATCH_SILENT) then
+      Exit;
     I := 0;
     while (I <= High(FPeers)) and (FPeers[I].Id <> P.Id) do
       Inc(I);
@@ -4640,6 +4667,8 @@ begin
       // heard before: a change only when it moved (or is shown by another
       // name now - zip 650)
       Changed := (FPeers[I].Host <> P.Host) or (FPeers[I].Port <> P.Port) or (FPeers[I].Nick <> P.Nick);
+      if P.Answered = 0 then
+        P.Answered := FPeers[I].Answered;
       FPeers[I] := P;
     end
     else
@@ -4672,6 +4701,44 @@ begin
           ChangeEvent(nil);
         end);
   end;
+end;
+
+procedure TLinkFinder.Reached(const AHost: string; AYes: Boolean);
+var
+  ChangeEvent: TNotifyEvent;
+  I, Times: Integer;
+  Gone: Boolean;
+begin
+  Gone := False;
+  FLock.Enter;
+  try
+    if AYes then
+      FSilent.Remove(AHost)
+    else
+    begin
+      if not FSilent.TryGetValue(AHost, Times) then
+        Times := 0;
+      Inc(Times);
+      FSilent.AddOrSetValue(AHost, Times);
+      if Times >= WATCH_SILENT then
+        for I := High(FPeers) downto 0 do
+          if FPeers[I].Host = AHost then
+          begin
+            Delete(FPeers, I, 1);
+            Gone := True;
+          end;
+    end;
+  finally
+    FLock.Leave;
+  end;
+  // (copied: as Heard's)
+  ChangeEvent := FOnChange;
+  if Gone and Assigned(ChangeEvent) then
+    TThread.Queue(nil,
+      procedure
+      begin
+        ChangeEvent(nil);
+      end);
 end;
 
 function TLinkFinder.Peers: TLinkPeerArray;
@@ -4720,6 +4787,8 @@ begin
   end;
   FLock.Enter;
   try
+    // counted anew: only an address being asked can be found silent
+    FSilent.Clear;
     if Length(Hosts) = 0 then
       FWatchNote := Refused
     else
@@ -4930,7 +4999,10 @@ begin
         if E is EIdHTTPProtocolException then
           Continue;
         // not reached at all (asleep, another network, the name not
-        // known): no use trying the other ports this round
+        // known): no use trying the other ports this round. Connected and
+        // no answer in time is a busy one, not one gone (zip 842)
+        if not (E is EIdReadTimeout) and not Terminated then
+          FFinder.Reached(Host, False);
         // (Indy's text has a line break in it: one line here)
         Why := Trim(StringReplace(StringReplace(E.Message, #13, ' ', [rfReplaceAll]), #10, ' ',
           [rfReplaceAll]));
@@ -4973,10 +5045,14 @@ begin
     Peer.Host := Host;
     Peer.Port := P;
     Peer.Seen := Now;
+    Peer.Answered := Peer.Seen;
     FPorts[AIndex] := P;
+    FFinder.Reached(Host, True);
     FFinder.Heard(Peer, 'answered at the address asked');
     Exit(Format('BookManager "%s" answers at %s:%d', [Peer.Name, Host, P]));
   end;
+  // the machine is there (the ports refused): its announcements count
+  FFinder.Reached(Host, True);
   if Fixed > 0 then
     Result := Format('no BookManager answers at %s:%d', [Host, Fixed])
   else

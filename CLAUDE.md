@@ -816,7 +816,9 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 
 0 t. A STREAMED BOOK OF SOUND SLOW TO START (PicoPanel's handoff 16,
    2026-12-20 - the owner: "book streaming was REALLY slow to start", 78 s
-   from a panel; notes/picopanel.md's last section has the four answers).
+   from a panel; notes/picopanel.md has the four answers). PicoPanel's
+   build 97 (its handoff 17, zip 828): a sound comes at a book's speed now
+   - "the panel has no more to give there"; the wait left is the index.
    ZIP 823 BUILT TWO OF THEM - SEEN 2026-12-20 15:03 (the Shield's log
    and the Presto's of one opening; notes/picopanel.md's last section):
    four blocks asked where eight were, none beside the sound, the
@@ -853,6 +855,8 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
    DECIDED 2026-12-19 23:17, "Private library" stays); Forget it for a
    library that is on the network; a paired row opening its library. OWED TO THE
    OTHER SESSIONS: ReaderTVOS pairs by 6 still (the Apple TV has no 6a);
+   a pairing ended at the library (Link-protocol 12b, zip 828) is
+   forgotten by the Delphi reader only;
    fpcBookManager's panel shows "Link site - join" first; a server cannot
    say in /info that its code pairing is off (Link-protocol 6a's end).
 0 r. AUDIOBOOKS IN THE READER (the owner 2026-12-19 13:35). A FIRST VERSION
@@ -1734,4 +1738,194 @@ archive/INDEX.md, demos/common/uVersion.pas.
   Library; an empty Downloaded; a desktop's File menu and library bar;
   Settings > Controls.
 
-Last number used: 827
+## THE REWIND (2026-12-24) - zips 828 - 849 are withdrawn; READ THIS BEFORE ANY OF THEIR NUMBERS IS MET
+
+- THE OWNER 2026-12-24 14:53: "This is all very wrong, we need to rewind
+  the repo to the push before SQLite was added". WHAT WAS WRONG HE DID NOT
+  SAY - ask before anything of it is proposed again. The push before:
+  9646358 "Pairing good" = zip 827. The four pushes after it (90f24f0
+  "Prep for SQLite" = 835, fdc9b67 = 844, acd575e = 845, bad2b0f = 849)
+  are the withdrawn line.
+- WITHDRAWN, NOT TO BE BUILT AGAIN UNASKED: the library in a database -
+  notes/libraries.md, uLibrary (833), uSqlite and uLibraryDb (834),
+  SQLite on Android and Windows (836, 837, 843), uLibraryMirror (838 -
+  840, 844 - 849), test/fpc/testlibrarydb.pas, tools/postbuild.bat.
+- THE OWNER'S CHOICE (asked, three ways offered): rewind, then the four
+  zips of that time that were not the database's, again and without it:
+  828, 829, 835, 842 - as ZIPS 850 - 853, each on the one before.
+- NUMBERS 828 - 849 ARE USED UP: their zips are on the owner's disk, with
+  other files in them. Numbering goes on from 850; a "zip 828" in a note
+  written before the rewind is that time's zip, and its section below
+  says which new one carries it.
+- NOT BROUGHT BACK - small things that were not the database's but came
+  inside its zips. Said to the owner; his to ask for: 840's "(last heard N
+  s ago, last answered N s ago)" on "is no longer on the network" and
+  844's proof asked again 2 s after a server answers (uReaderStreams);
+  845's DropOldStreams (a downloaded book whose server has it no more
+  forgets that address); 847's hints (uLink's FileClose and RenameFile,
+  uMain's FDownloadTargets - all three are 827's and will be hinted again
+  on a whole build).
+- THE DEVICES that ran 838 - 849 have EpubReader-library.db (and -wal,
+  -shm) beside the settings: nothing reads them now, and Forget
+  everything does not delete them (838's lines in uForget went with the
+  rest). EpubReader.json was the library all the time: its list and
+  places are whole (its keys did not change between 827 and 849).
+- HOW 850 - 853 WERE MADE, here: a tree at 9646358; from the pushes'
+  diffs the hunks of each zip alone (uMain's 827 -> 835 diff is 32 hunks:
+  8 are 828's, 8 are 829's, 6 are 835's, 10 are 833's and left out), put
+  on by git apply; then uMain compared with 90f24f0's - what differs is
+  833's hunks and nothing else. EVERY LINE OF THEM WAS COMPILED BY DELPHI
+  AND RUN in the builds to 849 - but never without the database's lines
+  around them: THIS TEXT IS NOT COMPILED BY DELPHI.
+
+## Zip 850 (on top of 9646358, zip 827 - the repository rewound): zip 828 again - a pairing ended at the library is forgotten; the reader's id in the log
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/common/uLink.pas,
+demos/EpubReader/src/uStreamBook.pas, uReaderStreams.pas, uReaderPair.pas,
+uMain.pas, notes/picopanel.md, notes/picopanel-early.md (new),
+notes/Link-protocol.md, notes/ui-design-3.md, README.md, CLAUDE.md,
+demos/common/uVersion.pas. ZIP 828's text, as it was (its number in the
+code's comments and the notes stays 828):
+- THE OWNER 2026-12-21 15:45: "read ... handoff-epubunum.md for changes";
+  15:53 "yes" to building what the reply offered. PicoPanel's 1c36c9b: 17
+  added to (build 97: a sound at a book's speed), 18 (a pairing ended at
+  the panel - asked: never ask again with the old token) and 19 (two
+  pairings of one reader - asked: one id for good?), all in
+  notes/picopanel.md with the answers.
+- ONLY A PROOF FORGETS A PAIRING: a 401 "not paired" alone does not (the
+  same 401 answers a wrong proof). uStreamBook: a list refused as "not
+  paired" (StreamNotPaired) drops the session and marks the server
+  (TStreamServer.Doubted). uReaderStreams.Proved: a mark taken
+  (StreamPairDoubted) proves it again. ProofAnswered: refused with
+  LINK_WHY_NO_PAIRING (/info "paired":false) - OnPairingGone, never asked
+  again with the old token (until now every PROOF_RETRY_MS, for good).
+  uLink: LINK_WHY_NO_PAIRING moved to the interface, nothing else.
+- uMain.StreamPairingGone: PairTokensForget (uReaderPair, new - the
+  tokens only; its name and address stay), FReaderLink.SetTokens,
+  FPairEnded (this run): LinkManagerState "not paired - it ended our
+  pairing"; StreamUnpaired pairs it by no ticket by itself. Not kept
+  between runs (no PicoPanel takes tickets; a Delphi BookManager in an
+  account would be paired again by its ticket at the next start).
+- THE READER'S ID IN THE LOG (19): LoadSettings "link: this reader's id
+  <id> (kept in the settings)"; EnsureLinkId "... made now - no settings
+  had one".
+- notes/picopanel.md passed 60 KB: its sections 0 - 11 split out to
+  notes/picopanel-early.md (the table stays). NOTES/LINK-PROTOCOL.MD WAS
+  60.6 KB BEFORE THIS ZIP (61.3 now): OWED a split by subject.
+- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2 on the
+  real text of StreamNotPaired, StreamPairDoubted, TReaderStreams.Proved
+  and ProofAnswered, TfrmMain.StreamPairingGone, LinkManagerState and
+  StreamUnpaired with stand-ins (39 checks: a doubt proves again; no
+  pairing forgets the tokens, its and the site's, keeps the others', the
+  row, no ticket by itself; a wrong proof and an old answer forget
+  nothing); uReaderPair's old tests pass. NOT COMPILED BY DELPHI: the
+  listing thread's lines, uLink's moved const, LoadSettings' and
+  EnsureLinkId's log lines.
+- TO SEE: a panel's "End it" on a reader that is running: "gave no list -
+  not paired; its pairing to be proved again", "refused a call as not
+  paired - its pairing proved again", "holds no pairing with this reader
+  now", "pair: Presto (...) ended our pairing"; its row in Private library
+  "not paired - it ended our pairing" and its code pairs it again. The
+  same at a start (no list line first). The log's first lines: "link:
+  this reader's id ...".
+
+## Zip 851 (on top of zip 850): zip 829 again - the same books on two servers, read from the one that is on, on desktops too
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/picopanel.md, notes/picopanel-early.md, CLAUDE.md,
+demos/common/uVersion.pas. ZIP 829's text, as it was (THE REWIND above
+says how it was put back; RehomeBooks here is 829's own - the database's
+CopyFor of zip 844 is not in it):
+- THE OWNER 2026-12-22 12:07: "If two servers have identical books then
+  one seems to take precedence (probably the first seen) ... I have two
+  picopanels with the same collection of harry potter books. If one is on
+  then they are visible but turning that one off and the other on shows
+  them as unavailable even though they are on the connected picopanel".
+- READ IN THE CODE: one library entry a book (BookKey), holding one
+  server's address. RehomeBooks moves it to a copy that can be read now -
+  ON TOUCHBUILD ONLY (RefreshBooks, OpenRecent); a desktop's Consider
+  finds the entry by identity and leaves a streamed one alone. So a
+  desktop kept the book on the panel switched off. The phone's way looks
+  right (a panel lost -> OnListChanged -> RefreshBooks -> RehomeBooks).
+- BUILT: RehomeBooks on desktops (RefreshBooks' desktop branch), a
+  server's copies and streamed entries only; OpenRecent looks for another
+  server for a streamed book whose server is away on every platform (a
+  phone's missing file still TouchBuild's); StreamTwinOf a reachable
+  server's copy first. The log: "library: <file> read from <panel> while
+  <panel> is away (<address>)". Both on: it stays where it is.
+- SEEN HERE: pasdoc_check 0, project_check only FastMM5; FPC 3.2.2 on the
+  real text of RehomeBooks and StreamTwinOf with stand-ins, a desktop and
+  a phone (24 checks: A off -> B with its place; A back -> stays on B; B
+  off -> A; both off -> stays; the open book stays; a desktop's own file
+  keeps its rules, a phone's missing file goes to a server as before).
+  NOT COMPILED BY DELPHI.
+- NOT KNOWN: which device the owner saw it on. If it was the Shield the
+  phone's way should have moved it already - its log, from switching one
+  panel off, is wanted.
+- TO SEE: a desktop, the two panels: one on - the books; that one off, the
+  other on - the same books readable, their places kept, the log line.
+
+## Zip 852 (on top of zip 851): zip 835 again - a TV remote's Back in the library asks to exit
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+demos/EpubReader/README.md, notes/ui-design-1.md, ui-design-2.md,
+ui-design-4.md, CLAUDE.md, demos/common/uVersion.pas. ZIP 835's text, as
+it was - SEEN on the Shield and the Fire TV in the builds that followed
+it (the notes still say "0.0.835": that build's number). With 850 and 851
+on, uMain differs from the push of 835 (90f24f0) by zip 833's ten hunks
+(uLibrary) and nothing else - compared here:
+- THE OWNER 2026-12-22 16:02: "With Android can you make the Back button
+  in the remote Exit the App asking for Y/N confirmation first - this is a
+  common pattern on Android"; "This should only happen from the Library's
+  main menu". READ AS: the library with no menu over it (the app's top
+  level), an empty library's box too. With the library's MENU open Back
+  closes the menu, as before - said to the owner, his to correct.
+- AskExit, MODE_EXIT_ASK: "Exit EpubReader?" Yes / No, No selected; Back,
+  a tap beside, No: the library again (an empty one's box). Yes:
+  ExitReader, as the menu's Exit. FTV only: a phone's Back as before, a
+  pad's B does nothing in the library as before.
+- The owner's 2026-11-27 trouble (Back held left the app): a held key is
+  one press (TvKeyIgnored), and Back never says Yes.
+- The Remote page's Back row: "Library; exit".
+- SEEN HERE: pasdoc_check 0, project_check only FastMM5. Nothing of it
+  compiled or run.
+- TO SEE, the Shield: Back in a book - the library; Back there - the
+  question; Back - gone; Back, Up, OK - out. Back held - the question, no
+  more.
+
+## Zip 853 (on top of zip 852): zip 842 again - a server that cannot be reached is gone, whatever its announcements say
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/common/uLink.pas,
+notes/Link-protocol.md, CLAUDE.md, demos/common/uVersion.pas. uLink AS IT
+WAS IN THE PUSHES OF 844 AND 845 (fdc9b67), whole - 827's, 828's lines and
+842's; nothing of the database was ever in it. With it TLinkPeer.Answered
+(840's field: when the address asked last answered), which Reached's
+lines use; nothing else reads it now - the log's "(last heard N s ago,
+last answered N s ago)" was uReaderStreams' in 840 and is NOT back (THE
+REWIND above), so "is no longer on the network" says no times. ZIP 842's
+text, as it was - SEEN then on the Fire TV, Windows and the Shield (the
+owner's test below is of 2026-12-22):
+- THE OWNER 17:38: Presto pulled, waited for, ResTouch pulled, waited for;
+  both back; again the other way round. "is no longer on the network":
+    Fire TV  last answered 50, 52, 47, 52 s ago - last heard 12, 11, 13, 13
+    Shield   last answered 13, 12, 13, 12 s ago - last heard 12, 11, 12, 12
+  So the Fire TV went on getting announcements for 34 - 41 s after the
+  last answer. As zip 438's iPad did (13 - 40 s late). What holds them on
+  the Fire TV is not known.
+- TLinkFinder.Reached, called by the watcher (a paired server's address is
+  always watched): not reached WATCH_SILENT (3) times running = out of the
+  list at once, its announcements not believed until it answers. Reckoned:
+  9 - 15 s on both TVs, by how many others are switched off (1.5 s each
+  round for one that does not answer).
+- NOT COUNTED: a refused port, an HTTP error, connected and no answer in
+  time (a busy panel).
+- THE PRICE: a server switched on again is believed when it ANSWERS, not
+  when it announces: up to 2 - 5 s later than the Shield had it.
+- BookManager's finder watches nothing: unchanged. The iOS reader ignores
+  announcements already.
+- NOT COMPILED BY DELPHI. Heard, Reached and Peers run in FPC, uLink's own
+  text (the queue taken out): 9 checks passed.
+- TO SEE: the same test on the Fire TV: "last answered 9 - 15 s ago". A
+  book read or streamed from a PicoPanel: not taken as gone meanwhile.
+
+Last number used: 853

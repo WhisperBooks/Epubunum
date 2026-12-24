@@ -563,6 +563,8 @@ Android 17). What differs from a desktop:
   keyboard, a pad seen as keys - not the system's Back) the menus show it
   from the next one on (zip 454). A TV names its remote's buttons there
   as before.
+- **A TV remote's Back** in the library asks "Exit EpubReader?" - Yes / No
+  (since 0.0.835; Back again is No).
 - **Back** (the system's) leaves the menu; from a book goes to the
   library; from the library goes back to the open book, or with no book
   open leaves the app.

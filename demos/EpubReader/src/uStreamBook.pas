@@ -294,6 +294,21 @@ function StreamReachable(const AName: string): Boolean;
   @returns(its list is on its way) }
 function StreamListing(const ATree: string): Boolean;
 
+{ A call's failure that says "not paired" (zip 828): a 401 "not paired"
+  (PicoPanel's for a pairing ended at the panel, but also for a call whose
+  proof is wrong), or LinkSessionFor's "not paired - ..." (its proof said
+  it holds none). Only a proof forgets a pairing: this asks for one.
+  @param(AWhy  the failure's text)
+  @returns(the answer) }
+function StreamNotPaired(const AWhy: string): Boolean;
+
+{ The BookManager AId refused a call as "not paired" (StreamNotPaired)
+  since this was last asked: its pairing is to be proved again before it
+  is sent anything more (zip 828). Asking clears it. Any thread.
+  @param(AId  its id)
+  @returns(the answer) }
+function StreamPairDoubted(const AId: string): Boolean;
+
 { The books of the BookManager ATree, as it gave them last (no call).
   @param(ATree  bookmanager://ID/)
   @param(ANote  '' when a list is known; else why not (not heard, not
@@ -509,6 +524,9 @@ type
       port: only then are its books reachable (zip 431 - an announcement
       alone, with nothing answering, showed them all available). }
     Answered: Boolean;
+    { A call was refused as "not paired" since StreamPairDoubted was last
+      asked (zip 828). }
+    Doubted: Boolean;
   end;
 
   { A book a web library's list gives (zip 471). }
@@ -1140,6 +1158,32 @@ begin
   end;
 end;
 
+function StreamNotPaired(const AWhy: string): Boolean;
+var
+  S: string;
+begin
+  S := LowerCase(Trim(AWhy));
+  Result := (S = 'not paired') or (Copy(S, 1, 13) = 'not paired - ');
+end;
+
+function StreamPairDoubted(const AId: string): Boolean;
+var
+  S: TStreamServer;
+begin
+  Result := False;
+  ServersLock.Enter;
+  try
+    if (Servers <> nil) and Servers.TryGetValue(AId, S) and S.Doubted then
+    begin
+      S.Doubted := False;
+      Servers[AId] := S;
+      Result := True;
+    end;
+  finally
+    ServersLock.Leave;
+  end;
+end;
+
 function StreamBooks(const ATree: string; out ANote: string): TArray<string>;
 var
   Id, Path: string;
@@ -1734,7 +1778,7 @@ begin
       Offers: TArray<TStreamOffer>;
       Off: TStreamOffer;
       Why: string;
-      Changed: Boolean;
+      Changed, Doubt: Boolean;
       Cur: TStreamServer;
       I: Integer;
     begin
@@ -1783,6 +1827,14 @@ begin
         on Ex: Exception do
           Why := Ex.Message;
       end;
+      // refused as "not paired" (zip 828 - PicoPanel's handoff 18: a
+      // pairing ended at the panel; a wrong proof says the same): the
+      // session dropped, the pairing proved again before anything more is
+      // sent (uReaderStreams' Proved) - and only that proof's answer
+      // forgets it, never this
+      Doubt := (Why <> '') and (StreamReaderId <> '') and StreamNotPaired(Why);
+      if Doubt then
+        LinkForgetSession(S.Id, StreamReaderId, '');
       Changed := False;
       ServersLock.Enter;
       try
@@ -1790,6 +1842,8 @@ begin
         begin
           Cur.Refreshing := False;
           Cur.Note := Why;
+          if Doubt then
+            Cur.Doubted := True;
           if Why = '' then
           begin
             Changed := not Cur.Listed or (Length(Cur.Books) <> Length(Books));
@@ -1815,7 +1869,9 @@ begin
       finally
         ServersLock.Leave;
       end;
-      if Why <> '' then
+      if Doubt then
+        DebugLog(Format('stream: %s gave no list - %s; its pairing to be proved again', [S.Name, Why]))
+      else if Why <> '' then
         DebugLog(Format('stream: %s gave no list - %s', [S.Name, Why]))
       else if Changed then
         DebugLog(Format('stream: %s has %d book(s)', [S.Name, Length(Books)]));

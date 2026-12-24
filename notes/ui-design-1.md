@@ -374,7 +374,8 @@ in front, when a library is chosen, when a list arrives:
 
 12. No bar of player buttons in the library; the Menu button is in the
     title line. A TV: OK held on a cover opens its menu, OK opens the
-    book; Back never leaves the app (the menu's Exit does). A touch
+    book; Back in the library asks "Exit EpubReader?" (since 0.0.835, 8's
+    remote table; until then it did nothing there). A touch
     screen: a tap opens the book, a hold opens its menu. BUILT.
 
 **Opening shows what it is doing** (DECIDED 2026-12-03 13:56: "The

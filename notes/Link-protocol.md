@@ -131,6 +131,13 @@ link 2 delivery.)
 - The listener (TLinkFinder) takes the sender's address from the
   datagram, not from the JSON. A peer not heard for LINK_GONE_SECONDS is
   gone.
+- LATE ANNOUNCEMENTS (zip 842): an iPad got them 13 - 40 s late (438), a
+  Fire TV went on getting a PicoPanel's 34 - 41 s after it stopped
+  answering (2026-12-22, four times of four). So an address that is WATCHED
+  (below) and cannot be reached three times running (WATCH_SILENT) is gone
+  at once, and its announcements are not believed until it answers. A
+  refused port, an HTTP error, a connection made and not answered in time
+  are a machine that is there: not counted.
 
 A READER's announcement (only while its link panel is open):
 `"app":"EpubReader"`, its name, its linkId, its server's port. On iOS
@@ -834,6 +841,14 @@ again once. NOT YET: ReaderTVOS, ReaderVega.
   nonces of S until S is forgotten). Refused: 401 with `"error"` "not
   paired", "session gone" (the caller asks /info again and repeats the
   call once) or "used again". A wrong proof uses no nonce up.
+- A PAIRING ENDED AT THE SERVER (zip 828; PicoPanel's "End it", its
+  build 100) is not told to the caller: its calls get 401 "not paired" -
+  the same 401 as a wrong proof. So a caller takes "not paired" as a
+  question, not an answer: it drops S and proves the pairing again (12a).
+  Only /info's `"paired":false` (no proof) forgets the pairing - the
+  caller never asks again with the old token. The Delphi reader since
+  0.0.828 (its row: "not paired - it ended our pairing"); BookManager's
+  calls since 698. NOT YET: ReaderTVOS, ReaderVega, the webOS reader.
 - THE TARGET SIGNED (zip 692 - the design said "exactly as sent"; an
   HTTP library may write %-escapes differently from what it was given,
   so both ends sign it un-escaped): the request line's target (path and
