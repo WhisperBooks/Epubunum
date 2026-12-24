@@ -1270,6 +1270,18 @@ type
     { The place it was first seen at once it was ready, seconds (< 0 = not
       yet): past it, it is heard. }
     FSoundPlace: Double;
+    { A streamed sound that dries up (zip 856): the place it was last seen
+      to have moved to, seconds into its file ... }
+    FDryPlace: Double;
+    { ... since when it has stood there (GetTickCount64) ... }
+    FDrySince: UInt64;
+    { ... when that was last looked at (0 = stopped since) ... }
+    FDryLast: UInt64;
+    { ... and it is in the log and the note. }
+    FDrySaid: Boolean;
+    { Where a sound last ended before its end, seconds into its file: ending
+      there again, that is its end (zip 856). }
+    FCutPlace: Double;
     { The streamed book whose copy is made when its sound is heard
       ('' = none waits; zip 810). }
     FCacheBook: string;
@@ -1958,6 +1970,36 @@ type
       failed was played again).
       @param(AWhy  what went wrong) }
     procedure SoundFailed(const AWhy: string);
+    { The library the open book is streamed from cannot be read now: its
+      server is off, or its card is out. A copy here is not asked about.
+      @returns(the answer; @false for a web library's) }
+    function SoundSourceGone: Boolean;
+    { A streamed sound that nothing more comes of (zip 856): its place stands
+      still while it plays. Said after SOUND_DRY_MS; stopped when its server
+      is known to be gone, or after SOUND_DRY_MAX_MS.
+      @param(APlace  heard now, seconds into its file)
+      @returns(it was stopped) }
+    function SoundDry(APlace: Double): Boolean;
+    { A streamed sound has ended: that was not its end - its server closed the
+      connection (a card pulled, a panel started again), which a player takes
+      for the end of the file (zip 856).
+      @param(APlace  heard last, seconds into its file)
+      @param(AEnd  the file's end, seconds (0 = not known))
+      @returns(the answer) }
+    function SoundCutShort(APlace, AEnd: Double): Boolean;
+    { Stops a streamed sound whose server went away, its place kept: Play goes
+      on from there (zip 856).
+      @param(AHow  how it stopped, for the log) }
+    procedure SoundGone(const AHow: string);
+    { The box over the page that says so: Carry on (as Play), Close (zip
+      857 - the status line alone was not seen).
+      @param(AText  what happened) }
+    procedure SoundGoneBox(const AText: string);
+    { Play, and the open book cannot be read where it was: opened from another
+      copy that can be, at its place (zip 856), or the box saying that there is
+      none now (zip 857). NEVER while it plays.
+      @returns(it is being opened, or was said: Play has no more to do) }
+    function ReadElsewhere: Boolean;
     { Begins the copy that waits (FCacheBook), if one does. }
     procedure CacheBookNow;
     { Learn to read: Next (ADirection 1) / Previous (-1). }
@@ -3283,6 +3325,22 @@ const
   SOUND_SLOW_MS = 15000;
   { ... this long: given up, and said. }
   SOUND_OPEN_MAX_MS = 180000;
+  { A streamed sound that stands still this long while it plays, ms, has run
+    dry (zip 856): said - and stopped when its server is gone. }
+  SOUND_DRY_MS = 3000;
+  { A place this far from the one it was last seen at, seconds, has moved (zip
+    858). Not less: a sound run dry does not stand still - Windows' output is
+    fed silence, and its clock goes up to its buffer (0.1 s) and back for
+    ever. }
+  SOUND_DRY_MOVE_S = 0.5;
+  { ... this long: stopped whatever its server says. }
+  SOUND_DRY_MAX_MS = 20000;
+  { Not looked at for longer than this, ms: the count starts again (the
+    computer slept, or the window was busy). }
+  SOUND_DRY_GAP_MS = 5000;
+  { A streamed sound that ends more than this before its end, seconds, was cut
+    short. }
+  SOUND_CUT_S = 5;
   { A sound this far past the place it was first seen at, seconds, is
     heard - not only ready. }
   SOUND_HEARD = 0.25;
@@ -3360,6 +3418,8 @@ const
   MODE_FORGOTTEN = 28;
   { A TV's Back in the library: Exit EpubReader? Yes / No (zip 835). }
   MODE_EXIT_ASK = 29;
+  { A streamed sound's server went away: Carry on, Close (zip 857). }
+  MODE_SOUND_GONE = 30;
   { The reading modes as the menus name them (zip 705, ui-design 6b). }
   READ_MODE_NAMES: array[0..3] of string = ('Normal', 'Learning', 'Bedtime', 'Recall');
   { Bedtime: the bookmarks kept (the owner 2026-12-07 10:20: "Lets make it
@@ -11959,6 +12019,10 @@ begin
     FReaderLink.SetTokens(FLinkTokens);
   if Mine then
     LinkBoxBack;
+  // one taken off by hand comes back with it, whether the link's own server
+  // runs or not (zip 855)
+  if Pos(LowerCase(AId) + ';', FPairedNow) = 0 then
+    FPairedNow := FPairedNow + LowerCase(AId) + ';';
   // its name kept, its books in the library, the library Select library
   // asked for shown, the panel closing by itself: LinkPairedHere, as for
   // a pairing made from the other end
@@ -12123,7 +12187,7 @@ end;
 
 procedure TfrmMain.LinkForget(const AId: string);
 var
-  Name: string;
+  Name, Tree: string;
   I, N: Integer;
 begin
   if AId = '' then
@@ -12132,6 +12196,13 @@ begin
   // the pairing out of the settings: its tokens (the link site's too), the
   // name it was shown by, where it was last reached
   N := PairLinesForget(AId, FLinkTokens, FLinkNames, FLinkHosts, FSiteTokens);
+  // (its libraries are not "taken off by hand": paired again, or their cards in
+  // another panel, their books come - zip 855)
+  for Tree in FBooksTrees do
+    if SameText(StreamServerId(Tree), AId) then
+      for I := High(FStreamSeen) downto 0 do
+        if SameText(FStreamSeen[I], StreamLibraryId(Tree)) then
+          Delete(FStreamSeen, I, 1);
   LinkBoxBack;
   SaveSettings;
   DebugLog(Format('pair: %s (%s) forgotten - %d pairing(s) with it out of the settings; what it keeps of ' +
@@ -12626,7 +12697,10 @@ end;
 
 procedure TfrmMain.LinkRefresh;
 begin
-  if FMenuMode = MODE_LINK then
+  // ONLY WHILE IT SHOWS (zip 855): the mode stays MODE_LINK after the panel is
+  // closed, so a server's proof - a panel switched on again - opened it over
+  // the library, which was then not drawn behind it
+  if (FMenuMode = MODE_LINK) and (FPadMenu <> nil) and FPadMenu.Showing and LinkRunning then
     ShowLinkPanel;
 end;
 
@@ -14072,7 +14146,7 @@ end;
 
 function TfrmMain.LinkManagerState(const AId: string; AHeard, APaired: Boolean): string;
 var
-  Note: string;
+  Note, Tree: string;
   Libraries, Books: Integer;
   Coming: Boolean;
 begin
@@ -14111,7 +14185,14 @@ begin
       Result := Result + ' (' + Note + ')';
   end
   else if Coming then
-    Result := 'paired - getting its books'
+  begin
+    // its books taken off by hand are not asked for: said, not "getting" them
+    // for ever (zip 855)
+    Result := 'paired - its books are taken off the library';
+    for Tree in FBooksTrees do
+      if SameText(StreamServerId(Tree), AId) and (StreamLibraryId(Tree) <> '') then
+        Result := 'paired - getting its books';
+  end
   else
     Result := Format('paired - %d books', [Books]);
 end;
@@ -14409,6 +14490,9 @@ procedure TfrmMain.StreamListChanged;
 begin
   // the link panel waiting for a paired BookManager: it is here (zip 477)
   LinkCloseWhenUp;
+  // its rows say what each has (zip 855: "getting its books" stood there after
+  // they had come)
+  LinkRefresh;
   FStreamPending := True;
   // the library brought up to date STREAM_DRAW_MS after the first of
   // several (zip 737: a proof and its list came 134 ms apart, each drew
@@ -14929,6 +15013,14 @@ begin
       ShowLicence(FLicence, (FLicencePage + 1) mod Length(FLicencePages))
     else
       ShowLicencesMenu(FLicence);
+    Exit;
+  end;
+  if FMenuMode = MODE_SOUND_GONE then
+  begin
+    FPadMenu.Hide;
+    DebugLog(Format('sound: the box - %d (0 = Carry on)', [AIndex]));
+    if (AIndex = 0) and not FPlaying then
+      btnPlayClick(nil);
     Exit;
   end;
   if FMenuMode = MODE_NOTE then
@@ -15955,6 +16047,7 @@ var
 begin
   DebugLog('open: ' + AFileName);
   StopPlaying;
+  FCutPlace := -100;
   // the reading mode is never kept (zip 705): another book is Normal
   if FBedtime then
   begin
@@ -17736,6 +17829,12 @@ begin
       SoundFailed(Format('the sound did not come from %s in %d s', [From, Waited div 1000]));
       Exit;
     end;
+    // its server gone meanwhile (zip 856): not waited for
+    if FAudioStreamed and (Waited >= SOUND_DRY_MS) and SoundSourceGone then
+    begin
+      SoundGone(Format('not ready after %d ms', [Waited]));
+      Exit;
+    end;
     // the box - not over a menu, the library, or a night's Bedtime (whose
     // keys are bookmarks)
     if (Waited < SOUND_SAY_MS) or LibraryShowing or FBedtime or ((FPadMenu <> nil) and FPadMenu.Showing) then
@@ -17835,6 +17934,157 @@ begin
   if Streamed and MenuLayout and not FBedtime and not LibraryShowing and
     not ((FPadMenu <> nil) and FPadMenu.Showing) then
     Say('No sound', Why);
+end;
+
+function TfrmMain.SoundSourceGone: Boolean;
+var
+  F: string;
+begin
+  F := ReadingFile;
+  Result := IsStreamName(F) and not IsWebName(F) and
+    not StreamReachable(StreamTree(StreamSourceId(StreamLibraryId(F), StreamServerId(F))));
+end;
+
+function TfrmMain.SoundDry(APlace: Double): Boolean;
+var
+  Tick, Dry: UInt64;
+  From: string;
+begin
+  Result := False;
+  Tick := TThread.GetTickCount64;
+  if not FAudioStreamed or FPlayer.Opening or (Abs(APlace - FDryPlace) > SOUND_DRY_MOVE_S) or
+    (Tick - FDryLast > SOUND_DRY_GAP_MS) then
+  begin
+    FDryPlace := APlace;
+    FDrySince := Tick;
+    if FDrySaid then
+    begin
+      FDrySaid := False;
+      FSoundNote := '';
+      if FAudioStreamed and not FPlayer.Opening then
+        DebugLog(Format('sound: heard again, at %.3f s', [APlace]));
+      UpdateControls;
+    end;
+  end;
+  FDryLast := Tick;
+  Dry := Tick - FDrySince;
+  if Dry < SOUND_DRY_MS then
+    Exit;
+  From := StreamFolderName(ReadingFile);
+  if not FDrySaid then
+  begin
+    FDrySaid := True;
+    DebugLog(Format('sound: run dry at %.3f s - nothing more from %s for %d ms', [APlace, From, Int64(Dry)]));
+    FSoundNote := 'waiting for ' + From;
+    UpdateControls;
+  end;
+  if (Dry < SOUND_DRY_MAX_MS) and not SoundSourceGone then
+    Exit;
+  SoundGone(Format('run dry for %d ms', [Int64(Dry)]));
+  Result := True;
+end;
+
+function TfrmMain.SoundCutShort(APlace, AEnd: Double): Boolean;
+begin
+  Result := FAudioStreamed and (AEnd > 0) and (APlace < AEnd - SOUND_CUT_S) and (Abs(APlace - FCutPlace) > 2);
+  if Result then
+    FCutPlace := APlace;
+end;
+
+procedure TfrmMain.SoundGone(const AHow: string);
+var
+  Clip: Integer;
+  From, Why: string;
+begin
+  Clip := LitClip;
+  From := StreamFolderName(ReadingFile);
+  if SoundSourceGone then
+    Why := From + ' has gone'
+  else
+    Why := 'The sound stopped coming from ' + From;
+  DebugLog(Format('sound: %s, at %.3f s - %s', [AHow, FPlayer.Position, Why]));
+  // (keeps an audiobook's place, read from the player)
+  StopPlaying;
+  // the read under way may never come back: its thread is left with it, and
+  // Play opens the sound anew
+  FPlayer.LetStreamGo;
+  FAudioPath := '';
+  FAudioPart := -1;
+  FCacheBook := '';
+  if Clip >= 0 then
+  begin
+    FClip := Clip;
+    FSeekClip := Clip;
+  end;
+  // the place on the disk now: nobody may be there to press Play
+  RememberBook;
+  SaveSettings;
+  FSoundNote := Why + ' - press Play to carry on';
+  UpdateControls;
+  AudioShow;
+  // not over a menu, the library or a night's Bedtime
+  if not FBedtime and not LibraryShowing and not ((FPadMenu <> nil) and FPadMenu.Showing) then
+    SoundGoneBox(Why + '. Your place in the book is kept.');
+end;
+
+procedure TfrmMain.SoundGoneBox(const AText: string);
+begin
+  DebugLog('said: The sound stopped - ' + AText);
+  FMenuMode := MODE_SOUND_GONE;
+  PadMenuColors;
+  FPadMenu.ShowText('The sound stopped', AText, [TPadMenu.Item('Carry on'), TPadMenu.Item('Close')], 0, '');
+end;
+
+function TfrmMain.ReadElsewhere: Boolean;
+var
+  F, A, Other: string;
+  I: Integer;
+begin
+  Result := False;
+  F := ReadingFile;
+  // (reachable: a copy on this device counts)
+  if not IsStreamName(F) or IsWebName(F) or StreamReachable(F) then
+    Exit;
+  // as OpenRecent: the folders looked at again, then RehomeBooks' rules (it
+  // leaves the open book alone)
+  ListBooksFolders;
+  Other := '';
+  for A in FFolderBooks + FFolderAudio do
+  begin
+    if SameText(A, F) or not SameBookKey(A, F) or (BookState(A) <> bsHere) then
+      Continue;
+    if IsStreamName(A) then
+    begin
+      if (Other = '') and not LibraryHides(A) then
+        Other := A;
+    end
+    // (a desktop's own files keep their rules: zip 829)
+    else if TouchBuild and ((Other = '') or IsStreamName(Other)) then
+      Other := A;
+  end;
+  if Other = '' then
+  begin
+    DebugLog('sound: ' + BookFileName(F) + ' - ' + StreamFolderName(F) + ' is away, and no other copy can be read');
+    SoundGoneBox(StreamFolderName(F) + ' is not on the network now, or its card is out, and no other copy of this ' +
+      'book can be read. Your place in the book is kept.');
+    Exit(True);
+  end;
+  DebugLog('sound: ' + BookFileName(F) + ' carried on from ' + BookFolderOf(Other) + ' - ' + StreamFolderName(F) +
+    ' is away (' + Other + ')');
+  // its place kept in its entry, the book let go of, the entry on the other
+  // copy: then opened as from the library, which plays it from its place
+  RememberBook;
+  I := RecentIndex(F);
+  AudioClose;
+  FBookFile := '';
+  if I >= 0 then
+  begin
+    if not IsStreamName(Other) then
+      FRecent[I].Stream := F;
+    FRecent[I].FileName := Other;
+  end;
+  OpenBook(Other);
+  Result := True;
 end;
 
 procedure TfrmMain.SayWords(AFirst, ALast: Integer);
@@ -18216,6 +18466,13 @@ var
 begin
   DebugLog('stop playing');
   tmPlay.Enabled := False;
+  // (zip 856) a sound that stands still from here on is only paused
+  FDryLast := 0;
+  if FDrySaid then
+  begin
+    FDrySaid := False;
+    FSoundNote := '';
+  end;
   // an audiobook (zip 813): where it is, before the player lets go of it
   if FAudio <> nil then
   begin
@@ -18884,6 +19141,7 @@ end;
 procedure TfrmMain.tmAudioTimer(Sender: TObject);
 var
   Why: string;
+  Place: Double;
   I: Integer;
 begin
   if (FAudio = nil) or (FPlayer = nil) or not FPlaying or (FAudioPart < 0) then
@@ -18902,6 +19160,18 @@ begin
   FAudio.SetPartDuration(FAudioPart, FPlayer.Duration);
   if FPlayer.Ended then
   begin
+    // cut short (zip 856): not the next file, nor "played to its end" with the
+    // place lost. (The place seen at the last tick too: a player may give
+    // another once it has ended)
+    Place := Max(FPlayer.Position, FDryPlace);
+    if SoundCutShort(Place, FAudio.Parts[FAudioPart].Duration) then
+    begin
+      Place := FAudio.Parts[FAudioPart].Start + Place;
+      SoundGone('ended before its end');
+      FAudioPlace := Place;
+      AudioShow;
+      Exit;
+    end;
     if FAudioPart < High(FAudio.Parts) then
     begin
       AudioStart(FAudio.Parts[FAudioPart + 1].Start);
@@ -18913,6 +19183,8 @@ begin
     AudioShow;
     Exit;
   end;
+  if SoundDry(FPlayer.Position) then
+    Exit;
   AudioShow;
   // (the lock screen: the sound ready, a jump - nothing when as told)
   UpdateNowPlaying;
@@ -18977,6 +19249,9 @@ var
   C: Integer;
 begin
   DebugLog('play / pause clicked');
+  // the open book's server has gone: from another copy, at its place (zip 856)
+  if not FPlaying and not FOpening and not FLearn and not LibraryShowing and ReadElsewhere then
+    Exit;
   if AudioShowing then
   begin
     if FPlaying then
@@ -19357,6 +19632,8 @@ var
   Next: Integer;
   { The speed played at (1 = as recorded). }
   Rate: Double;
+  { The end of the last clip in this audio file, seconds. }
+  Last: Double;
   { The clip's change is in the log (the first of a play, a new document). }
   Noted: Boolean;
 begin
@@ -19399,6 +19676,20 @@ begin
   // this audio file has played out: go on with the next file's first clip
   if FPlayer.Ended then
   begin
+    // cut short (zip 856): not the next file
+    if FAudioStreamed then
+    begin
+      T := Max(T, FDryPlace);
+      Last := 0;
+      for I := 0 to High(B.Clips) do
+        if (B.Clips[I].ClipEnd > Last) and (B.Clips[I].AudioPath = FAudioPath) then
+          Last := B.Clips[I].ClipEnd;
+      if SoundCutShort(T, Last) then
+      begin
+        SoundGone('ended before its end');
+        Exit;
+      end;
+    end;
     I := Max(FClip, 0);
     while (I <= High(B.Clips)) and (B.Clips[I].AudioPath = FAudioPath) do
       Inc(I);
@@ -19408,6 +19699,9 @@ begin
       StopPlaying;
     Exit;
   end;
+  // nothing more comes of it (zip 856)
+  if SoundDry(T) then
+    Exit;
   // the next tick when the next clip is due (zip 777 - the owner
   // 2026-12-12 15:31: "reduce screen updates to their minimum only
   // changing if the frame altered"): ~2.5 ticks a second with a phrase

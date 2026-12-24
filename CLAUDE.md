@@ -1982,4 +1982,107 @@ below link 3 ("needs updating").
 - OWED: Link-protocol.md's split (828's word; it grew by 9 lines); EpubBuilder;
   webOS, Vega, tvOS.
 
-Last number used: 854
+## Zip 855 (on top of zip 854): the libraries' panel opened by itself, and said "getting its books" for ever
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/Link-libraries.md, demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER 2026-12-24 16:57: "Reader issues - keeps trying to read book list
+  from Presto", with the logs of the reader (854, Windows) and both panels (117).
+- IN THE LOG: the lists CAME (16:43:41 9 books, 16:51:10 8 books). After 16:49:02,
+  the ResTouch back and its pairing proved, the library was never drawn again
+  though both panels answered; the same after 16:48:07 until something over the
+  library was closed (16:48:26 "library: showing").
+- READ IN THE CODE: StreamProved calls LinkRefresh, which opened the link panel
+  whenever FMenuMode was still MODE_LINK - it stays that after the panel closes,
+  and FReaderLink is there for the form's life. So once the panel had been used, a
+  panel coming back opened it over the library, unlogged, its row "paired -
+  getting its books" as at the proof's moment; nothing refreshed it when the list
+  came, and the library is not drawn under a menu. OLDER THAN 854 in the code; two
+  panels restarting made it plain.
+- BUILT: LinkRefresh only while the panel shows and its link runs. StreamListChanged
+  refreshes the panel's rows.
+- FOUND ON THE WAY (not in the log): Forget it left the libraries of that server in
+  FStreamSeen as "taken off by hand": paired again they were not listed. LinkForget
+  takes them out; a pairing by the panel's code brings them back whether the link's
+  own server runs or not. A server whose books are taken off says so in its row.
+- bookpanel takes the Delphi BookManager's place (the owner 16:30):
+  notes/Link-libraries.md 10.
+- SEEN HERE: pasdoc_check 0, project_check only FastMM5; FPC on the real text of
+  854's functions and LinkManagerState, 46 checks. NOT COMPILED BY DELPHI.
+- TO SEE: the panel used once and closed, a PicoPanel restarted: nothing opens,
+  the books faint and then readable. Then the two cards swapped.
+- SEEN IN THE LOGS, NOT TOUCHED: the ResTouch's new card said "card can't be
+  written" for 4 s before its library file was made at the second try (16:51:06);
+  a sound's index from the Presto took 9.6 s to open and 18 s to be heard.
+
+## Zip 856 (on top of zip 855): a streamed sound whose server goes away is stopped, its place kept, and Play carries on from another copy
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/Link-libraries.md, demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER 2026-12-24 17:27: switched the Presto off while a book played from it,
+  on purpose; "It was possible it would continue from the other copy but no - and
+  that's fair enough". 17:29: "OK + I'll pull power mid-stream again".
+- IN THE LOG (855): the Presto last answered before 17:20:02, "no longer on the
+  network" 17:20:09, nothing at all about the sound; at the close, 17:20:28, "1
+  streamed sound(s) still waiting for the network".
+- WHY, from the code (TFFMpegAPI's lib/FFmpeg.Player.pas, FFmpeg.Media.pas,
+  FFmpeg.AudioOut.pas read): no time limit is set on FFmpeg's reads, so one from a
+  server without power never comes back; the output's Clock never passes what was
+  written, so the place stands still, no error, not Ended. AND THE OTHER WAY: a
+  connection CLOSED (a card pulled, a panel started again) makes av_read_frame
+  fail, which is taken for the end of the file - an audiobook went on to its next
+  file or was "played to its end", its place lost. Not seen, read in the code.
+- BUILT (uMain, every platform): SoundDry - the place stands still 3 s while
+  playing: "waiting for X" in the status line; stopped when its server is known to
+  be gone (StreamReachable of its source), or after 20 s. SoundCutShort - Ended
+  more than 5 s before the file's end is not the end; ending at the same place
+  again is believed. SoundGone - stopped, the player let go of, the place saved,
+  "X has gone - press Play to carry on". ReadElsewhere (Play) - the open book
+  cannot be read where it was: another copy by BookKey, RehomeBooks' rules, opened
+  as from the library. A sound being opened whose server goes: no longer waited
+  for 180 s.
+- NEVER BY ITSELF, never while playing: the owner's rule, Link-libraries.md 8.
+- NOT DONE: Learn to read's single words (a word that never comes says nothing).
+  The thread stuck in FFmpeg's read stays until the program ends (as before): a
+  read timeout is TFFMpegAPI's to add (avformat_open_input is given no options).
+- FOUND ON THE WAY, not touched: a streamed sound is OPENED TWICE -
+  TFFmpegAudioPlayer.Open opens the address, reads its index and closes it, then
+  the feeding thread opens it again. Each start in the log: ~6.5 s "its address
+  open", then ~6.5 s more until it is heard.
+- SEEN HERE: FPC on the real text of the new functions, 30 checks; pasdoc_check 0,
+  project_check only FastMM5. NOT COMPILED BY DELPHI.
+- TO SEE: power off while playing, then Play with the other panel on; a card pulled
+  while an audiobook plays: its place kept.
+
+## Zip 857 (on top of zip 856): "has gone" is said in a box, with Carry on
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/Link-libraries.md, demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER 2026-12-24 17:40: "wait for what message?" On a desktop 856 said it
+  only in lblStatus: the END of a long line, right of the tool bar's buttons.
+- BUILT: SoundGoneBox (MODE_SOUND_GONE = 30), every platform: what happened, "Your
+  place in the book is kept", Carry on (= Play) and Close. Carry on, or Play, with
+  the server still away and no other copy: the box again, saying that.
+- SoundFailed still says its words in the status line alone on a desktop.
+- SEEN HERE: the FPC checks of 856 again, 31; pasdoc_check 0, project_check only
+  FastMM5. NOT COMPILED BY DELPHI.
+- TO SEE: 856's list.
+
+## Zip 858 (on top of zip 857): a streamed sound run dry was never noticed on Windows
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/Link-libraries.md, demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER 2026-12-24 17:42, a picture: "Says it's playing (it's not - pulled
+  plug)". No "waiting for". No log came with it, nor which build it was.
+- WHY, from TFFMpegAPI's lib/FFmpeg.AudioOut.pas: in an underrun WASAPI's buffer is
+  kept full of silence, ReportPlayed is given what was written LESS that padding,
+  and Clock runs on from each report: up to 0.1 s forward and back for ever. 856's
+  SoundDry took more than 0.001 s for moving, so its count began again each time.
+  856's notes said "the place stands still": WRONG on Windows. Its checks had a
+  still place.
+- BUILT: SOUND_DRY_MOVE_S = 0.5.
+- SEEN HERE: FPC, 35 checks, a clock that jitters among them (they fail with
+  0.001); pasdoc_check 0, project_check only FastMM5. NOT COMPILED BY DELPHI.
+- TO SEE: 856's list.
+
+Last number used: 858

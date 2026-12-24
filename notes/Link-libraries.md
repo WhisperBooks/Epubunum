@@ -8,14 +8,14 @@ WHERE IT STANDS
 
 | Program | Delivery | State |
 | --- | --- | --- |
-| Delphi reader | EpubUnum zip 854 | Built. The logic run in Free Pascal; not compiled by Delphi |
-| PicoPanel | its 117 | Built, compiled for both boards, its link run on a PC. Not on a board |
+| Delphi reader | EpubUnum zip 854, 855 - 858 | SEEN on Windows 2026-12-24: two panels paired, their cards swapped and swapped back while running, no pairing asked, the books following, one book played on from its place on either panel (855). A server lost while playing (856 - 858): to see |
+| PicoPanel | its 117 | SEEN on the Presto and the ResTouch 2026-12-24: ids and pairings kept over a restart, the libraries' ids on the cards, the cards swapped while running (the panels' own logs of it lost) |
 | bookmanagerd | fpcBookManager 82 | Built and run on Linux |
-| EpubBuilder | - | To do (section 10) |
+| bookpanel | - | To do: it takes the Delphi BookManager's place (section 10) |
 | Readers for webOS, Vega and tvOS | - | To do |
-| Delphi BookManager | - | Not rebuilt: "will be deprecated" (the owner 16:02) |
+| Delphi BookManager | - | Not rebuilt: bookpanel replaces it (the owner 16:02, 16:30) |
 
-A CLEAN BREAK: every reader and every server, EpubBuilder too, is rebuilt to
+A CLEAN BREAK: every reader and every server is rebuilt to
 this. No link 1 or link 2 call is kept for older programs. A PicoPanel's
 pairings are made again; bookmanagerd's hold.
 
@@ -39,7 +39,7 @@ reader is not paired with cannot be read until the two are paired.
 
 | Word | Meaning |
 | --- | --- |
-| Server | A PicoPanel, bookmanagerd (an fpcPanel included) or EpubBuilder |
+| Server | A PicoPanel or bookmanagerd (an fpcPanel included) |
 | Library | An SD card's books, or a folder's, with a library file in its root |
 | Source | One library in one server: the pair (server id, library id) |
 | Here / away | A server has the library now / it does not |
@@ -255,6 +255,11 @@ the ids are the same:
 - It is read from the source used last, while that is there. If that goes, from
   the other.
 - Cached blocks belong to one source and are not mixed with another's.
+- NEVER CHANGED WHILE IT PLAYS (the owner 17:27: a server taken away in the
+  middle "it'd your fault if something goes wrong"). The sound stops, its place
+  is kept and the reader says that the server has gone; Play then opens the book
+  from another copy that can be read, at its place. A connection closed early is
+  not the end of the file. The Delphi reader: zips 856 - 858 (a box: Carry on, Close).
 
 ### Words shown
 
@@ -284,19 +289,19 @@ the ids are the same:
 9. A library is named by `/library/TEXT` on port 8000, as the nick by `/nick/TEXT`.
    `/library-new` gives a card whose library file is damaged a new id.
 
-## 10. EpubBuilder
+## 10. bookpanel in the Delphi BookManager's place
 
-TO DO; to be rebuilt (the owner 15:59).
+The owner 2026-12-24 16:30: "Delphi BookManager will be replaced by bookPanel
+which can talk to bookManagerD".
 
-- Each folder it lists books from today (its output folders) is a library, with
-  a library file, served by the calls of section 7.
-- If bookmanagerd serves the same folder on the same machine, both find the same
-  file and give the same library id: two sources of one library, which section
-  8 allows.
-- /upload, /upload/check, /space, /status and /log stay as they are. What is
-  uploaded to it (books, audio, covers) is work to be done, not a library.
-- WHO CALLS IT: only the Delphi BookManager does today, and that goes. See
-  section 12.
+- bookpanel manages bookmanagerd by its admin calls. /admin/status has
+  "libraries" (path, id, name, whether here, why not, books), and
+  `POST /admin/library` names one (fpcBookManager 82). bookpanel shows none of
+  it yet.
+- READ FROM THAT, not said by him: EpubBuilder needs no libraries of its own.
+  Its output folder is added to bookmanagerd, which serves it as any other.
+  Its link server had one caller, the Delphi BookManager, and stays as it is
+  until that goes.
 
 ## 11. Tried before it is done
 
@@ -315,16 +320,12 @@ TO DO; to be rebuilt (the owner 15:59).
 | The same card content in both panels, one switched off | Read from the other |
 | A card with a library file put into a Pi | Served by itself |
 | A card without one put into a Pi | Not served, nothing written to it |
-| EpubBuilder's output folder also served by bookmanagerd | One library id, from two servers |
 | Factory reset | A new panel id. The library id as it was |
 
-## 12. Open
+## 12. Closed
 
-1. Who may name a library: only at the server, or a paired reader too? BUILT AS
-   PROPOSED: only at the server. bookmanagerd: `--name-library PATH NAME`, and
-   `POST /admin/library` for its admin program (no box for it there yet).
-2. With the Delphi BookManager gone, who takes EpubBuilder's books, sends it
-   work and shows its progress? Its section waits on that.
+Who names a library, and who takes EpubBuilder's books: both answered by
+section 10 (the owner 16:30).
 
 Not in link 3: uploading into a library. bookmanagerd refuses /upload already
 and goes on doing so. Books sent to a phone's own link panel stay as they are.
