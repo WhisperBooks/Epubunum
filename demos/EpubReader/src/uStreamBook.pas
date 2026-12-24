@@ -224,10 +224,38 @@ procedure StreamDownloadCancel(const AName: string);
   @param(AOnDone  told the file (and '') when it is in, or '' and why not) }
 procedure StreamDownloadBook(const AName, AFolder: string; const AOnDone: TProc<string, string>);
 
-{ The "books folder" of the BookManager AId: bookmanager://ID/.
-  @param(AId  its id on the link)
+{ The "books folder" of the source AId: bookmanager://ID/. SINCE ZIP 854
+  (notes/Link-libraries.md) a books folder is A LIBRARY IN A SERVER, a
+  source: its id is StreamSourceId's, LIBRARY@SERVER. A server's own id
+  alone names the server (its name, whether it answers) - it has no books.
+  @param(AId  the source's id, or a server's)
   @returns(the folder's name) }
 function StreamTree(const AId: string): string;
+
+{ The id of the source "library ALibrary in server AServer".
+  @param(ALibrary  the library's id)
+  @param(AServer  the server's id)
+  @returns(LIBRARY@SERVER, lower case) }
+function StreamSourceId(const ALibrary, AServer: string): string;
+
+{ The library a source's books folder (or a book of it) is of.
+  @param(AName  bookmanager://LIBRARY@SERVER/...)
+  @returns(its id; '' for a web library, and for an address from before
+    zip 854, which names a server) }
+function StreamLibraryId(const AName: string): string;
+
+{ The server a source's books folder (or a book of it) is in.
+  @param(AName  bookmanager://LIBRARY@SERVER/...)
+  @returns(its id; '' for a web library) }
+function StreamServerId(const AName: string): string;
+
+{ A book of the source AFrom as the source ATo has it: the same path in the
+  same library, another server.
+  @param(AName  the book's address)
+  @param(AFrom  the books folder it is in)
+  @param(ATo  the books folder of the same library elsewhere)
+  @returns(its address there; AName when it is not AFrom's) }
+function StreamBookMoved(const AName, AFrom, ATo: string): string;
 
 { A streamed book's address.
   @param(AId  the BookManager's id)
@@ -308,6 +336,39 @@ function StreamNotPaired(const AWhy: string): Boolean;
   @param(AId  its id)
   @returns(the answer) }
 function StreamPairDoubted(const AId: string): Boolean;
+
+{ The server AId is to be asked for its libraries (zip 854): it has not been
+  since it was heard at this address, or says "changes" AChanges now and
+  did not when it was asked last.
+  @param(AId  the server's id)
+  @param(AChanges  its announcement's or /info's "changes")
+  @returns(the answer) }
+function StreamLibrariesDue(const AId, AChanges: string): Boolean;
+
+{ Asks the server AId for its libraries, in a thread (one at a time):
+  each is a source from then on, one it no longer names is away. AOnDone in
+  the window's thread when it answered.
+  @param(AId  the server's id)
+  @param(AChanges  its "changes", as it was heard)
+  @param(AOnDone  told the books folders of the libraries it has now, and
+    whether that is another answer than the last) }
+procedure StreamLibrariesRefresh(const AId, AChanges: string; const AOnDone: TProc<TArray<string>, Boolean>);
+
+{ The source ATree is to be asked for its books: it is there, its list is
+  ready, and it has not come since or is another revision than ours.
+  @param(ATree  its books folder)
+  @returns(the answer) }
+function StreamListDue(const ATree: string): Boolean;
+
+{ What the server AId has now, for its row in the libraries' list.
+  @param(AId  the server's id)
+  @param(ALibraries  the libraries in it)
+  @param(ABooks  their books, as listed)
+  @param(AComing  a list is still to come)
+  @param(ANote  why it has none, in its own words ("no card"))
+  @returns(it has answered) }
+function StreamServerHas(const AId: string; out ALibraries, ABooks: Integer; out AComing: Boolean;
+  out ANote: string): Boolean;
 
 { The books of the BookManager ATree, as it gave them last (no call).
   @param(ATree  bookmanager://ID/)
@@ -502,8 +563,24 @@ type
 
   { A BookManager heard. }
   TStreamServer = record
-    { Its id. }
+    { Its id: a server's own, or (zip 854) a source's, LIBRARY@SERVER. }
     Id: string;
+    { A source's: the server it is in. A server's: its own id. }
+    ServerId: string;
+    { A source's: its library ('' = this is a server's own record, which
+      has no books). }
+    LibraryId: string;
+    { A source's: its library's name ('' = it has none). }
+    LibraryName: string;
+    { A source's: the revision its library is at now, and that of the
+      books listed. }
+    Revision, ListedRevision: string;
+    { A source's: the server is still reading the library. }
+    Unready: Boolean;
+    { A server's: its "changes" when it was asked for its libraries last. }
+    AskedChanges: string;
+    { A server's: it was asked for them since it was heard here. }
+    Asked: Boolean;
     { "BookManager on MONSTER". }
     Name: string;
     { Its address. }
@@ -578,6 +655,9 @@ type
     FToken: string;
     { The BookManager's id (link 2's session is kept by it; zip 692). }
     FPeerId: string;
+    { The library it is in: named in every call (zip 854 - another card's
+      book may lie at the same path). }
+    FLibraryId: string;
     { The book's path there. }
     FPath: string;
     { Its size. }
@@ -631,9 +711,11 @@ type
       @param(APort  its port)
       @param(AToken  the token)
       @param(APeerId  the BookManager's id (link 2))
+      @param(ALibraryId  the library the book is in (zip 854))
       @param(APath  the book's path there)
       @param(ASize  its size, or -1) }
-    constructor Create(const AHost: string; APort: Integer; const AToken, APeerId, APath: string; ASize: Int64);
+    constructor Create(const AHost: string; APort: Integer; const AToken, APeerId, ALibraryId, APath: string;
+      ASize: Int64);
     { For a web library's book (zip 471): read by Range requests.
       @param(AUrl  its https:// address)
       @param(ASize  its size (known: the list gave it, or it was asked)) }
@@ -809,6 +891,57 @@ begin
   Result := STREAM_SCHEME + AId + '/';
 end;
 
+function StreamSourceId(const ALibrary, AServer: string): string;
+begin
+  Result := LowerCase(ALibrary) + '@' + LowerCase(AServer);
+end;
+
+{ The id part of a BookManager's address, cut at its '@'.
+  @param(AName  the address)
+  @param(ALibrary  before it ('' when there is no '@'))
+  @param(AServer  after it, or the whole)
+  @returns(it is a BookManager's address) }
+function SplitSource(const AName: string; out ALibrary, AServer: string): Boolean;
+var
+  Id: string;
+  P: Integer;
+begin
+  ALibrary := '';
+  AServer := '';
+  Result := AName.StartsWith(STREAM_SCHEME, True);
+  if not Result then
+    Exit;
+  Id := Copy(AName, Length(STREAM_SCHEME) + 1, MaxInt);
+  P := Pos('/', Id);
+  if P > 0 then
+    Id := Copy(Id, 1, P - 1);
+  P := Pos('@', Id);
+  ALibrary := LowerCase(Copy(Id, 1, P - 1));
+  AServer := LowerCase(Copy(Id, P + 1, MaxInt));
+end;
+
+function StreamLibraryId(const AName: string): string;
+var
+  Server: string;
+begin
+  SplitSource(AName, Result, Server);
+end;
+
+function StreamServerId(const AName: string): string;
+var
+  Library_: string;
+begin
+  SplitSource(AName, Library_, Result);
+end;
+
+function StreamBookMoved(const AName, AFrom, ATo: string): string;
+begin
+  if (AFrom <> '') and AName.StartsWith(AFrom, True) then
+    Result := ATo + Copy(AName, Length(AFrom) + 1, MaxInt)
+  else
+    Result := AName;
+end;
+
 function StreamBookName(const AId, APath: string): string;
 begin
   Result := StreamTree(AId) + TNetEncoding.URL.Encode(APath);
@@ -880,9 +1013,43 @@ begin
     Result := Path;
 end;
 
+{ How a source is shown (Link-libraries 8), under ServersLock: "Kids' Books
+  in Kitchen"; with no name of its own "Kitchen", and "Kitchen - 3f2a" when
+  that server has others.
+  @param(AId  the source's id)
+  @returns(the name; '' when neither it nor its server is known) }
+function SourceName(const AId: string): string;
+var
+  S, Host, Other: TStreamServer;
+  Server: string;
+  Several: Boolean;
+begin
+  Result := '';
+  if Servers = nil then
+    Exit;
+  Server := Copy(AId, Pos('@', AId) + 1, MaxInt);
+  if Servers.TryGetValue(Server, Host) then
+    Result := Host.Name;
+  if not Servers.TryGetValue(AId, S) then
+    Exit;
+  if S.LibraryName <> '' then
+  begin
+    if Result = '' then
+      Exit(S.LibraryName);
+    Exit(S.LibraryName + ' in ' + Result);
+  end;
+  Several := False;
+  for Other in Servers.Values do
+    if (Other.LibraryId <> '') and (Other.LibraryId <> S.LibraryId) and (Other.Port > 0) and
+      SameText(Other.ServerId, Server) then
+      Several := True;
+  if Several and (Result <> '') then
+    Result := Result + ' - ' + Copy(S.LibraryId, 1, 4);
+end;
+
 function StreamFolderName(const ATree: string): string;
 var
-  Id, Path: string;
+  Id, Path, Shown: string;
   S: TStreamServer;
   Info: TWebLibraryInfo;
 begin
@@ -894,10 +1061,18 @@ begin
       Exit(Info.Name + ' library');
     Exit('the library ' + Id);
   end;
-  Result := 'BookManager ' + Id;
+  Result := 'BookManager ' + Copy(Id, Pos('@', Id) + 1, MaxInt);
+  Id := LowerCase(Id);
   ServersLock.Enter;
   try
-    if (Servers <> nil) and Servers.TryGetValue(Id, S) and (S.Name <> '') then
+    // a source's (zip 854)
+    if Pos('@', Id) > 0 then
+    begin
+      Shown := SourceName(Id);
+      if Shown <> '' then
+        Result := Shown;
+    end
+    else if (Servers <> nil) and Servers.TryGetValue(Id, S) and (S.Name <> '') then
       Result := S.Name;
   finally
     ServersLock.Leave;
@@ -974,27 +1149,49 @@ end;
 
 procedure StreamServerHeard(const AId, AName, AHost: string; APort: Integer; const AToken: string);
 var
-  S: TStreamServer;
+  S, Source: TStreamServer;
+  Id, Key: string;
+  Moved: Boolean;
 begin
   if AId = '' then
     Exit;
+  Id := LowerCase(AId);
   ServersLock.Enter;
   try
     if Servers = nil then
       Servers := TDictionary<string, TStreamServer>.Create;
-    if not Servers.TryGetValue(AId, S) then
+    if not Servers.TryGetValue(Id, S) then
     begin
       S := Default(TStreamServer);
-      S.Id := AId;
+      S.Id := Id;
+      S.ServerId := Id;
     end;
     // somewhere else now: to answer again before its books are reachable
-    if not SameText(S.Host, AHost) or (S.Port <> APort) then
+    Moved := not SameText(S.Host, AHost) or (S.Port <> APort);
+    if Moved then
+    begin
       S.Answered := False;
+      S.Asked := False;
+    end;
     S.Name := AName;
     S.Host := AHost;
     S.Port := APort;
     S.Token := AToken;
-    Servers.AddOrSetValue(AId, S);
+    Servers.AddOrSetValue(Id, S);
+    // its sources go where it goes (zip 854); one that is away (no port)
+    // stays so until /libraries names it
+    for Key in Servers.Keys.ToArray do
+    begin
+      Source := Servers[Key];
+      if (Source.LibraryId = '') or (Source.ServerId <> Id) or (Source.Port <= 0) then
+        Continue;
+      Source.Host := AHost;
+      Source.Port := APort;
+      Source.Token := AToken;
+      if Moved then
+        Source.Answered := False;
+      Servers[Key] := Source;
+    end;
   finally
     ServersLock.Leave;
   end;
@@ -1003,14 +1200,23 @@ end;
 procedure StreamServerLost(const AId: string);
 var
   S: TStreamServer;
+  Id, Key: string;
 begin
+  Id := LowerCase(AId);
   ServersLock.Enter;
   try
-    if (Servers <> nil) and Servers.TryGetValue(AId, S) then
+    if Servers = nil then
+      Exit;
+    // it and its sources: their lists are kept
+    for Key in Servers.Keys.ToArray do
     begin
+      S := Servers[Key];
+      if S.ServerId <> Id then
+        Continue;
       S.Port := 0;
       S.Answered := False;
-      Servers[AId] := S;
+      S.Asked := False;
+      Servers[Key] := S;
     end;
   finally
     ServersLock.Leave;
@@ -1025,10 +1231,16 @@ var
   OfferTargetsLock: TCriticalSection;
 
 { The file the copy of the streamed book AName is kept in (its address's
-  hash - never a name from the book or BookManager). }
+  hash - never a name from the book or BookManager). WITHOUT ITS SERVER
+  (zip 854): the library's copy, wherever its card is. }
 function CopyFileOf(const AName: string): string;
+var
+  Name, Library_, Server: string;
 begin
-  Result := TPath.Combine(StreamCacheFolder, THashMD5.GetHashString(LowerCase(AName)) + '.epub');
+  Name := LowerCase(AName);
+  if SplitSource(Name, Library_, Server) and (Library_ <> '') then
+    Name := STREAM_SCHEME + Library_ + Copy(Name, Length(STREAM_SCHEME) + Length(Library_) + Length(Server) + 2, MaxInt);
+  Result := TPath.Combine(StreamCacheFolder, THashMD5.GetHashString(Name) + '.epub');
 end;
 
 { Every place's Cache folder (zip 679): the storage places' (in their
@@ -1127,8 +1339,10 @@ begin
     ServersLock.Enter;
     try
       // heard, paired, and it has answered (not an announcement alone)
-      Result := (Servers <> nil) and Servers.TryGetValue(Id, S) and (S.Token <> '') and (S.Port > 0) and
-        S.Answered;
+      // - and a book only of a source: an address from before zip 854 names
+      // a server alone, which has none
+      Result := (Servers <> nil) and Servers.TryGetValue(LowerCase(Id), S) and (S.Token <> '') and (S.Port > 0) and
+        S.Answered and ((Path = '') or (S.LibraryId <> ''));
     finally
       ServersLock.Leave;
     end;
@@ -1151,7 +1365,7 @@ begin
   try
     // heard (a port), not answered since, its list asked for: a BookManager
     // just come - not one gone with a call still out
-    Result := (Servers <> nil) and Servers.TryGetValue(Id, S) and S.Refreshing and (S.Port > 0) and
+    Result := (Servers <> nil) and Servers.TryGetValue(LowerCase(Id), S) and S.Refreshing and (S.Port > 0) and
       not S.Answered;
   finally
     ServersLock.Leave;
@@ -1173,10 +1387,10 @@ begin
   Result := False;
   ServersLock.Enter;
   try
-    if (Servers <> nil) and Servers.TryGetValue(AId, S) and S.Doubted then
+    if (Servers <> nil) and Servers.TryGetValue(LowerCase(AId), S) and S.Doubted then
     begin
       S.Doubted := False;
-      Servers[AId] := S;
+      Servers[LowerCase(AId)] := S;
       Result := True;
     end;
   finally
@@ -1216,7 +1430,7 @@ begin
         Result[I] := WebTree(L.Info.Id) + TNetEncoding.URL.Encode(L.Books[I].Path);
       Exit;
     end;
-    if (Servers = nil) or not Servers.TryGetValue(Id, S) then
+    if (Servers = nil) or not Servers.TryGetValue(LowerCase(Id), S) then
     begin
       ANote := 'not heard on the network yet';
       Exit;
@@ -1286,7 +1500,9 @@ begin
   Result := TLinkClient.Create(AServer.Host, AServer.Port, Name, AServer.Token);
   // link 2 (zip 692): its calls signed, the token never sent
   if StreamReaderId <> '' then
-    Result.UseLink2(StreamReaderId, AServer.Id);
+    Result.UseLink2(StreamReaderId, AServer.ServerId);
+  // its library's books (zip 854; '' for a server's own calls)
+  Result.Library_ := AServer.LibraryId;
 end;
 
 { A fetch's state, not listed yet (the caller adds it to DownloadParts).
@@ -1742,14 +1958,275 @@ begin
     end).Start;
 end;
 
+type
+  { A library as /libraries names it (zip 854). }
+  TLibraryNamed = record
+    { Its id. }
+    Id: string;
+    { Its name. }
+    Name: string;
+    { Its revision. }
+    Revision: string;
+    { Its list is ready. }
+    Ready: Boolean;
+  end;
+
+{ The server AServer has the libraries AHere now and no other: under
+  ServersLock.
+  @param(AServer  its id)
+  @param(AHere  the libraries)
+  @param(ANote  why there is none)
+  @param(ATrees  their books folders)
+  @returns(another answer than the last) }
+function LibrariesTaken(const AServer: string; const AHere: TArray<TLibraryNamed>; const ANote: string;
+  out ATrees: TArray<string>): Boolean;
+var
+  Host, S: TStreamServer;
+  L: TLibraryNamed;
+  Id, Key: string;
+  I: Integer;
+  Here: Boolean;
+begin
+  Result := False;
+  ATrees := nil;
+  if not Servers.TryGetValue(AServer, Host) then
+    Exit;
+  Result := not Host.Answered or (Host.Note <> ANote);
+  Host.Answered := Host.Port > 0;
+  Host.Note := ANote;
+  Servers[AServer] := Host;
+  for L in AHere do
+  begin
+    Id := StreamSourceId(L.Id, AServer);
+    SetLength(ATrees, Length(ATrees) + 1);
+    ATrees[High(ATrees)] := StreamTree(Id);
+    if not Servers.TryGetValue(Id, S) then
+    begin
+      S := Default(TStreamServer);
+      S.Id := Id;
+      S.ServerId := AServer;
+      S.LibraryId := LowerCase(L.Id);
+    end;
+    if (S.Port <= 0) or (S.LibraryName <> L.Name) or (S.Unready = L.Ready) then
+      Result := True;
+    S.LibraryName := L.Name;
+    S.Name := Host.Name;
+    S.Host := Host.Host;
+    S.Port := Host.Port;
+    S.Token := Host.Token;
+    S.Revision := L.Revision;
+    S.Unready := not L.Ready;
+    // the list we have is the one it would give: no call for it
+    if L.Ready and S.Listed and (S.ListedRevision = L.Revision) and (S.Port > 0) then
+    begin
+      if not S.Answered then
+        Result := True;
+      S.Answered := True;
+    end;
+    if S.Unready then
+      S.Note := 'its books are being read there';
+    Servers.AddOrSetValue(Id, S);
+  end;
+  // one it does not name: away, its list kept
+  for Key in Servers.Keys.ToArray do
+  begin
+    S := Servers[Key];
+    if (S.LibraryId = '') or (S.ServerId <> AServer) or (S.Port <= 0) then
+      Continue;
+    Here := False;
+    for I := 0 to High(AHere) do
+      if SameText(AHere[I].Id, S.LibraryId) then
+        Here := True;
+    if Here then
+      Continue;
+    S.Port := 0;
+    S.Answered := False;
+    Servers[Key] := S;
+    Result := True;
+  end;
+end;
+
+function StreamLibrariesDue(const AId, AChanges: string): Boolean;
+var
+  S: TStreamServer;
+begin
+  Result := False;
+  ServersLock.Enter;
+  try
+    if (Servers <> nil) and Servers.TryGetValue(LowerCase(AId), S) then
+      Result := not S.Refreshing and (not S.Asked or (S.AskedChanges <> AChanges));
+  finally
+    ServersLock.Leave;
+  end;
+end;
+
+function StreamListDue(const ATree: string): Boolean;
+var
+  Id, Path: string;
+  S: TStreamServer;
+begin
+  Result := False;
+  SplitName(ATree, Id, Path);
+  ServersLock.Enter;
+  try
+    if (Servers <> nil) and Servers.TryGetValue(LowerCase(Id), S) then
+      Result := (S.LibraryId <> '') and (S.Port > 0) and not S.Unready and
+        (not S.Answered or not S.Listed or (S.ListedRevision <> S.Revision));
+  finally
+    ServersLock.Leave;
+  end;
+end;
+
+function StreamServerHas(const AId: string; out ALibraries, ABooks: Integer; out AComing: Boolean;
+  out ANote: string): Boolean;
+var
+  S: TStreamServer;
+begin
+  Result := False;
+  ALibraries := 0;
+  ABooks := 0;
+  AComing := False;
+  ANote := '';
+  ServersLock.Enter;
+  try
+    if (Servers = nil) or not Servers.TryGetValue(LowerCase(AId), S) then
+      Exit;
+    Result := (S.Port > 0) and S.Answered;
+    AComing := S.Refreshing and not S.Answered;
+    ANote := S.Note;
+    for S in Servers.Values do
+      if (S.LibraryId <> '') and SameText(S.ServerId, AId) and (S.Port > 0) then
+      begin
+        Inc(ALibraries);
+        if S.Answered then
+          Inc(ABooks, Length(S.Books))
+        else
+          AComing := True;
+      end;
+  finally
+    ServersLock.Leave;
+  end;
+end;
+
+procedure StreamLibrariesRefresh(const AId, AChanges: string; const AOnDone: TProc<TArray<string>, Boolean>);
+var
+  S: TStreamServer;
+  Done: TProc<TArray<string>, Boolean>;
+begin
+  // (a parameter is not captured: a copy)
+  Done := AOnDone;
+  ServersLock.Enter;
+  try
+    if (Servers = nil) or not Servers.TryGetValue(LowerCase(AId), S) or S.Refreshing or (S.Token = '') or
+      (S.Port <= 0) then
+      Exit;
+    S.Refreshing := True;
+    // one that does not answer is asked again at the look that asks all
+    // (STREAM_LOOK_MS), not at each
+    S.Asked := True;
+    S.AskedChanges := AChanges;
+    Servers[S.Id] := S;
+  finally
+    ServersLock.Leave;
+  end;
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      Client: TLinkClient;
+      O: TJSONObject;
+      A: TJSONArray;
+      V: TJSONValue;
+      L: TLibraryNamed;
+      Here: TArray<TLibraryNamed>;
+      Trees: TArray<string>;
+      Cur: TStreamServer;
+      Why, Note: string;
+      Doubt, Changed, Answered: Boolean;
+    begin
+      Here := nil;
+      Trees := nil;
+      Why := '';
+      Note := '';
+      try
+        Client := ServerClient(S);
+        try
+          O := Client.Libraries;
+          try
+            if not O.TryGetValue<TJSONArray>('libraries', A) then
+              raise ELinkError.Create('its answer names no libraries');
+            for V in A do
+              if V is TJSONObject then
+              begin
+                L := Default(TLibraryNamed);
+                L.Id := LowerCase(V.GetValue<string>('id', ''));
+                L.Name := LinkTidy(V.GetValue<string>('name', ''));
+                L.Revision := LinkTidy(V.GetValue<string>('revision', ''));
+                L.Ready := V.GetValue<Boolean>('ready', False);
+                // (an id goes into an address: only a real one)
+                if LinkIsId(L.Id) then
+                  Here := Here + [L];
+              end;
+            Note := LinkTidy(O.GetValue<string>('note', ''));
+          finally
+            O.Free;
+          end;
+        finally
+          Client.Free;
+        end;
+      except
+        on Ex: Exception do
+          Why := Ex.Message;
+      end;
+      Doubt := (Why <> '') and (StreamReaderId <> '') and StreamNotPaired(Why);
+      if Doubt then
+        LinkForgetSession(S.Id, StreamReaderId, '');
+      Changed := False;
+      Answered := False;
+      ServersLock.Enter;
+      try
+        if Servers.TryGetValue(S.Id, Cur) then
+        begin
+          Cur.Refreshing := False;
+          if Doubt then
+            Cur.Doubted := True;
+          Servers[S.Id] := Cur;
+          // (lost or elsewhere since it was asked: its answer is of then)
+          if (Why = '') and (Cur.Port = S.Port) and SameText(Cur.Host, S.Host) then
+          begin
+            Changed := LibrariesTaken(S.Id, Here, Note, Trees);
+            Answered := True;
+          end;
+        end;
+      finally
+        ServersLock.Leave;
+      end;
+      if Doubt then
+        DebugLog(Format('stream: %s did not name its libraries - %s; its pairing to be proved again', [S.Name, Why]))
+      else if Why <> '' then
+        DebugLog(Format('stream: %s did not name its libraries - %s', [S.Name, Why]))
+      else if Changed and (Length(Here) = 0) then
+        DebugLog(Format('stream: %s has no library now (%s)', [S.Name, Note]))
+      else if Changed then
+        DebugLog(Format('stream: %s has %d library(s) now: %s', [S.Name, Length(Here), string.Join(', ', Trees)]));
+      if Answered and Assigned(Done) then
+        TThread.Queue(nil,
+          procedure
+          begin
+            Done(Trees, Changed);
+          end);
+    end).Start;
+end;
+
 procedure StreamRefresh(const ATree: string; const AOnDone: TProc);
 var
   Id, Path: string;
   S: TStreamServer;
   Done: TProc;
+  TreeName: string;
 begin
   // (a parameter is not captured: a copy)
   Done := AOnDone;
+  TreeName := ATree;
   SplitName(ATree, Id, Path);
   // a web library: its library.json (zip 471)
   if IsWebName(ATree) then
@@ -1759,10 +2236,12 @@ begin
   end;
   ServersLock.Enter;
   try
-    if (Servers = nil) or not Servers.TryGetValue(Id, S) or S.Refreshing or (S.Token = '') or (S.Port <= 0) then
+    // (a source: a server's own record has no books - zip 854)
+    if (Servers = nil) or not Servers.TryGetValue(LowerCase(Id), S) or (S.LibraryId = '') or S.Refreshing or
+      (S.Token = '') or (S.Port <= 0) then
       Exit;
     S.Refreshing := True;
-    Servers[Id] := S;
+    Servers[S.Id] := S;
   finally
     ServersLock.Leave;
   end;
@@ -1778,8 +2257,9 @@ begin
       Offers: TArray<TStreamOffer>;
       Off: TStreamOffer;
       Why: string;
-      Changed, Doubt: Boolean;
-      Cur: TStreamServer;
+      Changed, Doubt, Gone: Boolean;
+      Cur, Host: TStreamServer;
+      Revision: string;
       I: Integer;
     begin
       Books := nil;
@@ -1791,8 +2271,12 @@ begin
         try
           O := Client.Books;
           try
-            if O.TryGetValue<TJSONArray>('books', A) then
-              for V in A do
+            // of the library asked for, whole (zip 854) - else no list
+            Revision := O.GetValue<string>('revision', '');
+            if not SameText(O.GetValue<string>('library', ''), S.LibraryId) or not O.TryGetValue<TJSONArray>('books',
+              A) then
+              raise ELinkError.Create('its answer is not this library''s list');
+            for V in A do
                 if V is TJSONObject then
                 begin
                   E := TJSONObject(V);
@@ -1834,7 +2318,10 @@ begin
       // forgets it, never this
       Doubt := (Why <> '') and (StreamReaderId <> '') and StreamNotPaired(Why);
       if Doubt then
-        LinkForgetSession(S.Id, StreamReaderId, '');
+        LinkForgetSession(S.ServerId, StreamReaderId, '');
+      // another card is in it since (zip 854: 409): not there - nothing is
+      // taken off, and the server is asked for its libraries at the next look
+      Gone := Pos('library not here', Why) > 0;
       Changed := False;
       ServersLock.Enter;
       try
@@ -1842,8 +2329,20 @@ begin
         begin
           Cur.Refreshing := False;
           Cur.Note := Why;
-          if Doubt then
-            Cur.Doubted := True;
+          if Gone then
+          begin
+            Cur.Port := 0;
+            Cur.Answered := False;
+          end;
+          // (the server's pairing is doubted, its libraries asked again)
+          if (Doubt or Gone) and Servers.TryGetValue(S.ServerId, Host) then
+          begin
+            if Doubt then
+              Host.Doubted := True;
+            if Gone then
+              Host.Asked := False;
+            Servers[S.ServerId] := Host;
+          end;
           if Why = '' then
           begin
             Changed := not Cur.Listed or (Length(Cur.Books) <> Length(Books));
@@ -1857,6 +2356,7 @@ begin
                   Break;
                 end;
             Cur.Books := Books;
+            Cur.ListedRevision := Revision;
             Cur.Listed := True;
             // its first answer: its books reachable now - the library shown
             // again even when the list is the same as before
@@ -1870,12 +2370,13 @@ begin
         ServersLock.Leave;
       end;
       if Doubt then
-        DebugLog(Format('stream: %s gave no list - %s; its pairing to be proved again', [S.Name, Why]))
+        DebugLog(Format('stream: %s gave no list - %s; its pairing to be proved again', [StreamFolderName(TreeName),
+          Why]))
       else if Why <> '' then
-        DebugLog(Format('stream: %s gave no list - %s', [S.Name, Why]))
+        DebugLog(Format('stream: %s gave no list - %s', [StreamFolderName(TreeName), Why]))
       else if Changed then
-        DebugLog(Format('stream: %s has %d book(s)', [S.Name, Length(Books)]));
-      if Changed and Assigned(Done) then
+        DebugLog(Format('stream: %s has %d book(s)', [StreamFolderName(TreeName), Length(Books)]));
+      if (Changed or Gone) and Assigned(Done) then
         TThread.Queue(nil,
           procedure
           begin
@@ -1905,8 +2406,9 @@ begin
     Exit;
   ServersLock.Enter;
   try
-    Result := (Servers <> nil) and Servers.TryGetValue(Id, AServer) and (AServer.Token <> '') and
-      (AServer.Port > 0);
+    // (a source's: a server alone has no books - zip 854)
+    Result := (Servers <> nil) and Servers.TryGetValue(LowerCase(Id), AServer) and (AServer.LibraryId <> '') and
+      (AServer.Token <> '') and (AServer.Port > 0);
     if Result then
       for L in AServer.Books do
         if SameText(L.Path, APath) then
@@ -1945,7 +2447,7 @@ begin
             Exit(True);
           end;
     end
-    else if (Servers <> nil) and Servers.TryGetValue(Id, S) then
+    else if (Servers <> nil) and Servers.TryGetValue(LowerCase(Id), S) then
       for B in S.Books do
         if SameText(B.Path, Path) then
         begin
@@ -2912,7 +3414,7 @@ begin
   end;
   if not FindServer(AName, S, Path, Size) then
     raise EStreamError.Create(StreamBookFileName(AName) + ': its BookManager is not on the network now');
-  Book := TStreamBookStream.Create(S.Host, S.Port, S.Token, S.Id, Path, Size);
+  Book := TStreamBookStream.Create(S.Host, S.Port, S.Token, S.ServerId, S.LibraryId, Path, Size);
   // its copy taken when one is kept while it is read (zip 772)
   Book.FName := AName;
   Result := Book;
@@ -3001,17 +3503,14 @@ begin
   end;
   if not FindServer(AName, S, Path, Size) then
     Exit;
+  // (the form sets it before anything is streamed: never)
   if StreamReaderId = '' then
-  begin
-    Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=%s&token=%s', [S.Host, S.Port,
-      TNetEncoding.URL.Encode(Path), AOffset, ASize, Kind, TNetEncoding.URL.Encode(S.Token)]);
     Exit;
-  end;
   // link 2 (zip 692, Link-protocol 12b): the player's address carries the
   // session and this slice's proof - never the token (the session kept
   // from the BookManager's proof; asked for when there is none)
   try
-    Session := LinkSessionFor(S.Host, S.Port, StreamReaderId, S.Token, S.Id);
+    Session := LinkSessionFor(S.Host, S.Port, StreamReaderId, S.Token, S.ServerId);
   except
     on E: Exception do
     begin
@@ -3019,15 +3518,16 @@ begin
       Exit;
     end;
   end;
-  Result := Format('http://%s:%d/slice?path=%s&offset=%d&length=%d&type=%s&id=%s&session=%s&proof=%s',
-    [S.Host, S.Port, TNetEncoding.URL.Encode(Path), AOffset, ASize, Kind, TNetEncoding.URL.Encode(LowerCase(
-    StreamReaderId)), Session, LinkSliceProof(S.Token, Session, Path, IntToStr(AOffset), IntToStr(ASize))]);
+  Result := Format('http://%s:%d/slice?library=%s&path=%s&offset=%d&length=%d&type=%s&id=%s&session=%s&proof=%s',
+    [S.Host, S.Port, S.LibraryId, TNetEncoding.URL.Encode(Path), AOffset, ASize, Kind, TNetEncoding.URL.Encode(LowerCase(
+    StreamReaderId)), Session, LinkLibrarySliceProof(S.Token, Session, S.LibraryId, Path, IntToStr(AOffset),
+    IntToStr(ASize))]);
 end;
 
 { TStreamBookStream }
 
-constructor TStreamBookStream.Create(const AHost: string; APort: Integer; const AToken, APeerId, APath: string;
-  ASize: Int64);
+constructor TStreamBookStream.Create(const AHost: string; APort: Integer; const AToken, APeerId, ALibraryId,
+  APath: string; ASize: Int64);
 var
   Size: Int64;
 begin
@@ -3036,6 +3536,7 @@ begin
   FPort := APort;
   FToken := AToken;
   FPeerId := APeerId;
+  FLibraryId := ALibraryId;
   FPath := APath;
   FBlocks := TList<TStreamBlock>.Create;
   FHttp := TIdHTTP.Create(nil);
@@ -3059,7 +3560,7 @@ begin
   // the same book to every stream of it (zip 823): by its BookManager's
   // id - which stays when its address changes - and its path there
   if APeerId <> '' then
-    FShareKey := 'bm|' + APeerId + '|' + APath
+    FShareKey := 'bm|' + ALibraryId + '@' + APeerId + '|' + APath
   else
     FShareKey := Format('bm|%s:%d|%s', [AHost, APort, APath]);
 end;
@@ -3131,7 +3632,8 @@ begin
     end;
     // never sized by what the answer says, never more than was asked for
     // (zip 660)
-    Target := Format('/book?path=%s&offset=%d&length=%d', [TNetEncoding.URL.Encode(FPath), AOffset, ALength]);
+    Target := Format('/book?library=%s&path=%s&offset=%d&length=%d', [FLibraryId, TNetEncoding.URL.Encode(FPath),
+      AOffset, ALength]);
     Again := False;
     repeat
       Mem.Clear;

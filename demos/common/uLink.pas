@@ -141,6 +141,11 @@ const
   { The link that first proves a pairing (zip 690, Link-protocol 12a): a
     server below it is sent nothing (12d). }
   LINK_PROOF_VERSION = 2;
+  { The first link in which a server and its libraries are two things
+    (notes/Link-libraries.md, zip 854): what the reader wants of a server
+    it streams from. The programs' own servers here (the reader's link
+    panel, EpubBuilder) still say LINK_VERSION. }
+  LINK_LIBRARIES_VERSION = 3;
   { What Prove says of a server that holds no pairing with the caller -
     LinkSessionFor raises "not paired - ..." for it (zip 698): the caller
     forgets the pairing and pairs again, as after link 1's 401. In the
@@ -184,6 +189,10 @@ type
     { When it last answered at the address asked (Watch), 0 = never: Seen
       is of an announcement too (zip 840). }
     Answered: TDateTime;
+    { Announcements' and /info's "changes" (zip 854, Link-libraries 6):
+      another whenever the server's /libraries would answer otherwise.
+      Only compared with the last one; '' before link 3. }
+    Changes: string;
   end;
 
   { The builders heard. }
@@ -196,7 +205,8 @@ type
     lkProved,
     { It did not prove it: no proof, a wrong one, another id. }
     lkNotProved,
-    { It speaks a link before LINK_PROOF_VERSION: nothing is sent to it. }
+    { It speaks a link before the one wanted (TLinkClient.NeedLink): nothing
+      is sent to it. }
     lkOldLink);
 
   { The builder shows a pairing code: AClient asked, ACode is the code. }
@@ -761,6 +771,10 @@ type
     FConnectTimeout: Integer;
     { Backing field of Batch. }
     FBatch: string;
+    { Backing field of Library_. }
+    FLibrary: string;
+    { Backing field of NeedLink. }
+    FNeedLink: Integer;
     { Backing field of ReadTimeout. }
     FReadTimeout: Integer;
     { Link 2 (UseLink2, zip 692): this program's id ('' = link 1: the
@@ -857,7 +871,9 @@ type
     function PairTicket(const ATicket, ASecret, AMyId, APeerId: string): string;
     { /space (the caller frees it). }
     function Space: TJSONObject;
-    { /books (the caller frees it). }
+    { /libraries (link 3; the caller frees it). }
+    function Libraries: TJSONObject;
+    { /books - of Library_, when it is set (the caller frees it). }
     function Books: TJSONObject;
     { /status (the caller frees it). }
     function Status: TJSONObject;
@@ -895,6 +911,13 @@ type
     { How long a call waits for the connection, ms (LINK_CONNECT_MS at
       first; a phone: LINK_CONNECT_PHONE_MS). }
     property ConnectTimeout: Integer read FConnectTimeout write FConnectTimeout;
+    { The library whose books are asked for (Books, Download; zip 854,
+      Link-libraries 7): its id goes into the call. '' = none named, as
+      before link 3 (BookManager's calls to EpubBuilder). }
+    property Library_: string read FLibrary write FLibrary;
+    { The lowest link a server must speak for Prove (LINK_PROOF_VERSION at
+      first; the reader's: LINK_LIBRARIES_VERSION). }
+    property NeedLink: Integer read FNeedLink write FNeedLink;
     { The next Upload's place in its batch, '2/3' ('' = not said): the
       phone shows it with its progress. }
     property Batch: string read FBatch write FBatch;
@@ -1069,6 +1092,18 @@ function LinkCallProof(const AToken, ASession, ANonce, AMethod, ATarget: string)
   @param(ALength  its length, as in the address)
   @returns(the proof) }
 function LinkSliceProof(const AToken, ASession, APath, AOffset, ALength: string): string;
+
+{ A link 3 /slice's proof (zip 854, Link-libraries 7): HMAC(K, "link3
+  slice " + session + " " + library + " " + path + " " + offset + " " +
+  length).
+  @param(AToken  the pairing's token)
+  @param(ASession  the session)
+  @param(ALibrary  the library's id)
+  @param(APath  the book's path, from the library's root)
+  @param(AOffset  the offset as sent)
+  @param(ALength  the length as sent)
+  @returns(64 hex digits) }
+function LinkLibrarySliceProof(const AToken, ASession, ALibrary, APath, AOffset, ALength: string): string;
 
 { The session this program holds with the server APeerId (zip 692; ''
   = none). Any thread.
@@ -2117,6 +2152,12 @@ function LinkSliceProof(const AToken, ASession, APath, AOffset, ALength: string)
 begin
   Result := LinkHmac(LowerCase(AToken), 'link2 slice ' + LowerCase(ASession) + ' ' + APath + ' ' + AOffset + ' ' +
     ALength);
+end;
+
+function LinkLibrarySliceProof(const AToken, ASession, ALibrary, APath, AOffset, ALength: string): string;
+begin
+  Result := LinkHmac(LowerCase(AToken), 'link3 slice ' + LowerCase(ASession) + ' ' + LowerCase(ALibrary) + ' ' + APath +
+    ' ' + AOffset + ' ' + ALength);
 end;
 
 { GLinkSessions' key for a server and this program. }
@@ -4581,6 +4622,7 @@ begin
     TJSONObject(V).TryGetValue<string>('app', P.App);
     TJSONObject(V).TryGetValue<string>('name', P.Name);
     TJSONObject(V).TryGetValue<string>('nick', P.Nick);
+    TJSONObject(V).TryGetValue<string>('changes', P.Changes);
     TJSONObject(V).TryGetValue<Integer>('port', P.Port);
     // a stranger's words (zip 660): one line each, 80 characters, and no
     // '=' in what is kept name=value a line
@@ -4588,6 +4630,7 @@ begin
     P.App := LinkTidy(P.App);
     P.Name := LinkTidy(P.Name).Replace('=', '_');
     P.Nick := LinkTidy(P.Nick);
+    P.Changes := LinkTidy(P.Changes);
     if (P.Id = '') or (P.Port < 0) or (P.Port > 65535) then
       Exit;
     Bye := False;
@@ -4665,8 +4708,9 @@ begin
       if (FPeers[I].Host <> P.Host) and (SecondsBetween(Now, FPeers[I].Seen) <= LINK_GONE_SECONDS) then
         Exit;
       // heard before: a change only when it moved (or is shown by another
-      // name now - zip 650)
-      Changed := (FPeers[I].Host <> P.Host) or (FPeers[I].Port <> P.Port) or (FPeers[I].Nick <> P.Nick);
+      // name now - zip 650), or its libraries are others (zip 854)
+      Changed := (FPeers[I].Host <> P.Host) or (FPeers[I].Port <> P.Port) or (FPeers[I].Nick <> P.Nick) or
+        (FPeers[I].Changes <> P.Changes);
       if P.Answered = 0 then
         P.Answered := FPeers[I].Answered;
       FPeers[I] := P;
@@ -5026,11 +5070,13 @@ begin
       O.TryGetValue<string>('id', Peer.Id);
       O.TryGetValue<string>('name', Peer.Name);
       O.TryGetValue<string>('nick', Peer.Nick);
+      O.TryGetValue<string>('changes', Peer.Changes);
       // as an announcement's (zip 660)
       App := LinkTidy(App);
       Peer.Id := LinkTidy(Peer.Id).Replace('=', '_');
       Peer.Name := LinkTidy(Peer.Name).Replace('=', '_');
       Peer.Nick := LinkTidy(Peer.Nick);
+      Peer.Changes := LinkTidy(Peer.Changes);
       if (App = LINK_APP_MANAGER) and (Peer.Id <> '') then
         Found := True
       else
@@ -5071,6 +5117,7 @@ begin
   FClient := AClient;
   FToken := AToken;
   FConnectTimeout := LINK_CONNECT_MS;
+  FNeedLink := LINK_PROOF_VERSION;
   FReadTimeout := 60000;
   FLock := TCriticalSection.Create;
 end;
@@ -5339,7 +5386,7 @@ begin
     O.Free;
   end;
   Addr := Format('%s:%d', [FHost, FPort]);
-  if Version < LINK_PROOF_VERSION then
+  if Version < FNeedLink then
   begin
     AWhy := Format('speaks link %d - needs updating', [Version]);
     Exit(lkOldLink);
@@ -5436,9 +5483,17 @@ begin
   Result := GetJson('/space');
 end;
 
+function TLinkClient.Libraries: TJSONObject;
+begin
+  Result := GetJson('/libraries');
+end;
+
 function TLinkClient.Books: TJSONObject;
 begin
-  Result := GetJson('/books');
+  if FLibrary <> '' then
+    Result := GetJson('/books?library=' + TNetEncoding.URL.Encode(FLibrary))
+  else
+    Result := GetJson('/books');
 end;
 
 function TLinkClient.Taken(const APath, AError: string): Boolean;
@@ -5505,6 +5560,8 @@ begin
       Running(H);
       try
         Target := Format('/book?path=%s&offset=%d', [TNetEncoding.URL.Encode(APath), FOffset]);
+        if FLibrary <> '' then
+          Target := Target + '&library=' + TNetEncoding.URL.Encode(FLibrary);
         // link 2: signed (zip 692; a session gone is proved again at the
         // next try - Failure)
         Sign(H, 'GET', Target);

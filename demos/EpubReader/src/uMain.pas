@@ -426,6 +426,9 @@ type
       saved as "streamSeen"): one taken off the books folders by hand is
       not put back (pairing again does). }
     FStreamSeen: TArray<string>;
+    { Servers paired this run whose libraries have not come since, 'id;' each
+      (zip 854): one taken off by hand once comes back with them. }
+    FPairedNow: string;
     { The files Download book wrote (saved as "downloads"; zip 648): a
       desktop removes those, never its user's other files. }
     FDownloads: TArray<string>;
@@ -1702,6 +1705,12 @@ type
       books folder ATree into the library when it is not there.
       @returns(@false when it was taken off the books folders by hand) }
     function StreamAdopt(const AId, AName, AHost: string; APort: Integer; const ATree: string): Boolean;
+    { FStreams' OnLibraries (zip 854, notes/Link-libraries.md 8): the server
+      AId has the libraries ATrees now and no other. A library of its that is
+      in another server now: its books there from now on, their places kept,
+      and the folder here dropped. The last folder of a library stays, its
+      books unavailable. }
+    procedure StreamLibraries(const AId: string; const ATrees: TArray<string>);
     { FStreams' OnBack: ATree's BookManager came back - its books that
       failed while it was away are tried again. }
     procedure StreamBack(const ATree: string);
@@ -11591,10 +11600,10 @@ begin
           finally
             Info.Free;
           end;
-          // a server of link 1 is sent nothing - no ticket either (zip 690,
-          // Link-protocol 12d)
-          if Version < LINK_PROOF_VERSION then
-            Why := 'it speaks link 1 - needs updating'
+          // a server of an older link is sent nothing - no ticket either (zip
+          // 690, Link-protocol 12d; before link 3 since zip 854)
+          if Version < LINK_LIBRARIES_VERSION then
+            Why := 'it speaks an older link - needs updating'
           else if not Takes then
             // (TicketPaired knows these words: zip 821)
             Why := TICKET_WHY_NONE
@@ -12114,20 +12123,15 @@ end;
 
 procedure TfrmMain.LinkForget(const AId: string);
 var
-  Tree, Name: string;
+  Name: string;
   I, N: Integer;
 begin
   if AId = '' then
     Exit;
-  Tree := StreamTree(AId);
-  Name := ServerShortName(StreamFolderName(Tree));
+  Name := ServerShortName(StreamFolderName(StreamTree(AId)));
   // the pairing out of the settings: its tokens (the link site's too), the
   // name it was shown by, where it was last reached
   N := PairLinesForget(AId, FLinkTokens, FLinkNames, FLinkHosts, FSiteTokens);
-  // (taken off the library by hand once: paired again, its books come)
-  for I := High(FStreamSeen) downto 0 do
-    if SameText(FStreamSeen[I], AId) then
-      Delete(FStreamSeen, I, 1);
   LinkBoxBack;
   SaveSettings;
   DebugLog(Format('pair: %s (%s) forgotten - %d pairing(s) with it out of the settings; what it keeps of ' +
@@ -12141,12 +12145,10 @@ begin
   // its books out of the library, as Books folders' Take it off (they were
   // faint - "Unavailable" - and, the same card in a panel that was reset,
   // beside the new one's)
+  // - every library in it (zip 854)
   for I := High(FBooksTrees) downto 0 do
-    if SameText(FBooksTrees[I], Tree) then
-    begin
+    if (I <= High(FBooksTrees)) and SameText(StreamServerId(FBooksTrees[I]), AId) then
       RemoveBooksFolder(I);
-      Break;
-    end;
   // (the library made again is in front: the panel over it again)
   ShowLinkPanel;
 end;
@@ -12636,8 +12638,6 @@ end;
 
 procedure TfrmMain.LinkPairedHere(const AId, AName: string);
 var
-  P: TLinkPeer;
-  I: Integer;
   Names: TStringList;
 begin
   // its name kept, to be shown while it is away (zip 697)
@@ -12661,14 +12661,11 @@ begin
     // under its name, which nothing streams by now
     DebugLog(Format('link: %s gave no id when it paired - it needs updating to stream its books here', [AName]));
   // a TV: the BookManager's books streamed from now on - all of them in
-  // the library (zip 392; one taken off by hand comes back on pairing)
+  // the library (zip 392; one taken off by hand comes back on pairing -
+  // when its libraries come: zip 854)
+  FPairedNow := FPairedNow + LowerCase(AId) + ';';
   if FStreams <> nil then
   begin
-    for P in FStreams.Finder.Peers do
-      if SameText(P.Id, AId) then
-        for I := High(FStreamSeen) downto 0 do
-          if SameText(FStreamSeen[I], P.Id) then
-            Delete(FStreamSeen, I, 1);
     FReaderLink.Status := 'Paired with ' + AName + ': its books are in the library while it runs, read from ' +
       'the computer - nothing is copied to this ' + DeviceWord + '.';
     FStreams.Look(True);
@@ -13917,6 +13914,8 @@ begin
   // a BookManager renamed stays paired: found by its id (zip 649)
   FStreams.OnTokenOf := StreamTokenOf;
   FStreams.OnAdopt := StreamAdopt;
+  // cards go from panel to panel (zip 854)
+  FStreams.OnLibraries := StreamLibraries;
   FStreams.OnBack := StreamBack;
   // code-only linking (zip 639): a BookManager not paired - by a ticket of
   // the link site
@@ -14073,7 +14072,9 @@ end;
 
 function TfrmMain.LinkManagerState(const AId: string; AHeard, APaired: Boolean): string;
 var
-  Tree, Note: string;
+  Note: string;
+  Libraries, Books: Integer;
+  Coming: Boolean;
 begin
   if not APaired then
   begin
@@ -14095,13 +14096,24 @@ begin
     if Note <> '' then
       Exit('paired - ' + Note);
   end;
-  Tree := StreamTree(AId);
-  if StreamReachable(Tree) then
-    Result := Format('paired - %d books', [Length(StreamBooks(Tree, Note))])
-  else if StreamListing(Tree) then
+  // what it has (zip 854: a server, and the libraries in it)
+  if not StreamServerHas(AId, Libraries, Books, Coming, Note) then
+  begin
+    if Coming then
+      Result := 'paired - getting its books'
+    else
+      Result := 'paired - not answering';
+  end
+  else if Libraries = 0 then
+  begin
+    Result := 'paired - no library';
+    if Note <> '' then
+      Result := Result + ' (' + Note + ')';
+  end
+  else if Coming then
     Result := 'paired - getting its books'
   else
-    Result := 'paired - not answering';
+    Result := Format('paired - %d books', [Books]);
 end;
 
 procedure TfrmMain.StreamKnown(const AText: string);
@@ -14226,26 +14238,107 @@ end;
 function TfrmMain.StreamAdopt(const AId, AName, AHost: string; APort: Integer; const ATree: string): Boolean;
 var
   I: Integer;
-  Known, Seen: Boolean;
+  Elsewhere, Seen: Boolean;
+  Library_: string;
 begin
   Result := True;
-  Known := False;
+  // by the library, not the server (zip 854): its card may be in any panel
+  Library_ := StreamLibraryId(ATree);
+  Elsewhere := False;
   for I := 0 to High(FBooksTrees) do
+  begin
     if SameText(FBooksTrees[I], ATree) then
-      Known := True;
-  if Known then
-    Exit;
+      Exit;
+    if (Library_ <> '') and (StreamLibraryId(FBooksTrees[I]) = Library_) then
+      Elsewhere := True;
+  end;
   Seen := False;
   for I := 0 to High(FStreamSeen) do
-    if SameText(FStreamSeen[I], AId) then
+    if SameText(FStreamSeen[I], Library_) then
       Seen := True;
-  // taken off the books folders by hand: not put back
-  if Seen then
+  // taken off the books folders by hand: not put back - unless it is in the
+  // library from another server, or this one has just been paired
+  if Seen and not Elsewhere and (Pos(LowerCase(AId) + ';', FPairedNow) = 0) then
     Exit(False);
   FBooksTrees := FBooksTrees + [ATree];
-  FStreamSeen := FStreamSeen + [AId];
+  if not Seen then
+    FStreamSeen := FStreamSeen + [Library_];
   SaveSettings;
-  DebugLog(Format('stream: %s (%s:%d) is paired - its books in the library, streamed', [AName, AHost, APort]));
+  DebugLog(Format('stream: %s (%s:%d) is paired - the library %s in it, its books streamed', [AName, AHost, APort,
+    Library_]));
+end;
+
+procedure TfrmMain.StreamLibraries(const AId: string; const ATrees: TArray<string>);
+var
+  I, J, Moved, Dropped: Integer;
+  T, Other, ToTree, Library_: string;
+  Here: Boolean;
+begin
+  FPairedNow := StringReplace(FPairedNow, LowerCase(AId) + ';', '', [rfReplaceAll]);
+  Moved := 0;
+  Dropped := 0;
+  for I := High(FBooksTrees) downto 0 do
+  begin
+    T := FBooksTrees[I];
+    if not IsStreamName(T) or IsWebName(T) then
+      Continue;
+    // the open book is being read from where it is: another time
+    if (FBookFile <> '') and BookInFolder(FBookFile, T) then
+      Continue;
+    Library_ := StreamLibraryId(T);
+    ToTree := '';
+    if Library_ = '' then
+    begin
+      // a server's folder from before zip 854: nothing is read from it any
+      // more. Kept while a book is known by it alone (its place)
+      Here := False;
+      for J := 0 to High(FRecent) do
+        if BookInFolder(FRecent[J].FileName, T) then
+          Here := True;
+      if Here then
+        Continue;
+    end
+    else
+    begin
+      if not SameText(StreamServerId(T), AId) then
+        Continue;
+      Here := False;
+      for Other in ATrees do
+        if SameText(Other, T) then
+          Here := True;
+      if Here then
+        Continue;
+      // the same library in another server, its list here
+      for Other in FBooksTrees do
+        if not SameText(Other, T) and (StreamLibraryId(Other) = Library_) and StreamReachable(Other) then
+          ToTree := Other;
+      if ToTree = '' then
+        Continue;
+      for J := 0 to High(FRecent) do
+      begin
+        if BookInFolder(FRecent[J].FileName, T) then
+        begin
+          FRecent[J].FileName := StreamBookMoved(FRecent[J].FileName, T, ToTree);
+          Inc(Moved);
+        end;
+        FRecent[J].Stream := StreamBookMoved(FRecent[J].Stream, T, ToTree);
+      end;
+      DebugLog('library: ' + Library_ + ' is in ' + StreamFolderName(ToTree) + ' now - no longer looked for in ' +
+        StreamFolderName(StreamTree(AId)));
+    end;
+    Delete(FBooksTrees, I, 1);
+    Inc(Dropped);
+  end;
+  if Dropped = 0 then
+    Exit;
+  if Moved > 0 then
+  begin
+    DropDoubleBooks;
+    DebugLog(Format('library: %d book(s) moved with their library, their places kept', [Moved]));
+  end;
+  BuildRecentMenu;
+  SaveSettings;
+  StreamListChanged;
 end;
 
 procedure TfrmMain.StreamBack(const ATree: string);

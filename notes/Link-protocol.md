@@ -24,6 +24,14 @@ built): a pairing's token stops travelling; the server proves it holds the
 pairing before a reader sends it anything, and calls carry proofs. A reader
 written now writes section 12's calls, not the token's.
 
+LINK 3 (zip 854, 2026-12-24): A SERVER AND THE LIBRARIES IN IT ARE TWO THINGS -
+notes/Link-libraries.md, which goes before this note wherever they differ: the
+library file, /libraries, `library=` in /books, /book and /slice, paths from
+the library's root, "changes", "link":3. Pairing (6), the proof and the
+signed calls (12a - 12c) are as they are here. The reader sends nothing to a
+server below link 3 - the Delphi BookManager among them, which is to go (the
+owner 16:02).
+
 ## 1. The pieces
 
 | What | Where | Who |

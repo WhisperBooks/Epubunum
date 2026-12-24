@@ -1928,4 +1928,58 @@ owner's test below is of 2026-12-22):
 - TO SEE: the same test on the Fire TV: "last answered 9 - 15 s ago". A
   book read or streamed from a PicoPanel: not taken as gone meanwhile.
 
-Last number used: 853
+## Zip 854 (on top of zip 853): panels and libraries are two things - link 3
+
+NO PACKAGE REBUILD. No .dproj. Files: notes/Link-libraries.md (new),
+notes/Link-protocol.md, notes/picopanel.md, notes/ui-design-3.md,
+demos/common/uLink.pas, demos/EpubReader/src/uStreamBook.pas,
+uReaderStreams.pas, uMain.pas, demos/common/uVersion.pas, CLAUDE.md. GOES WITH
+PicoPanel's 117 and fpcBookManager's 82: this reader sends nothing to a server
+below link 3 ("needs updating").
+- THE OWNER 2026-12-24: 14:45 "If you switch the SD Cards in the PicoPanels
+  the Panels need re-pairing, this is obviously wrong"; 15:20 "a PicoPanel has
+  an ID and a Nickname ... A Library ... is given an ID ... Cards can now
+  freely be swapped between PicoPanels"; 15:36 no id for no card, copies not
+  worried about, the same books in two panels are two libraries; 15:56 "All
+  readers and panels will be rebuilt according to these specs"; 16:00 "put
+  these in notes in the next zip / Build based on these specs"; 16:01 "Readers
+  will be using SQLite soon, ATM they are JSON"; 16:02 "Delphi BookManager will
+  be deprecated". THE SPEC IS notes/Link-libraries.md.
+- WHAT A BOOKS FOLDER OF A SERVER IS NOW: a SOURCE, bookmanager://LIBRARY@SERVER/
+  (StreamSourceId, StreamLibraryId, StreamServerId). uStreamBook's Servers has a
+  record a server (its connection, no books) and one a source (its books).
+- uReaderStreams.Look: a proved server is asked for /libraries (every 20 s, and
+  at once when its "changes" is another: TLinkPeer.Changes), and only a source
+  whose revision is not ours for /books. OnAdopt for each source; OnLibraries.
+- uMain.StreamLibraries: a server says a library is not in it, and the library
+  can be read in another - its entries are renamed to that source
+  (StreamBookMoved: places kept) and the folder dropped. The last folder of a
+  library stays, faint. Not while a book of it is open. StreamAdopt goes by the
+  library's id; FStreamSeen holds library ids now.
+- 409 "library not here": that source away, the server asked again. Nothing
+  taken off by it.
+- A cached copy is the library's, wherever its card is (CopyFileOf).
+- FOLDERS OF BEFORE (bookmanager://SERVER/) are kept while a book is known by
+  them alone, and nothing is read from them; RehomeBooks moves such a book to
+  the first copy that is there, its place kept; the folder then goes.
+- uLink: LINK_LIBRARIES_VERSION 3, TLinkClient.NeedLink, Library_, Libraries;
+  LinkLibrarySliceProof. LINK_VERSION STAYS 2: the reader's own link panel and
+  EpubBuilder's server are as they were (EpubBuilder's turn is to come).
+  BookManager and EpubBuilder compile against it unchanged, by reading.
+- LEFT AS IT IS: the reader's offers code (/taken, TakeOffers) - no server
+  makes any now; it goes when BookManager does.
+- SEEN HERE: pasdoc_check 0, project_check only FastMM5. FPC 3.2.2 on the real
+  text of the functions above with stand-ins, 44 checks: two cards crossed (the
+  books go with them, places kept, no folder left over), one out, a copy in both
+  panels, a panel off, moved, not proved, the open book, taken off by hand,
+  folders of before. NOT COMPILED BY DELPHI: the threads, the JSON lines,
+  uReaderStreams.
+- TO SEE: the two panels paired (once more: they have new ids); the cards
+  swapped - within some 20 s "library: ... is in <panel> now", "N book(s) moved
+  with their library, their places kept", no pairing asked. A sound playing at
+  the swap stops. Private library's rows: "paired - N books", "paired - no
+  library (no card)".
+- OWED: Link-protocol.md's split (828's word; it grew by 9 lines); EpubBuilder;
+  webOS, Vega, tvOS.
+
+Last number used: 854

@@ -24,6 +24,7 @@ in epubunum.
 
 | Section | What | State |
 |---|---|---|
+| - | Two panels' cards swapped: the panels swapped with them, and pairings with them | BUILT IN ZIP 854 and PicoPanel's 117: the panel's id in its flash, the library's on the card (notes/Link-libraries.md). Not seen on a board |
 | 19 | One reader, two pairings on a panel (the SHIELD twice on the Presto, MONSTER twice on the ResTouch): has its id changed? | ANSWERED (below): one id for good, made once - but Forget everything and an Android app's data gone make a new one. BUILT IN ZIP 828: the id in the log at every start, "made now" when new. Which made these two: the next logs |
 | 18 | A pairing ended at the panel (its build 100): the reader asks again and again with the old token | Read in the code: YES, it did. BUILT IN ZIP 828 (a proof that says no pairing forgets it; a call refused "not paired" asks for that proof), not compiled, not run |
 | 17 | PicoPanel's word on what was left "the owner's and PicoPanel's to say" | The index kept: (b), not (a) - the reader for the index, the server's /slice for the sound. The sound asked when the package is known: nothing against it. `&nick=`: not needed. THE OWNER HAS NOT CHOSEN; nothing built |

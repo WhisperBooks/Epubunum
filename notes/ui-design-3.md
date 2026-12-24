@@ -76,7 +76,9 @@ and typed on the other.
   "That UI is UGLY"; "y" to this layout). Titled **Private library**:
   - a row per BookManager - heard now, or paired and not heard - by its
     nick, else its name without "BookManager on"; the value its state:
-    "paired - 27 books", "paired - getting its books", "paired - not
+    "paired - 27 books" (of all its libraries; "paired - no library (no
+    card)" when it has none - BUILT IN ZIP 854, notes/Link-libraries.md 8,
+    which has the names a source is shown by), "paired - getting its books", "paired - not
     answering", "paired - not on the network", "not paired" ("not paired -
     pairing through your account" in one). One row a BookManager however
     many addresses it answers at;

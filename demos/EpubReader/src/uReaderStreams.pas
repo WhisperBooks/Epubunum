@@ -34,7 +34,7 @@ const
     asked again after this long, ms (zip 690 - a pairing just made may not
     have reached its server when it was first asked). }
   PROOF_RETRY_MS = 10000;
-  { ... one that speaks link 1, ms (it may have been updated meanwhile). }
+  { ... one that speaks an older link, ms (it may have been updated meanwhile). }
   PROOF_OLD_RETRY_MS = 60000;
   { After the network is on again (Resume - zip 772), a BookManager not
     heard yet is not taken as gone for this long: the finder has not heard
@@ -59,6 +59,10 @@ type
       it is left alone: not asked for its list) }
   TReaderAdoptEvent = function(const AId, AName, AHost: string; APort: Integer; const ATree: string): Boolean
     of object;
+  { The server AId says which libraries it has (zip 854; Link-libraries.md
+    8): ATrees are their books folders - every one it has, none left out.
+    A source of it that is not among them is not there. }
+  TReaderLibrariesEvent = procedure(const AId: string; const ATrees: TArray<string>) of object;
   { The books folder ATree's BookManager came back on the network. }
   TReaderTreeEvent = procedure(const ATree: string) of object;
   { A BookManager that serves is heard and this reader is not paired with
@@ -83,7 +87,7 @@ type
     rpProved,
     { It did not prove the pairing: nothing is sent to it. }
     rpRefused,
-    { It speaks link 1 ("needs updating", 12d): nothing is sent to it. }
+    { It speaks an older link ("needs updating", 12d): nothing is sent to it. }
     rpOld,
     { It did not answer the question: asked again soon. }
     rpNoAnswer);
@@ -177,6 +181,8 @@ type
     FOnTokens: TReaderTokensEvent;
     { Backing field of OnAdopt. }
     FOnAdopt: TReaderAdoptEvent;
+    { Backing field of OnLibraries. }
+    FOnLibraries: TReaderLibrariesEvent;
     { Backing field of OnBack. }
     FOnBack: TReaderTreeEvent;
     { Backing field of OnUnpaired. }
@@ -253,6 +259,14 @@ type
     procedure WatchNoted;
     { A BookManager's list came: OnListChanged. }
     procedure ListChanged;
+    { The server APeer is asked for its libraries (zip 854), and those new
+      or changed for their books. }
+    procedure AskLibraries(const APeer: TLinkPeer);
+    { APeer answered: its libraries' books folders into the library, their
+      lists asked for where ours is not theirs.
+      @param(ATrees  the books folders of all it has)
+      @param(AChanged  another answer than its last) }
+    procedure LibrariesCame(const APeer: TLinkPeer; const ATrees: TArray<string>; AChanged: Boolean);
     { The finder asks the address typed and what Bonjour found (one of
       them once when they are the same address). }
     procedure Rewatch;
@@ -362,6 +376,8 @@ type
     property OnTokens: TReaderTokensEvent read FOnTokens write FOnTokens;
     { A paired BookManager heard: its books folder into the library. }
     property OnAdopt: TReaderAdoptEvent read FOnAdopt write FOnAdopt;
+    { A server answered which libraries it has (after OnAdopt for each). }
+    property OnLibraries: TReaderLibrariesEvent read FOnLibraries write FOnLibraries;
     { A paired BookManager came back: its books that failed are tried
       again. }
     property OnBack: TReaderTreeEvent read FOnBack write FOnBack;
@@ -906,11 +922,51 @@ begin
     FOnListChanged;
 end;
 
+procedure TReaderStreams.AskLibraries(const APeer: TLinkPeer);
+var
+  Peer: TLinkPeer;
+  Live: Integer;
+begin
+  // the queued call's own copies (this object may be freed first)
+  Peer := APeer;
+  Live := FLive;
+  StreamLibrariesRefresh(Peer.Id, Peer.Changes,
+    procedure(ATrees: TArray<string>; AChanged: Boolean)
+    begin
+      if (GStreamsLive = Live) and (GStreamsObj <> nil) then
+        GStreamsObj.LibrariesCame(Peer, ATrees, AChanged);
+    end);
+end;
+
+procedure TReaderStreams.LibrariesCame(const APeer: TLinkPeer; const ATrees: TArray<string>; AChanged: Boolean);
+var
+  Tree: string;
+begin
+  for Tree in ATrees do
+  begin
+    // its books in the library (the form's books folders); taken off them
+    // by hand: not put back, not asked
+    if Assigned(FOnAdopt) and not FOnAdopt(APeer.Id, APeer.Name, APeer.Host, APeer.Port, Tree) then
+      Continue;
+    // its books that failed while it was away: tried again
+    if AChanged and Assigned(FOnBack) then
+      FOnBack(Tree);
+    if StreamListDue(Tree) then
+      StreamRefresh(Tree, ListChanged);
+  end;
+  // the ones it has no more, or that came from another server
+  if Assigned(FOnLibraries) then
+    FOnLibraries(APeer.Id, ATrees);
+  // a library gone, or back with the list we have: shown so
+  if AChanged and Assigned(FOnUpChanged) then
+    FOnUpChanged;
+end;
+
 procedure TReaderStreams.Look(AAsk: Boolean);
 var
   P: TLinkPeer;
   Up: TArray<string>;
-  Token, Tree, Id, Key: string;
+  Token, Id, Key: string;
   I: Integer;
   Known, Came, Changed, Paired, Grace: Boolean;
   Heard: TArray<string>;
@@ -936,7 +992,8 @@ begin
       Token := TokenFor(P.Id);
     // link 2 (zip 690, Link-protocol 12a): a paired BookManager proves the
     // pairing at this address before it is sent anything - the token, a
-    // call, a ticket; until then (and when it does not, or speaks link 1)
+    // call, a ticket; until then (and when it does not, or speaks an
+    // older link)
     // its books stay faint
     Paired := Token <> '';
     if Paired and not Proved(P.Id, P.Host, P.Port, Token) then
@@ -955,24 +1012,16 @@ begin
     Up := Up + [P.Id];
     // where it was reached: asked there from now on (zip 671)
     KeepKnown(P.Id, P.Host, P.Port);
-    Tree := StreamTree(P.Id);
-    // its books in the library (the form's books folders); taken off them
-    // by hand: not put back, not asked
-    if Assigned(FOnAdopt) and not FOnAdopt(P.Id, P.Name, P.Host, P.Port, Tree) then
-      Continue;
     Came := True;
     for I := 0 to High(FUp) do
       if SameText(FUp[I], P.Id) then
         Came := False;
     if Came then
-    begin
       DebugLog(Format('stream: %s is on the network (%s:%d)', [P.Name, P.Host, P.Port]));
-      // its books that failed while it was away: tried again
-      if Assigned(FOnBack) then
-        FOnBack(Tree);
-    end;
-    if AAsk or Came then
-      StreamRefresh(Tree, ListChanged);
+    // which libraries it has (zip 854): every STREAM_LOOK_MS, and at once
+    // when it says that they are others; their books after that answer
+    if AAsk or Came or StreamLibrariesDue(P.Id, P.Changes) then
+      AskLibraries(P);
   end;
   // just on again (zip 772): the ones not heard yet kept as they were
   if Grace then
@@ -1096,6 +1145,9 @@ begin
           Client := TLinkClient.Create(Host, Port, '', '');
           Client.ConnectTimeout := PROOF_CONNECT_MS;
           Client.ReadTimeout := PROOF_READ_MS;
+          // a server and its libraries two things (zip 854): one from
+          // before that "needs updating"
+          Client.NeedLink := LINK_LIBRARIES_VERSION;
           case Client.Prove(Me, Token, Id, Why) of
             lkProved:
               State := rpProved;
@@ -1165,7 +1217,7 @@ begin
       FProofSaid.Add(Said);
       case AState of
         rpOld:
-          DebugLog(Format('stream: %s at %s speaks link 1 - needs updating; nothing is sent to it', [AKey,
+          DebugLog(Format('stream: %s at %s speaks an older link - needs updating; nothing is sent to it', [AKey,
             R.Addr]));
         rpRefused:
           DebugLog(Format('stream: %s at %s did not prove our pairing - %s; nothing is sent to it (asked ' +
