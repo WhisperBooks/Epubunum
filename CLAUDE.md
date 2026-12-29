@@ -2109,4 +2109,24 @@ demos/common/uVersion.pas, CLAUDE.md. EVERY DELPHI READER, 854 to 858.
 - TO SEE: the log says "playing ... from this device's copy of the book" once, and no second
   "keeping a copy".
 
-Last number used: 859
+## Zip 860 (on top of zip 859): the change to the kept copy made where it is not heard
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
+notes/ui-audio-only.md, demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER 2026-12-29 18:57: "Any way to stop first gap?"; of 859, 19:01: "One noticable
+  gap after ~25s for new book" (859 RAN: no other).
+- 772 changed the streamed sound to the copy the moment it was in, so that the network
+  may pause (a phone, a Deck). Now the sound heard is left alone (FCopyWaits) and opened from
+  the copy at the first of: Play after a pause, a jump, Learn to read; a new chapter -
+  a book's: when the last words of a document are said, in the silence before the next
+  (the next clip from its start); an audiobook's: at the chapter's mark; its server
+  gone, or the player failing (CopyTakesOver): the copy goes on, no "has gone" box.
+- An audiobook of many files: the next file is opened at its end as ever; nothing to change.
+- So the network stays on until then, the first time a book is played. A book that is ONE
+  document (A Christmas Carol) changes at a pause or a jump only.
+- SEEN HERE: pasdoc_check, project_check. NOT COMPILED BY DELPHI, nothing of it run.
+- TO SEE: a new book's first 30 s without a gap; the log's "its sound changes to the copy at ...",
+  then "a new chapter - from this device's copy"; how the chapter's start sounds; the server
+  stopped while it streams: a short gap, and on.
+
+Last number used: 860

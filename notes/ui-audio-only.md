@@ -196,7 +196,8 @@ whenever it is left.
 library, and its sound comes as a book's own does (ui-design-2.md 3a.2 -
 3a.5; `notes/Link-protocol.md` 7): "Opening the sound" with its Cancel after
 a second, "No sound" and why when it fails, Play asking again from the same
-place, a copy kept on the device once it is heard and played from then on.
+place, a copy kept on the device once it is heard and played from the next pause,
+jump or chapter on (zip 860; at once before, a gap of half a second).
 Back in the library nothing more is asked of the server (3a.7; 0.0.819).
 Seen before it: 0.0.816 read one's chapters from a server and could not play
 it.

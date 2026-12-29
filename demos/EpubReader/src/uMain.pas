@@ -1254,6 +1254,13 @@ type
     { The open audio file is streamed (BookManager's /slice, a web
       library's): the network needed while it plays (zip 772). }
     FAudioStreamed: Boolean;
+    { The sound heard is streamed, and a whole copy of it is on the device by
+      now: opened from the copy the next time it is opened - a pause, a jump, a
+      new chapter, its server gone (zip 860). Ended by OpenClipAudio and
+      AudioStart. }
+    FCopyWaits: Boolean;
+    { The audiobook's chapter heard when FCopyWaits began. }
+    FCopyChapter: Integer;
     { The window's frames drawn since the start (the form's OnPaint; zip
       776): the battery log's "frames" - what a minute of reading along
       really redraws. }
@@ -3203,10 +3210,15 @@ type
     procedure miNetReadingClick(Sender: TObject);
     { A whole copy of the streamed book AName has been kept (uStreamBook's
       StreamCopyKept; zip 772): the open book is read from the device now
-      - its sound, streamed, played from the copy at the same moment - and
-      the network may pause.
+      - its sound, streamed and heard, at the next pause, jump or chapter
+      (FCopyWaits, zip 860) - and then the network may pause.
       @param(AName  the book's address) }
     procedure StreamCopyWasKept(const AName: string);
+    { The streamed sound can go on no longer: from the device's copy at its
+      place, when one waits (FCopyWaits; zip 860).
+      @param(AWhy  why, for the log)
+      @returns(whether it goes on) }
+    function CopyTakesOver(const AWhy: string): Boolean;
     { The pad menu came up or went (its OnShowChange; zip 772): the network
       on while a menu shows. }
     procedure PadMenuShowChange(Sender: TObject);
@@ -5229,6 +5241,7 @@ begin
   if FPlayer <> nil then
     FPlayer.LetStreamGo;
   FAudioStreamed := False;
+  FCopyWaits := False;
   FAudioPath := '';
   FAudioPart := -1;
   // the copy being kept, and one waiting for the sound to be heard
@@ -16069,6 +16082,7 @@ begin
   // (zip 772) known when the book is open
   FBookOnDevice := False;
   FAudioStreamed := False;
+  FCopyWaits := False;
   FClip := -1;
   FTextWord := -1;
   FSeekClip := -1;
@@ -17621,7 +17635,7 @@ var
   Ask: TSoundAsk;
   I, First: Integer;
   Offset, Size: Int64;
-  Opened, Stored: Boolean;
+  Opened, Stored, FromCopy: Boolean;
   Kept: string;
 begin
   DebugLog(Format('clip %d: opening its audio', [AClip]));
@@ -17630,6 +17644,11 @@ begin
   if (B = nil) or (FPlayer = nil) or (AClip < 0) or (AClip > High(B.Clips)) then
     Exit;
   C := B.Clips[AClip];
+  // a copy of it is here by now (zip 860): opened again, from that
+  FromCopy := FCopyWaits;
+  FCopyWaits := False;
+  if FromCopy then
+    FAudioPath := '';
   try
     if C.AudioPath <> FAudioPath then
     begin
@@ -17681,7 +17700,10 @@ begin
           // streamed, the player asking its server for it (zip 392) - and a
           // copy of the book kept here while it plays, when there is room:
           // begun when the sound is HEARD (tmSound; zip 810)
-          FCacheBook := B.Zip.FileName;
+          // (not after a copy that could not be played in: one after another,
+          // for ever)
+          if not FromCopy then
+            FCacheBook := B.Zip.FileName;
           // compressed in the book: no player can ask for a part of it, and
           // hundreds of megabytes are not fetched for it here
           if not Stored then
@@ -17910,6 +17932,9 @@ var
 begin
   // (AWhy may be the player's own, gone when it lets go)
   Why := AWhy;
+  // (zip 860)
+  if CopyTakesOver(Why) then
+    Exit;
   Streamed := FAudioStreamed;
   Clip := LitClip;
   Book := FCacheBook;
@@ -17996,6 +18021,9 @@ var
   Clip: Integer;
   From, Why: string;
 begin
+  // (zip 860)
+  if CopyTakesOver(AHow) then
+    Exit;
   Clip := LitClip;
   From := StreamFolderName(ReadingFile);
   if SoundSourceGone then
@@ -19023,12 +19051,18 @@ end;
 procedure TfrmMain.AudioStart(APlace: Double);
 var
   P: Integer;
+  FromCopy: Boolean;
 begin
   if (FAudio = nil) or (FPlayer = nil) then
     Exit;
   if APlace < 0 then
     APlace := 0;
   P := FAudio.PartAt(APlace);
+  // a copy of this file is here by now (zip 860): opened again, from that
+  FromCopy := FCopyWaits and (P = FAudioPart);
+  FCopyWaits := False;
+  if FromCopy then
+    FAudioPart := -1;
   try
     if P <> FAudioPart then
     begin
@@ -19036,6 +19070,9 @@ begin
         BookFileName(FAudio.Parts[P].FileName)]));
       FAudioPart := -1;
       AudioOpenPart(FAudio.Parts[P].FileName);
+      // (no copy after a copy: OpenClipAudio)
+      if FromCopy then
+        FCacheBook := '';
       FAudioPart := P;
       // the player knows a file's length better than its first frame does
       FAudio.SetPartDuration(P, FPlayer.Duration);
@@ -19185,6 +19222,13 @@ begin
   end;
   if SoundDry(FPlayer.Position) then
     Exit;
+  // a new chapter, and a copy waits (zip 860): from the copy, from here
+  if FCopyWaits and (FAudio.ChapterAt(AudioPlaceNow) <> FCopyChapter) then
+  begin
+    DebugLog('audiobook: a new chapter - from this device''s copy');
+    AudioStart(AudioPlaceNow);
+    Exit;
+  end;
   AudioShow;
   // (the lock screen: the sound ready, a jump - nothing when as told)
   UpdateNowPlaying;
@@ -19634,6 +19678,8 @@ var
   Rate: Double;
   { The end of the last clip in this audio file, seconds. }
   Last: Double;
+  { Where a copy that waits takes over, seconds (0 = not now; zip 860). }
+  ChapterEnd: Double;
   { The clip's change is in the log (the first of a play, a new document). }
   Noted: Boolean;
 begin
@@ -19645,6 +19691,14 @@ begin
   C := B.ClipAt(FAudioPath, T);
   if (C <> FClip) and (C >= 0) then
   begin
+    // a new chapter, and a copy waits (zip 860): from the copy, from its start
+    if FCopyWaits and FAudioStreamed and (FClip >= 0) and (C = FClip + 1) and
+      (B.Clips[C].Document <> B.Clips[FClip].Document) then
+    begin
+      DebugLog(Format('clip %d: a new chapter - from this device''s copy', [C]));
+      StartClip(C);
+      Exit;
+    end;
     // the first clips of a play, and every change of document, in the
     // debug log (a document laid out can take long - Linux)
     Noted := (FClip < 0) or (B.Clips[C].Document <> View1.Document);
@@ -19702,6 +19756,21 @@ begin
   // nothing more comes of it (zip 856)
   if SoundDry(T) then
     Exit;
+  // the chapter's last words said, and a copy waits (zip 860): the change made
+  // in the silence before the next one
+  ChapterEnd := 0;
+  if FCopyWaits and FAudioStreamed and (FClip >= 0) and (FClip < High(B.Clips)) and
+    (B.Clips[FClip + 1].Document <> B.Clips[FClip].Document) and
+    SameText(B.Clips[FClip + 1].AudioPath, FAudioPath) and (B.Clips[FClip].ClipEnd > B.Clips[FClip].ClipBegin) then
+  begin
+    ChapterEnd := B.Clips[FClip].ClipEnd;
+    if T >= ChapterEnd then
+    begin
+      DebugLog(Format('clip %d: a new chapter - from this device''s copy', [FClip + 1]));
+      StartClip(FClip + 1);
+      Exit;
+    end;
+  end;
   // the next tick when the next clip is due (zip 777 - the owner
   // 2026-12-12 15:31: "reduce screen updates to their minimum only
   // changing if the frame altered"): ~2.5 ticks a second with a phrase
@@ -19711,7 +19780,9 @@ begin
   if Rate <= 0 then
     Rate := 1;
   Next := PLAY_TICK_MS;
-  if (FClip >= 0) and (FClip < High(B.Clips)) and SameText(B.Clips[FClip + 1].AudioPath, FAudioPath) then
+  if ChapterEnd > 0 then
+    Next := Round((ChapterEnd - T) * 1000 / Rate) + PLAY_TICK_LATE_MS
+  else if (FClip >= 0) and (FClip < High(B.Clips)) and SameText(B.Clips[FClip + 1].AudioPath, FAudioPath) then
     Next := Round((B.Clips[FClip + 1].ClipBegin - T) * 1000 / Rate) + PLAY_TICK_LATE_MS
   else if (FClip >= 0) and (B.Clips[FClip].ClipEnd > 0) then
     Next := Round((B.Clips[FClip].ClipEnd - T) * 1000 / Rate) + PLAY_TICK_LATE_MS
@@ -22296,9 +22367,8 @@ begin
 end;
 
 procedure TfrmMain.StreamCopyWasKept(const AName: string);
-var
-  T: Double;
-  Clip: Integer;
+const
+  LATER = ' is on this device now: its sound changes to the copy at a pause, a jump or a new chapter';
 begin
   // THE COPY IS LOOKED FOR FIRST (zip 859): kept and not found, the sound was
   // opened again from its server, another copy begun, and so on for ever
@@ -22308,58 +22378,70 @@ begin
       ' - the copy just kept is not found: the sound goes on from its server');
     Exit;
   end;
-  // an audiobook's file (zip 817): from the copy at the same moment
+  // THE SOUND BEING HEARD IS LEFT ALONE (zip 860; 772 changed it to the copy at
+  // once, and that was half a second's gap): FCopyWaits
+  // an audiobook's file (zip 817)
   if (FAudio <> nil) and FAudioStreamed and (FAudioPart >= 0) and (FAudioPart <= High(FAudio.Parts)) and
     SameText(AName, FAudio.Parts[FAudioPart].FileName) then
   begin
-    T := AudioPlaceNow;
-    DebugLog('audiobook: read from this device now, at ' + AudioTimeText(T));
-    // (paused: opened from the copy at the next Play)
-    FAudioPart := -1;
     if FPlaying then
-      AudioStart(T);
-    // (streamed all the same: no copy after a copy)
-    if FAudioStreamed then
-      FCacheBook := '';
+    begin
+      FCopyWaits := True;
+      FCopyChapter := FAudio.ChapterAt(AudioPlaceNow);
+      DebugLog('audiobook: ' + StreamBookFileName(AName) + LATER);
+    end
+    else
+      // (paused: opened from the copy at the next Play)
+      FAudioPart := -1;
     Exit;
   end;
   if (FBookFile = '') or not SameText(AName, FBookFile) then
     Exit;
   FBookOnDevice := True;
   DebugLog('cache: the open book is read from this device now');
-  // its sound streamed: from the copy now, at the same moment (a pause of
-  // a moment) - played on, or opened from the copy at the next Play
   if FAudioStreamed then
-  begin
-    FAudioStreamed := False;
-    if FPlaying and (FPlayer <> nil) and (FClip >= 0) then
+    if FPlaying and (FPlayer <> nil) then
     begin
-      T := FPlayer.Position;
-      Clip := FClip;
-      FAudioPath := '';
-      if OpenClipAudio(Clip) then
-        try
-          // (streamed all the same - a copy the player cannot play in: no
-          // copy after a copy)
-          if FAudioStreamed then
-            FCacheBook := '';
-          FPlayer.Play(T);
-          SoundWatch;
-          DebugLog(Format('clip %d: its sound from this device''s copy now, at %.3f s', [Clip, T]));
-        except
-          on E: Exception do
-          begin
-            DebugLog(Format('clip %d: %s', [Clip, E.Message]));
-            StopPlaying;
-          end;
-        end
-      else
-        StopPlaying;
+      FCopyWaits := True;
+      DebugLog('cache: ' + StreamBookFileName(AName) + LATER);
     end
     else
+    begin
+      FAudioStreamed := False;
       FAudioPath := '';
-  end;
+    end;
   UpdateNetPause;
+end;
+
+function TfrmMain.CopyTakesOver(const AWhy: string): Boolean;
+var
+  Clip: Integer;
+  Place: Double;
+begin
+  Result := False;
+  if not FCopyWaits or not FPlaying or (FPlayer = nil) then
+    Exit;
+  Clip := LitClip;
+  Place := 0;
+  if FAudio <> nil then
+  begin
+    if (FAudioPart < 0) or (FAudioPart > High(FAudio.Parts)) then
+      Exit;
+    // (the place seen at the last tick too: tmAudioTimer)
+    Place := FAudio.Parts[FAudioPart].Start + Max(FPlayer.Position, FDryPlace);
+  end
+  else if Clip < 0 then
+    Exit;
+  DebugLog(Format('sound: %s - carried on from this device''s copy', [AWhy]));
+  StopPlaying;
+  // the read under way may never come back (SoundGone)
+  FPlayer.LetStreamGo;
+  // (FCopyWaits ends there: this is not come to twice)
+  if FAudio <> nil then
+    AudioStart(Place)
+  else
+    StartClip(Clip);
+  Result := True;
 end;
 
 procedure TfrmMain.PadMenuShowChange(Sender: TObject);
