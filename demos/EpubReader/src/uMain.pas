@@ -22300,6 +22300,14 @@ var
   T: Double;
   Clip: Integer;
 begin
+  // THE COPY IS LOOKED FOR FIRST (zip 859): kept and not found, the sound was
+  // opened again from its server, another copy begun, and so on for ever
+  if StreamCachedCopy(AName) = '' then
+  begin
+    DebugLog('cache: ' + StreamBookFileName(AName) +
+      ' - the copy just kept is not found: the sound goes on from its server');
+    Exit;
+  end;
   // an audiobook's file (zip 817): from the copy at the same moment
   if (FAudio <> nil) and FAudioStreamed and (FAudioPart >= 0) and (FAudioPart <= High(FAudio.Parts)) and
     SameText(AName, FAudio.Parts[FAudioPart].FileName) then
@@ -22310,6 +22318,9 @@ begin
     FAudioPart := -1;
     if FPlaying then
       AudioStart(T);
+    // (streamed all the same: no copy after a copy)
+    if FAudioStreamed then
+      FCacheBook := '';
     Exit;
   end;
   if (FBookFile = '') or not SameText(AName, FBookFile) then
@@ -22328,6 +22339,10 @@ begin
       FAudioPath := '';
       if OpenClipAudio(Clip) then
         try
+          // (streamed all the same - a copy the player cannot play in: no
+          // copy after a copy)
+          if FAudioStreamed then
+            FCacheBook := '';
           FPlayer.Play(T);
           SoundWatch;
           DebugLog(Format('clip %d: its sound from this device''s copy now, at %.3f s', [Clip, T]));

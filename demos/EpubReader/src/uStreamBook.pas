@@ -1269,7 +1269,9 @@ begin
 end;
 
 { The whole copy of the streamed book AName in whichever place keeps it
-  (zip 679), '' when none does. Nothing is checked or marked. }
+  (zip 679), '' when none does. Nothing is checked or marked. ITS NAME IS
+  CopyFileOf'S (zip 859): 854 made that one without the server and left
+  this one with it - no copy was ever found again. }
 function FindCopy(const AName: string): string;
 var
   Name, Folder, F: string;
@@ -1277,7 +1279,7 @@ begin
   Result := '';
   if StreamCacheFolder = '' then
     Exit;
-  Name := THashMD5.GetHashString(LowerCase(AName)) + '.epub';
+  Name := ExtractFileName(CopyFileOf(AName));
   for Folder in CacheFolders do
   begin
     F := TPath.Combine(Folder, Name);

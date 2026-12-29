@@ -2085,4 +2085,28 @@ notes/Link-libraries.md, demos/common/uVersion.pas, CLAUDE.md.
   0.001); pasdoc_check 0, project_check only FastMM5. NOT COMPILED BY DELPHI.
 - TO SEE: 856's list.
 
-Last number used: 858
+## Zip 859 (on top of zip 858): a copy kept was never found again - the sound broken every 26 s
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uStreamBook.pas, uMain.pas,
+demos/common/uVersion.pas, CLAUDE.md. EVERY DELPHI READER, 854 to 858.
+- THE OWNER 2026-12-29 18:49, the Shield's log (858, a book of the Pi5's): "There is a regular
+  gap of well under a second that is noticable".
+- IN THE LOG: 181 times in 78 minutes, 25.6 to 26.0 s apart - the copy kept (294 MB, 14.8 s),
+  "read from this device now", then "streaming ... from Pi5" again, heard 0.45 to 0.71 s
+  late, 10 s, and another copy fetched. Some 56 GB.
+- WHY: 854's CopyFileOf names a copy without the server; FindCopy still hashed the whole
+  address. Written under one name, looked for under another: StreamHasCopy,
+  StreamCachedCopy and StreamDropCopy never found one of a server's books. So also: no
+  kept book read with its server away, and each fetched whole again when played.
+- BUILT: FindCopy takes CopyFileOf's name. StreamCopyWasKept looks for the copy before it
+  touches the sound: not found, the sound goes on from the server and the log says so; a
+  sound streamed again after a copy begins no other.
+- ONE GAP REMAINS, some 0.5 s, 25 s after a book's first Play: the change to the copy (772's).
+- 854 to 858's copies are under the right name: found by this one. Those of before 854 are
+  not: they go as the least used.
+- SEEN HERE: FPC on the real text of SplitSource, CopyFileOf and FindCopy, before and
+  after; pasdoc_check, project_check. NOT COMPILED BY DELPHI.
+- TO SEE: the log says "playing ... from this device's copy of the book" once, and no second
+  "keeping a copy".
+
+Last number used: 859
