@@ -16,7 +16,9 @@ interface
 {$WARN DUPLICATE_CTOR_DTOR OFF}
 
 uses
-  System.SysUtils, System.Classes, Epub.Zip, Epub.Book, uPlayer;
+  System.SysUtils, System.Classes,
+  // TBookDetails (before the others: a name both have stays theirs)
+  uReaderSettings, Epub.Zip, Epub.Book, uPlayer;
 
 { The folder the program is in - on the Mac the one that holds
   EpubReader.app (ParamStr(0) is inside the signed bundle, which must not
@@ -79,6 +81,28 @@ procedure CloseAudioFile(const AName: string);
   @param(B  another)
   @returns(the same book) }
 function SameBookKey(const A, B: string): Boolean;
+
+{ Text that may hold a web page's markup (a synopsis) as plain text: its
+  paragraphs, a blank line between them. Never shown as a page: it comes from
+  a file.
+  @param(AText  as written)
+  @returns(the text) }
+function PlainParagraphs(const AText: string): string;
+
+{ What an EPUB's package document says of the book.
+  @param(APackage  the .opf's text)
+  @returns(the details) }
+function PackageDetails(const APackage: string): TBookDetails;
+
+{ What book AName's file says of it, read now: an EPUB's package, an
+  audiobook's tags (its first file's). Any thread's - an address of a books
+  folder opened before (BookOpenPath).
+  @param(AName  the book)
+  @param(AMany  an audiobook of many files: one read by an address has only
+    its first opened, and its length is left out)
+  @returns(the details)
+  @raises(Exception when it cannot be read) }
+function ReadBookDetails(const AName: string; AMany: Boolean): TBookDetails;
 
 { The identity a book's package gives: its dc:identifier and title, in
   lower case ('' when it has no identifier). The title goes with it: some
@@ -210,7 +234,7 @@ uses
   // and RenameFile's (H2443, owner's build 2026-11-27)
   Posix.Stdio,
   {$ENDIF}
-  System.IOUtils, System.Hash, System.IniFiles, System.SyncObjs, System.Generics.Collections, uBookImport,
+  System.IOUtils, System.Hash, System.IniFiles, System.SyncObjs, System.Generics.Collections, Epub.Xml, uBookImport,
   uBookStore, uEpubUnum, uStreamBook, uDebugLog, uAudioBook;
 
 var
@@ -312,6 +336,291 @@ end;
 function SameBookKey(const A, B: string): Boolean;
 begin
   Result := (A <> '') and (B <> '') and (BookKey(A) = BookKey(B));
+end;
+
+function PlainParagraphs(const AText: string): string;
+const
+  { The tags that end a line. }
+  BREAKS = '|p|div|br|li|ul|ol|h1|h2|h3|h4|h5|h6|blockquote|tr|';
+var
+  S, Tag, Line: string;
+  I, E: Integer;
+  Lines: TArray<string>;
+begin
+  // the tags out - '<' and a letter, '/' or '!': "a < b" stays
+  S := '';
+  I := 1;
+  while I <= Length(AText) do
+  begin
+    if (AText[I] = '<') and (I < Length(AText)) and CharInSet(AText[I + 1], ['a'..'z', 'A'..'Z', '/', '!']) then
+    begin
+      E := Pos('>', AText, I);
+      if E > 0 then
+      begin
+        Tag := '';
+        Inc(I);
+        if AText[I] = '/' then
+          Inc(I);
+        while (I < E) and CharInSet(AText[I], ['a'..'z', 'A'..'Z', '0'..'9']) do
+        begin
+          Tag := Tag + LowerCase(AText[I]);
+          Inc(I);
+        end;
+        if (Tag <> '') and (Pos('|' + Tag + '|', BREAKS) > 0) then
+          S := S + #10;
+        I := E + 1;
+        Continue;
+      end;
+    end;
+    S := S + AText[I];
+    Inc(I);
+  end;
+  // entities written twice over ("&amp;quot;", a no-break space)
+  S := EpubXmlDecode(StringReplace(S, '&nbsp;', ' ', [rfReplaceAll]));
+  S := StringReplace(StringReplace(S, #13#10, #10, [rfReplaceAll]), #13, #10, [rfReplaceAll]);
+  Result := '';
+  Lines := S.Split([#10]);
+  for Line in Lines do
+  begin
+    // one space for any run of them
+    Tag := '';
+    for I := 1 to Length(Line) do
+      if (Line[I] > ' ') and (Line[I] <> #$A0) then
+        Tag := Tag + Line[I]
+      else if (Tag <> '') and (Tag[Length(Tag)] <> ' ') then
+        Tag := Tag + ' ';
+    Tag := Trim(Tag);
+    if Tag = '' then
+      Continue;
+    if Result <> '' then
+      Result := Result + #10#10;
+    Result := Result + Tag;
+  end;
+end;
+
+{ The text of ANode with its markup as it was meant: an element's end is
+  written as its tag (PlainParagraphs makes lines of them).
+  @param(ANode  an element)
+  @returns(the text) }
+function MarkedText(ANode: TEpubXmlNode): string;
+var
+  C: TEpubXmlNode;
+begin
+  Result := '';
+  for C in ANode.Children do
+    if C.Name = '' then
+      Result := Result + C.Text
+    else
+      Result := Result + '<' + C.LocalName + '>' + MarkedText(C) + '</' + C.LocalName + '>';
+end;
+
+{ A language's code in words.
+  @param(ACode  'en', 'en-GB', 'eng')
+  @returns('English'; the code when it is none of these) }
+function LanguageWords(const ACode: string): string;
+const
+  WORDS: array[0..15, 0..2] of string = (('en', 'eng', 'English'), ('fr', 'fre', 'French'),
+    ('de', 'ger', 'German'), ('es', 'spa', 'Spanish'), ('it', 'ita', 'Italian'), ('nl', 'dut', 'Dutch'),
+    ('pt', 'por', 'Portuguese'), ('sv', 'swe', 'Swedish'), ('da', 'dan', 'Danish'), ('no', 'nor', 'Norwegian'),
+    ('fi', 'fin', 'Finnish'), ('pl', 'pol', 'Polish'), ('ru', 'rus', 'Russian'), ('ja', 'jpn', 'Japanese'),
+    ('zh', 'chi', 'Chinese'), ('la', 'lat', 'Latin'));
+var
+  Code: string;
+  I, P: Integer;
+begin
+  Code := LowerCase(Trim(ACode));
+  P := Pos('-', Code);
+  if P > 1 then
+    Code := Copy(Code, 1, P - 1);
+  for I := 0 to High(WORDS) do
+    if (Code = WORDS[I, 0]) or (Code = WORDS[I, 1]) then
+      Exit(WORDS[I, 2]);
+  Result := Trim(ACode);
+end;
+
+function PackageDetails(const APackage: string): TBookDetails;
+const
+  { The subjects shown (a shop's list can be long). }
+  GENRES_MOST = 5;
+var
+  D: TEpubXmlDoc;
+  Meta: TEpubXmlNode;
+  N, M: TEpubXmlNode;
+  Metas: TArray<TEpubXmlNode>;
+  Id, Number, Text: string;
+  I, Genres: Integer;
+
+  { What an EPUB 3 meta that refines the element AId says: AProp's text. }
+  function Refined(const AId, AProp: string): string;
+  var
+    X: TEpubXmlNode;
+  begin
+    Result := '';
+    if AId <> '' then
+      for X in Metas do
+        if (X.Attr('refines') = '#' + AId) and SameText(X.Attr('property'), AProp) then
+          Exit(Trim(X.InnerText));
+  end;
+
+  { ANode (a creator, a contributor) is who reads it. }
+  function Reads(ANode: TEpubXmlNode): Boolean;
+  begin
+    Result := SameText(ANode.Attr('role'), 'nrt') or SameText(Refined(ANode.Attr('id'), 'role'), 'nrt');
+  end;
+
+  { AText after AList, a comma between them, once. }
+  procedure Add(var AList: string; const AText: string);
+  begin
+    if (AText = '') or (Pos(', ' + LowerCase(AText) + ', ', ', ' + LowerCase(AList) + ', ') > 0) then
+      Exit;
+    if AList <> '' then
+      AList := AList + ', ';
+    AList := AList + AText;
+  end;
+
+begin
+  Result := Default(TBookDetails);
+  D := TEpubXmlDoc.Create(APackage);
+  try
+    Meta := D.Root.Find('metadata');
+    if Meta = nil then
+      Exit;
+    Metas := nil;
+    for M in Meta.FindAll('meta') do
+      Metas := Metas + [M];
+    N := Meta.Child('title');
+    if N <> nil then
+      Result.Title := Trim(N.InnerText);
+    for N in Meta.FindAll('creator') do
+      if Reads(N) then
+        Add(Result.Narrator, Trim(N.InnerText))
+      else
+        Add(Result.Author, Trim(N.InnerText));
+    for N in Meta.FindAll('contributor') do
+      if Reads(N) then
+        Add(Result.Narrator, Trim(N.InnerText));
+    N := Meta.Child('publisher');
+    if N <> nil then
+      Result.Publisher := Trim(N.InnerText);
+    // the day it was published, not when the file was made (EPUB 2 says
+    // which)
+    for N in Meta.FindAll('date') do
+    begin
+      Text := Trim(N.InnerText);
+      if (Result.Year = '') or SameText(N.Attr('event'), 'publication') or
+        SameText(N.Attr('event'), 'original-publication') then
+        for I := 1 to Length(Text) - 3 do
+          if CharInSet(Text[I], ['0'..'9']) and CharInSet(Text[I + 1], ['0'..'9']) and
+            CharInSet(Text[I + 2], ['0'..'9']) and CharInSet(Text[I + 3], ['0'..'9']) then
+          begin
+            // (Calibre's "no date" is the year 101)
+            if Copy(Text, I, 4) > '0999' then
+              Result.Year := Copy(Text, I, 4);
+            Break;
+          end;
+    end;
+    Genres := 0;
+    for N in Meta.FindAll('subject') do
+      if (Genres < GENRES_MOST) and (Trim(N.InnerText) <> '') then
+      begin
+        Add(Result.Genre, Trim(N.InnerText));
+        Inc(Genres);
+      end;
+    N := Meta.Child('language');
+    if N <> nil then
+      Result.Language := LanguageWords(N.InnerText);
+    for N in Meta.FindAll('identifier') do
+    begin
+      Text := StringReplace(StringReplace(LowerCase(Trim(N.InnerText)), '-', '', [rfReplaceAll]), ' ', '',
+        [rfReplaceAll]);
+      if Text.StartsWith('urn:isbn:') then
+        Delete(Text, 1, Length('urn:isbn:'))
+      else if Text.StartsWith('isbn:') then
+        Delete(Text, 1, Length('isbn:'))
+      else if not SameText(N.Attr('scheme'), 'isbn') and not ((Length(Text) = 13) and (Text.StartsWith('978') or
+        Text.StartsWith('979'))) then
+        Continue;
+      if (Result.Isbn = '') and ((Length(Text) = 10) or (Length(Text) = 13)) then
+        Result.Isbn := UpperCase(Text);
+    end;
+    Number := '';
+    for M in Metas do
+      if SameText(M.Attr('property'), 'media:narrator') then
+        Add(Result.Narrator, Trim(M.InnerText))
+      else if SameText(M.Attr('name'), 'calibre:series') then
+        Result.Series := Trim(M.Attr('content'))
+      else if SameText(M.Attr('name'), 'calibre:series_index') then
+        Number := Trim(M.Attr('content'))
+      else if SameText(M.Attr('property'), 'belongs-to-collection') and (Result.Series = '') then
+      begin
+        Id := M.Attr('id');
+        Result.Series := Trim(M.InnerText);
+        Number := Refined(Id, 'group-position');
+      end;
+    // ('3.0' is 3)
+    if Number.EndsWith('.0') then
+      Number := Copy(Number, 1, Length(Number) - 2);
+    if (Result.Series <> '') and (Number <> '') then
+      Result.Series := Result.Series + ', book ' + Number;
+    N := Meta.Child('description');
+    if N <> nil then
+      Result.Synopsis := PlainParagraphs(MarkedText(N));
+  finally
+    D.Free;
+  end;
+end;
+
+{ A length in words.
+  @param(ASeconds  it)
+  @returns('10 h 45 min'; '' = not known) }
+function LengthWords(ASeconds: Double): string;
+var
+  M: Integer;
+begin
+  M := Round(ASeconds / 60);
+  if M <= 0 then
+    Result := ''
+  else if M < 60 then
+    Result := Format('%d min', [M])
+  else
+    Result := Format('%d h %d min', [M div 60, M mod 60]);
+end;
+
+function ReadBookDetails(const AName: string; AMany: Boolean): TBookDetails;
+var
+  Book: TEpubBook;
+  Audio: TAudioBook;
+begin
+  if IsAudioBookName(AName) then
+  begin
+    Result := Default(TBookDetails);
+    // (a path's other files are found in its folder)
+    if IsBookAddress(AName) then
+      Audio := TAudioBook.Create(AName, [AName])
+    else
+      Audio := TAudioBook.Create(AName);
+    try
+      Result.Title := Audio.Title;
+      Result.Author := Audio.Author;
+      Result.Narrator := Audio.Narrator;
+      Result.Genre := Audio.Genre;
+      if Audio.Year > 0 then
+        Result.Year := IntToStr(Audio.Year);
+      if not AMany or not IsBookAddress(AName) then
+        Result.Lasts := LengthWords(Audio.Duration);
+      Result.Synopsis := PlainParagraphs(Audio.About);
+    finally
+      Audio.Free;
+    end;
+    Exit;
+  end;
+  Book := TEpubBook.CreateHeader(AName);
+  try
+    Result := PackageDetails(Book.Zip.ReadText(Book.PackagePath));
+    Result.Lasts := LengthWords(Book.MediaDuration);
+  finally
+    Book.Free;
+  end;
 end;
 
 function BookIdOf(const AIdentifier, ATitle: string): string;

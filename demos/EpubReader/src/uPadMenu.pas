@@ -299,6 +299,16 @@ type
       @param(AFoot  the hints at the foot) }
     procedure ShowText(const ATitle, AText: string; const AItems: TArray<TPadMenuItem>; ASelected: Integer;
       const AFoot: string);
+    { A long text in pages that fit ShowText's box as it is now - the window,
+      the text's size - measured as Show measures (zip 865: pages of a set
+      number of letters ran out of the box on a TV). Cut between paragraphs,
+      else after a sentence, else after a word.
+      @param(AText  paragraphs, a blank line between them)
+      @param(ARows  the rows to stand below it)
+      @param(AWidthShare  NextWidthShare as it will be set (0 = not))
+      @param(AHeightShare  NextHeightShare as it will be set (0 = not))
+      @returns(the pages, one at least) }
+    function FitText(const AText: string; ARows: Integer; AWidthShare, AHeightShare: Single): TArray<string>;
     { How wide Show would make the box for these, the window's limits
       aside: two forms of one list are given the same width with it (set
       MinWidth to the other form's).
@@ -896,6 +906,18 @@ begin
   if (Body <> '') or Table then
     W := Max(W, MaxW);
   W := Max(Min(W, MaxW), FFontSize * 12);
+  // a value too long for the box is cut short itself, never the rows' texts
+  // pushed out by its column (zip 862 - a server's 36-letter id); values of up
+  // to half the row are as they were
+  if (ValW > 0) and not Table then
+  begin
+    ColText := 0;
+    for I := 0 to High(AItems) do
+      if AItems[I].Value <> '' then
+        ColText := Max(ColText, TextW(AItems[I].Text, FFontSize) + 8);
+    Inner := W - PAD * 3;
+    FValW := Min(ValW, Max(Inner - LeftW - ColText - PAD / 2, Inner * 0.5));
+  end;
   H := PAD * 1.5 + TitleHeight + RowStep * Min(Length(AItems), MAX_ROWS) + PAD / 2 + 1;
   // the text's height at the box's width, measured
   FBody.Visible := Body <> '';
@@ -1003,7 +1025,13 @@ begin
   end;
   // that share of the window, for this Show only (NextHeightShare)
   if (FNextHShare > 0) and (ParentHeight > 0) then
+  begin
     FBox.Height := ParentHeight * FNextHShare;
+    // a text shorter than its box: its room fills it, so that the line and
+    // the rows below stand at the same place on every page (zip 866)
+    if (Body <> '') and (FBox.Height > H) then
+      FBody.Height := FBody.Height + FBox.Height - H;
+  end;
   FNextHShare := 0;
   if FVirtual then
   begin
@@ -1161,8 +1189,14 @@ begin
   // a button's value: only as wide as it is (the text has the rest)
   if FTouch and not FTable then
   begin
-    V.Width := TextW(FItems[I].Value, FFontSize * 0.9) + PAD;
+    V.Width := Min(TextW(FItems[I].Value, FFontSize * 0.9) + PAD, Max(FValW, FFontSize * 8) + PAD);
     V.TextSettings.WordWrap := False;
+  end;
+  // (zip 862) cut short with "..."
+  if not FTable and (TextW(FItems[I].Value, FFontSize * 0.9) > V.Width) then
+  begin
+    V.TextSettings.WordWrap := False;
+    V.TextSettings.Trimming := TTextTrimming.Character;
   end;
   // no value: the text has the row's whole width (the empty column cut
   // short rows' text)
@@ -1279,6 +1313,97 @@ procedure TPadMenu.ShowText(const ATitle, AText: string; const AItems: TArray<TP
 begin
   FBodyText := AText;
   Show(ATitle, AItems, ASelected, AFoot);
+end;
+
+function TPadMenu.FitText(const AText: string; ARows: Integer; AWidthShare, AHeightShare: Single): TArray<string>;
+var
+  Rest: string;
+  W, Room, Share: Single;
+  Lay: TTextLayout;
+  Lo, Hi, Mid, Cut, I: Integer;
+
+  { The text's height in the box is no more than its room. }
+  function Fits(const APart: string): Boolean;
+  begin
+    Lay.BeginUpdate;
+    try
+      Lay.Text := APart;
+    finally
+      Lay.EndUpdate;
+    end;
+    Result := Lay.TextHeight <= Room;
+  end;
+
+begin
+  // the box's width, as Show has it for a text
+  W := 0;
+  if FShade.Parent is TCommonCustomForm then
+    W := TCommonCustomForm(FShade.Parent).ClientWidth
+  else if FShade.Parent is TControl then
+    W := TControl(FShade.Parent).Width;
+  if AWidthShare > 0 then
+    W := W * AWidthShare
+  else if FTouch then
+    W := Min(W * TOUCH_BOX_SHARE, TOUCH_BOX_MAX_WIDTH)
+  else
+    W := Min(W * BOX_SHARE, BOX_MAX_WIDTH);
+  W := Max(W, FFontSize * 12);
+  // what Show puts around it: the padding, the title, the rule, the rows,
+  // the spare line and a half it gives a text
+  Share := AHeightShare;
+  if Share <= 0 then
+    Share := BOX_HEIGHT_SHARE;
+  Room := ParentHeight * Share - (PAD * 2.5 + TitleHeight + RowStep * ARows + 1) - FFontSize * 1.5;
+  // (never under two lines, whatever the window)
+  Room := Max(Room, FFontSize * 3);
+  Result := nil;
+  Rest := Trim(AText);
+  Lay := TTextLayoutManager.DefaultTextLayout.Create;
+  try
+    Lay.BeginUpdate;
+    try
+      Lay.Font.Assign(FBody.TextSettings.Font);
+      Lay.Font.Size := FFontSize;
+      Lay.WordWrap := True;
+      Lay.MaxSize := TPointF.Create(W - PAD * 4, 100000);
+    finally
+      Lay.EndUpdate;
+    end;
+    while (Rest <> '') and not Fits(Rest) do
+    begin
+      // the most letters that fit
+      Lo := 1;
+      Hi := Length(Rest);
+      while Hi - Lo > 1 do
+      begin
+        Mid := (Lo + Hi) div 2;
+        if Fits(Copy(Rest, 1, Mid)) then
+          Lo := Mid
+        else
+          Hi := Mid;
+      end;
+      // cut at a paragraph's end near the page's foot, else the last
+      // sentence's past the middle, else a word's
+      Cut := 0;
+      for I := Lo downto Lo * 3 div 4 + 1 do
+        if (Rest[I] = #10) and (Cut = 0) then
+          Cut := I;
+      for I := Lo downto Lo div 2 + 1 do
+        if (Cut = 0) and (I > 1) and (Rest[I] = ' ') and CharInSet(Rest[I - 1], ['.', '!', '?']) then
+          Cut := I;
+      for I := Lo downto 2 do
+        if (Cut = 0) and (Rest[I] <= ' ') then
+          Cut := I;
+      if Cut = 0 then
+        Cut := Lo;
+      Result := Result + [Trim(Copy(Rest, 1, Cut))];
+      Rest := Trim(Copy(Rest, Cut + 1, MaxInt));
+    end;
+  finally
+    Lay.Free;
+  end;
+  if (Rest <> '') or (Result = nil) then
+    Result := Result + [Rest];
 end;
 
 procedure TPadMenu.Hide;

@@ -85,6 +85,9 @@ type
     Narrator: string;
     { The genre. }
     Genre: string;
+    { What the book is about (an .m4b's long or short description, or its
+      comment), as written: it may hold markup (zip 863). }
+    About: string;
     { The year (0 = none). }
     Year: Integer;
     { The track's number (0 = none). }
@@ -117,6 +120,8 @@ type
     FAuthor: string;
     { Backing field of @link(Narrator). }
     FNarrator: string;
+    { Backing field of @link(About). }
+    FAbout: string;
     { Backing field of @link(Genre). }
     FGenre: string;
     { Backing field of @link(Year). }
@@ -158,6 +163,9 @@ type
     property Author: string read FAuthor;
     { Who reads it ('' = the files do not say). }
     property Narrator: string read FNarrator;
+    { What it is about, as the first file's tags have it ('' = they do not;
+      markup and line breaks as written; zip 863). }
+    property About: string read FAbout;
     { Its genre ('' = none). }
     property Genre: string read FGenre;
     { Its year (0 = none). }
@@ -740,6 +748,13 @@ begin
       AFacts.Narrator := IlstText(AStream, S, E, #$A9'nrt');
       AFacts.Genre := IlstText(AStream, S, E, #$A9'gen');
       AFacts.Year := YearOf(IlstText(AStream, S, E, #$A9'day'));
+      // (zip 863: its line breaks kept - not IlstText)
+      B := IlstData(AStream, S, E, 'ldes');
+      if Length(B) = 0 then
+        B := IlstData(AStream, S, E, 'desc');
+      if Length(B) = 0 then
+        B := IlstData(AStream, S, E, #$A9'cmt');
+      AFacts.About := Trim(TextOf(B, 0, Length(B)));
       B := IlstData(AStream, S, E, 'trkn');
       if Length(B) >= 4 then
         AFacts.Track := Be16(B, 2);
@@ -1483,6 +1498,7 @@ begin
   if (FNarrator = '') and (One.Composer <> '') and not SameText(One.Composer, FAuthor) then
     FNarrator := One.Composer;
   FGenre := One.Genre;
+  FAbout := One.About;
   FYear := One.Year;
   // the files, one after the other, and their chapters
   At := 0;

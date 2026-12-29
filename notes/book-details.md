@@ -1,7 +1,10 @@
 # Book details - narrator, genres and synopsis, from the files to every reader
 
 Written in zip 742 (2026-12-07 19:05, the end of session 33) for a session of
-its own. NOTHING IS BUILT YET. Read this whole, then CLAUDE.md's rules, then
+its own. BUILT SINCE: step 3's page in the Delphi reader, zip 863 ("Book
+details...", a menu page: notes/ui-design-3.md 5) - it reads the package and the
+.m4b's tags itself (uReaderFiles: ReadBookDetails), so lib/ was not changed.
+Steps 1, 2 and 4 are NOT built. Read this whole, then CLAUDE.md's rules, then
 start at "The zips".
 
 ## Why

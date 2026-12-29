@@ -2124,9 +2124,95 @@ notes/ui-audio-only.md, demos/common/uVersion.pas, CLAUDE.md.
 - An audiobook of many files: the next file is opened at its end as ever; nothing to change.
 - So the network stays on until then, the first time a book is played. A book that is ONE
   document (A Christmas Carol) changes at a pause or a jump only.
-- SEEN HERE: pasdoc_check, project_check. NOT COMPILED BY DELPHI, nothing of it run.
-- TO SEE: a new book's first 30 s without a gap; the log's "its sound changes to the copy at ...",
+- SEEN HERE: pasdoc_check, project_check.
+- RAN (his Shield's log, 19:05; "No gap"): a new book's copy in after 20 s, the sound left alone.
+- TO SEE: the log's "its sound changes to the copy at ...",
   then "a new chapter - from this device's copy"; how the chapter's start sounds; the server
   stopped while it streams: a short gap, and on.
 
-Last number used: 860
+## Zip 861 (on top of zip 860): This book > Technical details...
+
+NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py, demos/EpubReader/src/uMain.pas,
+uReaderMenu.pas (generated), notes/reader-menu.md, reader-menu.json (generated),
+notes/ui-design-3.md, ui-design-4.md, demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER 2026-12-29 20:28: his words and the page are in notes/ui-design-3.md 5. Menu
+  revision 37: DETAILS, This book's last row - so in an unavailable book's menu too (the
+  table lets a row be in a menu or in its submenu, not both).
+- uMain: FindDetailPlaces (every listed copy with the book's key, and the entry's; what can be
+  read now first), DetailSize, ShowDetails (MODE_DETAILS), ShowDetailPlaces.
+- A server's state is asked of its library's folder: StreamReachable of a BOOK counts a copy
+  kept here, and would have said "available" of a server that is off.
+- LIMITS: a copy is known by the book's identity (BookKey) - another edition of the same title is
+  another book. The Public library's copy only when its list came, or the book was seen in it.
+  A folder chosen in Android's picker: no size.
+- SEEN HERE: FPC on the real text of the four functions with stand-ins (six places, one server
+  off, a cached copy, an audiobook of many files); gen_reader_menu.py --check, pasdoc_check 0,
+  project_check. NOT COMPILED BY DELPHI.
+- TO SEE: the page on the Shield; Back from it and from Locations.
+
+## Zip 862 (on top of zip 861): Technical details - a long value pushed the rows' words out
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uPadMenu.pas, uMain.pas,
+demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER 2026-12-29 20:56, the Shield's picture (861) of an unavailable book: the values
+  alone, "ate - BookManager 48f525ba-883e-..." cut at its left. 861 RAN otherwise.
+- TPadMenu.Show: the value column was as wide as its widest value, the box or not. Now it
+  leaves the rows' texts their room, never under half the row; a longer value ends in "...".
+- DetailServer: a server not heard since the start by the name kept of it (FLinkNames), else
+  "server 48f525ba".
+- NOT COMPILED BY DELPHI. TO SEE: that page; the other menus as before.
+
+## Zip 863 (on top of zip 862): This book > Book details...
+
+NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py, demos/EpubReader/src/uMain.pas,
+uReaderFiles.pas, uReaderMenu.pas (generated), demos/common/uAudioBook.pas, uVersion.pas,
+notes/reader-menu.md, reader-menu.json (generated), notes/ui-design-3.md, book-details.md,
+CLAUDE.md.
+- THE OWNER 2026-12-29 20:56: his words and the page are in notes/ui-design-3.md 5. Menu
+  revision 38: BOOK_DETAILS, above DETAILS.
+- uReaderFiles: ReadBookDetails (an EPUB: its package read again, PackageDetails - EPUB 2 and 3's
+  ways of saying narrator, series, date, ISBN; an audiobook: its tags), PlainParagraphs,
+  TextPages. uAudioBook: About (ldes, else desc, else the comment).
+- uMain: ReadInfo (the first place FindDetailPlaces says can be read; a thread), ShowInfo
+  (MODE_INFO), ShowInfoText (MODE_INFO_TEXT).
+- LIMITS: an .mp3 book has no synopsis (its comment frames are not read); one of many .mp3 files
+  read by an address has no Length. Nothing is kept: an unavailable book shows title, author,
+  year and genre only.
+- SEEN HERE: FPC on the real text of uReaderFiles' six functions and on uAudioBook: a package
+  of each kind, a real EPUB, an .m4b, the paging. gen_reader_menu.py --check, pasdoc_check 0,
+  project_check. uMain's part NOT RUN; NOT COMPILED BY DELPHI.
+- TO SEE: the log's "book details: ... read in N ms"; Back from the page and from Synopsis; a
+  real book's synopsis.
+
+## Zip 864 (on top of zip 863): 863 did not compile
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uReaderSettings.pas, uReaderFiles.pas,
+demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER'S BUILD 2026-12-29 21:11: E2003 Undeclared identifier 'TBookDetails' at uMain's form,
+  every other error after it. uMain uses uReaderFiles in its IMPLEMENTATION only.
+- TBookDetails is uReaderSettings' now, beside TRecentBook. A TYPE OF A FIELD OF uMain's FORM MUST COME
+  FROM A UNIT OF uMain's INTERFACE USES (no check here sees it).
+- IT BUILT, and RAN (the Shield, 21:23): a synopsis read and shown, too long for its box (zip 865).
+
+## Zip 865 (on top of zip 864): a long text's pages fit the box
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uPadMenu.pas, uMain.pas, uReaderFiles.pas,
+uLicences.pas, demos/common/uVersion.pas, notes/ui-design-3.md, CLAUDE.md.
+- THE OWNER 2026-12-29 21:24, the Shield's picture: a synopsis' page ran out of the box at the foot,
+  Next page and Back with it. Pages were cut at 700 letters, whatever the text's size.
+- TPadMenu.FitText cuts a text by the box's own measure (Show's sums: KEEP THE TWO THE SAME).
+  uMain: FitPages, ShowTextPage - the synopsis and About's licences. LicencePages and TextPages gone.
+- SEEN HERE: FPC on FitText's real text with a stand-in for the text's layout: nothing lost, every
+  page fits. pasdoc_check 0, project_check. NOT COMPILED BY DELPHI.
+- IT BUILT, and RAN (the Shield, 21:30): four pages, each whole in its box. TO SEE: a licence; a phone's.
+
+## Zip 866 (on top of zip 865): the foot of a long text's pages stands still
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uPadMenu.pas, demos/common/uVersion.pas,
+notes/ui-design-3.md, CLAUDE.md.
+- THE OWNER 2026-12-29 21:30, four pictures: "The footer keeps changine height + position - make
+  them all same layout as 1st". The box was of one height, the text's room as tall as each text.
+- TPadMenu.Show: with NextHeightShare a text's room takes what the box has left.
+- NOT COMPILED BY DELPHI. TO SEE: the four pages of the same synopsis.
+
+Last number used: 866

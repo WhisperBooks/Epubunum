@@ -180,7 +180,11 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #       (LIBRARY, a phone's row in the PAGE's menu that goes to the
 #       library, is "Library" too: the two are never in one menu - LINK is
 #       the library's menu's, LIBRARY the page's)
-MENU_REVISION = 36
+#  37 - 2026-12-29 (zip 861), the owner 20:28: "Can we add a new option to
+#       This Book -> Technical Details..." - DETAILS, This book's last row
+#  38 - 2026-12-29 (zip 863), the owner 20:56: "We also want to add a Book
+#       Details option to about this book" - BOOK_DETAILS, above it
+MENU_REVISION = 38
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -233,6 +237,8 @@ ITEMS = [
     ("FOLLOW", "Follow reading", False, "Scroll (the line read kept in the middle, gliding) or Page turns (the page left still, turned whole when the reading leaves it - e-ink; zip 766)."),
     ("NET_READING", "Network while reading", False, "Paused (the default) or On: paused, the reader asks nothing of the network and hears no BookManager while a book read from the device shows - on again in the library, in a menu, and for Get books from BookManager (zip 772)."),
     ("FORGET", "Forget everything", False, "A testing aid: the reader left as if just installed - pairings, the link site, the library and its places, the settings, covers, indexes, cached copies and, if wanted, the downloaded books - done at its next start (notes/ui-design.md 6; zip 820)."),
+    ("DETAILS", "Technical details...", True, "A page: the book's file type, its size, and where it is - every place that has it, with whether it can be read there now (zip 861)."),
+    ("BOOK_DETAILS", "Book details...", True, "A page: what the book's file says of it - title, author, narrator, year, publisher, genre, series, language, ISBN, length - and its synopsis, a page of its own (zip 863)."),
 ]
 
 # The conditions a row of a menu may carry. (name, Pascal, what it means)
@@ -288,6 +294,8 @@ SUBMENUS = {
         ("REMOVE", ["omit_off"]),
         ("MOVE", ["omit_off"]),
         ("COVER", ["omit_off"]),
+        ("BOOK_DETAILS", []),
+        ("DETAILS", []),
         # (no BACK since zip 734 - the owner 13:46: "Remove Back from
         # Storage, Select Library, This Book, Highlighting")
     ],

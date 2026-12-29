@@ -37,6 +37,34 @@ type
     just that": the page still follows the reading). }
   THighlightUnit = (huWord, huPhrase, huSentence, huOff);
 
+  { What Book details shows of a book (zip 863; here since zip 864, where
+    uMain's form can see it): what its file says of it,
+    '' for what it does not say. }
+  TBookDetails = record
+    { Its title. }
+    Title: string;
+    { Who wrote it. }
+    Author: string;
+    { Who reads it. }
+    Narrator: string;
+    { The year it was published. }
+    Year: string;
+    { Who published it. }
+    Publisher: string;
+    { Its subjects. }
+    Genre: string;
+    { The series it is in, and its number there. }
+    Series: string;
+    { Its language, in English words where known. }
+    Language: string;
+    { Its ISBN. }
+    Isbn: string;
+    { Its sound's length. }
+    Lasts: string;
+    { What it is about: paragraphs, a blank line between them, no markup. }
+    Synopsis: string;
+  end;
+
   { A book in the Recently Opened list, with where its reader left off. }
   TRecentBook = record
     { The EPUB file. }

@@ -1,5 +1,5 @@
 {
-  "revision": 36,
+  "revision": 38,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -251,6 +251,18 @@
       "text": "Forget everything",
       "book": false,
       "about": "A testing aid: the reader left as if just installed - pairings, the link site, the library and its places, the settings, covers, indexes, cached copies and, if wanted, the downloaded books - done at its next start (notes/ui-design.md 6; zip 820)."
+    },
+    {
+      "id": "DETAILS",
+      "text": "Technical details...",
+      "book": true,
+      "about": "A page: the book's file type, its size, and where it is - every place that has it, with whether it can be read there now (zip 861)."
+    },
+    {
+      "id": "BOOK_DETAILS",
+      "text": "Book details...",
+      "book": true,
+      "about": "A page: what the book's file says of it - title, author, narrator, year, publisher, genre, series, language, ISBN, length - and its synopsis, a page of its own (zip 863)."
     }
   ],
   "conditions": {
@@ -377,6 +389,14 @@
         "when": [
           "omit_off"
         ]
+      },
+      {
+        "row": "BOOK_DETAILS",
+        "when": []
+      },
+      {
+        "row": "DETAILS",
+        "when": []
       }
     ],
     "HIGHLIGHTING": [

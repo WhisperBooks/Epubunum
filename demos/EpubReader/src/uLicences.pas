@@ -6,8 +6,8 @@
   Only what the build being made contains is listed: Skia and Skia4Delphi
   everywhere, FFmpeg on a desktop (a phone plays with the system's own
   player), the Android libraries Delphi deploys on Android, Steamworks in
-  a Steam build. The texts are pages for the menu's box (LicencePages):
-  the box does not scroll, so a licence is shown a page at a time. }
+  a Steam build. The menu's box does not scroll: a licence is shown a page
+  at a time (uMain's FitPages). }
 unit uLicences;
 
 interface
@@ -27,13 +27,6 @@ type
 { The components of this build, in the order shown.
   @returns(the list) }
 function ReaderLicences: TArray<TLicenceInfo>;
-
-{ AText cut into pages of about AChars characters at its blank lines (a
-  paragraph longer than that is a page of its own).
-  @param(AText  the text)
-  @param(AChars  a page's length)
-  @returns(the pages, one at least) }
-function LicencePages(const AText: string; AChars: Integer): TArray<string>;
 
 implementation
 
@@ -136,32 +129,6 @@ begin
   {$IFDEF STEAMBUILD}
   Result := Result + [Entry('Steamworks', 'Valve', STEAM_TEXT)];
   {$ENDIF}
-end;
-
-function LicencePages(const AText: string; AChars: Integer): TArray<string>;
-var
-  Paras: TArray<string>;
-  Page: string;
-  I: Integer;
-begin
-  Result := nil;
-  Paras := AText.Split([PARA]);
-  Page := '';
-  for I := 0 to High(Paras) do
-  begin
-    // the page is full: this paragraph starts the next
-    if (Page <> '') and (Length(Page) + Length(PARA) + Length(Paras[I]) > AChars) then
-    begin
-      Result := Result + [Page];
-      Page := '';
-    end;
-    if Page = '' then
-      Page := Paras[I]
-    else
-      Page := Page + PARA + Paras[I];
-  end;
-  if (Page <> '') or (Length(Result) = 0) then
-    Result := Result + [Page];
 end;
 
 end.

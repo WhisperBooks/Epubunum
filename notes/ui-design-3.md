@@ -326,6 +326,38 @@ The Android phone runs the same code: looked at there first.
 device and Cover of this book (each only when it can be done; the
 submenu's row left out when none can) - then the library's own rows.
 BUILT 0.0.588, not seen.
+**Technical details...** (DECIDED 2026-12-29 20:28, the owner: "Can we add a
+new option to This Book -> Technical Details... This could also be an
+option in the "unavailable" menu.... It will list the filesize, filetype and
+location ... Possibly if only one location then just list it but if multiple
+that becomes a sub-menu with all available locations and status"): This
+book's last row, for every book - one that is unavailable too, which is
+when it is wanted ("useful if you've forgotten where a book is"). File type;
+File size; then Location and Status, or with several Locations >: a list,
+those that can be read now first. The words: "Private - Pi5", "Public",
+"Storage - This Shield" (a drive's name, a computer's folder), "Cached -
+This Shield"; "available", "not on the network now", "not there now" (a card or
+drive out), "not looked at yet" (Public, its list not come this run). SEEN
+0.0.861 (0.0.862: a long value ends in "..." and leaves the row's name its
+room). ReaderTizen 1.0.15 has it too.
+**Book details...** (DECIDED 2026-12-29 20:56, the owner: "We also want to add
+a Book Details option to about this book that lists authour, title,
+publication year and sysnopsis - possibly genre + anything else that's
+available"): This book, above Technical details, for every book. Rows, each
+only when the book says it: Title, Author, Narrator, Published (the year),
+Publisher, Genre (five at most), Series ("Name, book 3"), Length (one with
+sound), Language, ISBN, Synopsis. The page shows at once with what the library
+knows, "reading..." on Synopsis; the rest comes when the file is read. OK on
+Synopsis, or on a value too long for its row: its text in full, in pages (Next
+page, round to the first; Back by its key - a row for it on a touch screen, or
+when there is one page). The pages - a licence's too - are cut to what the box
+holds at the text's size (0.0.865: they ran out of it on the Shield), and with
+several the box is 90 % of the screen wide and 95 % tall, the line and the row
+at its foot at the same place on every page (0.0.866, the owner 21:30). Synopsis says "none in the book", or "when the book
+can be read" for one that is unavailable. Text only, never the markup of the
+file; nothing is looked up online. Back: the page, then This book. BUILT
+0.0.863, not seen. No cover on it and no chips (notes/book-details.md 3 had
+both, from Storyteller's page).
 **Download / Remove on EVERY reader** (DECIDED 2026-12-04 16:31, the
 owner: "In Libraries. Menu -> This Book. If you've downloaded a book you
 should be able to remove it. If it's not been downloaded you should be

@@ -515,6 +515,8 @@ type
     FFolderShown: Integer;
     { ... }
     FLicencePages: TArray<string>;
+    { The long text shown has several pages: its box is taller (FitPages). }
+    FTextTall: Boolean;
     { File > Library order's items (the desktop's menu). }
     miSort: array[TLibrarySort] of TMenuItem;
     { View > Highlight's items (the desktop's menu). }
@@ -1142,6 +1144,27 @@ type
     FMoveFile: string;
     { The places offered. }
     FMoveTargets: TArray<TStoreTarget>;
+    { Technical details (zip 861): the book, and its title as the menu has it. }
+    FDetailBook, FDetailTitle: string;
+    { Its copies: paths and addresses, those that can be read now first. }
+    FDetailNames: TArray<string>;
+    { Where it is, in words ('Private - Pi5') - the cache's copy too, which is
+      not in FDetailNames. }
+    FDetailWhere: TArray<string>;
+    { Whether it can be read there now, in words: FDetailWhere's. }
+    FDetailState: TArray<string>;
+    { Book details (zip 863): what is known of FDetailBook. }
+    FInfo: TBookDetails;
+    { What its Synopsis row says while there is none to open. }
+    FInfoNote: string;
+    { Its page's rows: their names, and each one's text in full. }
+    FInfoNames, FInfoTexts: TArray<string>;
+    { The row whose text is shown, and the page of it. }
+    FInfoRow, FInfoPage: Integer;
+    { That text's pages. }
+    FInfoPages: TArray<string>;
+    { Counts the reads: an answer for a book left is dropped. }
+    FInfoTicket: Integer;
     { Its box while it is copied (nil until the first move). }
     FMoveFrame: TProgressFrame;
     { Cancel asked (read by the copy's thread). }
@@ -1766,6 +1789,20 @@ type
     procedure ShowLicencesMenu(AIndex: Integer);
     { Component AIndex's licence, page APage (Next page / Back). }
     procedure ShowLicence(AIndex, APage: Integer);
+    { A long text in pages for the menu's box (zip 865).
+      @param(AText  paragraphs, a blank line between them)
+      @param(ATall  given True when there are several: the box is taller)
+      @returns(the pages, one at least) }
+    function FitPages(const AText: string; out ATall: Boolean): TArray<string>;
+    { The width of FitPages' box as a share of the window's (0 = the menu's
+      own). }
+    function TextPageShare: Single;
+    { One of FitPages' pages: Next page while there are several, Back.
+      @param(ATitle  the text's name)
+      @param(APages  the pages)
+      @param(APage  the one to show)
+      @param(ATall  FitPages') }
+    procedure ShowTextPage(const ATitle: string; const APages: TArray<string>; APage: Integer; ATall: Boolean);
     { The system's folder picker (Android): the books folder chosen - its
       books and its folders' read where they are, the library shows them
       (zip 346; zip 341 copied single files). }
@@ -2907,6 +2944,35 @@ type
     function MoveTargetsFor(const AFolder: string; ASize: Int64): TArray<TStoreTarget>;
     { This book > Move to...: the places with room for it, Back. }
     procedure ShowMoveTo;
+    { Every place FDetailBook is in, and whether it can be read there now:
+      FDetailWhere and FDetailState - those that can be read first (zip 861). }
+    procedure FindDetailPlaces;
+    { The name of the server a streamed book is on, one not heard since the
+      start too (FLinkNames; zip 862).
+      @param(AName  the book's address)
+      @returns(the name) }
+    function DetailServer(const AName: string): string;
+    { The bytes of the copy AName of a book - of all its files.
+      @param(AName  the copy: a path, or an address)
+      @param(AFiles  an audiobook's files, by name (nil = one file))
+      @returns(the bytes, -1 when not known now) }
+    function DetailSize(const AName: string; const AFiles: TArray<string>): Int64;
+    { This book > Technical details...: FDetailBook's page.
+      @param(ARow  the row selected) }
+    procedure ShowDetails(ARow: Integer);
+    { This book > Book details...: FDetailBook's page, first with what the
+      library knows, then with what its file says, read in a thread. }
+    procedure ReadInfo;
+    { The page itself, as FInfo is now.
+      @param(ARow  the row selected) }
+    procedure ShowInfo(ARow: Integer);
+    { A row's text in full (the synopsis; a value cut short), in pages.
+      @param(ARow  the row)
+      @param(APage  the page) }
+    procedure ShowInfoText(ARow, APage: Integer);
+    { Its Locations: every place, with its state.
+      @param(ARow  the row selected) }
+    procedure ShowDetailPlaces(ARow: Integer);
     { A row of Move to... chosen: the book copied there.
       @param(AIndex  the row) }
     procedure MoveToChosen(AIndex: Integer);
@@ -3432,6 +3498,18 @@ const
   MODE_EXIT_ASK = 29;
   { A streamed sound's server went away: Carry on, Close (zip 857). }
   MODE_SOUND_GONE = 30;
+  { This book > Technical details... (zip 861). }
+  MODE_DETAILS = 31;
+  { Its Locations, when there are several. }
+  MODE_DETAIL_PLACES = 32;
+  { Technical details: the row Locations is on. }
+  DETAIL_ROW_PLACES = 2;
+  { This book > Book details... (zip 863). }
+  MODE_INFO = 33;
+  { One of its rows in full. }
+  MODE_INFO_TEXT = 34;
+  { A value longer than this opens in full: its row may cut it. }
+  INFO_LONG = 30;
   { The reading modes as the menus name them (zip 705, ui-design 6b). }
   READ_MODE_NAMES: array[0..3] of string = ('Normal', 'Learning', 'Bedtime', 'Recall');
   { Bedtime: the bookmarks kept (the owner 2026-12-07 10:20: "Lets make it
@@ -3656,9 +3734,13 @@ const
   { From this press on About's foot counts down (as Android's "You are now
     N steps away"). }
   ABOUT_DEBUG_COUNT_FROM = 3;
-  { A licence's page, characters (the menu's box does not scroll: a
-    phone shows about this much). }
-  LICENCE_PAGE_CHARS = 700;
+  { A long text's pages (a licence, a synopsis; zip 865): the box's share of
+    the window's width, ... }
+  TEXT_PAGE_WIDTH = 0.9;
+  { ... at most this many times the text's size, ... }
+  TEXT_PAGE_SIZES = 36;
+  { ... and its share of the window's height when there are several. }
+  TEXT_PAGE_HEIGHT = 0.95;
   { The stick's scrolling at full tilt, units a second. }
   PAD_SCROLL_SPEED = 1500;
   { The stick's dead zone. }
@@ -8966,6 +9048,23 @@ begin
         end
         else if FMenuMode = MODE_RECALL then
           ShowReadModes
+        // Technical details: This book again, on its row; its Locations: the
+        // details (zip 861)
+        else if FMenuMode = MODE_DETAILS then
+        begin
+          ShowPadMenu;
+          SelectMain(MENU_DETAILS);
+        end
+        else if FMenuMode = MODE_DETAIL_PLACES then
+          ShowDetails(DETAIL_ROW_PLACES)
+        // Book details, the same (zip 863)
+        else if FMenuMode = MODE_INFO then
+        begin
+          ShowPadMenu;
+          SelectMain(MENU_BOOK_DETAILS);
+        end
+        else if FMenuMode = MODE_INFO_TEXT then
+          ShowInfo(FInfoRow)
         // Move to...: This book again, on its row (zip 685)
         else if FMenuMode = MODE_MOVE_TO then
         begin
@@ -9477,6 +9576,9 @@ begin
     // Storage: a page of its own (zip 669 - the store's size is its Book
     // indexes row, StoreIndexesValue)
     MENU_STORE:
+      Result := #$203A;
+    // Technical details, Book details: pages too (zips 861, 863)
+    MENU_DETAILS, MENU_BOOK_DETAILS:
       Result := #$203A;
     // Move to...: where it is now (zip 685)
     MENU_MOVE:
@@ -10790,28 +10892,68 @@ begin
   FPadMenu.Show('Licences', Items, EnsureRange(AIndex, 0, High(Items)), '');
 end;
 
-procedure TfrmMain.ShowLicence(AIndex, APage: Integer);
+function TfrmMain.FitPages(const AText: string; out ATall: Boolean): TArray<string>;
+var
+  Rows: Integer;
+begin
+  // one page, the box as tall as it needs
+  ATall := False;
+  Result := FPadMenu.FitText(AText, 1, TextPageShare, 0);
+  if Length(Result) = 1 then
+    Exit;
+  // several: a taller box, the same on every page
+  ATall := True;
+  Rows := 1;
+  if FPadMenu.TouchStyle then
+    Rows := 2;
+  Result := FPadMenu.FitText(AText, Rows, TextPageShare, TEXT_PAGE_HEIGHT);
+end;
+
+function TfrmMain.TextPageShare: Single;
+begin
+  Result := 0;
+  // (a phone's box has nearly the whole width already)
+  if FPadMenu.TouchStyle or (ClientWidth <= 0) then
+    Exit;
+  // wide on a TV, where the text is large; on a large screen no line longer
+  // than is good to read
+  Result := Min(TEXT_PAGE_WIDTH, FPadMenu.FontSize * TEXT_PAGE_SIZES / ClientWidth);
+end;
+
+procedure TfrmMain.ShowTextPage(const ATitle: string; const APages: TArray<string>; APage: Integer; ATall: Boolean);
 var
   Items: TArray<TPadMenuItem>;
   Title: string;
 begin
+  Title := ATitle;
+  Items := [TPadMenu.Item('Back')];
+  if Length(APages) > 1 then
+  begin
+    Title := Title + Format(' (%d of %d)', [APage + 1, Length(APages)]);
+    // Next page: round to the first after the last. Back is a key's, but on
+    // a touch screen - its row's room is the text's (zip 865)
+    Items := [TPadMenu.Item('Next page')];
+    if FPadMenu.TouchStyle then
+      Items := Items + [TPadMenu.Item('Back')];
+  end;
+  PadMenuColors;
+  FPadMenu.NextWidthShare := TextPageShare;
+  if ATall then
+    FPadMenu.NextHeightShare := TEXT_PAGE_HEIGHT;
+  FPadMenu.ShowText(Title, APages[APage], Items, 0, '');
+end;
+
+procedure TfrmMain.ShowLicence(AIndex, APage: Integer);
+begin
   if (AIndex < 0) or (AIndex > High(FLicences)) then
     Exit;
   FMenuMode := MODE_LICENCE;
+  // (cut once, at its first page)
+  if (APage = 0) or (AIndex <> FLicence) then
+    FLicencePages := FitPages(FLicences[AIndex].Text, FTextTall);
   FLicence := AIndex;
-  FLicencePages := LicencePages(FLicences[AIndex].Text, LICENCE_PAGE_CHARS);
   FLicencePage := EnsureRange(APage, 0, High(FLicencePages));
-  Title := FLicences[AIndex].Name + ' - ' + FLicences[AIndex].Licence;
-  if Length(FLicencePages) > 1 then
-    Title := Title + Format(' (%d of %d)', [FLicencePage + 1, Length(FLicencePages)]);
-  // Next page while there is one (round to the first after the last);
-  // Back to the list
-  if Length(FLicencePages) > 1 then
-    Items := [TPadMenu.Item('Next page'), TPadMenu.Item('Back')]
-  else
-    Items := [TPadMenu.Item('Back')];
-  PadMenuColors;
-  FPadMenu.ShowText(Title, FLicencePages[FLicencePage], Items, 0, '');
+  ShowTextPage(FLicences[AIndex].Name + ' - ' + FLicences[AIndex].Licence, FLicencePages, FLicencePage, FTextTall);
 end;
 
 procedure TfrmMain.miAboutClick(Sender: TObject);
@@ -14803,6 +14945,37 @@ begin
     MoveToChosen(AIndex);
     Exit;
   end;
+  // (only Locations leads anywhere: the others are to be read)
+  if FMenuMode = MODE_DETAILS then
+  begin
+    if (AIndex = DETAIL_ROW_PLACES) and (Length(FDetailWhere) > 1) then
+      ShowDetailPlaces(0)
+    else
+      ShowDetails(AIndex);
+    Exit;
+  end;
+  if FMenuMode = MODE_DETAIL_PLACES then
+  begin
+    ShowDetailPlaces(AIndex);
+    Exit;
+  end;
+  if FMenuMode = MODE_INFO then
+  begin
+    if (AIndex >= 0) and (AIndex <= High(FInfoTexts)) and (Length(FInfoTexts[AIndex]) > INFO_LONG) then
+      ShowInfoText(AIndex, 0)
+    else
+      ShowInfo(AIndex);
+    Exit;
+  end;
+  if FMenuMode = MODE_INFO_TEXT then
+  begin
+    // (Next page is there only when there are several)
+    if (AIndex = 0) and (Length(FInfoPages) > 1) then
+      ShowInfoText(FInfoRow, FInfoPage + 1)
+    else
+      ShowInfo(FInfoRow);
+    Exit;
+  end;
   if FMenuMode = MODE_STORE_CLEAR then
   begin
     if AIndex = 0 then
@@ -15312,6 +15485,22 @@ begin
     MENU_MOVE:
       if not MenuRowOff(MENU_MOVE) then
         ShowMoveTo;
+    MENU_DETAILS:
+      if MenuBook <> '' then
+      begin
+        FDetailBook := MenuBook;
+        FDetailTitle := MenuBookTitle;
+        FindDetailPlaces;
+        ShowDetails(0);
+      end;
+    MENU_BOOK_DETAILS:
+      if MenuBook <> '' then
+      begin
+        FDetailBook := MenuBook;
+        FDetailTitle := MenuBookTitle;
+        FindDetailPlaces;
+        ReadInfo;
+      end;
     MENU_ABOUT:
       begin
         FAboutPresses := 0;
@@ -22364,6 +22553,417 @@ end;
 procedure TfrmMain.miNetReadingClick(Sender: TObject);
 begin
   SetNetWhileReading(not FNetWhileReading);
+end;
+
+function TfrmMain.DetailServer(const AName: string): string;
+var
+  Names: TStringList;
+  Id: string;
+begin
+  Result := StreamFolderName(AName);
+  Id := StreamServerId(AName);
+  // (StreamFolderName's words for a server it has no name of)
+  if not SameText(Result, 'BookManager ' + Id) then
+    Exit;
+  Names := TStringList.Create;
+  try
+    Names.Text := FLinkNames;
+    Result := Names.Values[Id];
+  finally
+    Names.Free;
+  end;
+  if Result = '' then
+    Result := 'server ' + Copy(Id, 1, 8)
+  else
+    Result := ServerShortName(Result);
+end;
+
+procedure TfrmMain.FindDetailPlaces;
+var
+  Names: TArray<string>;
+  A, Place, Line: string;
+  I: Integer;
+  Cached, Now_: Boolean;
+  Pass: Boolean;
+
+  { A copy of the book, once. }
+  procedure Take(const AName: string);
+  var
+    N: string;
+  begin
+    if AName = '' then
+      Exit;
+    for N in Names do
+      if SameText(N, AName) then
+        Exit;
+    if not SameText(AName, FDetailBook) then
+    begin
+      if not SameBookKey(AName, FDetailBook) or (BookState(AName) = bsGone) then
+        Exit;
+      // an address of before link 3 (zip 854): nothing is read from it
+      if IsStreamName(AName) and not IsWebName(AName) and (StreamLibraryId(AName) = '') then
+        Exit;
+    end;
+    Names := Names + [AName];
+  end;
+
+  { AName can be read from there now - from there, not from a copy of it kept
+    here (which StreamReachable of a book counts). }
+  function Readable(const AName: string): Boolean;
+  begin
+    if IsWebName(AName) then
+      Result := WebListed(AName)
+    else if IsStreamName(AName) then
+      Result := (BookState(AName) <> bsGone) and
+        StreamReachable(StreamTree(StreamSourceId(StreamLibraryId(AName), StreamServerId(AName))))
+    else
+      Result := BookState(AName) = bsHere;
+  end;
+
+begin
+  Names := nil;
+  FDetailNames := nil;
+  FDetailWhere := nil;
+  FDetailState := nil;
+  Take(FDetailBook);
+  for I := 0 to High(FRecent) do
+    if SameBookKey(FRecent[I].FileName, FDetailBook) then
+    begin
+      Take(FRecent[I].FileName);
+      Take(FRecent[I].Stream);
+    end;
+  for A in FFolderBooks + FFolderAudio do
+    Take(A);
+  // a whole copy kept in the cache (zip 443)
+  Cached := False;
+  for A in Names do
+    if IsStreamName(A) and StreamHasCopy(A) then
+      Cached := True;
+  if Cached then
+  begin
+    FDetailWhere := ['Cached - This ' + DeviceWord];
+    FDetailState := ['available'];
+  end;
+  // what can be read now first
+  for Pass := True downto False do
+    for A in Names do
+    begin
+      Now_ := Readable(A);
+      if Now_ <> Pass then
+        Continue;
+      if IsWebName(A) then
+        Place := LibraryName(StreamLibraryOf(A))
+      else if IsStreamName(A) then
+        Place := 'Private - ' + DetailServer(A)
+      else if IsBookAddress(A) then
+        Place := 'Storage - ' + BookFolderOf(A)
+      else if (FBooksFolder <> '') and SameText(Copy(A, 1, Length(IncludeTrailingPathDelimiter(FBooksFolder))),
+        IncludeTrailingPathDelimiter(FBooksFolder)) then
+        Place := 'Storage - This ' + DeviceWord
+      else
+      begin
+        Place := DownloadPlaceName(ExtractFileDir(A));
+        // a folder of the user's own: its path
+        if Place = 'Drive' then
+          Place := ExtractFileDir(A);
+        Place := 'Storage - ' + Place;
+      end;
+      if Now_ then
+        Line := 'available'
+      else if IsWebName(A) then
+        Line := 'not looked at yet'
+      else if BookState(A) = bsGone then
+        Line := 'no longer there'
+      else if IsStreamName(A) then
+        Line := 'not on the network now'
+      else
+        Line := 'not there now';
+      FDetailNames := FDetailNames + [A];
+      FDetailWhere := FDetailWhere + [Place];
+      FDetailState := FDetailState + [Line];
+    end;
+  for I := 0 to High(FDetailWhere) do
+    DebugLog(Format('details: %s - %s: %s', [BookFileName(FDetailBook), FDetailWhere[I], FDetailState[I]]));
+end;
+
+function TfrmMain.DetailSize(const AName: string; const AFiles: TArray<string>): Int64;
+var
+  A, F, Folder: string;
+  N, Total: Int64;
+  Found: Integer;
+
+  { One file's bytes, -1 when not known. }
+  function OneSize(const AFile: string): Int64;
+  begin
+    Result := -1;
+    if IsStreamName(AFile) then
+      Result := StreamBookSize(AFile)
+    else if not IsBookAddress(AFile) and FileExists(AFile) then
+      Result := TFile.GetSize(AFile);
+  end;
+
+begin
+  if Length(AFiles) <= 1 then
+    Exit(OneSize(AName));
+  // an audiobook of many files, all in one folder (zip 816)
+  Result := -1;
+  Total := 0;
+  Found := 0;
+  if IsBookAddress(AName) then
+  begin
+    Folder := AudioFolderName(AName);
+    for A in FFolderAudio do
+      if AudioFolderName(A) = Folder then
+        for F in AFiles do
+          if SameText(F, BookFileName(A)) then
+          begin
+            N := OneSize(A);
+            if N <= 0 then
+              Exit;
+            Inc(Total, N);
+            Inc(Found);
+            Break;
+          end;
+  end
+  else
+    for F in AFiles do
+    begin
+      N := OneSize(ExtractFilePath(AName) + F);
+      if N <= 0 then
+        Exit;
+      Inc(Total, N);
+      Inc(Found);
+    end;
+  if Found = Length(AFiles) then
+    Result := Total;
+end;
+
+procedure TfrmMain.ShowDetails(ARow: Integer);
+var
+  Items: TArray<TPadMenuItem>;
+  Files: TArray<string>;
+  A, Kind, SizeText: string;
+  Size: Int64;
+  I: Integer;
+begin
+  Files := nil;
+  I := RecentIndexOf(FRecent, FDetailBook);
+  if I >= 0 then
+    Files := FRecent[I].Files;
+  Kind := UpperCase(Copy(ExtractFileExt(BookFileName(FDetailBook)), 2, MaxInt));
+  if IsAudioBookName(FDetailBook) then
+  begin
+    Kind := Kind + ' audiobook';
+    if Length(Files) > 1 then
+      Kind := Kind + Format(', %d files', [Length(Files)]);
+  end;
+  if Kind = '' then
+    Kind := 'not known';
+  // its own server away: as another copy has it
+  Size := DetailSize(FDetailBook, Files);
+  for A in FDetailNames do
+    if Size <= 0 then
+      Size := DetailSize(A, Files);
+  if Size > 0 then
+    SizeText := StoreText(Size)
+  else
+    SizeText := 'not known now';
+  Items := [TPadMenu.Item('File type', Kind), TPadMenu.Item('File size', SizeText)];
+  if Length(FDetailWhere) = 1 then
+    Items := Items + [TPadMenu.Item('Location', FDetailWhere[0]), TPadMenu.Item('Status', FDetailState[0])]
+  else
+    Items := Items + [TPadMenu.Item('Locations', Format('%d ', [Length(FDetailWhere)]) + #$203A)];
+  FMenuMode := MODE_DETAILS;
+  PadMenuColors;
+  FPadMenu.Show('Technical details', Items, EnsureRange(ARow, 0, High(Items)), FDetailTitle);
+end;
+
+procedure TfrmMain.ReadInfo;
+var
+  Name, A: string;
+  I, K, Cached, Ticket: Integer;
+  Many: Boolean;
+begin
+  Inc(FInfoTicket);
+  Ticket := FInfoTicket;
+  FInfo := Default(TBookDetails);
+  FInfo.Title := FDetailTitle;
+  Many := False;
+  K := RecentIndexOf(FRecent, FDetailBook);
+  if K >= 0 then
+  begin
+    if FRecent[K].Title <> '' then
+      FInfo.Title := FRecent[K].Title;
+    FInfo.Author := FRecent[K].Author;
+    FInfo.Genre := FRecent[K].Genre;
+    if FRecent[K].Year > 0 then
+      FInfo.Year := IntToStr(FRecent[K].Year);
+    Many := Length(FRecent[K].Files) > 1;
+  end;
+  // where it can be read now: the copy in the cache (FDetailWhere's first,
+  // not in FDetailNames), else the first place that has it
+  Name := '';
+  Cached := Length(FDetailWhere) - Length(FDetailNames);
+  if Cached > 0 then
+    for A in FDetailNames do
+      if (Name = '') and IsStreamName(A) and StreamHasCopy(A) then
+        Name := A;
+  for I := 0 to High(FDetailNames) do
+    if (Name = '') and (FDetailState[I + Cached] = 'available') then
+      Name := FDetailNames[I];
+  if Name = '' then
+  begin
+    FInfoNote := 'when the book can be read';
+    DebugLog('book details: ' + BookFileName(FDetailBook) + ' - it can be read nowhere now');
+    ShowInfo(0);
+    Exit;
+  end;
+  FInfoNote := 'reading...';
+  ShowInfo(0);
+  // (as ScanRead: the file is opened and read in the thread)
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      D: TBookDetails;
+      Err: string;
+      Held: Boolean;
+      Tick: UInt64;
+    begin
+      D := Default(TBookDetails);
+      Err := '';
+      Held := False;
+      Tick := TThread.GetTickCount64;
+      try
+        try
+          // (an audiobook's files are opened by uAudioBook's opener)
+          if not IsAudioBookName(Name) then
+          begin
+            BookOpenPath(Name);
+            Held := True;
+          end;
+          D := ReadBookDetails(Name, Many);
+        except
+          on E: Exception do
+            Err := E.Message;
+        end;
+      finally
+        if Held then
+          BookRelease(Name);
+      end;
+      Tick := TThread.GetTickCount64 - Tick;
+      TThread.Queue(nil,
+        procedure
+        var
+          Row: string;
+          J, At: Integer;
+
+          { AHave, else what the library knew. }
+          procedure Keep(var ANew: string; const AHave: string);
+          begin
+            if ANew = '' then
+              ANew := AHave;
+          end;
+
+        begin
+          // (of the synopsis its length only)
+          DebugLog(Format('book details: %s read in %d ms - narrator %d, publisher %d, series %d, isbn %d, synopsis %d letters%s',
+            [BookFileName(Name), Tick, Ord(D.Narrator <> ''), Ord(D.Publisher <> ''), Ord(D.Series <> ''),
+            Ord(D.Isbn <> ''), Length(D.Synopsis), Copy(' - ' + Err, 1, MaxInt * Ord(Err <> ''))]));
+          if Ticket <> FInfoTicket then
+            Exit;
+          Keep(D.Title, FInfo.Title);
+          Keep(D.Author, FInfo.Author);
+          Keep(D.Genre, FInfo.Genre);
+          Keep(D.Year, FInfo.Year);
+          FInfo := D;
+          if Err <> '' then
+            FInfoNote := 'the book could not be read'
+          else
+            FInfoNote := 'none in the book';
+          // shown at once when its page still is, the same row selected
+          if (FPadMenu = nil) or not FPadMenu.Showing or (FMenuMode <> MODE_INFO) then
+            Exit;
+          Row := '';
+          At := FPadMenu.Selected;
+          if (At > 0) and (At <= High(FInfoNames)) then
+            Row := FInfoNames[At];
+          ShowInfo(0);
+          for J := 1 to High(FInfoNames) do
+            if FInfoNames[J] = Row then
+              ShowInfo(J);
+        end);
+    end).Start;
+end;
+
+procedure TfrmMain.ShowInfo(ARow: Integer);
+var
+  Items: TArray<TPadMenuItem>;
+
+  { A row, when there is something to say. }
+  procedure Row(const AName, AText: string);
+  begin
+    if AText = '' then
+      Exit;
+    FInfoNames := FInfoNames + [AName];
+    FInfoTexts := FInfoTexts + [AText];
+    Items := Items + [TPadMenu.Item(AName, AText)];
+  end;
+
+begin
+  Items := nil;
+  FInfoNames := nil;
+  FInfoTexts := nil;
+  Row('Title', FInfo.Title);
+  Row('Author', FInfo.Author);
+  Row('Narrator', FInfo.Narrator);
+  Row('Published', FInfo.Year);
+  Row('Publisher', FInfo.Publisher);
+  Row('Genre', FInfo.Genre);
+  Row('Series', FInfo.Series);
+  Row('Length', FInfo.Lasts);
+  Row('Language', FInfo.Language);
+  Row('ISBN', FInfo.Isbn);
+  // the synopsis is long: a page of its own (a short one is read here)
+  if FInfo.Synopsis = '' then
+    Row('Synopsis', FInfoNote)
+  else
+  begin
+    Row('Synopsis', FInfo.Synopsis);
+    if Length(FInfo.Synopsis) > INFO_LONG then
+      Items[High(Items)] := TPadMenu.Item('Synopsis', #$203A);
+  end;
+  FMenuMode := MODE_INFO;
+  PadMenuColors;
+  FPadMenu.Show('Book details', Items, EnsureRange(ARow, 0, High(Items)), FDetailTitle);
+end;
+
+procedure TfrmMain.ShowInfoText(ARow, APage: Integer);
+begin
+  if (ARow < 0) or (ARow > High(FInfoTexts)) then
+    Exit;
+  FMenuMode := MODE_INFO_TEXT;
+  // (cut once, at its first page)
+  if (APage = 0) or (ARow <> FInfoRow) then
+    FInfoPages := FitPages(FInfoTexts[ARow], FTextTall);
+  FInfoRow := ARow;
+  // (as a licence's: round to the first page after the last)
+  FInfoPage := APage mod Length(FInfoPages);
+  ShowTextPage(FInfoNames[ARow], FInfoPages, FInfoPage, FTextTall);
+end;
+
+procedure TfrmMain.ShowDetailPlaces(ARow: Integer);
+var
+  Items: TArray<TPadMenuItem>;
+  I: Integer;
+begin
+  Items := nil;
+  for I := 0 to High(FDetailWhere) do
+    Items := Items + [TPadMenu.Item(FDetailWhere[I], FDetailState[I])];
+  if Items = nil then
+    Exit;
+  FMenuMode := MODE_DETAIL_PLACES;
+  PadMenuColors;
+  FPadMenu.Show('Locations', Items, EnsureRange(ARow, 0, High(Items)), FDetailTitle);
 end;
 
 procedure TfrmMain.StreamCopyWasKept(const AName: string);

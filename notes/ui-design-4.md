@@ -194,7 +194,7 @@ where they were the only record - the owner's to take up or drop):
   BookManager's Reader tab misses the books in the other storage places
   and the folders chosen, and Send all new could send them again.
 - AN UNAVAILABLE BOOK'S THIS BOOK naming its server ("On Mac mini - not
-  on the network now") (5).
+  on the network now") (5). ANSWERED 2026-12-29: Technical details (5).
 
 ## 9. BookManager's own window (the Delphi program)
 
