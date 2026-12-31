@@ -152,9 +152,9 @@ deploy() {
           chmod +x "$TARGET/$prog.sh"
         fi
       done
-      # EpubBuilder's and BuilderConsole's reference texts, from the
-      # repository's media/ (every file but dot files)
-      if [ -f "$TARGET/EpubBuilder" ] || [ -f "$TARGET/BuilderConsole" ]; then
+      # EpubBuilder's reference texts, from the repository's media/ (every
+      # file but dot files)
+      if [ -f "$TARGET/EpubBuilder" ]; then
         mkdir -p "$TARGET/media"
         for m in "$ROOT"/media/*; do
           [ -f "$m" ] && cp "$m" "$TARGET/media/"

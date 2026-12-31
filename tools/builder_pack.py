@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Packs BuilderConsole for a Linux machine, on Windows (or anywhere): one
-.tar.gz with the Linux program, its libraries, the licences and the
-benchmarks' texts, that unpacks into a folder BuilderConsole and runs.
+.tar.gz with the Linux program, its libraries and the licences, that
+unpacks into a folder BuilderConsole and runs.
 
     python tools/builder_pack.py [--no-cuda] [--config Release]
 
@@ -10,8 +10,8 @@ no Deploy). The libraries come from redistributable_bin/Linux64, the folder
 Delphi's Deploy takes them from (notes/Building-distributions.md, part 7).
 
 What goes in: whisper.cpp, ggml with its CPU, Vulkan and CUDA backends,
-FFmpeg, libgomp, their licences, the repository's media/. Left out: ROCm,
-and the FreeType that only Skia needs. The models are not in it (the last
+FFmpeg, libgomp, their licences. Left out: ROCm, and the FreeType that
+only Skia needs. The models are not in it (the last
 lines it prints fetch one on the other machine).
 
 Written to demos/BuilderConsole/Linux64/BuilderConsole-Linux64.tar.gz
@@ -34,7 +34,6 @@ from steam_stage import read_parts     # noqa: E402  (same folder)
 
 TOP = "BuilderConsole"
 MODEL = "ggml-large-v3-turbo.bin"
-MODEL_FAST = "ggml-base.bin"
 MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
 # without these no book is built
 NEEDED = ("libwhisper.so", "libggml.so", "libggml-base.so", "libavutil.so.60", "libswresample.so.6",
@@ -95,8 +94,6 @@ def main():
     if has_cuda and not any(f.startswith("libcublas.so") for f in files):
         print("WARNING: libggml-cuda.so is there, NVIDIA's libcublas.so is not: CUDA will not load")
     present = {f for f in files if "/" not in f}
-    media = os.path.join(ROOT, "media")
-    texts = [r for r, _ in collect(media) if not os.path.basename(r).startswith(".")] if os.path.isdir(media) else []
     out = os.path.join(out_dir, "BuilderConsole-Linux64.tar.gz")
 
     def add(tar, path, name, mode):
@@ -123,22 +120,17 @@ def main():
                 info = tarfile.TarInfo(TOP + "/" + rel)
                 info.type, info.linkname, info.mtime = tarfile.SYMTYPE, to, int(time.time())
                 tar.addfile(info)
-        for rel in texts:
-            add(tar, os.path.join(media, rel), "media/" + rel, 0o644)
     os.replace(out + ".part", out)
-    print("%s: %d MB, %s CUDA, %d file(s) of the benchmarks" %
-          (out, os.path.getsize(out) // 1048576, "with" if has_cuda else "WITHOUT", len(texts)))
+    print("%s: %d MB, %s CUDA" %
+          (out, os.path.getsize(out) // 1048576, "with" if has_cuda else "WITHOUT"))
     if not has_cuda and not args.no_cuda:
         print("WARNING: no libggml-cuda.so in %s: Vulkan and the processor only" % src)
-    if not texts:
-        print("WARNING: nothing in %s: --benchmark will not run" % media)
     print()
     print("On the Linux machine, in the folder the file is in (one line each):")
     if wsl_path(out) != out:
         print("  (in WSL it is %s)" % wsl_path(out))
     print("tar xzf BuilderConsole-Linux64.tar.gz && cd BuilderConsole")
-    for m in (MODEL, MODEL_FAST):
-        print("curl -L --create-dirs -o models/%s %s%s" % (m, MODEL_URL, m))
+    print("curl -L --create-dirs -o models/%s %s%s" % (MODEL, MODEL_URL, MODEL))
     print("./BuilderConsole --check")
     return 0
 

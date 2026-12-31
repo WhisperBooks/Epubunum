@@ -57,6 +57,9 @@ type
     Matched: Double;
     { 'very good', 'good', 'usable', 'poor' ('' = not aligned). }
     Verdict: string;
+    { Parts transcribed at once (TBuildThread.PartsAtOnce, as many as there
+      was room for; 1 = one after another). }
+    AtOnce: Integer;
     { Clips written. }
     Clips: Integer;
     { Timed words the writer left out. }
@@ -190,6 +193,28 @@ type
       the book (owner, 2026-12-01: "Can this be embedded in the output
       epub? ... there should be two lists - added text and added audio"). }
     FDifferences: TArray<TBuildDifference>;
+    { Backing field of @link(PartsAtOnce). }
+    FAtOnce: Integer;
+    { TranscribeAtOnce: guards the fields below and the list of its threads
+      (Cancel comes from another thread). }
+    FPartsLock: TCriticalSection;
+    { TranscribeAtOnce: one part is decoded at a time (one FFmpeg reader). }
+    FAudioLock: TCriticalSection;
+    { TranscribeAtOnce: its threads (TPartWorker). }
+    FPartWorkers: TArray<TThread>;
+    { TranscribeAtOnce: the audio. }
+    FPartAudio: TWhisperAudioSet;
+    { TranscribeAtOnce: index of the next part nobody has taken. }
+    FPartNext: Integer;
+    { TranscribeAtOnce: the parts' transcriptions, each until it is joined
+      to those before it. }
+    FPartTexts: TArray<TWhisperTranscription>;
+    { TranscribeAtOnce: which of FPartTexts are there. }
+    FPartReady: TArray<Boolean>;
+    { TranscribeAtOnce: how much of each part is transcribed, s. }
+    FPartHeard: TArray<Double>;
+    { TranscribeAtOnce: the first error of a thread ('' = none). }
+    FPartError: string;
     { Writes whisper.cpp's timings since the part began to the debug log
       (whisper_print_timings: fallbacks, and the time and runs of the
       encoder, the decoder and the sampling). ANote says which pass they
@@ -248,6 +273,20 @@ type
     { Transcribes every part of AAudio into one transcription (the joined
       time line), as WhisperConsole does: clean, second pass over gaps. }
     function Transcribe(AAudio: TWhisperAudioSet): TWhisperTranscription;
+    { Transcribes the parts of AAudio from index ADone on, up to PartsAtOnce
+      of them at once, each thread with the model loaded for itself: AModel
+      (loaded, AFreeBefore bytes free on the device before that) for the
+      first, others loaded with ACP while there is room. AParams: the
+      settings, with a language. AResult has the parts before ADone and gets
+      the others in their order; those joined are kept as FPartialFile
+      (ARunStarted: when this run began).
+      @returns(how many parts AResult has)
+      @raises(EWhisperError when a part was not transcribed) }
+    function TranscribeAtOnce(AAudio: TWhisperAudioSet; AModel: TWhisperModel; const ACP: TWhisperContextParams;
+      AFreeBefore: UInt64; AParams: TWhisperParams; ADone: Integer; ARunStarted: TDateTime;
+      var AResult: TWhisperTranscription): Integer;
+    { TranscribeAtOnce: ends the runs of all its threads. }
+    procedure CancelParts;
     { A benchmark's score (Summary's Bench* fields): the book words
       (AAligned, the aligner's) timed inside the chapter material of
       AParts - each part without its first and last BENCH_EDGE_SECONDS -
@@ -305,6 +344,11 @@ type
       section's spoken notices are never measured). The book written is
       a whole one, every piece timed in it. }
     property Benchmark: Boolean read FBenchmark write FBenchmark;
+    { Set before Start: how many parts of the book are transcribed at once
+      (1, the default: one after another, as always). Each needs the model's
+      memory again; no more are loaded than fit. A benchmark, and a book
+      whose language Whisper must find first, go one after another. }
+    property PartsAtOnce: Integer read FAtOnce write FAtOnce;
     { A benchmark's clock as it runs (any thread): the timed pieces'
       transcription so far, s - the score's own measure, which it equals
       once the transcription has ended (Summary.BenchSeconds). }
@@ -546,6 +590,172 @@ begin
   Result := ChangeFileExt(AOutFile, '') + PARTIAL_SUFFIX;
 end;
 
+type
+  { One of the threads of TBuildThread.TranscribeAtOnce: takes the next part
+    nobody has, transcribes it as Transcribe does, until there is none. }
+  TPartWorker = class(TThread)
+  private
+    { The build. }
+    FOwner: TBuildThread;
+    { This thread's model. }
+    FModel: TWhisperModel;
+    { FModel is freed with this thread. }
+    FOwnsModel: Boolean;
+    { This thread's copy of the settings. }
+    FParams: TWhisperParams;
+    { Its runs. }
+    FRun: TWhisperRun;
+    { Index of the part it is at. }
+    FPart: Integer;
+    { That part's length, s. }
+    FSeconds: Double;
+    { Waits while the system sleeps (TBuildThread.PausePoint counts it). }
+    procedure RunSegment(Sender: TObject; const ASegment: TWhisperSegment);
+    { How far the part is, for the build's progress. }
+    procedure RunProgress(Sender: TObject; AProgress: Integer);
+    { Transcribes part FPart into the owner's FPartTexts. }
+    procedure OnePart;
+  protected
+    { Part after part. }
+    procedure Execute; override;
+  public
+    { Not started. AModel is freed with it when AOwnsModel; AParams is
+      copied, with AThreads of the processor's threads. }
+    constructor Create(AOwner: TBuildThread; AModel: TWhisperModel; AOwnsModel: Boolean; AParams: TWhisperParams;
+      AThreads: Integer);
+    { Frees its run, settings and model (the thread has ended). }
+    destructor Destroy; override;
+  end;
+
+{ TPartWorker }
+
+constructor TPartWorker.Create(AOwner: TBuildThread; AModel: TWhisperModel; AOwnsModel: Boolean;
+  AParams: TWhisperParams; AThreads: Integer);
+begin
+  inherited Create(True);
+  FreeOnTerminate := False;
+  FOwner := AOwner;
+  FModel := AModel;
+  FOwnsModel := AOwnsModel;
+  FParams := TWhisperParams.Create;
+  FParams.Assign(AParams);
+  FParams.Threads := AThreads;
+  FRun := TWhisperRun.Create(FModel, FParams);
+  FRun.IncludeWords := True;
+  FRun.OnSegment := RunSegment;
+  FRun.OnProgress := RunProgress;
+end;
+
+destructor TPartWorker.Destroy;
+begin
+  // waits for the thread
+  inherited;
+  FRun.Free;
+  FParams.Free;
+  if FOwnsModel then
+    FModel.Free;
+end;
+
+procedure TPartWorker.RunSegment(Sender: TObject; const ASegment: TWhisperSegment);
+begin
+  while not FOwner.Terminated and (GSleepGate.WaitFor(0) <> wrSignaled) do
+    Sleep(250);
+end;
+
+procedure TPartWorker.RunProgress(Sender: TObject; AProgress: Integer);
+begin
+  FOwner.FPartsLock.Acquire;
+  try
+    FOwner.FPartHeard[FPart] := FSeconds * AProgress / 100;
+  finally
+    FOwner.FPartsLock.Release;
+  end;
+end;
+
+procedure TPartWorker.OnePart;
+var
+  Samples: TWhisperSamples;
+  Text: TWhisperTranscription;
+  Started: TDateTime;
+  Title: string;
+  Count: Integer;
+begin
+  Count := Length(FOwner.FPartAudio.Parts);
+  Title := FOwner.FPartAudio.Parts[FPart].Title;
+  Started := Now;
+  FOwner.FAudioLock.Acquire;
+  try
+    Samples := FOwner.FPartAudio.Read(FPart);
+  finally
+    FOwner.FAudioLock.Release;
+  end;
+  FSeconds := WhisperSamplesSeconds(Samples);
+  Text := Default(TWhisperTranscription);
+  if Length(Samples) > 0 then
+  begin
+    FOwner.Status(Format('Part %d of %d "%s": transcribing ...', [FPart + 1, Count, Title]));
+    Text := FRun.Execute(Samples);
+    if Text.Cancelled or FOwner.Terminated then
+      Exit;
+    if Text.ResultCode <> 0 then
+      raise EWhisperError.CreateFmt('Part %d of %d "%s" was not transcribed: %s', [FPart + 1, Count, Title,
+        Text.ErrorMessage]);
+    // as Transcribe: loops and echoes out, the second pass, the words' edges
+    WhisperCleanTranscription(Text, FParams.InitialPrompt);
+    FRun.FillGaps(Samples, Text);
+    // stopped in the second pass: not a whole part
+    if FOwner.Terminated then
+      Exit;
+    WhisperTrimWordSilence(Text, Samples);
+  end;
+  FOwner.FPartsLock.Acquire;
+  try
+    // another part's error stops the runs: this one may be cut short
+    if FOwner.FPartError <> '' then
+      Exit;
+    FOwner.FPartTexts[FPart] := Text;
+    FOwner.FPartHeard[FPart] := FSeconds;
+    FOwner.FPartReady[FPart] := True;
+  finally
+    FOwner.FPartsLock.Release;
+  end;
+  FOwner.Log(Format('Part %d of %d "%s": %.0f s of audio, %d words, %.1f s', [FPart + 1, Count, Title, FSeconds,
+    Length(Text.Words), MilliSecondsBetween(Now, Started) / 1000]));
+end;
+
+procedure TPartWorker.Execute;
+var
+  More: Boolean;
+begin
+  try
+    repeat
+      FOwner.FPartsLock.Acquire;
+      try
+        FPart := FOwner.FPartNext;
+        More := not FOwner.Terminated and (FOwner.FPartError = '') and (FPart <= High(FOwner.FPartReady));
+        if More then
+          Inc(FOwner.FPartNext);
+      finally
+        FOwner.FPartsLock.Release;
+      end;
+      if More then
+        OnePart;
+    until not More;
+  except
+    on E: Exception do
+    begin
+      FOwner.FPartsLock.Acquire;
+      try
+        if FOwner.FPartError = '' then
+          FOwner.FPartError := E.Message;
+      finally
+        FOwner.FPartsLock.Release;
+      end;
+      FOwner.CancelParts;
+    end;
+  end;
+end;
+
 { TBuildThread }
 
 constructor TBuildThread.Create(const ABookFile: string; AAudioFiles: TStrings; const AModelFile, ADevice,
@@ -568,6 +778,9 @@ begin
   FChapters := AChapters;
   FReuse := AReuse;
   FForceLanguage := AForceLanguage;
+  FAtOnce := 1;
+  FPartsLock := TCriticalSection.Create;
+  FAudioLock := TCriticalSection.Create;
   // a diagnostic build always transcribes: a saved transcript has no speed
   FDiagnostic := BuildDiagnostics;
   if FDiagnostic <> '' then
@@ -576,8 +789,24 @@ end;
 
 destructor TBuildThread.Destroy;
 begin
-  FAudioFiles.Free;
+  // waits for the thread, which uses the others
   inherited;
+  FAudioFiles.Free;
+  FPartsLock.Free;
+  FAudioLock.Free;
+end;
+
+procedure TBuildThread.CancelParts;
+var
+  I: Integer;
+begin
+  FPartsLock.Acquire;
+  try
+    for I := 0 to High(FPartWorkers) do
+      TPartWorker(FPartWorkers[I]).FRun.Cancel;
+  finally
+    FPartsLock.Release;
+  end;
 end;
 
 procedure TBuildThread.Cancel;
@@ -588,6 +817,7 @@ begin
   R := FRun;
   if R <> nil then
     R.Cancel;
+  CancelParts;
 end;
 
 procedure TBuildThread.PausePoint;
@@ -904,8 +1134,169 @@ begin
   Lib.Flat.whisper_print_timings(AModel.Handle);
 end;
 
+function TBuildThread.TranscribeAtOnce(AAudio: TWhisperAudioSet; AModel: TWhisperModel;
+  const ACP: TWhisperContextParams; AFreeBefore: UInt64; AParams: TWhisperParams; ADone: Integer;
+  ARunStarted: TDateTime; var AResult: TWhisperTranscription): Integer;
+const
+  { Free memory asked for before the model is loaded again, times what the
+    first took: a run needs some more than its model. }
+  MEMORY_MARGIN = 1.5;
+  { Between two looks at the threads, ms. }
+  LOOK_MS = 50;
+  { Looks between two reports of the progress. }
+  LOOKS_PER_REPORT = 10;
+var
+  Count, Wanted, Threads, Looks, Before, I: Integer;
+  Need: UInt64;
+  Full, Ended: Boolean;
+  Heard: Double;
+  D: TWhisperDevice;
+  Old: TArray<TThread>;
+
+  { Starts a thread with AWith. }
+  procedure StartWorker(AWith: TWhisperModel; AOwns: Boolean);
+  var
+    W: TPartWorker;
+  begin
+    W := TPartWorker.Create(Self, AWith, AOwns, AParams, Threads);
+    FPartsLock.Acquire;
+    try
+      FPartWorkers := FPartWorkers + [TThread(W)];
+    finally
+      FPartsLock.Release;
+    end;
+    W.Start;
+  end;
+
+  { Loads the model once more and starts a thread with it, or finds that
+    there is no room (Full). }
+  procedure OneMore;
+  var
+    M: TWhisperModel;
+  begin
+    if (Need > 0) and BuilderFindDevice(FDevice, D) and (D.MemoryFree < Need * MEMORY_MARGIN) then
+    begin
+      Full := True;
+      Log(Format('No room for more: %d parts at once, not %d (%.1f GB free, one more needs about %.1f)',
+        [Length(FPartWorkers), Wanted, D.MemoryFree / (1024 * 1024 * 1024),
+        Need * MEMORY_MARGIN / (1024 * 1024 * 1024)]));
+      Exit;
+    end;
+    try
+      M := TWhisperModel.Create(FModelFile, ACP);
+    except
+      on E: Exception do
+      begin
+        Full := True;
+        Log(Format('%d parts at once, not %d: %s', [Length(FPartWorkers), Wanted, E.Message]));
+        Exit;
+      end;
+    end;
+    StartWorker(M, True);
+  end;
+
+begin
+  Result := ADone;
+  Count := Length(AAudio.Parts);
+  Wanted := Min(FAtOnce, Count - ADone);
+  Threads := Max(1, Min(AParams.Threads, TThread.ProcessorCount div Wanted));
+  Need := 0;
+  if (AFreeBefore > 0) and BuilderFindDevice(FDevice, D) and (D.DeviceType <> wdtCPU) and
+    (D.MemoryFree < AFreeBefore) then
+    Need := AFreeBefore - D.MemoryFree;
+  FPartAudio := AAudio;
+  FPartNext := ADone;
+  FPartError := '';
+  FPartTexts := nil;
+  SetLength(FPartTexts, Count);
+  FPartReady := nil;
+  SetLength(FPartReady, Count);
+  FPartHeard := nil;
+  SetLength(FPartHeard, Count);
+  for I := 0 to ADone - 1 do
+    FPartHeard[I] := AAudio.Parts[I].Duration;
+  Log(Format('%d parts of the book at once', [Wanted]));
+  Full := False;
+  Ended := False;
+  Looks := 0;
+  try
+    StartWorker(AModel, False);
+    repeat
+      PausePoint;
+      // the other models while the first works
+      if not Full and not Terminated and (Length(FPartWorkers) < Wanted) and (FPartNext < Count) and
+        (FPartError = '') then
+        OneMore;
+      // before the look at the parts: what a thread did last is seen
+      Ended := True;
+      for I := 0 to High(FPartWorkers) do
+        Ended := Ended and FPartWorkers[I].Finished;
+      Before := Result;
+      Heard := 0;
+      FPartsLock.Acquire;
+      try
+        while (Result < Count) and FPartReady[Result] do
+        begin
+          WhisperAppendTranscription(AResult, FPartTexts[Result], AAudio.Parts[Result].Offset);
+          FPartTexts[Result] := Default(TWhisperTranscription);
+          Inc(Result);
+        end;
+        for I := 0 to High(FPartHeard) do
+          Heard := Heard + FPartHeard[I];
+      finally
+        FPartsLock.Release;
+      end;
+      if (Result > Before) and (FDiagnostic = '') then
+        SavePartial(AResult, AAudio.Parts, Result, AParams.Language, FPriorSeconds +
+          MilliSecondsBetween(Now, ARunStarted) / 1000 - FPausedSeconds);
+      Inc(Looks);
+      if (Looks mod LOOKS_PER_REPORT = 0) and (FTotalSeconds > 0) then
+        Progress(5 + 85 * Min(1.0, Heard / FTotalSeconds));
+      if not Ended then
+        Sleep(LOOK_MS);
+    until Ended;
+    FSummary.AtOnce := Length(FPartWorkers);
+  finally
+    // an exception above: the threads must not outlive the audio
+    if not Ended then
+    begin
+      FPartsLock.Acquire;
+      try
+        if FPartError = '' then
+          FPartError := 'stopped';
+      finally
+        FPartsLock.Release;
+      end;
+      CancelParts;
+    end;
+    FPartsLock.Acquire;
+    try
+      Old := FPartWorkers;
+      FPartWorkers := nil;
+    finally
+      FPartsLock.Release;
+    end;
+    for I := 0 to High(Old) do
+    begin
+      Old[I].WaitFor;
+      Old[I].Free;
+    end;
+    FPartTexts := nil;
+    FPartAudio := nil;
+  end;
+  if FPartError <> '' then
+  begin
+    if Result > 0 then
+      Log(Format('Parts 1 - %d are kept (%s): building it again goes on from part %d', [Result,
+        ExtractFileName(FPartialFile), Result + 1]));
+    raise EWhisperError.Create(FPartError);
+  end;
+end;
+
 function TBuildThread.Transcribe(AAudio: TWhisperAudioSet): TWhisperTranscription;
 var
+  D: TWhisperDevice;
+  FreeBefore: UInt64;
   Lib: TWhisperLib;
   CP: TWhisperContextParams;
   Model: TWhisperModel;
@@ -940,6 +1331,10 @@ begin
     Log('The model header cannot be read for DTW: word times come from token time stamps');
   Log(Format('Loading %s ...', [ExtractFileName(FModelFile)]));
   DebugLog(Format('model %s, device "%s", GPU %s', [FModelFile, FDevice, BoolToStr(CP.use_gpu, True)]));
+  FSummary.AtOnce := 1;
+  FreeBefore := 0;
+  if (FAtOnce > 1) and BuilderFindDevice(FDevice, D) then
+    FreeBefore := D.MemoryFree;
   Model := TWhisperModel.Create(FModelFile, CP);
   DebugLog('model loaded');
   Params := TWhisperParams.Create;
@@ -991,6 +1386,17 @@ begin
           ExtractFileName(FPartialFile)]));
       end;
       Kept := Done;
+      if (FAtOnce > 1) and not FBenchmark and (Length(AAudio.Parts) - Done > 1) then
+      begin
+        if SameText(Params.Language, WHISPER_LANGUAGE_AUTO) then
+          Log('One part after another: the book does not say its language, the first part tells')
+        else
+        begin
+          Kept := TranscribeAtOnce(AAudio, Model, CP, FreeBefore, Params, Done, RunStarted, Result);
+          // none left for the loop
+          Done := Length(AAudio.Parts);
+        end;
+      end;
       for I := Done to High(AAudio.Parts) do
       begin
         PausePoint;

@@ -5,7 +5,7 @@
   The owner, 2026-12-31: "I'd just need builder as a headless linux" /
   "the point of a headless builder would be to create our epubs". The
   build is EpubBuilder's own (uBuildThread): the same settings, the same
-  books, the same score of a benchmark.
+  books.
 
   SEVERAL COPIES MAY WORK ON ONE QUEUE: each takes the next book that has
   no output yet and that no other copy holds. A book is held by a folder
@@ -68,6 +68,8 @@ type
     FDevice: string;
     { The folder the books go to ('' = where the queue says). }
     FOutFolder: string;
+    { Backing field of @link(PartsAtOnce). }
+    FPartsAtOnce: Integer;
     { Asked to stop. }
     FStop: Boolean;
     { The build that runs (nil = none). }
@@ -95,8 +97,11 @@ type
     { whisper.cpp's and ggml's own lines: into the --debug file, not onto
       the screen (without a listener whisper.cpp writes them there). }
     procedure WhisperLine(Sender: TObject; ALevel: TWhisperLogLevel; const AText: string);
+    { Ends the reading of the card's power (GpuPowerStart).
+      @returns(the device's name, with what it drew when it tells) }
+    function PowerText: string;
     { One build, from start to end, with its lines on the screen. }
-    function Run(const AJob: TConsoleJob; ABenchmark: Boolean; out ASummary: TBuildSummary): TConsoleResult;
+    function Run(const AJob: TConsoleJob; out ASummary: TBuildSummary): TConsoleResult;
   public
     { ADevice, AModel, AModels, AOutFolder: '' = the default (FDevice ...). }
     constructor Create(const AModels, AModel, ADevice, AOutFolder: string);
@@ -118,12 +123,10 @@ type
       another copy; then waits for those, and builds one whose copy ended.
       @returns(the exit code: 0 = none failed, 1 = some did, 2 = stopped) }
     function Build(const AJobs: TArray<TConsoleJob>): Integer;
-    { Runs benchmark AOption (1 .. 4 of BENCH_NAMES; 0 = all four): the
-      score is EpubBuilder's.
-      @returns(the exit code) }
-    function Benchmark(AOption: Integer): Integer;
     { Ends the build that runs; the parts transcribed are kept. }
     procedure Stop;
+    { Parts of a book transcribed at once (TBuildThread.PartsAtOnce). }
+    property PartsAtOnce: Integer read FPartsAtOnce write FPartsAtOnce;
   end;
 
 implementation
@@ -151,8 +154,6 @@ const
   LOG_SUFFIX = '.log';
   { Beside the queue file: pictures chosen as covers, when there is one. }
   COVERS_FOLDER = 'Covers';
-  { The benchmarks' books go here, and are deleted again. }
-  BENCH_BOOKS = 'Benchmarks';
 
 { ASeconds as h:mm:ss. }
 function Clock(ASeconds: Double): string;
@@ -180,6 +181,14 @@ begin
   Result := ((Length(APath) > 2) and (APath[2] = ':')) or StartsStr('\\', APath);
 end;
 
+{ A model as it is asked for: 'base' of ggml-base.bin. }
+function ModelName(const AFileName: string): string;
+begin
+  Result := ChangeFileExt(LastName(AFileName), '');
+  if StartsText('ggml-', Result) then
+    Delete(Result, 1, Length('ggml-'));
+end;
+
 { TConsoleBuilder }
 
 constructor TConsoleBuilder.Create(const AModels, AModel, ADevice, AOutFolder: string);
@@ -195,6 +204,7 @@ begin
   end;
   FModel := AModel;
   FDevice := ADevice;
+  FPartsAtOnce := 1;
   FOutFolder := AOutFolder;
   if FOutFolder <> '' then
     FOutFolder := ExpandFileName(FOutFolder);
@@ -510,8 +520,25 @@ begin
   end;
 end;
 
-function TConsoleBuilder.Run(const AJob: TConsoleJob; ABenchmark: Boolean;
-  out ASummary: TBuildSummary): TConsoleResult;
+function TConsoleBuilder.PowerText: string;
+var
+  Cards: TArray<TGpuPower>;
+  D: TWhisperDevice;
+  Card: Integer;
+begin
+  Cards := GpuPowerStop;
+  if not BuilderFindDevice(FDevice, D) then
+    Exit(FDevice);
+  Result := D.Name;
+  if D.DeviceType = wdtCPU then
+    Exit;
+  Card := GpuPowerFind(Cards, D.Description);
+  if Card >= 0 then
+    Result := Result + Format(' (%d W, highest %d, limit %d)', [Cards[Card].MedianW, Cards[Card].PeakW,
+      Cards[Card].LimitW]);
+end;
+
+function TConsoleBuilder.Run(const AJob: TConsoleJob; out ASummary: TBuildSummary): TConsoleResult;
 var
   Audio: TStringList;
   I: Integer;
@@ -528,7 +555,7 @@ begin
   end;
   try
     FBuild.CoverChoice := AJob.Cover;
-    FBuild.Benchmark := ABenchmark;
+    FBuild.PartsAtOnce := FPartsAtOnce;
     FPercent := 0;
     FAudio := 0;
     FBuild.OnLog :=
@@ -556,7 +583,7 @@ begin
     while not FBuild.Finished do
     begin
       CheckSynchronize(200);
-      if not ABenchmark and (SecondsBetween(Now, LastBeat) >= CLAIM_BEAT_SECONDS) then
+      if SecondsBetween(Now, LastBeat) >= CLAIM_BEAT_SECONDS then
       begin
         LastBeat := Now;
         ClaimBeat(AJob.Output);
@@ -596,6 +623,7 @@ var
   // the books another copy held at the last look
   Waiting: TArray<Boolean>;
   Again: Boolean;
+  Power: string;
 begin
   Built := 0;
   Failed := 0;
@@ -658,7 +686,9 @@ begin
             FormatDateTime('yyyy-mm-dd hh:nn', Now)]));
           Say('  ' + MachineText);
           Started := Now;
-          Outcome := Run(AJobs[I], False, Summary);
+          GpuPowerStart;
+          Outcome := Run(AJobs[I], Summary);
+          Power := PowerText;
           Took := MilliSecondsBetween(Now, Started) / 1000;
           case Outcome of
             crBuilt:
@@ -669,9 +699,10 @@ begin
                   Say(Format('BUILT  %s in %s from its saved transcript - %.1f %% matched, %s', [AJobs[I].Title,
                     Clock(Took), Summary.Matched, Summary.Verdict]))
                 else
-                  Say(Format('BUILT  %s in %s - %s of audio transcribed in %s (%.1fx real time), %.1f %% matched, %s',
-                    [AJobs[I].Title, Clock(Took), Clock(Summary.AudioSeconds), Clock(Summary.TranscribeSeconds),
-                    Summary.AudioSeconds / Summary.TranscribeSeconds, Summary.Matched, Summary.Verdict]));
+                  Say(Format('BUILT  %s in %s - %s of audio transcribed in %s (%.1fx real time) with %s on %s, ' +
+                    '%d part(s) at once, %.1f %% matched, %s', [AJobs[I].Title, Clock(Took),
+                    Clock(Summary.AudioSeconds), Clock(Summary.TranscribeSeconds),
+                    Summary.AudioSeconds / Summary.TranscribeSeconds, ModelName(AJobs[I].Model), Power, Summary.AtOnce, Summary.Matched, Summary.Verdict]));
               end;
             crFailed:
               begin
@@ -724,97 +755,6 @@ begin
     Result := 1
   else
     Result := 0;
-end;
-
-function TConsoleBuilder.Benchmark(AOption: Integer): Integer;
-var
-  I, First, Last, Card: Integer;
-  Job: TConsoleJob;
-  Summary: TBuildSummary;
-  Outcome: TConsoleResult;
-  Cards: TArray<TGpuPower>;
-  Lines: TStringList;
-  D: TWhisperDevice;
-  Line, Folder, Model: string;
-begin
-  Result := 0;
-  First := AOption;
-  Last := AOption;
-  if AOption = 0 then
-  begin
-    First := 1;
-    Last := 4;
-  end;
-  Folder := FOutFolder;
-  if Folder = '' then
-    Folder := GetCurrentDir;
-  // a folder of this copy's own: two at once must not write one book
-  Folder := TPath.Combine(TPath.Combine(Folder, BENCH_BOOKS), TPath.GetGUIDFileName(False));
-  ForceDirectories(Folder);
-  Lines := TStringList.Create;
-  try
-    for I := First to Last do
-    begin
-      if FStop then
-        Break;
-      Model := IfThen(BENCH_DETAILED[I], BENCH_DETAILED_MODEL, BENCH_QUICK_MODEL);
-      Job := Default(TConsoleJob);
-      Job.Title := REFERENCE_TEXTS[BENCH_REFS[I]].Title;
-      Job.Book := FindReferenceFile(REFERENCE_TEXTS[BENCH_REFS[I]].Book);
-      Job.Audio := [FindReferenceFile(REFERENCE_TEXTS[BENCH_REFS[I]].Audio)];
-      Job.Model := ModelFile(Model);
-      Job.Output := TPath.Combine(Folder, Format('%s (%s).epub', [Job.Title, BENCH_NAMES[I]]));
-      Job.Chapters := True;
-      Job.Language := 'en';
-      if (Job.Book = '') or (Job.Audio[0] = '') then
-        Job.Missing := Format('its files are not in %s beside the program', [REFERENCE_FOLDER])
-      else
-        CheckJob(Job, Model);
-      if Job.Missing <> '' then
-      begin
-        Result := 1;
-        Lines.Add(Format('%-26s not run: %s', [BENCH_NAMES[I], Job.Missing]));
-        Continue;
-      end;
-      Say('');
-      Say(Format('=== Benchmark: %s (%s) ===', [BENCH_NAMES[I], FormatDateTime('yyyy-mm-dd hh:nn', Now)]));
-      GpuPowerStart;
-      Outcome := Run(Job, True, Summary);
-      Cards := GpuPowerStop;
-      if (Outcome <> crBuilt) or (Summary.BenchSeconds <= 0) then
-      begin
-        Result := 1;
-        Lines.Add(Format('%-26s no score: %s', [BENCH_NAMES[I], IfThen(FStop, 'stopped', Summary.Error)]));
-        Continue;
-      end;
-      Line := Format('%-26s %s  %.1fx real time, %.1f %% of the words', [BENCH_NAMES[I],
-        BenchScore(Summary.BenchSeconds), Summary.BenchAudioSeconds / Summary.BenchSeconds,
-        Summary.BenchMatched * 100 / Max(1, Summary.BenchWords)]);
-      if BuilderFindDevice(FDevice, D) and (D.DeviceType <> wdtCPU) then
-      begin
-        Card := GpuPowerFind(Cards, D.Description);
-        if Card >= 0 then
-          Line := Line + Format(', %d W (highest %d, limit %d)', [Cards[Card].MedianW, Cards[Card].PeakW,
-            Cards[Card].LimitW]);
-      end;
-      Lines.Add(Line);
-      Say('Score - ' + Line);
-    end;
-    Say('');
-    Say('Benchmarks on ' + BuilderDeviceText(FDevice) + ':');
-    for I := 0 to Lines.Count - 1 do
-      Say('  ' + Lines[I]);
-  finally
-    Lines.Free;
-    try
-      TDirectory.Delete(Folder, True);
-    except
-      on E: Exception do
-        Say('The benchmarks'' books are still in ' + Folder + ' (' + E.Message + ')');
-    end;
-  end;
-  if FStop then
-    Result := 2;
 end;
 
 end.

@@ -2253,4 +2253,48 @@ notes/Building-distributions.md, demos/common/uVersion.pas, CLAUDE.md.
 - SEEN HERE: run on Linux on a stand-in repository (parts.txt with Windows line ends, a missing
   library, no CUDA, no media); unpacked, the program's --check ran from it. NOT RUN ON WINDOWS.
 
-Last number used: 868
+## Zip 869 (on top of zip 868): BuilderConsole's benchmark takes a model, no number
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/BuilderConsole/BuilderConsole.dpr, src/uConsoleBuild.pas,
+README.md, demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER 2026-12-31 10:32: "Pride & Predjudice is a Text Long... the numbers are pointless, should
+  only specify model to use". --benchmark MODEL (base, large-v3-turbo, any ggml-*.bin of the models'
+  folder), always the long text; one line "Score - MODEL on DEVICE: ...". A model that is not there: those
+  that are, listed.
+- 867 BUILT AND RAN on his IdeaPad (Ubuntu 26.04, 10:14 - 10:26): both backends, the scores, the power.
+  Short text, base: Vulkan1 57.5 s, CUDA0 83.2 s, 30 W of 85 on both; 98.4 / 98.2 % of the words. Vulkan0
+  there is the Intel graphics. 4 GB hold ONE copy with turbo (1.6 of 3.6 GB free once loaded).
+- SEEN HERE: FPC; no such model, no text, a run without words (no score, exit 1). The score line itself
+  NOT RUN (no model that hears here). NOT COMPILED BY DELPHI.
+
+## Zip 870 (on top of zip 868 or 869): BuilderConsole has no benchmark
+
+NO PACKAGE REBUILD. No .dproj. Files: demos/BuilderConsole/ (.dpr, src/uConsoleBuild.pas, README.md),
+tools/builder_pack.py, tools/redist.sh, README.md, demos/common/uVersion.pas, CLAUDE.md. GitHub had 868.
+- THE OWNER 2026-12-31 10:33: "should be able to try other models on big GPU e.g. medium.en"; 10:42: "This
+  is benchmarking A Christmas Carol..."; 10:47: "Get rid of benchmark". EpubBuilder's own stay.
+- A test is a book of the queue: --model NAME (any of the folder), --out DIR for each. The BUILT line has
+  the model, the device and the card's power now (median, highest, limit), as the benchmark had.
+- builder_pack.py packs no media/ and prints the line for turbo only.
+- SEEN HERE: FPC; medium.en and large-v2 test models, their alignment heads found (large-v3 NOT); a build that transcribed to
+  its end, its BUILT line. The power NOT SEEN here (no card). NOT COMPILED BY DELPHI.
+
+## Zip 871 (on top of zip 868, 869 or 870): several parts of one book at once
+
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubBuilder (uBuildThread). Files: 870's, and
+demos/EpubBuilder/src/uBuildThread.pas.
+- THE OWNER 2026-12-31 12:31, on a rented L40S: "at least ATM we'll only ever want to build one after
+  another". SEVERAL COPIES ARE NOT HOW HE BUILDS: speed is one book's. "next" at 12:56.
+- MEASURED BY HIM (869, L40S, large-v3-turbo): Alice, 2:58:53 of audio, alone: CUDA 88.0x, Vulkan 64.9x, 99.0 %
+  of the words both. Four copies 131x, with NVIDIA's MPS 164x, six 180 - 207x (328 of 350 W, 8 vCPUs busy).
+- TBuildThread.PartsAtOnce (1: as before, the old loop untouched); BuilderConsole --parts N. EpubBuilder does
+  not set it yet. TranscribeAtOnce: a TPartWorker thread per part, each its own TWhisperModel (TWhisper runs
+  one at a time per model); loaded while the first works, while free memory >= 1.5 x what the first took.
+  Parts joined in order as they come; the partial file holds the parts up to the first gap, as before.
+- SEEN HERE: FPC, on the processor, with a model of random weights (it hears the same nonsense each time):
+  1, 3 and 6 at once wrote the same overlays, byte for byte. Stopped, gone on, a part that fails, a book
+  without a language, a file cut short.
+- NOT COMPILED BY DELPHI. NOT RUN ON A GRAPHICS CARD: the gain, the memory check, ggml's backends with several
+  models in one program. TO SEE: Alice with --parts 1, 3, 6 on his laptop, both devices.
+
+Last number used: 871

@@ -222,7 +222,7 @@ would draw the same blocks.
 8. `demos/PublicRead` - for every book of a reading list: its LibriVox
    recordings, their downloads, the Project Gutenberg texts and the Open
    Library record (a console program; its README has the usage).
-9. `demos/BuilderConsole` - EpubBuilder's builds and benchmarks on the
+9. `demos/BuilderConsole` - EpubBuilder's builds on the
    command line (its README has the usage).
 
 The demos use the runtime packages' DCUs from Delphi's Dcp folder, as any

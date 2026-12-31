@@ -34,32 +34,32 @@ begin
   Writeln;
   Writeln('  BuilderConsole --queue FILE [--list]');
   Writeln('  BuilderConsole --book FILE --audio FILE [--audio FILE ...] --output FILE [--language CODE]');
-  Writeln('  BuilderConsole --benchmark 1|2|3|4|all');
   Writeln('  BuilderConsole --check');
   Writeln;
   Writeln('  --queue FILE     builds every book of a queue saved by EpubBuilder or made by PublicRead that');
   Writeln('                   is not built yet; run it again to go on, run it twice at once to share the work');
   Writeln('  --list           says what is built, to build and missing, and builds nothing');
-  Writeln('  --benchmark N    EpubBuilder''s benchmarks: 1 short + fast, 2 short + detailed, 3 long + fast,');
-  Writeln('                   4 long + detailed');
   Writeln('  --check          the libraries and the devices of this machine');
   Writeln;
   Writeln('  --device NAME    CUDA0, Vulkan0 ... (without it: whisper.cpp''s own choice)');
   Writeln('  --models DIR     the folder of the models (without it: "models" beside the program, or its folder)');
-  Writeln('  --model NAME     one model for every book (without it: the queue''s, else large-v3-turbo)');
+  Writeln('  --model NAME     any model of that folder for every book: medium.en, large-v3 ... (without it: the');
+  Writeln('                   queue''s, else large-v3-turbo)');
+  Writeln('  --parts N        N parts of the book at once (without it: one after another); each needs the model''s');
+  Writeln('                   memory again, no more are loaded than fit');
   Writeln('  --out DIR        the folder the books go to (without it: where the queue says)');
   Writeln('  --debug FILE     every line of whisper.cpp and of the build, for a fault');
 end;
 
 var
   { The options as they were given. }
-  Queue, Book, OutFile, Language, Device, Models, Model, OutDir, Debug, Bench, Arg: string;
+  Queue, Book, OutFile, Language, Device, Models, Model, OutDir, Debug, Arg: string;
   { The audio files, in order. }
   Audio: TArray<string>;
   { --list; --check. }
   ListOnly, CheckOnly: Boolean;
-  { The argument looked at. }
-  I: Integer;
+  { The argument looked at; --parts. }
+  I, Parts: Integer;
   { The builder. }
   Builder: TConsoleBuilder;
   { The books. }
@@ -87,6 +87,7 @@ begin
   try
     try
       I := 1;
+      Parts := 1;
       while I <= ParamCount do
       begin
         Arg := ParamStr(I);
@@ -100,14 +101,18 @@ begin
           OutFile := NextValue
         else if Arg = '--language' then
           Language := NextValue
-        else if Arg = '--benchmark' then
-          Bench := NextValue
         else if Arg = '--device' then
           Device := NextValue
         else if Arg = '--models' then
           Models := NextValue
         else if Arg = '--model' then
           Model := NextValue
+        else if Arg = '--parts' then
+        begin
+          Parts := StrToIntDef(NextValue, 0);
+          if (Parts < 1) or (Parts > 32) then
+            raise Exception.Create('--parts takes a number from 1 to 32');
+        end
         else if Arg = '--out' then
           OutDir := NextValue
         else if Arg = '--debug' then
@@ -122,12 +127,10 @@ begin
           raise Exception.Create('what is ' + Arg + '? (nothing after the program''s name shows the usage)');
         Inc(I);
       end;
-      if (Bench <> '') and (Bench <> 'all') and (Bench <> '1') and (Bench <> '2') and (Bench <> '3') and
-        (Bench <> '4') then
-        raise Exception.Create('--benchmark takes 1, 2, 3, 4 or all');
       if Debug <> '' then
         DebugLogOpen(ExpandFileName(Debug));
       Builder := TConsoleBuilder.Create(Models, Model, Device, OutDir);
+      Builder.PartsAtOnce := Parts;
       QuitSignalInstall(
         procedure(ASignal: Integer)
         begin
@@ -145,10 +148,6 @@ begin
         Exit;
       if CheckOnly then
         ExitCode := 0
-      else if Bench = 'all' then
-        ExitCode := Builder.Benchmark(0)
-      else if Bench <> '' then
-        ExitCode := Builder.Benchmark(StrToInt(Bench))
       else if Queue <> '' then
         ExitCode := Builder.Build(Builder.LoadQueue(Queue))
       else if Book <> '' then
@@ -157,7 +156,7 @@ begin
         ExitCode := Builder.Build(Jobs);
       end
       else
-        raise Exception.Create('nothing to do: --queue, --book, --benchmark or --check');
+        raise Exception.Create('nothing to do: --queue, --book or --check');
     except
       on E: Exception do
       begin
