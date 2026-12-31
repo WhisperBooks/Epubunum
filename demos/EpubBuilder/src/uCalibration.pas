@@ -35,7 +35,9 @@ uses
   FFmpeg.API,
   Whisper.Types, Whisper.API, Whisper.Audio, Whisper.Core, Whisper.Words, Whisper.AudioSet,
   // TWhisperStringArray (ReferenceWords)
-  Whisper.Align;
+  Whisper.Align,
+  // the reference texts, the devices: shared with the console builder (zip 867)
+  uBuildBase;
 
 const
   { The settings' section of the calibration as a whole. }
@@ -57,68 +59,15 @@ const
   CALIBRATION_METHOD = 2;
   { The stretch of a calibration of method 1 (no Seconds key), s. }
   CALIBRATION_OLD_SECONDS = 30;
-  { The folder of the reference texts' files (REFERENCE_TEXTS), looked for
-    beside the program and in the folders above it. }
-  REFERENCE_FOLDER = 'media';
-  { Folders above the program's searched for REFERENCE_FOLDER (the
-    repository's root from demos/EpubBuilder/<platform>/<config>). }
-  REFERENCE_LEVELS = 5;
   { Seconds of the recording that each run of the diagnostics transcribes
     (TCalibrationThread.Diagnostics), from DIAGNOSTIC_EDGE_SECONDS in:
     about twenty 30 s windows - enough to tell a cost from chance, short
     enough for four runs on a slow machine. }
   DIAGNOSTIC_SECONDS = 600;
-  { Seconds at a recording's start and at its end that the diagnostics
-    leave out, as a calibration does (WhisperFindSpeech's edge): Whisper
-    leaves a spoken introduction or closing notice untranscribed (a
-    LibriVox recording's, about 26 s), so only chapter material is timed
-    and scored. }
-  DIAGNOSTIC_EDGE_SECONDS = 30;
   { Seconds of the stretch the calibration times (FindReferenceStretch,
     TWhisperBenchmark.MaxSeconds): about four Whisper windows, continuous -
     a book's way (step 2, 2026-11-22; zip 205's plan). }
   CALIBRATION_STRETCH_SECONDS = 120;
-
-type
-  { A reference text: a public-domain recording and the EPUB of the text
-    it reads, both in REFERENCE_FOLDER. The program times Whisper on the
-    recording and scores what it heard against the book. Only chapter
-    material counts: every section of a LibriVox recording opens and
-    closes with a spoken notice, so the 30 s at both ends of a section are
-    never timed or scored. }
-  TReferenceText = record
-    { The title, for the logs and the menus. }
-    Title: string;
-    { The recording's file name. }
-    Audio: string;
-    { The book's file name (an EPUB of the text the recording reads). }
-    Book: string;
-    { Where both come from, for the logs. }
-    Source: string;
-  end;
-
-const
-  { The reference texts. Their files may change: the program names them
-    only here. }
-  REFERENCE_TEXTS: array[0..1] of TReferenceText = (
-    (Title: 'A Scandal in Bohemia'; Audio: 'ScandalBohemia_librivox.m4b'; Book: 'A_Scandal_in_Bohemia.epub';
-     Source: 'Arthur Conan Doyle; LibriVox, read by Phil Chenevert; text: Project Gutenberg 1661, its first story'),
-    (Title: 'A Christmas Carol'; Audio: 'AChristmasCarol_librivox.m4b'; Book: 'A_Christmas_Carol.epub';
-     Source: 'Charles Dickens; LibriVox, read by Kyle M.; text: Project Gutenberg 46'));
-  { The reference text the calibration and the diagnostics use (a short
-    one). The benchmark offers every one of REFERENCE_TEXTS. }
-  CALIBRATION_REFERENCE = 0;
-  { The reference text of Benchmark Lite (short). }
-  BENCHMARK_LITE_REFERENCE = 0;
-  { The reference text of Benchmark Full (long). }
-  BENCHMARK_FULL_REFERENCE = 1;
-  { Seconds at both ends of every part (a LibriVox section) that a
-    benchmark neither times nor scores. }
-  BENCH_EDGE_SECONDS = DIAGNOSTIC_EDGE_SECONDS;
-  { The benchmark's Quick model (owner 2026-11-21: base, the fast one). }
-  BENCH_QUICK_MODEL = 'ggml-base.bin';
-  { The benchmark's Detailed model (turbo, the accurate one). }
-  BENCH_DETAILED_MODEL = 'ggml-large-v3-turbo.bin';
 
 type
   { A calibration pair started (ASpeed < 0) or ended (ASpeed: x real
@@ -285,24 +234,6 @@ type
     property AudioFile: string read FAudioFile;
   end;
 
-{ FFmpeg: from PATH / the program's folder, else from whisper.cpp's
-  library folder (TWhisper's redistributable_bin).
-  @returns(the library; the caller frees it)
-  @raises(EFFmpegError when neither place has it) }
-function OpenBuilderFFmpeg: TFFmpegLibrary;
-
-{ The device a build with device name AName uses: the named one, or for
-  '' whisper.cpp's own choice (the first GPU in ggml's list, the CPU when
-  there is none).
-  @returns(False when whisper.cpp is not loaded or there is no such device) }
-function BuilderFindDevice(const AName: string; out ADevice: TWhisperDevice): Boolean;
-
-{ The device of AName in words, for the logs: 'Vulkan0 - NVIDIA ...
-  (GPU, Vulkan, 22.0 of 24.0 GB free)', with '' said as 'the default
-  device = CUDA0 - ... (whisper.cpp takes the first GPU in its list)'.
-  @returns(the text) }
-function BuilderDeviceText(const AName: string): string;
-
 { The device list as the calibration remembers it: names and
   descriptions (not the free memory, which changes).
   @returns(the key) }
@@ -417,12 +348,6 @@ procedure CalibrationClearCrashes(const AIniFile: string);
   recorded as failed and as a crash, the marker deleted.
   @returns(a line for the log; '' when there was no marker) }
 function CalibrationCheckMarker(const AMarkerFile, AIniFile: string): string;
-
-{ A file of the reference texts: (macOS) the bundle's
-  Contents/Resources/REFERENCE_FOLDER/AName, else REFERENCE_FOLDER/AName
-  beside the program or in a folder up to REFERENCE_LEVELS above it.
-  @returns('' when there is none) }
-function FindReferenceFile(const AName: string): string;
 
 { The recording of reference text AIndex (REFERENCE_TEXTS).
   @returns('' when it is not there) }
@@ -736,75 +661,6 @@ function OneLine(const AText: string): string;
 begin
   Result := StringReplace(StringReplace(Trim(AText), #13#10, ' / ', [rfReplaceAll]), #10, ' / ', [rfReplaceAll]);
   Result := StringReplace(Result, #13, ' / ', [rfReplaceAll]);
-end;
-
-function OpenBuilderFFmpeg: TFFmpegLibrary;
-var
-  First: string;
-begin
-  DebugLog('FFmpeg: loading (the program''s folder / the system)');
-  try
-    Result := TFFmpegLibrary.Create('');
-  except
-    on E: EFFmpegError do
-    begin
-      First := E.Message;
-      DebugLog('FFmpeg: ' + First + ' - trying the whisper.cpp folder');
-      if not TWhisperLib.IsLoaded then
-        raise;
-      try
-        Result := TFFmpegLibrary.Create(TWhisperLib.Instance.LibraryFolder);
-      except
-        on E2: EFFmpegError do
-          raise EFFmpegError.Create(First + sLineBreak + E2.Message);
-      end;
-    end;
-  end;
-end;
-
-function BuilderFindDevice(const AName: string; out ADevice: TWhisperDevice): Boolean;
-var
-  Lib: TWhisperLib;
-  CP: TWhisperContextParams;
-  Devs: TWhisperDeviceArray;
-  I: Integer;
-begin
-  Result := False;
-  ADevice := Default(TWhisperDevice);
-  if not TWhisperLib.IsLoaded then
-    Exit;
-  Lib := TWhisperLib.Instance;
-  if AName <> '' then
-    Exit(Lib.FindDevice(AName, ADevice));
-  // whisper.cpp's choice: with use_gpu, the GPU / IGPU at gpu_device (0:
-  // the first in ggml's registry - CUDA before HIP before Vulkan)
-  CP := Lib.DefaultContextParams;
-  Devs := Lib.SelectableDevices;
-  if CP.use_gpu then
-    for I := 0 to High(Devs) do
-      if Devs[I].GpuIndex = CP.gpu_device then
-      begin
-        ADevice := Devs[I];
-        Exit(True);
-      end;
-  for I := 0 to High(Devs) do
-    if Devs[I].DeviceType = wdtCPU then
-    begin
-      ADevice := Devs[I];
-      Exit(True);
-    end;
-end;
-
-function BuilderDeviceText(const AName: string): string;
-var
-  D: TWhisperDevice;
-begin
-  if not BuilderFindDevice(AName, D) then
-    Result := IfThen(AName = '', 'the default device', AName) + ' (not in whisper.cpp''s device list)'
-  else if AName = '' then
-    Result := 'the default device = ' + WhisperDeviceText(D) + ' (whisper.cpp takes the first GPU in its list)'
-  else
-    Result := WhisperDeviceText(D);
 end;
 
 function CalibrationDevicesKey(const ADevices: TWhisperDeviceArray): string;
@@ -1141,31 +997,6 @@ begin
   Result := Format('EpubBuilder ended during the last calibration, while %s was timed on %s (a GPU runtime ' +
     'that gave up - not enough memory for the model?). That pair is recorded as failed and the calibration ' +
     'offered now leaves it out; Settings > Calibrate tries it again.', [Model, Device]);
-end;
-
-function FindReferenceFile(const AName: string): string;
-var
-  Dir: string;
-  I: Integer;
-begin
-  Dir := ExcludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
-  {$IFDEF MACOS}
-  // the bundle's Contents/Resources/media (Dir is Contents/MacOS), where
-  // Deploy and tools/redist.sh deploy put them
-  Result := TPath.Combine(TPath.Combine(TPath.Combine(ExtractFileDir(Dir), 'Resources'), REFERENCE_FOLDER), AName);
-  if FileExists(Result) then
-    Exit;
-  {$ENDIF}
-  for I := 0 to REFERENCE_LEVELS do
-  begin
-    Result := TPath.Combine(TPath.Combine(Dir, REFERENCE_FOLDER), AName);
-    if FileExists(Result) then
-      Exit;
-    if ExtractFileDir(Dir) = Dir then
-      Break;
-    Dir := ExtractFileDir(Dir);
-  end;
-  Result := '';
 end;
 
 function ReferenceAudio(AIndex: Integer): string;

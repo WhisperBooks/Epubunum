@@ -42,6 +42,8 @@ overlays the same way and would draw the layout model with its own view.
 - `demos/PublicRead` - a console program: which books of a reading list
   LibriVox has recorded, their Project Gutenberg texts and Open Library
   records (needs none of the packages).
+- `demos/BuilderConsole` - EpubBuilder without a window: a queue file's
+  books built on a machine without a screen (a rented Linux one).
 
 ## The book (`TEpubBook`)
 
@@ -220,10 +222,12 @@ would draw the same blocks.
 8. `demos/PublicRead` - for every book of a reading list: its LibriVox
    recordings, their downloads, the Project Gutenberg texts and the Open
    Library record (a console program; its README has the usage).
+9. `demos/BuilderConsole` - EpubBuilder's builds and benchmarks on the
+   command line (its README has the usage).
 
 The demos use the runtime packages' DCUs from Delphi's Dcp folder, as any
 user project would, so build the packages first. Install `dclEpubUnumFMX`.
-EpubBuilder also uses TWhisper's runtime package `WhisperAPI` (which needs
+EpubBuilder and BuilderConsole also use TWhisper's runtime package `WhisperAPI` (which needs
 TFFMpegAPI's `FFmpegAPI`): build TWhisper's packages before it.
 BookManager needs none of these (only Indy, which comes with Delphi).
 PublicRead needs none either (Delphi's own HTTPS and JSON).

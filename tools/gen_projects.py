@@ -106,12 +106,28 @@ PROJECTS = [
          platforms=APP_PLATFORMS, default="Win64",
          units=[("uVersion", "..\\common\\uVersion.pas"), ("uPublicRead", "src\\uPublicRead.pas")],
          forms=[], search="src", depends=[]),
+    # EpubBuilder without a window (owner, 2026-12-31: "I'd just need builder
+    # as a headless linux"): a queue file's books, on a rented machine. The
+    # build is EpubBuilder's own units; the same packages.
+    dict(name="BuilderConsole", dir="demos\\BuilderConsole", kind="console", framework="None",
+         platforms=APP_PLATFORMS, default="Win64",
+         units=[("uDebugLog", "..\\common\\uDebugLog.pas"),
+                ("uVersion", "..\\common\\uVersion.pas"),
+                ("uMachine", "..\\common\\uMachine.pas"),
+                ("uEpubUnum", "..\\common\\uEpubUnum.pas"),
+                ("uGpuPower", "..\\common\\uGpuPower.pas"),
+                ("uQuitSignal", "..\\common\\uQuitSignal.pas"),
+                ("uCovers", "..\\EpubBuilder\\src\\uCovers.pas"),
+                ("uBuildBase", "..\\EpubBuilder\\src\\uBuildBase.pas"),
+                ("uBuildThread", "..\\EpubBuilder\\src\\uBuildThread.pas"),
+                ("uConsoleBuild", "src\\uConsoleBuild.pas")],
+         forms=[], search="src", depends=["EpubUnum"], prebuild=True),
 ]
 
 # OWNER'S GROUP ORDER (tiers, as TWhisper's 1cac2e7): plain runtime packages,
 # FMX runtime packages, design packages, applications.
 GROUP_ORDER = ["EpubUnum", "EpubUnumFMX", "dclEpubUnumFMX", "EpubConsole", "EpubReader", "EpubBuilder",
-               "BookManager", "PublicRead"]
+               "BookManager", "PublicRead", "BuilderConsole"]
 
 # What the IDE's Project > Enable Skia adds to a .dproj (TSteamAPI's
 # gen_projects.py, as the IDE wrote it into VirtualGamepad.dproj): the SKIA

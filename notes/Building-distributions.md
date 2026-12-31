@@ -476,6 +476,17 @@ cd <repos>/Epubunum
 sh tools/redist.sh deploy Linux64 <program-folder>
 ```
 
+BuilderConsole (no window, zip 867) needs no PAServer: Build it for Linux64,
+then on Windows
+
+```
+cd <repos>\Epubunum
+python tools\builder_pack.py
+```
+
+packs it with its libraries into one file for the Linux machine
+(`demos/BuilderConsole/README.md`).
+
 ### macOS (OSXARM64 / OSX64)
 
 1. Start PAServer on the Mac; in Delphi select **macOS ARM 64-bit** (the

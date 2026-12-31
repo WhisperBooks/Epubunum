@@ -2215,4 +2215,42 @@ notes/ui-design-3.md, CLAUDE.md.
 - TPadMenu.Show: with NextHeightShare a text's room takes what the box has left.
 - NOT COMPILED BY DELPHI. TO SEE: the four pages of the same synopsis.
 
-Last number used: 866
+## Zip 867 (on top of zip 866): BuilderConsole, EpubBuilder without a window
+
+NO PACKAGE REBUILD. .dproj: EpubBuilder (two units added), BuilderConsole (new); EpubUnum.groupproj.
+STEAM REBUILD: EpubBuilder. Files: demos/BuilderConsole/ (new), demos/EpubBuilder/ (.dpr, .dproj,
+uBuilder, uCalibration; new uBuildThread, uBuildBase), demos/common/uVersion.pas, tools/redist.sh,
+tools/gen_projects.py, README.md, CLAUDE.md.
+- THE OWNER 2026-12-31 09:16: "I'd just need builder as a headless linux"; 09:18: "The WhisperConsole
+  benchmark is flawed"; "the point of a headless builder would be to create our epubs". An hour or
+  two on a rented card.
+- THE SPLIT: the build (TBuildThread and its helpers) from uBuilder into uBuildThread, the reference
+  texts, devices, FFmpeg and queue names into uBuildBase, moved as they were: compared line by line,
+  only headers and uses clauses differ. NO WINDOW CODE IN THOSE TWO.
+- uConsoleBuild: several copies share a queue by a folder <output>.building (CreateDir is the lock; a
+  beat each 15 s, stale after 180 s, renamed aside by the one that takes it). At the queue's end a copy
+  waits for books others hold; one given back without a book is counted as failed, not tried again.
+- setsid, NOT nohup: uQuitSignal installs its own SIGHUP handler over nohup's.
+- No guard of the backends (a mark left by a crash), as EpubBuilder has: copies start together.
+- SEEN HERE: BuilderConsole whole with FPC trunk, RUN on Linux on the processor with whisper.cpp 1.9.6,
+  FFmpeg 8 and a test model: a queue, four copies at once, a killed one, a stopped one (exit 2), going
+  on from the part, books with their overlays. The test model hears nothing: the books' words came
+  from saved transcripts.
+- NOT COMPILED BY DELPHI, neither program; no graphics card here; the signal itself (Stop was
+  called instead), the benchmarks and their power line NOT RUN. TO SEE: EpubBuilder builds and builds a book as before.
+
+## Zip 868 (on top of zip 867): BuilderConsole packed for Linux on Windows
+
+NO PACKAGE REBUILD. No .dproj. Files: tools/builder_pack.py (new), demos/BuilderConsole/README.md,
+notes/Building-distributions.md, demos/common/uVersion.pas, CLAUDE.md.
+- THE OWNER 2026-12-31 09:50, of 867's "tools/redist.sh deploy Linux64 ...": "That's not going to work
+  on a Windows build box". A DELIVERY'S COMMANDS ARE FOR HIS WINDOWS PC unless they say otherwise;
+  redist.sh is for Linux and the Mac.
+- builder_pack.py: one .tar.gz of the Linux64 program, redistributable_bin/Linux64 without ROCm (the
+  parts as steam_stage.py reads them), the licences, media/. It sets the executable bits Windows has
+  not, makes sftp's copies links again, and prints the lines for the other machine.
+- THE CUDA PART NEEDS NVIDIA'S DRIVER 580 (redist's read-me).
+- SEEN HERE: run on Linux on a stand-in repository (parts.txt with Windows line ends, a missing
+  library, no CUDA, no media); unpacked, the program's --check ran from it. NOT RUN ON WINDOWS.
+
+Last number used: 868

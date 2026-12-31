@@ -24,6 +24,9 @@
         <Projects Include="demos\PublicRead\PublicRead.dproj">
             <Dependencies/>
         </Projects>
+        <Projects Include="demos\BuilderConsole\BuilderConsole.dproj">
+            <Dependencies/>
+        </Projects>
     </ItemGroup>
     <ProjectExtensions>
         <Borland.Personality>Default.Personality.12</Borland.Personality>
@@ -95,14 +98,23 @@
     <Target Name="PublicRead:Make">
         <MSBuild Projects="demos\PublicRead\PublicRead.dproj" Targets="Make"/>
     </Target>
+    <Target Name="BuilderConsole">
+        <MSBuild Projects="demos\BuilderConsole\BuilderConsole.dproj"/>
+    </Target>
+    <Target Name="BuilderConsole:Clean">
+        <MSBuild Projects="demos\BuilderConsole\BuilderConsole.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="BuilderConsole:Make">
+        <MSBuild Projects="demos\BuilderConsole\BuilderConsole.dproj" Targets="Make"/>
+    </Target>
     <Target Name="Build">
-        <CallTarget Targets="EpubUnum;EpubUnumFMX;dclEpubUnumFMX;EpubConsole;EpubReader;EpubBuilder;PublicRead"/>
+        <CallTarget Targets="EpubUnum;EpubUnumFMX;dclEpubUnumFMX;EpubConsole;EpubReader;EpubBuilder;PublicRead;BuilderConsole"/>
     </Target>
     <Target Name="Clean">
-        <CallTarget Targets="EpubUnum:Clean;EpubUnumFMX:Clean;dclEpubUnumFMX:Clean;EpubConsole:Clean;EpubReader:Clean;EpubBuilder:Clean;PublicRead:Clean"/>
+        <CallTarget Targets="EpubUnum:Clean;EpubUnumFMX:Clean;dclEpubUnumFMX:Clean;EpubConsole:Clean;EpubReader:Clean;EpubBuilder:Clean;PublicRead:Clean;BuilderConsole:Clean"/>
     </Target>
     <Target Name="Make">
-        <CallTarget Targets="EpubUnum:Make;EpubUnumFMX:Make;dclEpubUnumFMX:Make;EpubConsole:Make;EpubReader:Make;EpubBuilder:Make;PublicRead:Make"/>
+        <CallTarget Targets="EpubUnum:Make;EpubUnumFMX:Make;dclEpubUnumFMX:Make;EpubConsole:Make;EpubReader:Make;EpubBuilder:Make;PublicRead:Make;BuilderConsole:Make"/>
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
 </Project>

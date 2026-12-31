@@ -61,6 +61,9 @@ uses
   uPadMenu in '..\EpubReader\src\uPadMenu.pas',
   uReaderInput in '..\EpubReader\src\uReaderInput.pas',
   uMachine in '..\common\uMachine.pas',
+  // a build, and what goes with it: BuilderConsole's too
+  uBuildBase in 'src\uBuildBase.pas',
+  uBuildThread in 'src\uBuildThread.pas',
   uCalibration in 'src\uCalibration.pas',
   uHistory in 'src\uHistory.pas',
   uModels in 'src\uModels.pas',

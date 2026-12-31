@@ -326,6 +326,8 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="..\EpubReader\src\uPadMenu.pas"/>
         <DCCReference Include="..\EpubReader\src\uReaderInput.pas"/>
         <DCCReference Include="..\common\uMachine.pas"/>
+        <DCCReference Include="src\uBuildBase.pas"/>
+        <DCCReference Include="src\uBuildThread.pas"/>
         <DCCReference Include="src\uCalibration.pas"/>
         <DCCReference Include="src\uHistory.pas"/>
         <DCCReference Include="src\uModels.pas"/>
