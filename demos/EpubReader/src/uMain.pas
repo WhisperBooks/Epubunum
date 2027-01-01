@@ -8362,6 +8362,8 @@ begin
   // an audiobook's files the same way (zip 816)
   AudioOpener := OpenAudioFile;
   AudioCloser := CloseAudioFile;
+  // ... a few bytes of it at a time where no more is wanted (zip 872)
+  AudioFew := StreamFewBytes;
   AudioPathOf := BookPathOf;
   // the name BookManager lists this reader under while it streams (as the
   // link's: zip 424)

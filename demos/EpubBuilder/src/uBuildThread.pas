@@ -407,7 +407,7 @@ function TranscriptFileOf(const AOutFile: string): string;
 implementation
 
 uses
-  System.Math, System.StrUtils, System.DateUtils, System.IOUtils, System.Character,
+  System.Math, System.StrUtils, System.DateUtils, System.IOUtils, System.Character, System.Generics.Collections,
   Epub.Zip, Epub.Layout, Epub.Writer, Epub.Mobi,
   Whisper.Audio,
   uDebugLog, uVersion, uMachine, uEpubUnum, uCovers, uBuildBase;
@@ -437,8 +437,9 @@ const
     ('it', 'C''era una volta una storia. Veniva letta ad alta voce.'),
     ('nl', 'Er was eens een verhaal. Het werd voorgelezen.'));
   { Marks a saved transcript whose word edges were trimmed of silence
-    (WhisperTrimWordSilence); one without it is trimmed once when used. }
-  TRIMMED_MARK = '"word_edges": "trimmed"';
+    (TrimWords); one without it is trimmed once when used - "trimmed", before
+    zip 873, was WhisperTrimWordSilence alone. }
+  TRIMMED_MARK = '"word_edges": "after pauses"';
   { Key of a saved transcript naming the model that made it (file name). }
   MODEL_KEY = 'builder_model';
   { Key of a saved transcript saying when it was made. }
@@ -590,6 +591,145 @@ begin
   Result := ChangeFileExt(AOutFile, '') + PARTIAL_SUFFIX;
 end;
 
+{ WhisperTrimWordSilence, and then the words that begin AFTER A PAUSE but
+  were given the end of the word before it too: "In" lit while "Tie on" was
+  still said, and through the pause (zip 873). Such a word is some hundredths
+  of a second of sound, quiet, and the rest: it begins where the quiet ends.
+  Told against another aligner (wav2vec2, five picture books, 308 such
+  words): 2 % began within 0.15 s of where it had them, 88 % after.
+  @param(AResult  the words, their times in ASamples)
+  @param(ASamples  the sound) }
+procedure TrimWords(var AResult: TWhisperTranscription; const ASamples: TWhisperSamples);
+const
+  { Samples per frame (10 ms = one tick). }
+  FRAME = WHISPER_SAMPLE_RATE div WHISPER_TICKS_PER_SECOND;
+  { Quiet: below this share of the 90th percentile of the frame levels (as
+    WhisperTrimWordSilence). }
+  QUIET_SHARE = 0.08;
+  { The shortest pause, frames: a "p" or "t" within a word is quiet for less. }
+  PAUSE_LEAST = 15;
+  { The most sound before it that is the word before's, frames. }
+  TAIL_MOST = 25;
+  { The least after it that is a word, frames. }
+  WORD_LEAST = 6;
+  { Kept before the first loud frame, frames. }
+  LEAD = 2;
+var
+  Levels, Sorted: TArray<Single>;
+  Sum, Threshold: Double;
+  I, J, K, N, F0, F1, Run, Best, BestAt: Integer;
+begin
+  WhisperTrimWordSilence(AResult, ASamples);
+  N := Length(ASamples) div FRAME;
+  if (N = 0) or (Length(AResult.Words) = 0) then
+    Exit;
+  SetLength(Levels, N);
+  for I := 0 to N - 1 do
+  begin
+    Sum := 0;
+    for J := I * FRAME to I * FRAME + FRAME - 1 do
+      Sum := Sum + Sqr(ASamples[J]);
+    Levels[I] := Sqrt(Sum / FRAME);
+  end;
+  Sorted := Copy(Levels, 0, N);
+  TArray.Sort<Single>(Sorted);
+  Threshold := QUIET_SHARE * Sorted[(Int64(N) * 9) div 10];
+  for K := 0 to High(AResult.Words) do
+  begin
+    if (AResult.Words[K].T0 < 0) or (AResult.Words[K].T1 > N) then
+      Continue;
+    F0 := Integer(AResult.Words[K].T0);
+    F1 := Integer(AResult.Words[K].T1);
+    // the longest quiet in it
+    Run := 0;
+    Best := 0;
+    BestAt := F0;
+    for I := F0 to F1 - 1 do
+      if Levels[I] < Threshold then
+      begin
+        Inc(Run);
+        if Run > Best then
+        begin
+          Best := Run;
+          BestAt := I - Run + 1;
+        end;
+      end
+      else
+        Run := 0;
+    if (Best >= PAUSE_LEAST) and (BestAt - F0 <= TAIL_MOST) and (F1 - (BestAt + Best) >= WORD_LEAST) then
+      AResult.Words[K].T0 := BestAt + Best - LEAD;
+  end;
+end;
+
+{ The book's own words among ABook's: those between Project Gutenberg's
+  notices, which are no part of the book and never read aloud. The
+  recording's opening ("LibriVox recordings are in the public domain ...
+  visit librivox.org") was matched with the notice's ("... www.gutenberg.org")
+  and that lit. Told by the lines every one of its books has: "*** START OF
+  THE PROJECT GUTENBERG EBOOK title ***" and "*** END OF ...".
+  @param(AFirst the first word's index)
+  @param(ALast the last one's)
+  @returns(True when either line was found) }
+function OwnWords(ABook: TEpubBook; out AFirst, ALast: Integer): Boolean;
+const
+  { Words of the title in such a line, at most. }
+  TITLE_MOST = 80;
+
+  { Whether AWord ("START" or "END") at AI begins the line. }
+  function LineAt(AI: Integer; const AWord: string): Boolean;
+  const
+    // (THE or THIS stands between the second and the third)
+    REST: array[0..2] of string = ('PROJECT', 'GUTENBERG', 'EBOOK');
+  var
+    K: Integer;
+  begin
+    if (AI + 5 >= ABook.WordCount) or not EndsText(AWord, ABook.Words[AI].Text) or
+      not SameText(ABook.Words[AI + 1].Text, 'OF') then
+      Exit(False);
+    for K := 0 to High(REST) do
+      if not SameText(ABook.Words[AI + 3 + K].Text, REST[K]) then
+        Exit(False);
+    Result := True;
+  end;
+
+var
+  I, K: Integer;
+begin
+  AFirst := 0;
+  ALast := ABook.WordCount - 1;
+  Result := False;
+  for I := 0 to ABook.WordCount - 1 do
+    if LineAt(I, 'START') then
+    begin
+      Result := True;
+      AFirst := I + 6;
+      for K := AFirst to Min(AFirst + TITLE_MOST, ABook.WordCount - 1) do
+        if EndsStr('***', ABook.Words[K].Text) then
+        begin
+          AFirst := K + 1;
+          Break;
+        end;
+      Break;
+    end;
+  for I := ABook.WordCount - 1 downto AFirst do
+    if LineAt(I, 'END') then
+    begin
+      Result := True;
+      ALast := I - 1;
+      // the asterisks before it
+      if (ALast >= AFirst) and (ABook.Words[ALast].Text = '***') then
+        Dec(ALast);
+      Break;
+    end;
+  // nothing between them: no such book - all of it, then
+  if ALast < AFirst then
+  begin
+    AFirst := 0;
+    ALast := ABook.WordCount - 1;
+    Result := False;
+  end;
+end;
+
 type
   { One of the threads of TBuildThread.TranscribeAtOnce: takes the next part
     nobody has, transcribes it as Transcribe does, until there is none. }
@@ -706,7 +846,7 @@ begin
     // stopped in the second pass: not a whole part
     if FOwner.Terminated then
       Exit;
-    WhisperTrimWordSilence(Text, Samples);
+    TrimWords(Text, Samples);
   end;
   FOwner.FPartsLock.Acquire;
   try
@@ -1063,7 +1203,7 @@ var
   Part: TWhisperTranscription;
   Samples: TWhisperSamples;
 begin
-  Log('The saved transcript is from before word edges were trimmed of silence: trimming them now from the ' +
+  Log('The saved transcript is from before words began after the pause before them: moving them now, from the ' +
     'audio (once - it is saved again)');
   K := 0;
   for I := 0 to High(AAudio.Parts) do
@@ -1092,7 +1232,7 @@ begin
       Dec(Part.Words[N].T0, Ofs);
       Dec(Part.Words[N].T1, Ofs);
     end;
-    WhisperTrimWordSilence(Part, Samples);
+    TrimWords(Part, Samples);
     for N := 0 to High(Part.Words) do
     begin
       AResult.Words[First + N].T0 := Part.Words[N].T0 + Ofs;
@@ -1481,7 +1621,7 @@ begin
           end;
           // the pause before a word is not the word: DTW starts the first
           // word after a pause in it (the next sentence lit too early)
-          WhisperTrimWordSilence(Part, Piece);
+          TrimWords(Part, Piece);
           WhisperAppendTranscription(Result, Part, AAudio.Parts[I].Offset + Pieces[J] / WHISPER_SAMPLE_RATE);
           Inc(PartWords, Length(Part.Words));
           // keep the language the first part was heard in
@@ -2044,6 +2184,7 @@ var
   Numbers, Map: TWhisperIndexArray;
   R: TWhisperTranscription;
   Parts: TWhisperAudioPartArray;
+  OwnFirst, OwnLast: Integer;
   Aligned, Joined: TWhisperAlignedWordArray;
   Stats: TWhisperAlignStats;
   Times: TWhisperFileTimeArray;
@@ -2074,7 +2215,10 @@ begin
       SetLength(Given, Book.WordCount);
       SetLength(Numbers, Book.WordCount);
       N := 0;
-      for I := 0 to Book.WordCount - 1 do
+      if OwnWords(Book, OwnFirst, OwnLast) then
+        Log(Format('Project Gutenberg''s notices are left out: %d words before the book, %d after it', [OwnFirst,
+          Book.WordCount - 1 - OwnLast]));
+      for I := OwnFirst to OwnLast do
         if Book.Words[I].Role <> ewrNav then
         begin
           Given[N] := Book.Words[I].Text;

@@ -57,6 +57,8 @@ const
   STREAM_BLOCK = 512 * 1024;
   { Blocks a streamed book keeps (the newest; 16 MB). }
   STREAM_BLOCKS_KEPT = 32;
+  { ... and by this many where few are wanted (StreamFewBytes, zip 872). }
+  STREAM_FEW = 16 * 1024;
   { Never taken from the device's free space by a book offered or a copy
     kept (CLAUDE.md: 1 GiB always left; zip 443 - the offers kept 500 MB). }
   STREAM_KEEP_FREE = Int64(1024) * 1024 * 1024;
@@ -391,6 +393,14 @@ procedure StreamRefresh(const ATree: string; const AOnDone: TProc);
     answer) }
 function OpenStreamBook(const AName: string): TStream;
 
+{ From here a few bytes at a time are read of AStream, far apart (an
+  audiobook's tags, uAudioBook's AudioFew; zip 872): what is in no block
+  kept is asked for by STREAM_FEW, not by whole blocks. A stream that is no
+  streamed book's is left alone.
+  @param(AStream  what OpenStreamBook gave, or another)
+  @param(AFew  @false: whole blocks again) }
+procedure StreamFewBytes(AStream: TStream; AFew: Boolean);
+
 { The device's own whole copy of a streamed book, kept in
   StreamCacheFolder (zip 443; '' when there is none - or it is not the
   same size as BookManager's book now, and it is dropped). A copy found is
@@ -688,9 +698,29 @@ type
       from those another stream had fetched (zip 823: said when it is
       freed). }
     FFetched, FShared: Integer;
+    { Few bytes are wanted from here on: what is in no block kept is asked
+      for by STREAM_FEW (zip 872). }
+    FFew: Boolean;
+    { The bytes asked for so, the newest last - Index where they begin in
+      the book. }
+    FParts: TList<TStreamBlock>;
+    { How many times they were asked for. }
+    FPartsFetched: Integer;
     { The book's whole copy taken when one has been kept since it was last
       looked for (CopiesKeptCount): the blocks read from it from now on. }
     procedure TakeCopy;
+    { Block AIndex, if it need not be asked for: this stream's, the whole
+      copy's or another stream's.
+      @param(AIndex  its number)
+      @param(AData  its bytes)
+      @returns(@true when it was had) }
+    function Held(AIndex: Int64; out AData: TBytes): Boolean;
+    { The bytes at FPos, ACount of them wanted: from a part had, else
+      STREAM_FEW (or ACount, when more) asked for.
+      @param(ACount  how many)
+      @param(AWithin  where FPos is in the answer)
+      @returns(the bytes) }
+    function Part(ACount: Integer; out AWithin: Integer): TBytes;
     { Block AIndex: kept, else asked for.
       @param(AIndex  its number)
       @returns(its bytes) }
@@ -3422,6 +3452,12 @@ begin
   Result := Book;
 end;
 
+procedure StreamFewBytes(AStream: TStream; AFew: Boolean);
+begin
+  if AStream is TStreamBookStream then
+    TStreamBookStream(AStream).FFew := AFew;
+end;
+
 { The reader's own /slice answers a connection now (iOS may take a
   listening socket away while the app is in the background).
   @param(APort  its port)
@@ -3541,6 +3577,7 @@ begin
   FLibraryId := ALibraryId;
   FPath := APath;
   FBlocks := TList<TStreamBlock>.Create;
+  FParts := TList<TStreamBlock>.Create;
   FHttp := TIdHTTP.Create(nil);
   FHttp.IOHandler := TIdIOHandlerStack.Create(FHttp);
   FHttp.ConnectTimeout := LINK_CONNECT_MS;
@@ -3573,6 +3610,7 @@ begin
   FUrl := AUrl;
   FPath := AUrl;
   FBlocks := TList<TStreamBlock>.Create;
+  FParts := TList<TStreamBlock>.Create;
   FWeb := NewWebClient;
   FSize := ASize;
   FShareKey := 'web|' + AUrl;
@@ -3584,13 +3622,14 @@ begin
   // saved (zip 823 - PicoPanel's handoff 16: the same blocks asked three
   // and four times in a minute, a stream each; the server's log had it,
   // the reader's did not)
-  if FFetched + FShared > 0 then
-    DebugLog(Format('stream: %s read - %d block(s) asked of its server, %d had from the blocks kept',
-      [Copy(FPath, LastDelimiter('/\', FPath) + 1, MaxInt), FFetched, FShared]));
+  if FFetched + FShared + FPartsFetched > 0 then
+    DebugLog(Format('stream: %s read - %d block(s) and %d small part(s) asked of its server, %d block(s) had from ' +
+      'those kept', [Copy(FPath, LastDelimiter('/\', FPath) + 1, MaxInt), FFetched, FPartsFetched, FShared]));
   FCopy.Free;
   FWeb.Free;
   FHttp.Free;
   FBlocks.Free;
+  FParts.Free;
   inherited;
 end;
 
@@ -3679,12 +3718,12 @@ begin
   end;
 end;
 
-function TStreamBookStream.Block(AIndex: Int64): TBytes;
+function TStreamBookStream.Held(AIndex: Int64; out AData: TBytes): Boolean;
 var
   I: Integer;
   B: TStreamBlock;
-  Size: Int64;
 begin
+  Result := True;
   for I := FBlocks.Count - 1 downto 0 do
     if FBlocks[I].Index = AIndex then
     begin
@@ -3695,7 +3734,8 @@ begin
         FBlocks.Delete(I);
         FBlocks.Add(B);
       end;
-      Exit(B.Data);
+      AData := B.Data;
+      Exit;
     end;
   B.Index := AIndex;
   // a whole copy kept since the book was opened (zip 772): read from it -
@@ -3716,15 +3756,50 @@ begin
   else if SharedBlockFind(FShareKey, FSize, AIndex, B.Data) then
     Inc(FShared)
   else
-  begin
-    B.Data := Fetch(AIndex * STREAM_BLOCK, Min(Int64(STREAM_BLOCK), FSize - AIndex * STREAM_BLOCK), Size);
-    Inc(FFetched);
-    // ... and kept for the next one
-    SharedBlockKeep(FShareKey, FSize, AIndex, B.Data);
-  end;
+    Exit(False);
   if FBlocks.Count >= STREAM_BLOCKS_KEPT then
     FBlocks.Delete(0);
   FBlocks.Add(B);
+  AData := B.Data;
+end;
+
+function TStreamBookStream.Block(AIndex: Int64): TBytes;
+var
+  B: TStreamBlock;
+  Size: Int64;
+begin
+  if Held(AIndex, Result) then
+    Exit;
+  B.Index := AIndex;
+  B.Data := Fetch(AIndex * STREAM_BLOCK, Min(Int64(STREAM_BLOCK), FSize - AIndex * STREAM_BLOCK), Size);
+  Inc(FFetched);
+  // ... and kept for the next one
+  SharedBlockKeep(FShareKey, FSize, AIndex, B.Data);
+  if FBlocks.Count >= STREAM_BLOCKS_KEPT then
+    FBlocks.Delete(0);
+  FBlocks.Add(B);
+  Result := B.Data;
+end;
+
+function TStreamBookStream.Part(ACount: Integer; out AWithin: Integer): TBytes;
+var
+  I: Integer;
+  B: TStreamBlock;
+  Size: Int64;
+begin
+  for I := FParts.Count - 1 downto 0 do
+    if (FPos >= FParts[I].Index) and (FPos < FParts[I].Index + Length(FParts[I].Data)) then
+    begin
+      AWithin := Integer(FPos - FParts[I].Index);
+      Exit(FParts[I].Data);
+    end;
+  B.Index := FPos;
+  B.Data := Fetch(FPos, Min(Int64(Min(Max(ACount, STREAM_FEW), STREAM_BLOCK)), FSize - FPos), Size);
+  Inc(FPartsFetched);
+  if FParts.Count >= STREAM_BLOCKS_KEPT then
+    FParts.Delete(0);
+  FParts.Add(B);
+  AWithin := 0;
   Result := B.Data;
 end;
 
@@ -3763,7 +3838,10 @@ begin
     Index := FPos div STREAM_BLOCK;
     // less than a block: an Integer
     Within := Integer(FPos mod STREAM_BLOCK);
-    Data := Block(Index);
+    if not FFew then
+      Data := Block(Index)
+    else if not Held(Index, Data) then
+      Data := Part(Count, Within);
     Take := Min(Count, Length(Data) - Within);
     if Take <= 0 then
       Break;

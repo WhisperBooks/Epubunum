@@ -106,6 +106,9 @@ type
   TAudioClose = procedure(const AName: string);
   { Where a file lies, as a path ('/primary/Audiobooks/Dune/01.mp3'). }
   TAudioPath = function(const AName: string): string;
+  { From here a few bytes at a time are read of AStream (AFew), or whole
+    blocks again. }
+  TAudioFew = procedure(AStream: TStream; AFew: Boolean);
 
   { An audiobook's facts. }
   TAudioBook = class
@@ -212,6 +215,9 @@ var
   AudioCloser: TAudioClose;
   { Where a file lies (nil: its name is its path). }
   AudioPathOf: TAudioPath;
+  { Told where a file's reads are few bytes far apart (nil: not told) - a
+    file read over the network need not ask for whole blocks there. }
+  AudioFew: TAudioFew;
 
 implementation
 
@@ -219,6 +225,13 @@ const
   { The most a tag, or a chapter track's table, may be, bytes: a bigger one
     is a damaged file's. }
   TAG_MAX = 64 * 1024 * 1024;
+  { A tag up to this long is read whole; of a longer one, what is wanted of
+    it (the rest is its picture, 100 to 500 KB in every file of a book). }
+  TAG_WHOLE = 16 * 1024;
+  { An MP3's first frame is looked for in this much, then in FRAME_FAR. }
+  FRAME_NEAR = 8 * 1024;
+  { ... in this much, when it is not there. }
+  FRAME_FAR = 256 * 1024;
   { The most chapters taken. }
   CHAPTERS_MAX = 20000;
   { The most files one mp3 book takes. }
@@ -331,6 +344,13 @@ begin
   AStream.Position := AAt;
   N := AStream.Read(Result[0], ASize);
   SetLength(Result, N);
+end;
+
+{ Tells AudioFew. }
+procedure Few(AStream: TStream; AFew: Boolean);
+begin
+  if Assigned(AudioFew) then
+    AudioFew(AStream, AFew);
 end;
 
 { Text in UTF-8 - or, when it is not that, in Windows' Latin. }
@@ -551,6 +571,9 @@ begin
     Exit;
   if (Count <= 0) or (Count > CHAPTERS_MAX) or (Chunks <= 0) or (Chunks > CHAPTERS_MAX) then
     Exit;
+  // the names lie among the sound, each in a place of its own (zip 872:
+  // one book's 73 were 73 blocks, 38 MB)
+  Few(AStream, True);
   N := 0;
   Entry := 0;
   Time := 0;
@@ -618,6 +641,7 @@ begin
       Inc(N);
     end;
   end;
+  Few(AStream, False);
   SetLength(Result, N);
 end;
 
@@ -995,6 +1019,62 @@ begin
   end;
 end;
 
+{ The frames of the ID3v2 tag of ASize bytes after its ten that ReadFrames
+  reads - text and chapters - one after another as in the tag, the others
+  (its picture) passed over unread. }
+function WantedFrames(AStream: TStream; ASize, AVersion: Integer): TBytes;
+var
+  Head, N, I: Integer;
+  Size, P, Last: Int64;
+  H, Next: TBytes;
+begin
+  Result := nil;
+  N := 0;
+  if AVersion = 2 then
+    Head := 6
+  else
+    Head := 10;
+  P := 10;
+  Last := P + ASize;
+  while P + Head <= Last do
+  begin
+    H := ReadAt(AStream, P, Head);
+    if Length(H) < Head then
+      Break;
+    for I := 0 to 2 + Ord(AVersion > 2) do
+      if not (H[I] in [Ord('A')..Ord('Z'), Ord('0')..Ord('9')]) then
+        Last := 0;
+    if Last = 0 then
+      Break;
+    case AVersion of
+      2: Size := (H[3] shl 16) or (H[4] shl 8) or H[5];
+      3: Size := Be32(H, 4);
+    else
+      Size := SyncSafe(H, 4);
+      // 2.4's sizes written as 2.3's: told as ReadFrames tells it
+      if (Be32(H, 4) > 127) and (P + Head + Size + 4 <= Last) then
+      begin
+        Next := ReadAt(AStream, P + Head + Size, 1);
+        if (Length(Next) = 1) and (Next[0] <> 0) and not (Next[0] in [Ord('A')..Ord('Z')]) then
+          Size := Be32(H, 4);
+      end;
+    end;
+    if (Size <= 0) or (Size > Last - P - Head) then
+      Break;
+    if (H[0] = Ord('T')) or ((H[0] = Ord('C')) and (H[1] = Ord('H'))) then
+    begin
+      H := ReadAt(AStream, P, Head + Size);
+      SetLength(Result, N + Length(H));
+      Move(H[0], Result[N], Length(H));
+      Inc(N, Length(H));
+    end;
+    Inc(P, Head + Size);
+  end;
+  // zeros after the last, as a tag's padding
+  SetLength(Result, N + 16);
+  FillChar(Result[N], 16, 0);
+end;
+
 { The length of the MP3 whose sound begins at AFrom: its Xing / Info or
   VBRI header's frames; without one, its bytes at the first frame's rate. }
 function Mp3Duration(AStream: TStream; AFrom: Int64): Double;
@@ -1042,22 +1122,34 @@ var
     Inc(Result, (B[AP + 2] shr 1) and 1);
   end;
 
+  { The first frame with another after it (two bytes of FF Ex are no proof)
+    in the first ACount bytes: B and P set. AEnd: one too near their end
+    for that is taken too. }
+  function FirstFrame(ACount: Integer; AEnd: Boolean): Boolean;
+  begin
+    B := ReadAt(AStream, AFrom, ACount);
+    P := 0;
+    while P + 4 <= Length(B) do
+    begin
+      if FrameAt(P) then
+      begin
+        X := P + FrameSize(P);
+        if X + 4 > Length(B) then
+        begin
+          if AEnd then
+            Break;
+        end
+        else if FrameAt(X) and FrameAt(P) then
+          Break;
+      end;
+      Inc(P);
+    end;
+    Result := FrameAt(P);
+  end;
+
 begin
   Result := 0;
-  B := ReadAt(AStream, AFrom, 256 * 1024);
-  // the first frame with another after it: two bytes of FF Ex are no proof
-  P := 0;
-  while P + 4 <= Length(B) do
-  begin
-    if FrameAt(P) then
-    begin
-      X := P + FrameSize(P);
-      if (X + 4 > Length(B)) or (FrameAt(X) and FrameAt(P)) then
-        Break;
-    end;
-    Inc(P);
-  end;
-  if not FrameAt(P) then
+  if not FirstFrame(FRAME_NEAR, False) and not FirstFrame(FRAME_FAR, True) then
     Exit;
   if One then
     Samples := 1152
@@ -1096,6 +1188,9 @@ var
   Size, P, Version: Integer;
   Sound: Int64;
 begin
+  // its tag's first frames, its first sound: a few KB of each of a book's
+  // files, not the tag's picture (zip 872)
+  Few(AStream, True);
   H := ReadAt(AStream, 0, 10);
   Sound := 0;
   if (Length(H) = 10) and (H[0] = Ord('I')) and (H[1] = Ord('D')) and (H[2] = Ord('3')) then
@@ -1107,7 +1202,10 @@ begin
       Inc(Sound, 10);
     if (Version in [2..4]) and (Size <= TAG_MAX) then
     begin
-      Tag := ReadAt(AStream, 10, Size);
+      if (Size > TAG_WHOLE) and ((H[5] and $C0) = 0) then
+        Tag := WantedFrames(AStream, Size, Version)
+      else
+        Tag := ReadAt(AStream, 10, Size);
       if ((H[5] and $80) <> 0) and (Version < 4) then
         Tag := Resync(Tag);
       P := 0;

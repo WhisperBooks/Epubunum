@@ -1306,6 +1306,27 @@ features bookmanagerd lacks by design.)
   Tizen (a ~GBP 160 F6000 test set). The public library's /slice: zip 544.
 - Later: BookManager's index sent ahead of a stream; family / local
   users; place sync through BookManager; a Storyteller interop test.
+- FOR LATER (owner 2026-12-31 16:24): "builder should have the ability to alter the encoding of audio e.g. to
+  drop from 128k to 64k". NOW the audio is copied into the book as it is (TEpubWriter.AddAudioFile). To be
+  made: TFFmpegAPI has a decoder only, no encoder; which encoders the libraries in redist hold is not looked
+  at. Transcribe the original; encode after. The clips' times must stay true: AAC's own delay at the start
+  (about 1024 - 2112 samples), several .mp3 parts. Never up (64k to 128k). The same setting in a queue
+  file and in BuilderConsole.
+- FOR LATER (owner 2026-12-31 16:31): "for the Desktop-class readers it would be nice to have the ability to
+  output a MP4 (or similar) AV file at 1080p or 4k allowing the creation of video for e.g. YouTube, this could
+  form the start of an ad-campaign by ending each video with a pre-made ad for epubunum (TBD) before the
+  credits (which would be in full)". The order: the book, the ad (a file given), the credits. Needs the encoder
+  of the note above, and a picture one: H.264 - x264 is GPL, the graphics card's own encoder is not. Pages drawn
+  off the screen at the video's size, by the book's clips, not recorded from a window playing. A frame changes
+  only when a word does. Books whose words, pictures AND recording are free to publish only.
+  16:39, of his channel: "My longest existing video is 2 hours+ but most are clips. Many are short". So long
+  uploads are open to him; and A PART OF A BOOK (a chapter, or from one sentence to another) matters as much as
+  the whole, upright (1080 x 1920) too, with a short ad and its credits.
+- FOR LATER (owner 2026-12-31 16:43): A TIMING EDITOR, "a way to edit the final ePub to alter the timing for certain
+  passages". What one book asked of it: a refrain lit that was not read (Johnny Crow's Garden, 2:04, "In Johnny
+  Crow's Garden"): NOT READ; a passage's beginning and end set by ear, its words between shared out; one moved
+  by a few hundredths. EpubReader has the page, the sound and the clips; TEpubWriter writes the overlays anew.
+  The changes kept beside the book too, so that a book built again does not lose them.
 - FOR DELPHI, LATER (owner 2026-12-08 23:27): zip 761's two first-open
   speedups are {$ifdef FPC} only - why they would probably help Delphi
   too, and how to try them, in its section (archive/CLAUDE.025).
@@ -2297,4 +2318,53 @@ demos/EpubBuilder/src/uBuildThread.pas.
 - NOT COMPILED BY DELPHI. NOT RUN ON A GRAPHICS CARD: the gain, the memory check, ggml's backends with several
   models in one program. TO SEE: Alice with --parts 1, 3, 6 on his laptop, both devices.
 
-Last number used: 871
+## Zip 872 (on top of zip 871): Project Gutenberg's notices are not the book; an .mp3 book's tags in a few KB
+
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubBuilder and EpubReader. Files: demos/EpubBuilder/src/uBuildThread.pas,
+demos/EpubReader/src/uStreamBook.pas and uMain.pas, demos/common/uAudioBook.pas and uVersion.pas, CLAUDE.md. GitHub had 871.
+- THE OWNER 2026-12-31 15:12 (picture books, on the Roku): "The first one I tried (random) had the first text
+  being a URL to visit..."; 15:31, with the book (Johnny Crow's Garden): "This is the one that spoke out about
+  URLs to download".
+- THE CAUSE: the LibriVox opening says "... are in the public domain ... gutenberg.org/etext/10469"; the book's
+  file has "[eBook #10469]" before the book and the licence after it, and the aligner matched them: the first
+  clip was the eBook number, at 0:26.6, and five words of the licence had 0:04.9.
+- OwnWords (uBuildThread): the words between "*** START OF THE PROJECT GUTENBERG EBOOK ... ***" and "*** END OF"
+  only are matched; the log says how many were left out. A book without those lines: as before.
+- SEEN HERE (FPC, base.en, real books): 10469, 18155, 17254 begin and end with the book's own words, 10557 as before.
+- BOOKS BUILT BEFORE KEEP IT: they must be built again.
+- THE OWNER 15:22: "Fetching from ResTouch is excritiationgly slow"; 15:23: "I thing it was the mp3s"; logs of
+  both. THE CAUSE: 74 books new to the Shield, read in 7:15. Eight of them .mp3 books of 312 files: 3:53 - each
+  file 512 KB or 1 MB asked for (a picture in every file's tag) for its name, number and length. One .m4b: 49 s,
+  76 blocks = 38 MB, its chapter names lie among the sound. The panel sends 1.2 MB/s, as it always did. Only the
+  FIRST time: the facts are kept.
+- uAudioBook: a tag over 16 KB is walked, its picture passed over (WantedFrames); the first frame looked for in 8 KB,
+  then in 256. AudioFew tells the stream (StreamFewBytes): what is in no block kept is asked for by 16 KB.
+- SEEN HERE (FPC, the reads counted): the same facts, old and new, of .mp3 books with ID3 2.3, 2.4, without a Xing
+  header, the picture first, no picture, damaged ones: 9017 KB became 256 KB for 8 files with an 865 KB
+  picture. An .m4b with 60 names spread: 31.8 MB became 2.5 MB, the names the same.
+- NOT COMPILED BY DELPHI, uStreamBook and uMain not by FPC either. TO SEE: how long the .mp3 books take on the
+  Shield. Two calls a file remain, about 0.15 s each by his log.
+
+## Zip 873 (on top of zip 872): words after a pause; verse in its own spans; a large picture scrolled past
+
+PACKAGE REBUILD: EpubUnum (lib/Epub.Writer.pas) and EpubUnumFMX (fmx/Epub.FMX.View.pas). No .dproj. STEAM REBUILD:
+EpubBuilder and EpubReader. Files: those two, demos/EpubBuilder/src/uBuildThread.pas, demos/common/uVersion.pas, CLAUDE.md.
+- 872 BUILT AND RAN: his logs of 16:18 (49 picture books again, from their saved transcripts, notices left out).
+- THE OWNER 2026-12-31 16:43: "You picked one of the bad ones...", "We also need a way to edit the final ePub to alter
+  the timing for certain passages etc (e.g. JC's Garden)". The editor is NOT here (below, FOR LATER).
+- WORDS LIT EARLY: a word after a pause had the end of the word before it and the pause ("In" at 1:07.1, said at
+  1:08.0). WhisperTrimWordSilence takes quiet off a word's edges only, and this one's edge is not quiet. TrimWords
+  (uBuildThread; the package TWhisper is left as it is): sound of 0.25 s at most, quiet of 0.15 s or more, the
+  rest: it begins after the quiet. MEASURED against wav2vec2's forced alignment, a model that knows nothing of
+  Whisper: of 239 words moved in five books 2 were within 0.15 s before, 214 after.
+- A saved transcript is brought up to date from its audio, once ("word_edges": "after pauses").
+- "Internal error: tagging ... changed its words (6294, was 5425)" - The Golden Goose Book: its style sheet has
+  ".poem span { display: block }" for a verse's lines, so each word's span was a line. Such a document's spans say
+  "display:inline" themselves. Built here.
+- THE OWNER 17:03: "Bedtime stories has large images. When scrolling over an image on shield the text can be
+  off-screen while it slowly scrolls past the image". The scroll was a fifth of the way EACH TICK, so it took as
+  long as twenty frames do, and each frame made the picture smaller anew from its file's size. Now by the clock
+  (over in about 0.3 s, whatever a frame takes), and the picture is kept in the size it is drawn (ScaledPicture).
+- SEEN HERE: the builder's half (FPC, six real books). NOT SEEN: Epub.FMX.View is compiled by nothing here.
+
+Last number used: 873

@@ -88,6 +88,9 @@ type
     { Its picture (nil when none or unreadable, and until it is laid
       out). }
     Image: ISkImage;
+    { ... as it is drawn, in the screen's own dots (nil until drawn; zip
+      873). }
+    Scaled: ISkImage;
     { Characters put in front of the block's text (the first-line indent). }
     Offset: Integer;
     { Left edge, px from the view's left. }
@@ -151,6 +154,8 @@ type
     FScroll: Single;
     { Where a smooth scroll is going (@link(ScrollToWord) with ACenter). }
     FScrollTarget: Single;
+    { When FScroll was last moved towards it (TThread.GetTickCount64). }
+    FScrollTick: UInt64;
     { Reading along turns whole pages (@link(FollowPage); zip 766). }
     FFollowPage: Boolean;
     { Backing field of @link(DragScroll). }
@@ -346,6 +351,13 @@ type
     { The picture APath of the book; nil when it cannot be read - or, with
       LoadLater, has not come yet (AAwaited). }
     function PictureOf(const APath: string; out AAwaited: Boolean): ISkImage;
+    { Item AIndex's picture made as large as it is drawn, once: a large one
+      made smaller anew for each frame of a scroll was some frames a second
+      on a TV (zip 873).
+      @param(AIndex  the item)
+      @param(AScale  the screen's dots per px)
+      @returns(the picture, nil = draw the item's own) }
+    function ScaledPicture(AIndex: Integer; AScale: Single): ISkImage;
     { The loader of the open book (started the first time). }
     function Loader: IEpubLoader;
     { Nothing is awaited any more; the pictures that came are let go. }
@@ -800,6 +812,37 @@ begin
     Loader.AskAhead(FDocument + 1, B.LayoutCache);
 end;
 
+function TEpubView.ScaledPicture(AIndex: Integer; AScale: Single): ISkImage;
+const
+  { The most dots a copy may have: larger is drawn from the picture. }
+  DOTS_MAX = 16 * 1024 * 1024;
+  { Views away from the page at which a copy is let go. }
+  FAR_VIEWS = 3;
+var
+  W, H, I: Integer;
+  Surface: ISkSurface;
+begin
+  Result := nil;
+  W := Round(FItems[AIndex].Width * AScale);
+  H := Round(FItems[AIndex].Height * AScale);
+  if (AScale < 0.1) or (W < 1) or (H < 1) or (Int64(W) * H > DOTS_MAX) then
+    Exit;
+  Result := FItems[AIndex].Scaled;
+  if (Result <> nil) and (Result.Width = W) and (Result.Height = H) then
+    Exit;
+  Result := nil;
+  for I := 0 to High(FItems) do
+    if (FItems[I].Scaled <> nil) and (Abs(FItems[I].Top - FScroll) > FAR_VIEWS * TextHeight) then
+      FItems[I].Scaled := nil;
+  Surface := TSkSurface.MakeRaster(W, H);
+  if Surface = nil then
+    Exit;
+  Surface.Canvas.Clear(TAlphaColors.Null);
+  Surface.Canvas.DrawImageRect(FItems[AIndex].Image, RectF(0, 0, W, H), TSkSamplingOptions.High);
+  Result := Surface.MakeImageSnapshot;
+  FItems[AIndex].Scaled := Result;
+end;
+
 function TEpubView.PictureOf(const APath: string; out AAwaited: Boolean): ISkImage;
 var
   B: TEpubBook;
@@ -1035,6 +1078,8 @@ begin
     Exit;
   end;
   FScrollTarget := ATarget;
+  if (FScrollTimer = nil) or not FScrollTimer.Enabled then
+    FScrollTick := TThread.GetTickCount64;
   if FScrollTimer = nil then
   begin
     FScrollTimer := TTimer.Create(Self);
@@ -1046,11 +1091,21 @@ end;
 
 procedure TEpubView.ScrollTimer(Sender: TObject);
 const
-  { Share of the way left that a tick moves (eases out). }
-  EASE = 0.2;
+  { The way left is e times shorter after this long, ms (eases out): BY THE
+    CLOCK, so it is there as soon however long a frame takes to draw. It was
+    a fifth of it each tick - seconds past a large picture on a TV, the
+    words read not in view yet (zip 873). }
+  EASE_MS = 67;
 var
-  D: Single;
+  D, Dt, Share: Single;
+  Now_: UInt64;
 begin
+  Now_ := TThread.GetTickCount64;
+  if Now_ <= FScrollTick then
+    Exit;
+  Dt := Now_ - FScrollTick;
+  Share := 1 - Exp(-Dt / EASE_MS);
+  FScrollTick := Now_;
   D := FScrollTarget - FScroll;
   if Abs(D) < 0.5 then
   begin
@@ -1058,7 +1113,7 @@ begin
     StopScrolling;
   end
   else
-    FScroll := FScroll + D * EASE;
+    FScroll := FScroll + D * Share;
   Redraw;
 end;
 
@@ -1546,6 +1601,7 @@ begin
     ebkImage:
       begin
         FItems[AIndex].Image := nil;
+        FItems[AIndex].Scaled := nil;
         if B <> nil then
           try
             FItems[AIndex].Image := PictureOf(Blk.ImagePath, FItems[AIndex].Awaited);
@@ -1906,6 +1962,8 @@ var
   R, TextRect: TRectF;
   Builder: ISkParagraphBuilder;
   Words: ISkParagraph;
+  Dots: Single;
+  Picture: ISkImage;
 begin
   Paint := TSkPaint.Create;
   Paint.AntiAlias := True;
@@ -2058,8 +2116,17 @@ begin
         Item.Paragraph.Paint(ACanvas, ADest.Left + Item.X, Top);
       end
       else if Item.Image <> nil then
-        ACanvas.DrawImageRect(Item.Image, RectF(ADest.Left + Item.X, Top, ADest.Left + Item.X + Item.Width,
-          Top + Item.Height), TSkSamplingOptions.High)
+      begin
+        Dots := Abs(ACanvas.GetLocalToDeviceAs3x3.m11);
+        Picture := ScaledPicture(I, Dots);
+        // dot for dot
+        if Picture <> nil then
+          ACanvas.DrawImageRect(Picture, RectF(ADest.Left + Item.X, Top, ADest.Left + Item.X + Picture.Width / Dots,
+            Top + Picture.Height / Dots), TSkSamplingOptions.Create(TSkFilterMode.Nearest, TSkMipmapMode.None))
+        else
+          ACanvas.DrawImageRect(Item.Image, RectF(ADest.Left + Item.X, Top, ADest.Left + Item.X + Item.Width,
+            Top + Item.Height), TSkSamplingOptions.High);
+      end
       else if Blk.Kind = ebkRule then
       begin
         Paint.Color := FTextColor;

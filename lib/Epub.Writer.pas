@@ -1116,6 +1116,7 @@ var
   NPars, I, K, Local, P1, P2, CoreFirst, CoreLast, First0, IdIdx, N: Integer;
   WS: TEpubWordSource;
   Head, Blk: TEpubXmlNode;
+  SpanTag: string;
 
   { The source index of decoded character AIdx of text node ANode. }
   function RawPos(ANode: TEpubXmlNode; AIdx: Integer): Integer;
@@ -1269,6 +1270,20 @@ begin
     Text := DeclareUtf8(Text);
     // the check: same words, and every new id holds its word
     Lay2 := Book.DocumentSources(ADoc, Check, Text);
+    // a style sheet that makes every span a line of its own (".poem span"
+    // with display: block, a verse's lines): each word a line, its full stop
+    // the next. The words' spans say themselves what they are (zip 873)
+    if (W.FLevel = eolWord) and ((Lay2.WordCount <> Lay.WordCount) or (Lay2.BlockCount <> Lay.BlockCount)) then
+    begin
+      Lay2.Free;
+      Lay2 := nil;
+      Check.Free;
+      Check := nil;
+      SpanTag := '<span id="' + EpubXmlEscape(W.FIdPrefix) + 'w';
+      Text := StringReplace(Text, SpanTag, '<span style="display:inline;margin:0;padding:0;text-indent:0"' +
+        Copy(SpanTag, 6, MaxInt), [rfReplaceAll]);
+      Lay2 := Book.DocumentSources(ADoc, Check, Text);
+    end;
     try
       if Lay2.WordCount <> Lay.WordCount then
         raise EEpubError.CreateFmt('Internal error: tagging %s changed its words (%d, was %d)',
