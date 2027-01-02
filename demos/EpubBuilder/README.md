@@ -170,9 +170,11 @@ Which device transcribes fastest - the processor, or the graphics card
 through CUDA, Vulkan or ROCm - depends on the card and its memory, its
 driver, the model and the processor. Left to itself ("Default")
 whisper.cpp takes the first GPU in its list, and that is often not the
-fastest: on an RTX 5090 laptop large-v3 built Night Watch in 39 min on
-CUDA (whisper.cpp's choice) and in 29 min on Vulkan; a 4 GB GTX 1650 cannot
-hold large-v3 at all.
+fastest, nor the same on every system: on an RTX 5090 laptop under Windows
+large-v3 built Night Watch in 39 min on CUDA (whisper.cpp's choice) and in
+29 min on Vulkan; under Ubuntu, four parts at once (BuilderConsole), in 14 min
+on CUDA and 17 1/2 on Vulkan, and large-v3-turbo in 5 min on either; a
+4 GB GTX 1650 cannot hold large-v3 at all.
 
 So the builder **calibrates** when it starts, until a calibration has
 been made - on the desktop and in Big Picture alike. A **Calibration**

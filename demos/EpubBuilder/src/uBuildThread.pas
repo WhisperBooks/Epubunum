@@ -730,6 +730,227 @@ begin
   end;
 end;
 
+{ FRONT AND BACK MATTER NOBODY READ (zip 874). The aligner gives a run of book
+  words that were not heard the time between the heard words on both sides of
+  it, when they could have been read in that time. It does not ask WHAT was
+  said then: a title page lit while LibriVox's address was read out, a page
+  about the author during the closing credits. Near either end of the book such
+  a run is taken for not spoken when words were heard in its place and sound
+  nothing like it. Words the recogniser only dropped stay as they are: nothing
+  was heard in their place.
+  Two or three words paired in the middle of it are chance, and so are a few
+  beside it that are cut off from the rest of what was read ("London" on
+  "look at"): judged as one stretch, and they go with it.
+  @param(ASplit the aligner's book words)
+  @param(AWords the transcript's)
+  @param(AAligned the aligner's result, changed here)
+  @param(AStats its figures, kept in step)
+  @returns(the number of words taken for not spoken) }
+function UnreadEdges(const ASplit: TWhisperStringArray; const AWords: TWhisperWordArray;
+  var AAligned: TWhisperAlignedWordArray; var AStats: TWhisperAlignStats): Integer;
+const
+  { Words from the book's first and last this is for, and never more than a
+    quarter of the book at each end. }
+  EDGE_WORDS = 1000;
+  { Words not heard in such a stretch, at least. }
+  RUN_LEAST = 8;
+  { Paired words in a row that do not end it, at most. }
+  ISLAND_MOST = 3;
+  { Letters heard in its place, at least, ... }
+  HEARD_LEAST = 20;
+  { ... and as a share of its own. }
+  HEARD_SHARE = 0.3;
+  { Likeness (1 = the same letters) under which the two are different texts.
+    8 words of one book against 8 of another: 0.19 in the middle, 0.38 at
+    most of 1500; misheard words: 0.55 and up. }
+  ALIKE = 0.4;
+  { Letters of each that are compared, at most. }
+  LETTERS_MOST = 1500;
+  { Paired words beside such a run that go with it, at most (the aligner's
+    MAX_ISOLATED_PAIRS) ... }
+  CHANCE_MOST = 8;
+  { ... and the words heard that no book word has, that cut them off. }
+  CUT_LEAST = 5;
+
+  { The letters and digits of AText, in lower case. }
+  function LettersOf(const AText: string): string;
+  var
+    C: Char;
+    N: Integer;
+  begin
+    SetLength(Result, Length(AText));
+    N := 0;
+    for C in AText do
+      if C.IsLetterOrDigit then
+      begin
+        Inc(N);
+        Result[N] := C.ToLower;
+      end;
+    SetLength(Result, Min(N, LETTERS_MOST));
+  end;
+
+  { How alike two texts are, 0 .. 1: by the letters to change, add or take
+    out to make one of the other. }
+  function Likeness(const A, B: string): Double;
+  var
+    Prev, Cur, Swap: TArray<Integer>;
+    I, J, Best: Integer;
+  begin
+    SetLength(Prev, Length(B) + 1);
+    SetLength(Cur, Length(B) + 1);
+    for J := 0 to Length(B) do
+      Prev[J] := J;
+    for I := 1 to Length(A) do
+    begin
+      Cur[0] := I;
+      for J := 1 to Length(B) do
+      begin
+        Best := Prev[J - 1];
+        if A[I] <> B[J] then
+          Inc(Best);
+        Cur[J] := Min(Best, Min(Prev[J], Cur[J - 1]) + 1);
+      end;
+      Swap := Prev;
+      Prev := Cur;
+      Cur := Swap;
+    end;
+    Result := 1 - Prev[Length(B)] / Max(1, Max(Length(A), Length(B)));
+  end;
+
+  { Words AFrom to ATo were not spoken. }
+  procedure TakeOut(AFrom, ATo: Integer);
+  var
+    K: Integer;
+  begin
+    for K := AFrom to ATo do
+    begin
+      case AAligned[K].Match of
+        wamExact: Dec(AStats.Exact);
+        wamSimilar: Dec(AStats.Similar);
+        wamInterpolated: Dec(AStats.Interpolated);
+      end;
+      if AAligned[K].Match in [wamExact, wamSimilar, wamInterpolated] then
+      begin
+        AAligned[K].Match := wamNotSpoken;
+        Inc(AStats.NotSpoken);
+        Inc(Result);
+      end;
+      AAligned[K].T0 := -1;
+      AAligned[K].T1 := -1;
+      AAligned[K].WordIndex := -1;
+    end;
+  end;
+
+  { The words paired next to a run taken out, from AI on in the direction of
+    AStep: taken out too when they are few and cut off on their other side. }
+  procedure TakeChance(AI, AStep: Integer);
+  var
+    K, Last, Paired, Skipped: Integer;
+  begin
+    K := AI;
+    Last := -1;
+    Paired := 0;
+    while (K >= 0) and (K <= High(AAligned)) do
+    begin
+      if AAligned[K].Match in [wamNotSpoken, wamNotHeard, wamMoved] then
+        Break;
+      if AAligned[K].WordIndex >= 0 then
+      begin
+        if Last >= 0 then
+        begin
+          Skipped := Abs(AAligned[K].WordIndex - Last) - 1;
+          if Skipped >= CUT_LEAST then
+            Break;
+        end;
+        Last := AAligned[K].WordIndex;
+        Inc(Paired);
+        if Paired > CHANCE_MOST then
+          Exit;
+      end;
+      Inc(K, AStep);
+    end;
+    // the book's first and last words cut nothing off: a title, "The End"
+    if (Last < 0) or (K < 0) or (K > High(AAligned)) then
+      Exit;
+    if AStep > 0 then
+      TakeOut(AI, K - 1)
+    else
+      TakeOut(K + 1, AI);
+  end;
+
+var
+  I, J, K, N, Last, Run, Left, Right, Edge: Integer;
+  Text, Heard: string;
+  Paired: TArray<Boolean>;
+begin
+  Result := 0;
+  Edge := Min(EDGE_WORDS, Length(AAligned) div 4);
+  I := 0;
+  while I <= High(AAligned) do
+  begin
+    if AAligned[I].Match <> wamInterpolated then
+    begin
+      Inc(I);
+      Continue;
+    end;
+    // the stretch is I .. Last: words not heard, and islands of paired ones
+    J := I;
+    Last := I;
+    Run := 0;
+    N := 0;
+    while (J <= High(AAligned)) and (N <= ISLAND_MOST) and
+      (AAligned[J].Match in [wamInterpolated, wamExact, wamSimilar, wamNone]) do
+    begin
+      if AAligned[J].Match = wamInterpolated then
+      begin
+        Inc(Run);
+        Last := J;
+        N := 0;
+      end
+      else if AAligned[J].Match <> wamNone then
+        Inc(N);
+      Inc(J);
+    end;
+    // the words heard on both sides of it
+    Left := I - 1;
+    while (Left >= 0) and (AAligned[Left].Match = wamNone) do
+      Dec(Left);
+    Right := Last + 1;
+    while (Right <= High(AAligned)) and (AAligned[Right].Match = wamNone) do
+      Inc(Right);
+    if (Run >= RUN_LEAST) and ((Last < Edge) or (I >= Length(AAligned) - Edge)) and (Left >= 0) and
+      (Right <= High(AAligned)) and (AAligned[Left].Match in [wamExact, wamSimilar]) and
+      (AAligned[Right].Match in [wamExact, wamSimilar]) and
+      (AAligned[Right].WordIndex > AAligned[Left].WordIndex) then
+    begin
+      // what found no partner, on both sides
+      Paired := nil;
+      SetLength(Paired, AAligned[Right].WordIndex - AAligned[Left].WordIndex);
+      Text := '';
+      for K := I to Last do
+        if AAligned[K].Match = wamInterpolated then
+          Text := Text + ASplit[K]
+        else if (AAligned[K].WordIndex > AAligned[Left].WordIndex) and
+          (AAligned[K].WordIndex < AAligned[Right].WordIndex) then
+          Paired[AAligned[K].WordIndex - AAligned[Left].WordIndex] := True;
+      Heard := '';
+      for K := 1 to High(Paired) do
+        if not Paired[K] then
+          Heard := Heard + AWords[AAligned[Left].WordIndex + K].Text;
+      Text := LettersOf(Text);
+      Heard := LettersOf(Heard);
+      if (Length(Heard) >= HEARD_LEAST) and (Length(Heard) >= Length(Text) * HEARD_SHARE) and
+        (Likeness(Text, Heard) < ALIKE) then
+      begin
+        TakeOut(I, Last);
+        TakeChance(Left, -1);
+        TakeChance(Right, 1);
+      end;
+    end;
+    I := Last + 1;
+  end;
+end;
+
 type
   { One of the threads of TBuildThread.TranscribeAtOnce: takes the next part
     nobody has, transcribes it as Transcribe does, until there is none. }
@@ -2339,6 +2560,10 @@ begin
       Status('Aligning the transcript with the book ...');
       Split := WhisperSplitBookWords(Given, Map);
       Aligned := WhisperAlignText(Split, R.Words, Stats);
+      N := UnreadEdges(Split, R.Words, Aligned, Stats);
+      if N > 0 then
+        Log(Format('Something else was read in the place of %d words at the front or back of the book: not timed',
+          [N]));
       Joined := WhisperJoinAligned(Aligned, Map, Length(Given));
       LogResults(Stats, Length(R.Words), Split, Aligned, WhisperAlignRegions(Aligned, REGION_MIN_WORDS));
       if FBenchmark then

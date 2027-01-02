@@ -103,9 +103,13 @@ driver 580 or newer.
    (another one by its name in that line), `--check`.
 5. `./BuilderConsole --check` must list the card. A container often has
    CUDA only, and WSL always: then no Vulkan device is listed. Name the
-   device: without `--device` whisper.cpp takes CUDA, and Vulkan was the
-   faster one on a GTX 1650 (57.5 s against 83.2 s) and an RTX 5090
-   laptop. The names differ: with an Intel processor's graphics
+   device: without `--device` whisper.cpp takes CUDA. Under Linux that was
+   the faster one on an L40S (88x real time against 65x) and, with
+   large-v3, on an RTX 5090 laptop (63x against 51x; large-v3-turbo 175x
+   on both); Vulkan was on a GTX 1650 (57.5 s against 83.2 s) and, under
+   Windows, on that laptop. `--parts 6` fills that laptop's card with
+   large-v3-turbo (14 GB), `--parts 4` with large-v3 (20 GB): 8 parts of
+   turbo were no faster than 6. The names differ: with an Intel processor's graphics
    `Vulkan0` can be those and the card `Vulkan1`.
 6. Four copies, which go on when the connection drops:
 

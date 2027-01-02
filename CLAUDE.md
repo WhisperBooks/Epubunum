@@ -2367,4 +2367,28 @@ EpubBuilder and EpubReader. Files: those two, demos/EpubBuilder/src/uBuildThread
   (over in about 0.3 s, whatever a frame takes), and the picture is kept in the size it is drawn (ScaledPicture).
 - SEEN HERE: the builder's half (FPC, six real books). NOT SEEN: Epub.FMX.View is compiled by nothing here.
 
-Last number used: 873
+## Zip 874 (on top of zip 873): front and back matter nobody read is not lit
+
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubBuilder. Files: demos/EpubBuilder/src/uBuildThread.pas,
+demos/EpubBuilder/README.md, demos/BuilderConsole/README.md, demos/common/uVersion.pas, CLAUDE.md. GitHub had 873.
+- 873 BUILT AND RAN, Windows and Linux64: 50 picture books built, The Golden Goose Book among them. It needs the
+  package EpubUnum built for Linux64 AS WELL (Dcp\Linux64): with the Windows one only, BuilderConsole says 873
+  and still fails on that book (his log, 2027-01-01 21:58).
+- THE FAULT (his logs, 2027-01-01 and 02): The Golden Goose Book at 0:36, 44 words of the title page timed while the
+  reader gives LibriVox's address; Night Watch with large-v3-turbo at 14:39:39, 123 and 28 words of the page about
+  the author during the closing credits (large-v3 left them out).
+- THE CAUSE: the aligner (TWhisper) gives words not heard the time between their neighbours when they could have
+  been read in it. It does not look at what WAS heard there.
+- UnreadEdges (uBuildThread; the package is left as it is): in the first and last 1000 words, a stretch of 8 words or
+  more not heard, where other words were heard that sound nothing like it, is not spoken. Words only dropped
+  (nothing heard in their place) stay timed. ONLY THE EDGES: in the middle, another translation or edition read
+  aloud would lose its light.
+- SEEN HERE (FPC, his transcripts, Gutenberg's texts): 44 words out of 15661, none out of 11757, 11, 46, 271, 45. The
+  Night Watch kind on a made-up ending only. uBuildThread itself: NOT COMPILED BY DELPHI, nor whole by FPC.
+- BOOKS BUILT BEFORE KEEP IT: built again from the saved transcript, in a second.
+- MEASURED BY HIM, 2027-01-01, RTX 5090 laptop (175 W), Ubuntu 26.04, 873: 48 picture books, 34:00 of audio in 16:11
+  (126x), --parts 6, turbo, Vulkan. Night Watch, 14:41:29: turbo --parts 6 5:06 on CUDA and on Vulkan, --parts 8
+  5:06; large-v3 --parts 4 14:03 on CUDA, 17:28 on Vulkan (Windows, one part, 2026-11: 39:20 and 29:16).
+- OFFERED, not answered: --parts for EpubBuilder's window too.
+
+Last number used: 874
