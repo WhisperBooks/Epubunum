@@ -119,6 +119,7 @@ PROJECTS = [
                 ("uQuitSignal", "..\\common\\uQuitSignal.pas"),
                 ("uCovers", "..\\EpubBuilder\\src\\uCovers.pas"),
                 ("uBuildBase", "..\\EpubBuilder\\src\\uBuildBase.pas"),
+                ("uBookStyle", "..\\EpubBuilder\\src\\uBookStyle.pas"),
                 ("uBuildThread", "..\\EpubBuilder\\src\\uBuildThread.pas"),
                 ("uConsoleBuild", "src\\uConsoleBuild.pas")],
          forms=[], search="src", depends=["EpubUnum"], prebuild=True),

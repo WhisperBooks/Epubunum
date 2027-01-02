@@ -41,7 +41,13 @@ not legal advice.
 
 PublicRead reads only `Title`, `Author`, `Language` (the original
 language, a two-letter code) and `Year` of each entry of the file's
-`books` array. Any list with those four names works.
+`books` array. Any list with those four names works. An entry may also have
+a `Style` for EpubBuilder ("Play": its README, Style), which goes into the
+queue.
+
+`Plays.json` is such a list: 23 plays read by casts for LibriVox, about 46
+hours, to try the Play style on. Its `LibriVox`, `Gutenberg`, `Readers` and
+`Length` say which recording was meant; `--popular` takes those.
 
 ## Usage
 
@@ -200,6 +206,9 @@ processing"):
   another machine as it is. A work whose parts are separate texts gives
   a job each ("The Forsyte Saga (1 of 3)", each text's own name); a work in several recordings of one text (War and Peace) one
   job with all their files.
+  Each job uses the transcript kept beside its output when there is one of
+  this audio and model (since zip 875), so a folder built before is built
+  again in seconds.
 - `--model NAME` names the Whisper model in every job, written as given
   (`ggml-large-v3-turbo.bin`). Without it the jobs name none, and
   EpubBuilder (since zip 788) gives them the model chosen in its window.

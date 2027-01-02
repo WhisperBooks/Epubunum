@@ -24,6 +24,7 @@ uses
   uQuitSignal in '..\common\uQuitSignal.pas',
   uCovers in '..\EpubBuilder\src\uCovers.pas',
   uBuildBase in '..\EpubBuilder\src\uBuildBase.pas',
+  uBookStyle in '..\EpubBuilder\src\uBookStyle.pas',
   uBuildThread in '..\EpubBuilder\src\uBuildThread.pas',
   uConsoleBuild in 'src\uConsoleBuild.pas';
 
@@ -34,6 +35,7 @@ begin
   Writeln;
   Writeln('  BuilderConsole --queue FILE [--list]');
   Writeln('  BuilderConsole --book FILE --audio FILE [--audio FILE ...] --output FILE [--language CODE]');
+  Writeln('                 [--style NAME]');
   Writeln('  BuilderConsole --check');
   Writeln;
   Writeln('  --queue FILE     builds every book of a queue saved by EpubBuilder or made by PublicRead that');
@@ -45,6 +47,8 @@ begin
   Writeln('  --models DIR     the folder of the models (without it: "models" beside the program, or its folder)');
   Writeln('  --model NAME     any model of that folder for every book: medium.en, large-v3 ... (without it: the');
   Writeln('                   queue''s, else large-v3-turbo)');
+  Writeln('  --style NAME     book or play, for every book: a play''s unread names and directions are not lit');
+  Writeln('                   (without it: the queue''s, else book)');
   Writeln('  --parts N        N parts of the book at once (without it: one after another); each needs the model''s');
   Writeln('                   memory again, no more are loaded than fit');
   Writeln('  --out DIR        the folder the books go to (without it: where the queue says)');
@@ -53,7 +57,7 @@ end;
 
 var
   { The options as they were given. }
-  Queue, Book, OutFile, Language, Device, Models, Model, OutDir, Debug, Arg: string;
+  Queue, Book, OutFile, Language, Device, Models, Model, OutDir, Style, Debug, Arg: string;
   { The audio files, in order. }
   Audio: TArray<string>;
   { --list; --check. }
@@ -88,6 +92,8 @@ begin
     try
       I := 1;
       Parts := 1;
+      ListOnly := False;
+      CheckOnly := False;
       while I <= ParamCount do
       begin
         Arg := ParamStr(I);
@@ -113,6 +119,8 @@ begin
           if (Parts < 1) or (Parts > 32) then
             raise Exception.Create('--parts takes a number from 1 to 32');
         end
+        else if Arg = '--style' then
+          Style := NextValue
         else if Arg = '--out' then
           OutDir := NextValue
         else if Arg = '--debug' then
@@ -131,6 +139,7 @@ begin
         DebugLogOpen(ExpandFileName(Debug));
       Builder := TConsoleBuilder.Create(Models, Model, Device, OutDir);
       Builder.PartsAtOnce := Parts;
+      Builder.SetStyle(Style);
       QuitSignalInstall(
         procedure(ASignal: Integer)
         begin

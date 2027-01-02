@@ -228,6 +228,9 @@ type
     Language: string;
     { The year it was first published. }
     Year: Integer;
+    { The style EpubBuilder is to build it in, as the list has it ('play';
+      '' = none named: a usual book). }
+    Style: string;
     { The matches: the finished recordings whose text was found, most downloaded first. }
     Recordings: TArray<TPublicRecording>;
     { The texts the finished recordings name, most downloaded first. }
@@ -349,7 +352,8 @@ function PublicUrlEncode(const AText: string): string;
 
 { Reads a reading list: a JSON file whose "books" array (or the file's own
   array) has an object per book with "Title", "Author", "Language" and
-  "Year" - TheLittleRead.json. Raises an exception when the file cannot be
+  "Year" - TheLittleRead.json - and "Style" when EpubBuilder is to build it in
+  another than the usual one (Plays.json: "Play"). Raises an exception when the file cannot be
   read or is not such a list.
   @param(AFileName  the list's file)
   @returns(the books, nothing looked up yet) }
@@ -415,6 +419,8 @@ type
     Audio: TArray<string>;
     { The EPUB EpubBuilder is to write. }
     Output: string;
+    { The list's style for it. }
+    Style: string;
     { After PublicDownload: True unless a recording's files could not be
       listed. After PublicFetchFiles: True when the EPUB and every .m4b
       are there. }
@@ -2263,6 +2269,7 @@ begin
       Result[N].Author := Trim(JStr(O, 'Author'));
       Result[N].Language := LowerCase(Trim(JStr(O, 'Language')));
       Result[N].Year := JInt(O, 'Year');
+      Result[N].Style := LowerCase(Trim(JStr(O, 'Style')));
       Inc(N);
     end;
   finally
@@ -2669,6 +2676,7 @@ begin
       Job.Title := Format('%s (%d of %d)', [ABook.Title, T + 1, Length(ABook.Texts)])
     else
       Job.Title := ABook.Title;
+    Job.Style := ABook.Style;
     // the text
     F := Default(TPublicFile);
     F.Url := ABook.Texts[T].Epub;
@@ -2970,9 +2978,12 @@ begin
     // a forward slash: both Windows and the Mac take it
     J.AddPair('output', PUBLIC_OUTPUT_FOLDER + '/' + ExtractFileName(AJobs[I].Output));
     J.AddPair('chapters', TJSONBool.Create(True));
-    J.AddPair('useSavedTranscript', TJSONBool.Create(False));
+    // kept beside the output by a build before, when it was of this audio and
+    // this model; a first build finds none
+    J.AddPair('useSavedTranscript', TJSONBool.Create(True));
     J.AddPair('cover', '');
     J.AddPair('language', '');
+    J.AddPair('style', AJobs[I].Style);
     J.AddPair('state', 'waiting');
     J.AddPair('note', '');
     Jobs.AddElement(J);

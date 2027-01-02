@@ -1,0 +1,264 @@
+{
+  "name": "Plays",
+  "generated": "2027-01-02",
+  "notes": [
+    "Plays recorded by a cast (LibriVox), each with the Project Gutenberg text it was read from: for trying out the Play style.",
+    "PublicRead reads Title, Author, Language, Year and Style (EpubBuilder's) only. LibriVox, Gutenberg, Readers and Length say which recording was meant: with --popular it is the one PublicRead takes.",
+    "Language = the original's; every text and recording here is in English."
+  ],
+  "books": [
+    {
+      "Title": "The Swan Song",
+      "Author": "Anton Chekhov",
+      "Language": "ru",
+      "Year": 1887,
+      "Style": "Play",
+      "LibriVox": 5634,
+      "Gutenberg": 1753,
+      "Readers": 3,
+      "Length": "0:18"
+    },
+    {
+      "Title": "Miss Civilization",
+      "Author": "Richard Harding Davis",
+      "Language": "en",
+      "Year": 1905,
+      "Style": "Play",
+      "LibriVox": 1178,
+      "Gutenberg": 1742,
+      "Readers": 3,
+      "Length": "0:37"
+    },
+    {
+      "Title": "Trifles",
+      "Author": "Susan Glaspell",
+      "Language": "en",
+      "Year": 1916,
+      "Style": "Play",
+      "LibriVox": 5100,
+      "Gutenberg": 10623,
+      "Readers": 6,
+      "Length": "0:28"
+    },
+    {
+      "Title": "The Proposal",
+      "Author": "Anton Chekhov",
+      "Language": "ru",
+      "Year": 1889,
+      "Style": "Play",
+      "LibriVox": 2437,
+      "Gutenberg": 7986,
+      "Readers": 4,
+      "Length": "0:31"
+    },
+    {
+      "Title": "The Importance of Being Earnest",
+      "Author": "Oscar Wilde",
+      "Language": "en",
+      "Year": 1895,
+      "Style": "Play",
+      "LibriVox": 90,
+      "Gutenberg": 844,
+      "Readers": 11,
+      "Length": "2:18"
+    },
+    {
+      "Title": "Candida",
+      "Author": "George Bernard Shaw",
+      "Language": "en",
+      "Year": 1898,
+      "Style": "Play",
+      "LibriVox": 5362,
+      "Gutenberg": 4023,
+      "Readers": 6,
+      "Length": "2:00"
+    },
+    {
+      "Title": "Arms and the Man",
+      "Author": "George Bernard Shaw",
+      "Language": "en",
+      "Year": 1894,
+      "Style": "Play",
+      "LibriVox": 4005,
+      "Gutenberg": 3618,
+      "Readers": 9,
+      "Length": "2:28"
+    },
+    {
+      "Title": "Pygmalion",
+      "Author": "George Bernard Shaw",
+      "Language": "en",
+      "Year": 1913,
+      "Style": "Play",
+      "LibriVox": 720,
+      "Gutenberg": 3825,
+      "Readers": 13,
+      "Length": "2:54"
+    },
+    {
+      "Title": "Androcles and the Lion",
+      "Author": "George Bernard Shaw",
+      "Language": "en",
+      "Year": 1912,
+      "Style": "Play",
+      "LibriVox": 20733,
+      "Gutenberg": 4003,
+      "Readers": 20,
+      "Length": "1:39"
+    },
+    {
+      "Title": "A Doll's House",
+      "Author": "Henrik Ibsen",
+      "Language": "no",
+      "Year": 1879,
+      "Style": "Play",
+      "LibriVox": 1984,
+      "Gutenberg": 2542,
+      "Readers": 9,
+      "Length": "2:31"
+    },
+    {
+      "Title": "Ghosts",
+      "Author": "Henrik Ibsen",
+      "Language": "no",
+      "Year": 1881,
+      "Style": "Play",
+      "LibriVox": 4816,
+      "Gutenberg": 8121,
+      "Readers": 6,
+      "Length": "2:10"
+    },
+    {
+      "Title": "Uncle Vanya",
+      "Author": "Anton Chekhov",
+      "Language": "ru",
+      "Year": 1897,
+      "Style": "Play",
+      "LibriVox": 3787,
+      "Gutenberg": 1756,
+      "Readers": 10,
+      "Length": "1:52"
+    },
+    {
+      "Title": "The Admirable Crichton",
+      "Author": "J. M. Barrie",
+      "Language": "en",
+      "Year": 1902,
+      "Style": "Play",
+      "LibriVox": 5135,
+      "Gutenberg": 3490,
+      "Readers": 14,
+      "Length": "2:45"
+    },
+    {
+      "Title": "She Stoops to Conquer",
+      "Author": "Oliver Goldsmith",
+      "Language": "en",
+      "Year": 1773,
+      "Style": "Play",
+      "LibriVox": 7551,
+      "Gutenberg": 383,
+      "Readers": 16,
+      "Length": "2:23"
+    },
+    {
+      "Title": "The School for Scandal",
+      "Author": "Richard Brinsley Sheridan",
+      "Language": "en",
+      "Year": 1777,
+      "Style": "Play",
+      "LibriVox": 7125,
+      "Gutenberg": 1929,
+      "Readers": 14,
+      "Length": "2:56"
+    },
+    {
+      "Title": "Twelfth Night",
+      "Author": "William Shakespeare",
+      "Language": "en",
+      "Year": 1602,
+      "Style": "Play",
+      "LibriVox": 347,
+      "Gutenberg": 1527,
+      "Readers": 16,
+      "Length": "2:24"
+    },
+    {
+      "Title": "Much Ado About Nothing",
+      "Author": "William Shakespeare",
+      "Language": "en",
+      "Year": 1599,
+      "Style": "Play",
+      "LibriVox": 1398,
+      "Gutenberg": 1519,
+      "Readers": 22,
+      "Length": "2:16"
+    },
+    {
+      "Title": "A Midsummer Night's Dream",
+      "Author": "William Shakespeare",
+      "Language": "en",
+      "Year": 1596,
+      "Style": "Play",
+      "LibriVox": 6020,
+      "Gutenberg": 1778,
+      "Readers": 19,
+      "Length": "2:12"
+    },
+    {
+      "Title": "The Comedy of Errors",
+      "Author": "William Shakespeare",
+      "Language": "en",
+      "Year": 1594,
+      "Style": "Play",
+      "LibriVox": 4519,
+      "Gutenberg": 1104,
+      "Readers": 16,
+      "Length": "1:37"
+    },
+    {
+      "Title": "Doctor Faustus",
+      "Author": "Christopher Marlowe",
+      "Language": "en",
+      "Year": 1592,
+      "Style": "Play",
+      "LibriVox": 4560,
+      "Gutenberg": 779,
+      "Readers": 20,
+      "Length": "1:43"
+    },
+    {
+      "Title": "Tartuffe",
+      "Author": "Moliere",
+      "Language": "fr",
+      "Year": 1664,
+      "Style": "Play",
+      "LibriVox": 6623,
+      "Gutenberg": 2027,
+      "Readers": 12,
+      "Length": "1:49"
+    },
+    {
+      "Title": "The Imaginary Invalid",
+      "Author": "Moliere",
+      "Language": "fr",
+      "Year": 1673,
+      "Style": "Play",
+      "LibriVox": 6871,
+      "Gutenberg": 9070,
+      "Readers": 12,
+      "Length": "1:50"
+    },
+    {
+      "Title": "Cyrano de Bergerac",
+      "Author": "Edmond Rostand",
+      "Language": "fr",
+      "Year": 1897,
+      "Style": "Play",
+      "LibriVox": 7382,
+      "Gutenberg": 1254,
+      "Readers": 38,
+      "Length": "4:05"
+    }
+  ]
+}

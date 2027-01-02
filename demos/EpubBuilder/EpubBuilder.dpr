@@ -63,6 +63,7 @@ uses
   uMachine in '..\common\uMachine.pas',
   // a build, and what goes with it: BuilderConsole's too
   uBuildBase in 'src\uBuildBase.pas',
+  uBookStyle in 'src\uBookStyle.pas',
   uBuildThread in 'src\uBuildThread.pas',
   uCalibration in 'src\uCalibration.pas',
   uHistory in 'src\uHistory.pas',

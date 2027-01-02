@@ -184,7 +184,16 @@ JSON = os.path.join(ROOT, "notes", "reader-menu.json")
 #       This Book -> Technical Details..." - DETAILS, This book's last row
 #  38 - 2026-12-29 (zip 863), the owner 20:56: "We also want to add a Book
 #       Details option to about this book" - BOOK_DETAILS, above it
-MENU_REVISION = 38
+#  39 - 2027-01-02 (zip 882), the owner 15:42: "I'd expect that Play starts
+#       with Plart selection then start playing ... Would also need a way to
+#       clear part selection do someone else can try - This Play -> Clear
+#       part selection for example from main library screen" - PARTS, first
+#       in READING; CLEAR_PARTS, first in This book
+#  40 - 2027-01-02 (zip 887), the owner 16:09: "all books need a reset - just
+#       make it reset book for all books. For normal books this clears place
+#       etc for plays it additionally clears part lists" - RESET in This
+#       book, in place of CLEAR_PARTS
+MENU_REVISION = 40
 
 # The rows. (name, words, about a book, what it is)
 #   name   - MENU_<name> in Pascal; its place here is its number, which is
@@ -239,6 +248,8 @@ ITEMS = [
     ("FORGET", "Forget everything", False, "A testing aid: the reader left as if just installed - pairings, the link site, the library and its places, the settings, covers, indexes, cached copies and, if wanted, the downloaded books - done at its next start (notes/ui-design.md 6; zip 820)."),
     ("DETAILS", "Technical details...", True, "A page: the book's file type, its size, and where it is - every place that has it, with whether it can be read there now (zip 861)."),
     ("BOOK_DETAILS", "Book details...", True, "A page: what the book's file says of it - title, author, narrator, year, publisher, genre, series, language, ISBN, length - and its synopsis, a page of its own (zip 863)."),
+    ("PARTS", "Parts", False, "A play that says who speaks only (built in the style Play): who in the room says which parts - one, several or nobody. Also asked when such a play is first opened (zip 882)."),
+    ("RESET", "Reset book", True, "The book as if never opened here: its place forgotten (Bedtime's bookmarks too), a play's parts as well, so that it asks again - asked first. Only on a book that has something to forget (zip 887)."),
 ]
 
 # The conditions a row of a menu may carry. (name, Pascal, what it means)
@@ -294,6 +305,8 @@ SUBMENUS = {
         ("REMOVE", ["omit_off"]),
         ("MOVE", ["omit_off"]),
         ("COVER", ["omit_off"]),
+        # (zip 887: in place of 882's Clear part selection)
+        ("RESET", ["omit_off"]),
         ("BOOK_DETAILS", []),
         ("DETAILS", []),
         # (no BACK since zip 734 - the owner 13:46: "Remove Back from
@@ -327,6 +340,8 @@ SUBMENUS = {
     ],
     # (zip 734) - in the owner's order; no BACK
     "READING": [
+        # (zip 882: a play only)
+        ("PARTS", ["omit_off"]),
         ("SPEED", []),
         ("SIZE", []),
         ("LEARN", []),

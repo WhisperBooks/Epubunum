@@ -293,6 +293,10 @@ box. THEMES DONE but PART 3.
    new book starts at the last place, within its first 500 clips, where
    the audio's time goes back by more than a minute; when there is none,
    at the first clip. BUILT 0.0.568 in the Delphi reader, not run.
+   A PLAY starts at the play, after the recording's opening (who reads
+   whom), where its script file says so (`start`, drama-and-lines.md) -
+   the owner, 2027-01-02 13:26: "there's a lot of part + player stuff at
+   start". Going back still plays it. BUILT 0.0.880, not run.
 2. **A streamed book's sound comes from the copy on the device once
    there is one**, not from the network. BUILT 0.0.565 on the desktops
    (their player plays whole files: the audio is copied out of the kept

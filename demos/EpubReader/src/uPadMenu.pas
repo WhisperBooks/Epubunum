@@ -73,6 +73,14 @@ type
       and a click on it does nothing (EpubBuilder: a benchmark's results,
       a table of text and value). }
     Info: Boolean;
+    { The text stands on a patch of colour (EpubReader's list of a play's
+      parts, zips 883, 884): every row of such a list has one, filled or
+      not, so that their texts begin in one line. }
+    Swatch: Boolean;
+    { The patch's colour (0 = none). }
+    SwatchColor: TAlphaColor;
+    { The text's colour on it. }
+    SwatchText: TAlphaColor;
   end;
 
   { One hint at the menu's foot: a control and what it does (owner's
@@ -326,7 +334,8 @@ type
       now: Move is a step - after a Show that starts elsewhere, Move(row)
       went to the wrong row; EpubReader zip 398, owner 2026-11-27 21:40:
       "After you press Left/Right it moves to another option").
-      @param(AIndex  the row) }
+      @param(AIndex  the row; -1 = none: something of the program's in
+        PictureArea has the presses) }
     procedure Select(AIndex: Integer);
     { Moves the selection by ADelta rows (wrapping at the ends).
       @param(ADelta  rows, negative upwards) }
@@ -1086,7 +1095,7 @@ end;
 procedure TPadMenu.BuildRow(AIndex: Integer);
 var
   I, K: Integer;
-  R: TRectangle;
+  R, P: TRectangle;
   L, V, V2, KeyL: TLabel;
   Img: TImage;
   B: TBitmap;
@@ -1262,6 +1271,38 @@ begin
   end;
   FRows[I] := R;
   FValues[I] := V;
+  // the text on a patch of colour (zip 884)
+  if FItems[I].Swatch and not FTable then
+  begin
+    P := TRectangle.Create(R);
+    P.Parent := R;
+    P.Align := TAlignLayout.Left;
+    P.Width := TextW(FItems[I].Text, FFontSize) + PAD;
+    // a phone: the value has room too (the box as wide as Show makes it)
+    if FTouch then
+    begin
+      if FShade.Parent is TCommonCustomForm then
+        P.Width := Min(P.Width, TCommonCustomForm(FShade.Parent).ClientWidth * 0.42)
+      else if FShade.Parent is TControl then
+        P.Width := Min(P.Width, TControl(FShade.Parent).Width * 0.42);
+    end;
+    P.Margins.Rect := TRectF.Create(0, RowHeight * 0.1, 0, RowHeight * 0.1);
+    P.XRadius := 8;
+    P.YRadius := 8;
+    P.Stroke.Kind := TBrushKind.None;
+    P.HitTest := False;
+    L.Parent := P;
+    L.Margins.Left := PAD / 2;
+    L.TextSettings.WordWrap := False;
+    if FItems[I].SwatchColor <> 0 then
+    begin
+      P.Fill.Kind := TBrushKind.Solid;
+      P.Fill.Color := FItems[I].SwatchColor;
+      L.TextSettings.FontColor := FItems[I].SwatchText;
+    end
+    else
+      P.Fill.Kind := TBrushKind.None;
+  end;
 end;
 
 procedure TPadMenu.BuildRows(AFirst, ALast: Integer);
@@ -1450,7 +1491,7 @@ end;
 
 procedure TPadMenu.Select(AIndex: Integer);
 begin
-  if (AIndex < 0) or (AIndex > High(FRows)) then
+  if (AIndex < -1) or (AIndex > High(FRows)) then
     Exit;
   FSelected := AIndex;
   Paint;

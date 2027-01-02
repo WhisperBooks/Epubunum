@@ -207,6 +207,10 @@ type
     { Bedtime's bookmarks, the last 12: "yyyy-mm-dd hh:nn:ss=clip" a line,
       the oldest first. Settings key "bedMarks". }
     BedMarks: string;
+    { The parts chosen in the plays (zip 882), a line each, the newest
+      first: BookKey, a tab, the speakers as the book names them with "|"
+      between ("" = nobody: everyone is heard). Settings key "parts". }
+    Parts: string;
     { An iPhone / iPad: BookManager's address as typed (zip 409). }
     ManagerHost: string;
     { The library chosen in Select Library (zip 471: "bookmanager",
@@ -477,6 +481,7 @@ begin
       O.TryGetValue<string>('siteTokens', S.SiteTokens);
       O.TryGetValue<string>('bedBook', S.BedBook);
       O.TryGetValue<string>('bedMarks', S.BedMarks);
+      O.TryGetValue<string>('parts', S.Parts);
       O.TryGetValue<string>('managerHost', S.ManagerHost);
       DropBadHosts(S);
       O.TryGetValue<string>('library', S.ChosenLibrary);
@@ -654,6 +659,8 @@ begin
       O.AddPair('bedBook', S.BedBook);
     if S.BedMarks <> '' then
       O.AddPair('bedMarks', S.BedMarks);
+    if S.Parts <> '' then
+      O.AddPair('parts', S.Parts);
     // an iPhone / iPad: BookManager's address as typed (zip 409)
     if S.ManagerHost <> '' then
       O.AddPair('managerHost', S.ManagerHost);

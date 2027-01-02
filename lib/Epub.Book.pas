@@ -195,6 +195,46 @@ type
   { The places, in narration order. }
   TEpubDifferenceArray = array of TEpubDifference;
 
+  { A stretch of the narration one speaker of a play says, as
+    @link(TEpubWriter.AddSpeech) writes them (EpubBuilder's style "play"):
+    from its first word to its last with nobody else between. A speech with a
+    stage direction read out in it has a stretch on each side; what two
+    speakers say together is there once for each. }
+  TEpubSpeech = record
+    { The speaker's name as the play prints it, without its full stop
+      ('LADY BRACKNELL'). }
+    Speaker: string;
+    { The number of the speech, from 1 in the play's order: the stretches of
+      one speech have the same. }
+    Number: Integer;
+    { Full path of the audio file inside the archive. }
+    AudioPath: string;
+    { Where it starts in that file, s. }
+    Start: Double;
+    { Where it ends, s. }
+    Stop: Double;
+    { The document the speaker's name stands in before the speech, full path
+      inside the archive ('' = not known). }
+    TextPath: string;
+    { The ids of the name's words there, a space between two: no clip has
+      them, a reader lights them itself (@link(TEpubBook.SpeechName)). }
+    NameIds: string;
+  end;
+  { The stretches, in the play's order. }
+  TEpubSpeechArray = array of TEpubSpeech;
+
+  { One who speaks in a play. }
+  TEpubSpeaker = record
+    { The name (@link(TEpubSpeech.Speaker)). }
+    Name: string;
+    { How many speeches are theirs. }
+    Speeches: Integer;
+    { How long they take, s. }
+    Seconds: Double;
+  end;
+  { Those who speak, in the order they first do. }
+  TEpubSpeakerArray = array of TEpubSpeaker;
+
 const
   { Manifest id of the audio chapters file (EpubUnum's own XML, not part
     of EPUB: other readers ignore it). }
@@ -206,10 +246,19 @@ const
   EPUB_DIFFERENCES_ID = 'eu-differences';
   { Namespace of the differences file's elements. }
   EPUB_DIFFERENCES_NS = 'https://github.com/WhisperBooks/Epubunum/ns/differences';
+  { Manifest id of the script file - who speaks when in a play (EpubUnum's own
+    XML, as the differences file: other readers ignore it). }
+  EPUB_SCRIPT_ID = 'eu-script';
+  { Namespace of the script file's elements. }
+  EPUB_SCRIPT_NS = 'https://github.com/WhisperBooks/Epubunum/ns/script';
   { Name of the package meta (@code(<meta name="epubunum:writer"
     content="EpubBuilder"/>)) that TEpubWriter writes into every book it
     makes: what made it (@link(TEpubBook.WrittenBy)). }
   EPUB_WRITER_META = 'epubunum:writer';
+  { Name of the package meta (@code(<meta name="epubunum:style"
+    content="play"/>)) saying in which style a book was built, when not the
+    usual one (@link(TEpubBook.Style)). }
+  EPUB_STYLE_META = 'epubunum:style';
 
 type
 
@@ -285,8 +334,16 @@ type
     FAudioChapters: TEpubAudioChapterArray;
     { Backing field of @link(Differences). }
     FDifferences: TEpubDifferenceArray;
+    { Backing field of @link(Speeches). }
+    FSpeeches: TEpubSpeechArray;
+    { Backing field of @link(PlayStartAudio). }
+    FPlayStartAudio: string;
+    { Backing field of @link(PlayStart). }
+    FPlayStart: Double;
     { Backing field of @link(WrittenBy). }
     FWrittenBy: string;
+    { Backing field of @link(Style). }
+    FStyle: string;
     { The clip ClipAt found last (where the next search starts). }
     FLastClip: Integer;
     { Per document: its ids sorted (Objects = index into its Ids), made by
@@ -375,6 +432,8 @@ type
     { Reads the audio chapters file (item EPUB_AUDIO_CHAPTERS_ID), when
       there is one; a damaged one gives no marks. }
     procedure ReadAudioChapters;
+    { Reads the script file (item EPUB_SCRIPT_ID), when there is one. }
+    procedure ReadSpeeches;
     { Reads the differences file (item EPUB_DIFFERENCES_ID), when there is
       one; a damaged one gives none. }
     procedure ReadDifferences;
@@ -494,6 +553,15 @@ type
       read). A clip ending just after the place counts (0.25 s); -1 when
       no clip of that file ends there or before. }
     function DifferenceWords: TEpubWordIndexArray;
+    { Who speaks in the play, from @link(Speeches): for choosing a part.
+      @returns(each once, in the order they first speak) }
+    function Speakers: TEpubSpeakerArray;
+    { Where the name before speech ASpeech (an index into @link(Speeches))
+      stands.
+      @param(AFirst  its first word, an index into @link(Words))
+      @param(ALast  its last)
+      @returns(False when the book does not say) }
+    function SpeechName(ASpeech: Integer; out AFirst, ALast: Integer): Boolean;
     { Full archive path of AHref as written in document ABase (relative
       paths resolved, '%20' decoded, fragment dropped). }
     class function ResolvePath(const ABase, AHref: string): string; static;
@@ -550,12 +618,24 @@ type
       none were written - a book not made by EpubBuilder, made before zip
       551, or one whose narration follows its text). }
     property Differences: TEpubDifferenceArray read FDifferences;
+    { Who speaks when in a play, in the play's order (empty: none were
+      written - any other book, or a play built before zip 879). }
+    property Speeches: TEpubSpeechArray read FSpeeches;
+    { The audio file in which the play itself begins, after the recording's
+      own opening - who reads whom ('' = not written). }
+    property PlayStartAudio: string read FPlayStartAudio;
+    { Where in that file, s. }
+    property PlayStart: Double read FPlayStart;
     { What made this book when TEpubWriter did (its EPUB_WRITER_META:
       'EpubBuilder', 'EpubConsole', ...; 'EpubUnum' for a book written
       before the meta existed but carrying the audio chapters file); ''
       for any other book. A book made so already has its synced audio:
       building one from it again is a copy of a copy. }
     property WrittenBy: string read FWrittenBy;
+    { The style it was built in when TEpubWriter was told one (its
+      EPUB_STYLE_META: 'play'); '' for a usual book and for any other
+      program's. }
+    property Style: string read FStyle;
     { The clips and the text came from an index (@link(CreateIndexed)),
       not from the book's XML. }
     property FromIndex: Boolean read FFromIndex;
@@ -1417,6 +1497,7 @@ begin
       ReadOverlays;
     ReadAudioChapters;
     ReadDifferences;
+    ReadSpeeches;
   end;
   // written by TEpubWriter before the meta existed (zips 40 - 44)
   if (FWrittenBy = '') and (ItemOf(EPUB_AUDIO_CHAPTERS_ID) >= 0) then
@@ -1557,6 +1638,8 @@ begin
           CoverId := List[I].Attr('content')
         else if List[I].Attr('name') = EPUB_WRITER_META then
           FWrittenBy := Trim(List[I].Attr('content'))
+        else if List[I].Attr('name') = EPUB_STYLE_META then
+          FStyle := Trim(List[I].Attr('content'))
         else if (Prop = 'file-as') and (FCreatorFileAs = '') and (CreatorId <> '') and
           (List[I].Attr('refines') = '#' + CreatorId) then
           FCreatorFileAs := Trim(List[I].InnerText)
@@ -1910,6 +1993,129 @@ begin
   except
     // a convenience: a damaged file must not stop the book
     FDifferences := nil;
+  end;
+end;
+
+procedure TEpubBook.ReadSpeeches;
+var
+  I, N: Integer;
+  Path: string;
+  D: TEpubXmlDoc;
+  List: TEpubXmlNodeArray;
+  Start, Stop: Double;
+begin
+  FSpeeches := nil;
+  FPlayStartAudio := '';
+  FPlayStart := 0;
+  I := ItemOf(EPUB_SCRIPT_ID);
+  if I < 0 then
+    Exit;
+  Path := FItems[I].Path;
+  if not FZip.Exists(Path) then
+    Exit;
+  try
+    D := TEpubXmlDoc.Create(FZip.ReadText(Path));
+    try
+      List := D.Root.FindAll('start');
+      if (Length(List) > 0) and (List[0].Attr('audio') <> '') and (EpubClockValue(List[0].Attr('begin')) >= 0) then
+      begin
+        FPlayStartAudio := ResolvePath(Path, List[0].Attr('audio'));
+        FPlayStart := EpubClockValue(List[0].Attr('begin'));
+      end;
+      List := D.Root.FindAll('speech');
+      SetLength(FSpeeches, Length(List));
+      N := 0;
+      for I := 0 to High(List) do
+      begin
+        Start := EpubClockValue(List[I].Attr('begin'));
+        Stop := EpubClockValue(List[I].Attr('end'));
+        if (List[I].Attr('audio') = '') or (List[I].Attr('speaker') = '') or (Start < 0) or (Stop <= Start) then
+          Continue;
+        FSpeeches[N].Speaker := List[I].Attr('speaker');
+        FSpeeches[N].Number := StrToIntDef(List[I].Attr('n'), 0);
+        FSpeeches[N].AudioPath := ResolvePath(Path, List[I].Attr('audio'));
+        FSpeeches[N].Start := Start;
+        FSpeeches[N].Stop := Stop;
+        if List[I].Attr('name') <> '' then
+        begin
+          FSpeeches[N].TextPath := ResolvePath(Path, List[I].Attr('text'));
+          FSpeeches[N].NameIds := Trim(List[I].Attr('name'));
+        end;
+        Inc(N);
+      end;
+      SetLength(FSpeeches, N);
+    finally
+      D.Free;
+    end;
+  except
+    // a convenience: a damaged file must not stop the book
+    FSpeeches := nil;
+  end;
+end;
+
+function TEpubBook.SpeechName(ASpeech: Integer; out AFirst, ALast: Integer): Boolean;
+var
+  D, K: Integer;
+  Rest, Id: string;
+  P: Integer;
+begin
+  AFirst := -1;
+  ALast := -1;
+  Result := False;
+  if (ASpeech < 0) or (ASpeech > High(FSpeeches)) or (FSpeeches[ASpeech].NameIds = '') then
+    Exit;
+  LoadText;
+  for D := 0 to High(FDocuments) do
+    if SameText(FDocuments[D].Path, FSpeeches[ASpeech].TextPath) then
+    begin
+      Rest := FSpeeches[ASpeech].NameIds;
+      while Rest <> '' do
+      begin
+        P := Pos(' ', Rest);
+        if P = 0 then
+          P := Length(Rest) + 1;
+        Id := Copy(Rest, 1, P - 1);
+        Delete(Rest, 1, P);
+        for K := 0 to High(FDocuments[D].Ids) do
+          if (FDocuments[D].Ids[K].Id = Id) and (FDocuments[D].Ids[K].FirstWord >= 0) then
+          begin
+            if AFirst < 0 then
+              AFirst := FDocuments[D].Ids[K].FirstWord;
+            ALast := FDocuments[D].Ids[K].LastWord;
+          end;
+      end;
+      Break;
+    end;
+  Result := AFirst >= 0;
+end;
+
+function TEpubBook.Speakers: TEpubSpeakerArray;
+var
+  I, K, N: Integer;
+  Last: array of Integer;   // per speaker: the number of the last speech
+begin
+  Result := nil;
+  Last := nil;
+  N := 0;
+  for I := 0 to High(FSpeeches) do
+  begin
+    K := 0;
+    while (K < N) and (Result[K].Name <> FSpeeches[I].Speaker) do
+      Inc(K);
+    if K = N then
+    begin
+      Inc(N);
+      SetLength(Result, N);
+      SetLength(Last, N);
+      Result[K].Name := FSpeeches[I].Speaker;
+      Result[K].Speeches := 0;
+      Result[K].Seconds := 0;
+      Last[K] := -1;
+    end;
+    if FSpeeches[I].Number <> Last[K] then
+      Inc(Result[K].Speeches);
+    Last[K] := FSpeeches[I].Number;
+    Result[K].Seconds := Result[K].Seconds + FSpeeches[I].Stop - FSpeeches[I].Start;
   end;
 end;
 

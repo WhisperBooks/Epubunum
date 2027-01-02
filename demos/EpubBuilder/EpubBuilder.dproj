@@ -7,8 +7,9 @@
         <MainSource>EpubBuilder.dpr</MainSource>
         <Base>True</Base>
         <Config Condition="'$(Config)'==''">Release</Config>
-        <Platform Condition="'$(Platform)'==''">Linux64</Platform>
+        <Platform Condition="'$(Platform)'==''">Win64</Platform>
         <TargetedPlatforms>131202</TargetedPlatforms>
+        <ProjectName Condition="'$(ProjectName)'==''">EpubBuilder</ProjectName>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
         <Base>true</Base>
@@ -326,6 +327,7 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="..\EpubReader\src\uReaderInput.pas"/>
         <DCCReference Include="..\common\uMachine.pas"/>
         <DCCReference Include="src\uBuildBase.pas"/>
+        <DCCReference Include="src\uBookStyle.pas"/>
         <DCCReference Include="src\uBuildThread.pas"/>
         <DCCReference Include="src\uCalibration.pas"/>
         <DCCReference Include="src\uHistory.pas"/>

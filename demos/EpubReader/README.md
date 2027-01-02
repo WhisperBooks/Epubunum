@@ -124,6 +124,17 @@ and Exit, and only choosing another mode leaves Bedtime.
 plays from there. Choosing Bedtime again clears them. Both work for an
 audiobook too (0.0.814). notes/ui-design.md 6b has the decisions.
 
+**Parts** (0.0.880, as here since 0.0.882) - only in a play built in
+EpubBuilder's style Play. The first time it is opened it asks "Who are you
+playing?": choose a speaker and a colour for it, the next person theirs (one
+person may have several parts in one colour), or none, then Start. Those parts are marked
+on every page and silent when their turn comes - their text lit, then
+the words as you should say them - and the others are heard. Each part has the
+colour chosen for it, one of twelve (0.0.884). Speed is then your
+parts' alone. The choice is kept: the play does not ask again until Library >
+This book > Reset book, and Reading > Parts changes it. A play also starts where the play does, after the
+recording's list of readers; Previous still goes back to that.
+
 Footnotes, endnotes and asides have a background of their own (a shade
 darker than the page; dark grey-blue in dark mode), so they can be told
 from the text. A note is what the book marks as one (an `aside`, or
@@ -178,6 +189,14 @@ read before plays from its start (zip 460; the open book chosen again
 in the library too, zip 461; not in Learn to read, where
 Play says the highlighted words again). Books are matched by
 file name for now (a book moved to another folder keeps its place).
+
+## Full screen (Windows)
+
+Since 0.0.890 the reader always has the whole screen on Windows, as in Steam's Big
+Picture: no menu bar or tool bar. Esc, a pad's Start or the mouse's right button is
+the menu (on a cover, that book's); Exit is in it, and Alt+Tab goes to another
+program. With `EPUBREADER_WINDOW=1` in the environment it is a window with its menus,
+which View > Graphics below needs.
 
 ## Graphics (Windows)
 

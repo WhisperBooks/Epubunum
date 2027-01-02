@@ -19,7 +19,7 @@ uses
   Epub.Zip, Epub.Book, Epub.Layout, Epub.Writer, Epub.Mobi,
   FFmpeg.API, FFmpeg.Media,
   Whisper.Types, Whisper.API, Whisper.Audio, Whisper.Core, Whisper.Words, Whisper.Align, Whisper.AudioSet,
-  uDebugLog, uVersion, uMachine, uBuildBase, uBuildThread, uCalibration, uHistory, uModels, uSteam, uSteamBoard, uWebBoard, uGpuPower, uInhibit, uQuitSignal, uSteamPad,
+  uDebugLog, uVersion, uMachine, uBuildBase, uBookStyle, uBuildThread, uCalibration, uHistory, uModels, uSteam, uSteamBoard, uWebBoard, uGpuPower, uInhibit, uQuitSignal, uSteamPad,
   uPadMenu, uCards,
   uRedraw, uLink, uLinkSite, uCovers, uCoverPick, uEpubUnum, uBenchProgress, uMacWindow, uBookMatch,
   // TCanvas for the drop box's frame (DropBoxPaint); last, as it was in
@@ -76,6 +76,8 @@ type
     { The cover chosen: '' automatic, 'book', 'audio' or a picture's path
       (uCovers). }
     Cover: string;
+    { The style it is built in (uBookStyle). }
+    Style: TBookStyle;
     { Where it is. }
     State: TJobState;
     { What happened ('' = nothing yet): the time taken, or why it failed. }
@@ -227,6 +229,8 @@ type
     { The language: the book's (the first item) or one chosen (owner,
       2026-11-19: "Can we have a forced language override"). }
     cbLanguage: TComboBox;
+    { The style the book is built in (BOOK_STYLES, in their order). }
+    cbStyle: TComboBox;
     { The EPUB to write. }
     edOut: TEdit;
     { Chapters of a file (m4b) are parts. }
@@ -866,7 +870,9 @@ type
     procedure PadSaveQueue;
     { Big Picture: the queues folder's queues, newest first. }
     procedure PadQueues;
-    { Empties the book, its audio, the output, the language and the
+    { The style chosen in cbStyle. }
+    function ChosenStyle: TBookStyle;
+    { Empties the book, its audio, the output, the language, the style and the
       saved-transcript choice: ready for the next book (after Add to
       queue). }
     procedure ClearBook;
@@ -2113,6 +2119,7 @@ end;
 
 procedure TfrmBuilder.BuildWindow;
 var
+  S: TBookStyle;
   Row, Buttons: TLayout;
   L: TLabel;
 begin
@@ -2350,6 +2357,11 @@ begin
   cbLanguage := TComboBox.Create(Self);
   cbLanguage.Parent := laySettings;
   FillLanguages('');
+  cbStyle := TComboBox.Create(Self);
+  cbStyle.Parent := laySettings;
+  for S := Low(TBookStyle) to High(TBookStyle) do
+    cbStyle.Items.Add(BOOK_STYLES[S].Title);
+  cbStyle.ItemIndex := Ord(bsBook);
   cbPower := TComboBox.Create(Self);
   cbPower.Parent := laySettings;
   cbPower.Items.Add('Automatic - fastest on mains power, saving power on battery');
@@ -2401,6 +2413,8 @@ begin
     S := S + ' on the default device';
   if cbLanguage.ItemIndex >= 0 then
     S := S + ', ' + cbLanguage.Items[cbLanguage.ItemIndex];
+  if ChosenStyle <> bsBook then
+    S := S + ', style: ' + BOOK_STYLES[ChosenStyle].Title;
   if cbPower.ItemIndex >= 0 then
   begin
     T := cbPower.Items[cbPower.ItemIndex];
@@ -3155,6 +3169,9 @@ begin
       if Book.Language <> '' then
         mmBook.Lines.Add('Language: ' + Book.Language);
       FillLanguages(Book.Language);
+      // a new book is a usual one until the user says otherwise, as its
+      // language is its own
+      cbStyle.ItemIndex := Ord(bsBook);
       mmBook.Lines.Add(Format('%d documents, %d words', [Length(Book.Documents), Book.WordCount]));
       Audio := Book.AudioFiles;
       try
@@ -4021,6 +4038,7 @@ begin
   Result.Reuse := chkReuse.IsChecked;
   Result.Language := ChosenLanguage;
   Result.Cover := FCoverChoice;
+  Result.Style := ChosenStyle;
   Result.State := jsWaiting;
 end;
 
@@ -4074,6 +4092,7 @@ begin
     FBuild := TBuildThread.Create(AJob.Book, Audio, AJob.Model, AJob.Device, AJob.Output, AJob.Chapters,
       AJob.Reuse, AJob.Language);
     FBuild.CoverChoice := AJob.Cover;
+    FBuild.Style := AJob.Style;
     FBuild.Benchmark := ABenchmark;
   finally
     Audio.Free;
@@ -4176,6 +4195,7 @@ begin
   FAutoOut := '';
   chkReuse.IsChecked := False;
   SelectLanguage('');
+  cbStyle.ItemIndex := Ord(bsBook);
   FCoverChoice := '';
   // the window no longer shows a job: Update job off until one is clicked
   FEditJob := -1;
@@ -4621,6 +4641,7 @@ begin
       J.AddPair('cover', FJobs[I].Cover);
       // '' = the book's own
       J.AddPair('language', FJobs[I].Language);
+      J.AddPair('style', BOOK_STYLES[FJobs[I].Style].Name);
       // the job running is saved as waiting (it has not ended)
       J.AddPair('state', STATE_NAME[FJobs[I].State]);
       J.AddPair('note', FJobs[I].Note);
@@ -4639,7 +4660,7 @@ var
   Jobs, A: TJSONArray;
   I, K, Dup, Beside, OwnModel: Integer;
   Job: TBuildJob;
-  St, Desc, Base: string;
+  St, Desc, Base, Style: string;
 begin
   Result := 0;
   FEditJob := -1;
@@ -4671,6 +4692,11 @@ begin
       J.TryGetValue<Boolean>('useSavedTranscript', Job.Reuse);
       J.TryGetValue<string>('cover', Job.Cover);
       J.TryGetValue<string>('language', Job.Language);
+      Style := '';
+      J.TryGetValue<string>('style', Style);
+      if not FindBookStyle(Style, Job.Style) then
+        WindowLine(Format('%s: no style is called "%s" (%s): built as a %s', [Job.Title, Style, BookStyleNames,
+          BOOK_STYLES[Job.Style].Title]));
       J.TryGetValue<string>('note', Job.Note);
       if J.TryGetValue<TJSONArray>('audio', A) then
         for K := 0 to A.Count - 1 do
@@ -4697,7 +4723,16 @@ begin
       St := '';
       J.TryGetValue<string>('state', St);
       // a book built is no longer queued (owner, 2026-11-20): its job is
-      // left out - its output is there
+      // left out - its output is there. Not there any more in a queue file
+      // that is loaded: to be built again (the owner, 2027-01-02: 23 plays
+      // deleted to be built anew, "no jobs"). The queue kept from last time
+      // is as it was: a book built and moved away does not come back
+      if (St = 'done') and not FRestoring and not FileExists(Job.Output) then
+      begin
+        WindowLine(Format('Built before, but its book is gone, so to build again: %s', [Job.Title]));
+        St := '';
+        Job.Note := '';
+      end;
       if St = 'done' then
       begin
         WindowLine(Format('Built already, so not queued: %s (%s)', [Job.Title, Job.Output]));
@@ -4855,6 +4890,7 @@ begin
   chkChapters.IsChecked := Job.Chapters;
   chkReuse.IsChecked := Job.Reuse;
   SelectLanguage(Job.Language);
+  cbStyle.ItemIndex := Ord(Job.Style);
   FCoverChoice := Job.Cover;
   FEditJob := I;
   WindowLine(Format('Job %d in the window: change it and Update job (or Add to queue for a new one), or ' +
@@ -5333,16 +5369,19 @@ const
   { The Settings page: Account - this EpubBuilder joins its owner's
     account at the link site (SiteAccount). }
   BPC_ACCOUNT = 38;
+  { Settings: the style the book is built in (left / right). }
+  BPC_STYLE = 39;
   { The rows of the home list's Settings page (owner, 2026-11-22); the
     others are its first page. PadHome shows the page of the row asked
     for. }
   BP_SETTINGS_ROWS = [BPC_MODEL, BPC_CALIBRATE, BPC_CALIBRATE_ALL, BPC_DIAGNOSE, BPC_DIAGNOSE_ALL, BPC_DEVICE,
     BPC_LANGUAGE, BPC_POWER, BPC_CHAPTERS, BPC_DARK, BPC_EXPERT, BPC_OUTPUT, BPC_SETTINGS_BACK,
     BPC_FOLDER_BOOKS, BPC_FOLDER_AUDIO, BPC_FOLDER_OUTPUT, BPC_RESULTS, BPC_HISTORY, BPC_ROCM, BPC_LOWEST,
-    BPC_REUSE, BPC_GPU, BPC_FOLDER_MODELS, BPC_BOARD, BPC_ACCOUNT];
+    BPC_REUSE, BPC_GPU, BPC_FOLDER_MODELS, BPC_BOARD, BPC_ACCOUNT,
+    BPC_STYLE];
   { The highest BPC_* in BP_SETTINGS_ROWS (a set holds 0 .. 255: the
     command is checked against this before "in"). }
-  BPC_SETTINGS_TOP = BPC_ACCOUNT;
+  BPC_SETTINGS_TOP = BPC_STYLE;
   { The pad's menu in dark colours: its box, its text, the selected row
     (EpubReader's dark menu, uMain.PadMenuColors, with its panel text). }
   PAD_DARK_BACK = $FF23262E;
@@ -6389,6 +6428,7 @@ begin
   Add(BPC_DEVICE, 'Device', Combo(cbDevice));
   if cbLanguage <> nil then
     Add(BPC_LANGUAGE, 'Language', Combo(cbLanguage));
+  Add(BPC_STYLE, 'Style', Combo(cbStyle));
   Add(BPC_POWER, 'Power', Combo(cbPower));
   // owner, 2026-11-22: a model or device slower than this is not used
   Add(BPC_LOWEST, 'Lowest acceptable speed', LowestSpeedText);
@@ -6721,6 +6761,7 @@ begin
   case Cmd of
     BPC_DEVICE: Turn(cbDevice);
     BPC_LANGUAGE: Turn(cbLanguage);
+    BPC_STYLE: Turn(cbStyle);
     BPC_POWER: Turn(cbPower);
     BPC_CHAPTERS: chkChapters.IsChecked := not chkChapters.IsChecked;
     BPC_REUSE: chkReuse.IsChecked := not chkReuse.IsChecked;
@@ -6764,7 +6805,7 @@ begin
         BPC_AUDIO: PadAudioList(False);
         BPC_MODEL: PadModels;
         BPC_DEVICE, BPC_LANGUAGE, BPC_POWER, BPC_CHAPTERS, BPC_DARK, BPC_EXPERT, BPC_REUSE, BPC_GPU,
-        BPC_BOARD:
+        BPC_BOARD, BPC_STYLE:
           PadStep(1);
         // chosen: a step down (owner, 2026-11-22: "from 2.0 down to 0.0")
         BPC_LOWEST: PadStep(-1);
@@ -10767,6 +10808,13 @@ begin
   for K := 0 to High(LANGUAGES) do
     if SameText(LANGUAGES[K, 0], ACode) then
       cbLanguage.ItemIndex := K + 1;
+end;
+
+function TfrmBuilder.ChosenStyle: TBookStyle;
+begin
+  Result := bsBook;
+  if (cbStyle <> nil) and (cbStyle.ItemIndex > 0) and (cbStyle.ItemIndex <= Ord(High(TBookStyle))) then
+    Result := TBookStyle(cbStyle.ItemIndex);
 end;
 
 function TfrmBuilder.ChosenLanguage: string;

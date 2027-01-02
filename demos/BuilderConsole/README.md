@@ -58,6 +58,13 @@ over):
 ./BuilderConsole --queue test-queue.json --model large-v3 --out large-v3 --device Vulkan0
 ```
 
+## Plays
+
+`--style play` builds every book of the run as a play: speakers' names and
+stage directions nobody read are not lit (EpubBuilder's README, Style).
+Without it each book has the style its queue names (`"style": "play"`), and
+a queue that names none gives the usual one, `book`.
+
 ## Several parts of a book at once
 
 One part after another leaves a fast card waiting much of the time. With

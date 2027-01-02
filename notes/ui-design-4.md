@@ -130,6 +130,10 @@ against the rule - do so before relying on the cell.
 **Offered, not answered** (gathered 2026-12-05 from CLAUDE.md's "Next",
 where they were the only record - the owner's to take up or drop):
 
+- COLLECTIONS, a library in folders (the owner 2027-01-02 12:52; notes only so
+  far): tiles for Public's Books, Plays and Children. DECIDED 12:54: a library's
+  setting "Show folders", on for Public, off for private libraries at first.
+  The rest is in notes/collections.md.
 - THE WORDS OF A BOOKMANAGER THAT HAS NOT PROVED THE PAIRING (zip 690, the
   writer's - 5): "paired - checking / could not be checked / not
   answering" in the link panel, "<name> could not be checked" in an empty

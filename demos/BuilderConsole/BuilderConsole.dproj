@@ -7,8 +7,9 @@
         <MainSource>BuilderConsole.dpr</MainSource>
         <Base>True</Base>
         <Config Condition="'$(Config)'==''">Release</Config>
-        <Platform Condition="'$(Platform)'==''">Linux64</Platform>
+        <Platform Condition="'$(Platform)'==''">Win64</Platform>
         <TargetedPlatforms>135298</TargetedPlatforms>
+        <ProjectName Condition="'$(ProjectName)'==''">BuilderConsole</ProjectName>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
         <Base>true</Base>
@@ -177,6 +178,7 @@ $(PreBuildEvent)]]></PreBuildEvent>
         <DCCReference Include="..\common\uQuitSignal.pas"/>
         <DCCReference Include="..\EpubBuilder\src\uCovers.pas"/>
         <DCCReference Include="..\EpubBuilder\src\uBuildBase.pas"/>
+        <DCCReference Include="..\EpubBuilder\src\uBookStyle.pas"/>
         <DCCReference Include="..\EpubBuilder\src\uBuildThread.pas"/>
         <DCCReference Include="src\uConsoleBuild.pas"/>
         <BuildConfiguration Include="Base">

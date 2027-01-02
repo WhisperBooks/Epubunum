@@ -16,8 +16,16 @@ uses
   menu bar, no mouse, a screen that may be narrow and tall. }
 function TouchBuild: Boolean;
 
+{ @true where the reader has a computer's whole screen, laid out to be read
+  from across a room and worked with a pad, keys or the mouse's menu: Steam's
+  Big Picture, and ALWAYS on Windows (zip 890; the owner, 2027-01-02 16:32:
+  "make Windows reader always full screen - the same thing Steam in Big Picture
+  does"). EPUBREADER_WINDOW=1 in the environment: the window of before.
+  @returns(the answer, the same all through a run but for Steam's) }
+function BigScreen: Boolean;
+
 { @true where the window is the page alone and the pad's menu has the
-  rest (Library, Contents, Text size ...): Steam's Big Picture, and a
+  rest (Library, Contents, Text size ...): BigScreen, and a
   phone or tablet - no tool bar across the top, no contents panel beside
   the page. Zip 321: on a phone held upright the contents panel left the
   page one word wide. }
@@ -133,9 +141,18 @@ begin
   {$ENDIF}
 end;
 
+function BigScreen: Boolean;
+begin
+  Result := SteamBigPicture;
+  {$IFDEF MSWINDOWS}
+  if not Result then
+    Result := GetEnvironmentVariable('EPUBREADER_WINDOW') = '';
+  {$ENDIF}
+end;
+
 function MenuLayout: Boolean;
 begin
-  Result := SteamBigPicture or TouchBuild;
+  Result := BigScreen or TouchBuild;
 end;
 
 function LibraryTitle(const AName: string; AHere, AAway: Integer): string;

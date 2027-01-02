@@ -272,6 +272,14 @@ type
     FUnitFirst, FUnitLast: Integer;
     { Backing field of @link(UnitHighlightColor). }
     FUnitColor: TAlphaColor;
+    { The user's part (SetPart): each range's first word, in order. }
+    FPartFirst: TArray<Integer>;
+    { Each range's last word. }
+    FPartLast: TArray<Integer>;
+    { Each range's colour (nil: all in PartColor). }
+    FPartColors: TArray<TAlphaColor>;
+    { Backing field of @link(PartColor). }
+    FPartColor: TAlphaColor;
     { Backing field of @link(OnWordClick). }
     FOnWordClick: TEpubWordEvent;
     { Backing field of @link(OnDocumentChange). }
@@ -419,6 +427,15 @@ type
     function BreakBefore(ABlock: Integer): Boolean;
     { Draws the progress strip in ARect. }
     procedure DrawFooter(const ACanvas: ISkCanvas; const ARect: TRectF);
+    { Draws SetPart's ranges behind one block's text.
+      @param(ACanvas  the page's canvas)
+      @param(APaint  the page's paint, left on Fill)
+      @param(AItem  the block's item)
+      @param(ABlock  the block)
+      @param(ALeft  the item's left on the canvas)
+      @param(ATop  ... its top) }
+    procedure DrawPart(const ACanvas: ISkCanvas; const APaint: ISkPaint; const AItem: TEpubViewItem;
+      const ABlock: TEpubBlock; ALeft, ATop: Single);
     { Draws the page (Draw, less the screen preview - zip 713). }
     procedure DrawPage(const ACanvas: ISkCanvas; const ADest: TRectF; const AOpacity: Single);
     { Sets @link(ScreenPreview): its filter made, the page drawn again. }
@@ -476,6 +493,14 @@ type
     procedure HighlightUnit(AFirst, ALast: Integer);
     { Removes both highlights. }
     procedure ClearHighlight;
+    { Words marked for as long as the book is shown, as an actor marks his
+      part in a script: each range behind the text, under both highlights.
+      ClearHighlight leaves them.
+      @param(AFirst  each range's first word (book indexes, in order))
+      @param(ALast  its last; both nil = nothing marked)
+      @param(AColors  each range's colour - several actors' -, pale: the text
+        stays readable on it; fewer than the ranges = @link(PartColor)) }
+    procedure SetPart(const AFirst, ALast: TArray<Integer>; const AColors: TArray<TAlphaColor>);
     { Shows word AWord (switching document when needed). ACenter = @false:
       scrolls only when it is not already well inside the view. ACenter =
       @true (reading along): scrolls smoothly so the word's LINE is in the
@@ -603,6 +628,9 @@ type
     { The second highlight's colour (@link(HighlightUnit)): paler than
       @link(HighlightColor), so the word over it stands out. }
     property UnitHighlightColor: TAlphaColor index 5 read GetColor write SetColor;
+    { The colour of the words marked by @link(SetPart): pale, the text stays
+      readable on it. }
+    property PartColor: TAlphaColor index 6 read GetColor write SetColor;
     { A strip at the bottom of the view with how far through the book it
       is (@link(Progress), as a percentage); the text scrolls above it. }
     property ShowProgress: Boolean read FShowProgress write SetShowProgress default False;
@@ -690,6 +718,7 @@ begin
   FUnitLast := -1;
   // a pale blue: the yellow word stands out on it
   FUnitColor := $FFDCE8F7;
+  FPartColor := $FFDDF2DC;
   FLaidOutWidth := -1;
   FFontSize := DEFAULT_FONT_SIZE;
   FFontFamily := '';                 // '' = Skia's default sans serif
@@ -961,6 +990,7 @@ begin
     2: Result := FHighlightColor;
     4: Result := FNoteColor;
     5: Result := FUnitColor;
+    6: Result := FPartColor;
   else
     Result := FLinkColor;
   end;
@@ -974,6 +1004,7 @@ begin
     2: FHighlightColor := AValue;
     4: FNoteColor := AValue;
     5: FUnitColor := AValue;
+    6: FPartColor := AValue;
   else
     FLinkColor := AValue;
   end;
@@ -1384,6 +1415,70 @@ begin
   FUnitFirst := AFirst;
   FUnitLast := ALast;
   Redraw;
+end;
+
+procedure TEpubView.SetPart(const AFirst, ALast: TArray<Integer>; const AColors: TArray<TAlphaColor>);
+begin
+  if (Length(AFirst) = 0) and (Length(FPartFirst) = 0) then
+    Exit;
+  FPartFirst := Copy(AFirst, 0, Length(AFirst));
+  FPartLast := Copy(ALast, 0, Min(Length(AFirst), Length(ALast)));
+  SetLength(FPartFirst, Length(FPartLast));
+  FPartColors := Copy(AColors, 0, Length(AColors));
+  Redraw;
+end;
+
+procedure TEpubView.DrawPart(const ACanvas: ISkCanvas; const APaint: ISkPaint; const AItem: TEpubViewItem;
+  const ABlock: TEpubBlock; ALeft, ATop: Single);
+var
+  Base, N, Lo, Hi, Mid, F, L, K, S, E: Integer;
+  Boxes: TArray<TSkTextBox>;
+  R: TRectF;
+begin
+  if (Length(FPartFirst) = 0) or FPreview or (Length(ABlock.Words) = 0) then
+    Exit;
+  Base := Book.Documents[FDocument].FirstWord;
+  // the first range that ends in this block or after it
+  Lo := 0;
+  Hi := Length(FPartLast);
+  while Lo < Hi do
+  begin
+    Mid := (Lo + Hi) div 2;
+    if FPartLast[Mid] < ABlock.Words[0].Word + Base then
+      Lo := Mid + 1
+    else
+      Hi := Mid;
+  end;
+  APaint.Style := TSkPaintStyle.Fill;
+  for N := Lo to High(FPartFirst) do
+  begin
+    if N <= High(FPartColors) then
+      APaint.Color := FPartColors[N]
+    else
+      APaint.Color := FPartColor;
+    if FPartFirst[N] > ABlock.Words[High(ABlock.Words)].Word + Base then
+      Break;
+    F := -1;
+    L := -1;
+    for K := 0 to High(ABlock.Words) do
+      if (ABlock.Words[K].Word + Base >= FPartFirst[N]) and (ABlock.Words[K].Word + Base <= FPartLast[N]) then
+      begin
+        if F < 0 then
+          F := K;
+        L := K;
+      end;
+    if F < 0 then
+      Continue;
+    S := ABlock.Words[F].Start + AItem.Offset;
+    E := ABlock.Words[L].Start + ABlock.Words[L].Length + AItem.Offset;
+    Boxes := AItem.Paragraph.GetRectsForRange(S, E, TSkRectHeightStyle.Max, TSkRectWidthStyle.Tight);
+    for K := 0 to High(Boxes) do
+    begin
+      R := Boxes[K].Rect;
+      R.Offset(ALeft, ATop);
+      ACanvas.DrawRect(R, APaint);
+    end;
+  end;
 end;
 
 procedure TEpubView.ClearHighlight;
@@ -2040,6 +2135,8 @@ begin
       end;
       if Item.Paragraph <> nil then
       begin
+        // the user's part in a play, under everything
+        DrawPart(ACanvas, Paint, Item, Blk, ADest.Left + Item.X, Top);
         // the highlights, behind the text: the phrase / sentence's first
         // (pale), the word's over it
         for Pass := 0 to 1 do

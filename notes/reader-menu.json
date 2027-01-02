@@ -1,5 +1,5 @@
 {
-  "revision": 38,
+  "revision": 40,
   "states": {
     "1": "library, no book selected",
     "2": "library, a book selected",
@@ -263,6 +263,18 @@
       "text": "Book details...",
       "book": true,
       "about": "A page: what the book's file says of it - title, author, narrator, year, publisher, genre, series, language, ISBN, length - and its synopsis, a page of its own (zip 863)."
+    },
+    {
+      "id": "PARTS",
+      "text": "Parts",
+      "book": false,
+      "about": "A play that says who speaks only (built in the style Play): who in the room says which parts - one, several or nobody. Also asked when such a play is first opened (zip 882)."
+    },
+    {
+      "id": "RESET",
+      "text": "Reset book",
+      "book": true,
+      "about": "The book as if never opened here: its place forgotten (Bedtime's bookmarks too), a play's parts as well, so that it asks again - asked first. Only on a book that has something to forget (zip 887)."
     }
   ],
   "conditions": {
@@ -391,6 +403,12 @@
         ]
       },
       {
+        "row": "RESET",
+        "when": [
+          "omit_off"
+        ]
+      },
+      {
         "row": "BOOK_DETAILS",
         "when": []
       },
@@ -469,6 +487,12 @@
       }
     ],
     "READING": [
+      {
+        "row": "PARTS",
+        "when": [
+          "omit_off"
+        ]
+      },
       {
         "row": "SPEED",
         "when": []

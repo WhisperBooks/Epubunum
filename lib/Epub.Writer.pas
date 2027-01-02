@@ -21,7 +21,9 @@
     the documents' items, media:duration (each overlay and the total),
     media:active-class, media:narrator, dcterms:modified, and
     @code(<meta name="epubunum:writer">) naming what made the book
-    (@link(TEpubWriter.WrittenBy); @link(TEpubBook.WrittenBy) reads it).
+    (@link(TEpubWriter.WrittenBy); @link(TEpubBook.WrittenBy) reads it);
+    @code(<meta name="epubunum:style">) when a style is given
+    (@link(TEpubWriter.Style)).
   - When the book has no media:active-class: a small style sheet with a
     highlight rule for the active class, linked from the tagged documents,
     so other readers show the highlight too.
@@ -37,6 +39,9 @@
     file (EpubUnum's own XML, manifest id @link(EPUB_DIFFERENCES_ID)) - as
     the chapters file, outside the spine: other readers, and readers
     before it, ignore it.
+  - Who speaks when in a play (@link(TEpubWriter.AddSpeech)), when given,
+    in the script file (EpubUnum's own XML, manifest id
+    @link(EPUB_SCRIPT_ID)), in the same way.
   A document's overlay is replaced as a whole: its clips are the timed
   words given for it. Documents without timed words are copied unchanged.
 
@@ -108,6 +113,27 @@ type
   { The places in narration order. }
   TEpubDifferenceMarkArray = array of TEpubDifferenceMark;
 
+  { A stretch of a speech given to the writer (@link(TEpubWriter.AddSpeech)). }
+  TEpubSpeechMark = record
+    { Who says it. }
+    Speaker: string;
+    { The number of the speech. }
+    Number: Integer;
+    { The audio file (index from AddAudioFile / AddBookAudio). }
+    Audio: Integer;
+    { Its start in that file, s. }
+    Start: Double;
+    { Its end, s. }
+    Stop: Double;
+    { The speaker's name on the page before the speech: its first word
+      (index into @link(TEpubBook.Words)); -1 = not known. }
+    NameWord: Integer;
+    { Its words. }
+    NameWords: Integer;
+  end;
+  { The stretches in the play's order. }
+  TEpubSpeechMarkArray = array of TEpubSpeechMark;
+
   { What the last @link(TEpubWriter.SaveToFile) did. }
   TEpubWriteReport = record
     { Documents given an overlay. }
@@ -148,6 +174,15 @@ type
     FChapters: TEpubChapterMarkArray;
     { Places given (AddDifference). }
     FDifferences: TEpubDifferenceMarkArray;
+    { Stretches given (AddSpeech); those in use: FSpeechCount. }
+    FSpeeches: TEpubSpeechMarkArray;
+    { How many of FSpeeches are in use. }
+    FSpeechCount: Integer;
+    { The audio file the play begins in (SetPlayStart), by its number + 1;
+      0 = not given. }
+    FPlayStartAudio: Integer;
+    { Where in it, s. }
+    FPlayStart: Double;
     { Backing field of @link(Level). }
     FLevel: TEpubOverlayLevel;
     { Backing field of @link(IdPrefix). }
@@ -160,6 +195,8 @@ type
     FNarrator: string;
     { Backing field of @link(WrittenBy). }
     FWrittenBy: string;
+    { Backing field of @link(Style). }
+    FStyle: string;
     { Backing field of @link(Report). }
     FReport: TEpubWriteReport;
     { The new cover's bytes (SetCover; empty = the book's own kept). }
@@ -209,6 +246,25 @@ type
       const ATextHeard: string);
     { Forgets the places. }
     procedure ClearDifferences;
+    { Adds a stretch of a play's narration that ASpeaker says, in speech
+      ANumber (from 1, in the play's order), from AStart to AStop seconds of
+      audio file AAudio (@link(TEpubSpeech)). Give them in the play's order;
+      what two say together once for each.
+      ANameWord and ANameWords are where the name stands on the page (words
+      of @link(TEpubBook.Words); -1 = not known): written at word level,
+      those words get ids though nobody reads them, for a reader that lights
+      the name of who speaks. Written to the book's script file
+      (@link(EPUB_SCRIPT_ID), EpubUnum's own: other readers ignore it),
+      which @link(TEpubBook.Speeches) reads; it replaces the book's. With
+      none given, the book's are kept. }
+    procedure AddSpeech(const ASpeaker: string; ANumber, AAudio: Integer; AStart, AStop: Double;
+      ANameWord: Integer = -1; ANameWords: Integer = 0);
+    { Forgets them. }
+    procedure ClearSpeeches;
+    { Where the play itself begins, after the recording's own opening: AStart
+      seconds into audio file AAudio (@link(TEpubBook.PlayStart)). Written
+      with the speeches, and only with them. }
+    procedure SetPlayStart(AAudio: Integer; AStart: Double);
     { Gives the book a new cover: the picture AData (AExt 'jpg', 'jpeg',
       'png', 'gif' or 'webp') becomes the manifest's cover-image item (and
       the EPUB 2 <meta name="cover">); the old item stays in the book, no
@@ -240,6 +296,10 @@ type
       written as the package meta EPUB_WRITER_META - replacing the book's -
       so a program can tell a book it made (@link(TEpubBook.WrittenBy)). }
     property WrittenBy: string read FWrittenBy write FWrittenBy;
+    { The style the book is built in ('play'), written as the package meta
+      EPUB_STYLE_META - replacing the book's; '' (the default) = a usual
+      book: none is written (@link(TEpubBook.Style)). }
+    property Style: string read FStyle write FStyle;
     { What the last SaveToFile did. }
     property Report: TEpubWriteReport read FReport;
   end;
@@ -836,6 +896,42 @@ begin
   FDifferences := nil;
 end;
 
+procedure TEpubWriter.AddSpeech(const ASpeaker: string; ANumber, AAudio: Integer; AStart, AStop: Double;
+  ANameWord, ANameWords: Integer);
+begin
+  if (AAudio < 0) or (AAudio >= FAudioPaths.Count) then
+    raise EEpubError.CreateFmt('Speech %d of %s: there is no audio file %d', [ANumber, ASpeaker, AAudio]);
+  if FSpeechCount = Length(FSpeeches) then
+    SetLength(FSpeeches, 256 + FSpeechCount * 2);
+  FSpeeches[FSpeechCount].Speaker := ASpeaker;
+  FSpeeches[FSpeechCount].Number := ANumber;
+  FSpeeches[FSpeechCount].Audio := AAudio;
+  if AStart < 0 then
+    AStart := 0;
+  FSpeeches[FSpeechCount].Start := AStart;
+  FSpeeches[FSpeechCount].Stop := AStop;
+  FSpeeches[FSpeechCount].NameWord := ANameWord;
+  FSpeeches[FSpeechCount].NameWords := ANameWords;
+  Inc(FSpeechCount);
+end;
+
+procedure TEpubWriter.ClearSpeeches;
+begin
+  FSpeeches := nil;
+  FSpeechCount := 0;
+  FPlayStartAudio := 0;
+end;
+
+procedure TEpubWriter.SetPlayStart(AAudio: Integer; AStart: Double);
+begin
+  if (AAudio < 0) or (AAudio >= FAudioPaths.Count) then
+    raise EEpubError.CreateFmt('The play''s start: there is no audio file %d', [AAudio]);
+  FPlayStartAudio := AAudio + 1;
+  FPlayStart := AStart;
+  if FPlayStart < 0 then
+    FPlayStart := 0;
+end;
+
 procedure TEpubWriter.SetCover(const AData: TBytes; const AExt: string);
 var
   E: string;
@@ -933,6 +1029,13 @@ type
     DiffPath: string;
     { It is new: the manifest gets an item for it. }
     DiffNew: Boolean;
+    { The script file written ('' = none). }
+    ScriptPath: string;
+    { It is new: the manifest gets an item for it. }
+    ScriptNew: Boolean;
+    { Per word of the book: the id its span got or had ('' = none); empty
+      without speeches. }
+    WordIds: array of string;
     { The new cover's archive path ('' = the book's own kept). }
     CoverPath: string;
     { Per document: the overlay's SMIL path ('' = untouched). }
@@ -977,6 +1080,9 @@ type
       the book's own when it has one, else a new one (DiffPath,
       DiffNew). }
     procedure WriteDifferences;
+    { Writes the speeches given (W.FSpeeches) into the script file: the
+      book's own when it has one, else a new one (ScriptPath, ScriptNew). }
+    procedure WriteSpeeches;
     { Rewrites the package document. }
     procedure UpdatePackage(const ANavPath: string);
     { Writes the archive. }
@@ -1004,6 +1110,8 @@ begin
   SetLength(SmilIds, Length(Book.Documents));
   SetLength(SmilNew, Length(Book.Documents));
   SetLength(SmilDur, Length(Book.Documents));
+  if W.FSpeechCount > 0 then
+    SetLength(WordIds, Book.WordCount);
 end;
 
 destructor TSaveJob.Destroy;
@@ -1154,6 +1262,39 @@ var
     Inc(NPars);
   end;
 
+  { Word ALocal of the document in an element of its own.
+    @returns(its id: the one it has, or a new span's) }
+  function TagWord(ALocal: Integer): string;
+  begin
+    WS := Lay.Sources[ALocal];
+    IdIdx := Lay.Words[ALocal].IdIndex;
+    if (IdIdx >= 0) and (Lay.Ids[IdIdx].FirstWord = ALocal) and (Lay.Ids[IdIdx].LastWord = ALocal) then
+    begin
+      // the word is alone in an element with an id: use it
+      Result := Lay.Ids[IdIdx].Id;
+      Inc(Report.ReusedIds);
+    end
+    else
+    begin
+      Result := NewId('w' + IntToStr(ALocal + 1));
+      // the span holds the word without the punctuation around it (a
+      // reading system lights the span: 'whales' read, not 'whales,')
+      CoreFirst := WS.FirstStart;
+      CoreLast := WS.FirstEnd;
+      EpubWordCore(WS.FirstNode.Text, CoreFirst, CoreLast);
+      if WS.FirstNode <> WS.LastNode then
+        CoreLast := WS.FirstEnd;   // the word goes on in the next node
+      P1 := RawPos(WS.FirstNode, CoreFirst);
+      P2 := RawPos(WS.FirstNode, CoreLast + 1);
+      AddEdit(Edits, P1, 0, 1, '<span id="' + EpubXmlEscape(Result) + '">');
+      AddEdit(Edits, P2, 0, 0, '</span>');
+      NewIds.AddObject(Result, TObject(NativeInt(ALocal)));
+      Inc(Report.NewIds);
+    end;
+    if Length(WordIds) > 0 then
+      WordIds[First0 + ALocal] := Result;
+  end;
+
 begin
   First0 := Book.Documents[ADoc].FirstWord;
   Edits := Default(TTextEdits);
@@ -1182,31 +1323,7 @@ begin
       WS := Lay.Sources[Local];
       if W.FLevel = eolWord then
       begin
-        IdIdx := Lay.Words[Local].IdIndex;
-        if (IdIdx >= 0) and (Lay.Ids[IdIdx].FirstWord = Local) and (Lay.Ids[IdIdx].LastWord = Local) then
-        begin
-          // the word is alone in an element with an id: use it
-          Id := Lay.Ids[IdIdx].Id;
-          Inc(Report.ReusedIds);
-        end
-        else
-        begin
-          Id := NewId('w' + IntToStr(Local + 1));
-          // the span holds the word without the punctuation around it (a
-          // reading system lights the span: 'whales' read, not 'whales,')
-          CoreFirst := WS.FirstStart;
-          CoreLast := WS.FirstEnd;
-          EpubWordCore(WS.FirstNode.Text, CoreFirst, CoreLast);
-          if WS.FirstNode <> WS.LastNode then
-            CoreLast := WS.FirstEnd;   // the word goes on in the next node
-          P1 := RawPos(WS.FirstNode, CoreFirst);
-          P2 := RawPos(WS.FirstNode, CoreLast + 1);
-          AddEdit(Edits, P1, 0, 1, '<span id="' + EpubXmlEscape(Id) + '">');
-          AddEdit(Edits, P2, 0, 0, '</span>');
-          NewIds.AddObject(Id, TObject(NativeInt(Local)));
-          Inc(Report.NewIds);
-        end;
-        AddPar(Id, Timed[I]);
+        AddPar(TagWord(Local), Timed[I]);
         Inc(I);
       end
       else
@@ -1250,6 +1367,12 @@ begin
         end;
       end;
     end;
+    // the names of who speaks: ids, without a clip
+    if W.FLevel = eolWord then
+      for I := 0 to W.FSpeechCount - 1 do
+        for K := W.FSpeeches[I].NameWord to W.FSpeeches[I].NameWord + W.FSpeeches[I].NameWords - 1 do
+          if (K >= First0) and (K < First0 + Lay.WordCount) and (WordIds[K] = '') then
+            TagWord(K - First0);
     // the highlight style sheet, linked in the head
     if CssPath <> '' then
     begin
@@ -1558,6 +1681,63 @@ begin
   end;
 end;
 
+procedure TSaveJob.WriteSpeeches;
+var
+  I, K: Integer;
+  SB: TStringList;
+  Name: string;
+begin
+  if W.FSpeechCount = 0 then
+    Exit;
+  // a book written before keeps its file (same path, same item)
+  ScriptPath := '';
+  for I := 0 to High(Book.Items) do
+    if Book.Items[I].Id = EPUB_SCRIPT_ID then
+      ScriptPath := Book.Items[I].Path;
+  if ScriptPath = '' then
+  begin
+    if ItemIds.IndexOf(EPUB_SCRIPT_ID) >= 0 then
+    begin
+      // the id names something else of the book: they are left out
+      Report.Warnings := Report.Warnings + Format('The book uses the id %s for something else: who speaks in ' +
+        'its %d speeches is not written'#10, [EPUB_SCRIPT_ID, W.FSpeechCount]);
+      Exit;
+    end;
+    ScriptPath := FreePath(W.PackageFolder + 'epubunum-script.xml');
+    ItemIds.Add(EPUB_SCRIPT_ID);
+    ScriptNew := True;
+  end;
+  SB := TStringList.Create;
+  try
+    SB.Add('<?xml version="1.0" encoding="UTF-8"?>');
+    SB.Add('<script xmlns="' + EPUB_SCRIPT_NS + '" version="1">');
+    if W.FPlayStartAudio > 0 then
+      SB.Add('  <start audio="' + EpubXmlEscape(EpubRelativeHref(ScriptPath, W.FAudioPaths[W.FPlayStartAudio - 1])) +
+        '" begin="' + EpubClockText(W.FPlayStart) + '"/>');
+    for I := 0 to W.FSpeechCount - 1 do
+    begin
+      // the name on the page: its document and its words' ids
+      Name := '';
+      for K := W.FSpeeches[I].NameWord to W.FSpeeches[I].NameWord + W.FSpeeches[I].NameWords - 1 do
+        if (K >= 0) and (K < Length(WordIds)) and (WordIds[K] <> '') then
+          Name := Name + ' ' + WordIds[K];
+      if Name <> '' then
+        Name := ' text="' + EpubXmlEscape(EpubRelativeHref(ScriptPath,
+          Book.Documents[Book.Words[W.FSpeeches[I].NameWord].Document].Path)) + '" name="' +
+          EpubXmlEscape(Trim(Name)) + '"';
+      SB.Add('  <speech n="' + IntToStr(W.FSpeeches[I].Number) + '" speaker="' +
+        EpubXmlEscape(W.FSpeeches[I].Speaker) + '" audio="' + EpubXmlEscape(EpubRelativeHref(ScriptPath,
+        W.FAudioPaths[W.FSpeeches[I].Audio])) + '" begin="' + EpubClockText(W.FSpeeches[I].Start) + '" end="' +
+        EpubClockText(W.FSpeeches[I].Stop) + '"' + Name + '/>');
+    end;
+    SB.Add('</script>');
+    SB.LineBreak := #10;
+    PutFile(ScriptPath, SB.Text);
+  finally
+    SB.Free;
+  end;
+end;
+
 { The media type of a cover type ('jpg', 'png', 'gif', 'webp'). }
 function CoverMediaType(const AExt: string): string;
 begin
@@ -1688,7 +1868,7 @@ begin
         Prop := E.Attr('property');
         Refines := E.Attr('refines');
         if (Prop = 'dcterms:modified') or ((Prop = 'media:narrator') and (W.FNarrator <> '')) or
-          (E.Attr('name') = EPUB_WRITER_META) or ((Length(W.FCoverData) > 0) and SameText(E.Attr('name'),
+          (E.Attr('name') = EPUB_WRITER_META) or (E.Attr('name') = EPUB_STYLE_META) or ((Length(W.FCoverData) > 0) and SameText(E.Attr('name'),
           'cover')) then
           RemoveElement(E)
         else if Prop = 'media:duration' then
@@ -1791,6 +1971,8 @@ begin
     Metas := Metas + '<meta property="dcterms:modified">' + ModifiedNow + '</meta>'#10;
     // what made the book (TEpubBook.WrittenBy): a program can tell its own
     Metas := Metas + '<meta name="' + EPUB_WRITER_META + '" content="' + EpubXmlEscape(W.FWrittenBy) + '"/>'#10;
+    if W.FStyle <> '' then
+      Metas := Metas + '<meta name="' + EPUB_STYLE_META + '" content="' + EpubXmlEscape(W.FStyle) + '"/>'#10;
     // a new cover: its item (below) is the cover for EPUB 2 readers too
     if Length(W.FCoverData) > 0 then
     begin
@@ -1866,6 +2048,9 @@ begin
     if DiffNew then
       Items := Items + '<item id="' + EPUB_DIFFERENCES_ID + '" href="' +
         EpubXmlEscape(EpubRelativeHref(Book.PackagePath, DiffPath)) + '" media-type="application/xml"/>'#10;
+    if ScriptNew then
+      Items := Items + '<item id="' + EPUB_SCRIPT_ID + '" href="' +
+        EpubXmlEscape(EpubRelativeHref(Book.PackagePath, ScriptPath)) + '" media-type="application/xml"/>'#10;
     if CoverPath <> '' then
       Items := Items + '<item id="' + EpubXmlEscape(CoverId) + '" href="' +
         EpubXmlEscape(EpubRelativeHref(Book.PackagePath, CoverPath)) + '" media-type="' +
@@ -2012,6 +2197,7 @@ begin
       end;
       Job.WriteChapters;
       Job.WriteDifferences;
+      Job.WriteSpeeches;
       Job.UpdatePackage(NavPath);
       for I := 0 to FAudioPaths.Count - 1 do
         if (AudioMediaType(FAudioPaths[I]) <> 'audio/mpeg') and (AudioMediaType(FAudioPaths[I]) <> 'audio/mp4') then

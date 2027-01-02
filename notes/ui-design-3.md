@@ -757,3 +757,73 @@ TO SEE (0.0.708, the Shield): two presses within 2 minutes - one row in
 Recall, the second's time; one more after 2 minutes - a second row; OK
 held - the menu and no new row; Recall's newest row is the last short
 press.
+
+### Parts (a play only; BUILT 0.0.880, SEEN on the Shield; CHANGED 0.0.882, COLOURS 0.0.883, CHOSEN 0.0.884; the list worked with OK from 0.0.885, not run)
+
+The owner, 2027-01-02: "that part needs highlighting so they know they have to
+say it - also highlighting the name makes sense" (13:19); "Play speed could
+control how the part you're playing is timed, not the rest" (13:20); "Only
+applies to Plays though so reader needs to know the style" (13:30). Of 880's
+fifth row in Reading mode (15:42): "this is just bad UI design. If you click on
+the play you haven't chosen a part yet but it immediately starts reading ... I'd
+expect that Play starts with Plart selection then start playing. If you've
+already chosen a part then OK, continue. Would also need a way to clear part
+selection do someone else can try - This Play -> Clear part selection for
+example from main library screen. Having said that, once it's started it's fine.
+Allowing multiple people to play parts would also be good as that way "the whole
+family can play"".
+
+1. **A play asks before it begins: "Who are you playing?"** Nothing is heard until
+   it is answered. ONLY a book whose package says style `play` and whose script
+   file names speakers; no other book asks or has a row for it.
+2. The list: **Start** first (hear everyone / 1 part / 3 parts), then each speaker,
+   those with most to say first, "202 speeches, 26 min" beside it. OK on a name
+   shows **a grid of 12 colours** (4 by 3) for that part; the one chosen is then
+   behind the name in the list, and the next person goes on (the owner 15:51:
+   "People may want specific colours so show a colour grid they can select for
+   their part, the name in the list then becomes that colour and next person
+   continues until all done"). A colour taken says whose it is, and may be taken
+   again: A COLOUR IS A PERSON'S, who may have several parts - so up to 12 people,
+   any number of parts. The frame begins on the first colour nobody has. Under the
+   grid of a part taken, one row: "Nobody plays Jack". Back: the list as it was. A
+   colour chosen: the list, on Start - one press for somebody alone, the next
+   person goes down. **Clear everyone** is the last row when somebody has a part
+   (the owner 16:07: "no way to reset players"), one press up from Start.
+   **In the play (Reading > Parts) each change is taken at once** (the owner 16:28:
+   "You should be able to add / remove parts at any time"): the reading goes on from
+   the words it is at; the first row is Done, and a paused play stays paused. OK on Start begins (Play / Pause does nothing over a menu). Start at once =
+   everyone is heard. Back from the list: the page, silent; Play asks again.
+3. **What was chosen is kept for that play** (nobody too) and it does not ask
+   again. Library > This book > **Reset book** makes it ask (and start from its
+   beginning); in the play, Reading > **Parts** shows the list again.
+4. **The parts' words and names are marked pale on every page**, as an actor marks
+   a script. The others are heard, and lit as in any book.
+5. **In a turn of yours the sound waits.** Its text is lit, the cue; then its
+   words one clip at a time, stronger, in the part's colour, whatever Highlight is
+   set to. THE NAME KEEPS ITS MARK, the same before, in and after the turn (the owner
+   16:38: "The part name should not change colour when it is the next "word" ... this
+   should only happen to the text the part is meant to speak"; until 0.0.890 it was
+   lit as the cue). Then the sound goes on after the turn.
+   What two of them say together is one turn.
+   **Each part has the colour chosen for it** (the owner 15:49: "so people know what
+   their colour is") - its marks, its cue and its words, in a dark theme's shades
+   too; kept with the choice. Said together by two people: grey. The black and
+   white e-ink themes have one grey for all and no grid: OK turns a part over, the
+   name tells.
+6. **Speed is your turns' alone** while there is a part; the menu's row says "your
+   part"; the others play at 1x. With no part it is the book's, as before.
+7. Play / Pause, back and next work in a turn. Pausing in one: Play begins it
+   again at the words lit.
+8. Learning and Bedtime put the parts aside; Normal, or Play after them, takes them
+   again. What is kept is not touched.
+9. OPEN: "wait for me" (the play goes on at a key). The order: the Shield, then Roku (the owner 13:31, 13:46), then
+   Vega and Tizen.
+
+### Reset book (every book; BUILT 0.0.887, not run)
+
+The owner, 2027-01-02 16:09: "all books need a reset - just make it reset book for
+all books. For normal books this clears place etc for plays it additionally clears
+part lists". Library > This book > Reset book, on a book with something to forget.
+Asked first (Reset / Keep, on Keep). Forgotten: the place (an audiobook's too),
+Bedtime's bookmarks in it, a play's parts. Kept: the book and its copies, the cover
+chosen, when it was last opened (the library's order).

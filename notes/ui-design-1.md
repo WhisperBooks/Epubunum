@@ -341,7 +341,21 @@ in front, when a library is chosen, when a list arrives:
    drags them too (the wheel as before). BUILT 0.0.665, not seen.
    ReaderTVOS and ReaderVega: no touch screen.
 
-### A window on a desktop
+### Windows: always full screen (DECIDED 2027-01-02 16:32; BUILT 0.0.890, not run)
+
+The owner: "make Windows reader always full screen - the same thing Steam in Big
+Picture does". So no menu bar, tool bar, contents panel or library bar on Windows;
+the pad's menu has what is used, in Big Picture's sizes. The window has no frame and
+is its screen's size before it first shows. A mouse: a cover clicked opens; THE
+RIGHT BUTTON IS THE MENU, on a cover that book's - MINE, as there is nothing else to
+click (in 0.0.606 a right click that went BACK on a page was taken out: "stray clicks
+can mess things up"; this one only shows the menu). The library says "Esc or right
+click for the menu". Ctrl+O and Ctrl+F still work; View > Graphics, View >
+Differences and the menu bar's other rows do not show. EPUBREADER_WINDOW=1 in the
+environment: the window as before, for testing. macOS and Linux desktops: their
+window, as below.
+
+### A window on a desktop (macOS, Linux)
 
 10. **The library has its own bar; the reading controls are not shown
     there.** DECIDED: "The top toolbar has no useful functions for the

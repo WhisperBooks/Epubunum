@@ -349,6 +349,8 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   120 s of a reference text, diagnostics), uHistory (build history and
   estimates), uModels (catalogue, downloads, Core ML encoders),
   uCovers / uCoverPick, uBenchProgress, uMacWindow, EpubBuilder.sh;
+  since zip 875 uBookStyle (the styles a book is built in, Book and Play:
+  notes/book-styles.md; BuilderConsole's too);
   since zip 546 uBookMatch (folders dropped: TBookScan walks them on a
   thread, MatchFind pairs EPUBs with .m4b audiobooks - the rules in its
   header and the builder's README); since zips 788 - 789 LoadQueue takes
@@ -593,6 +595,30 @@ lib/ compiles with Delphi AND FPC (keep compiler differences in small
   freshly built BookManager.exe (Windows Defender / firewall suspected,
   not proved).
 
+## WHERE IT STANDS (2027-01-02 16:45, the end of the plays' session) - READ THIS FIRST
+
+Zips 875 - 891 built by the owner; 16:42, after 891: "OK, that's all good for now".
+- PLAYS: EpubBuilder's style Play (notes/book-styles.md); 23 plays built in E:\Plays\output, each with who speaks when
+  and where the play begins (epubunum-script.xml, notes/drama-and-lines.md).
+- PARTS in the reader (notes/ui-design-3.md, "Parts"): a play asks who is playing before it begins; any number of parts, a
+  colour each from a grid of 12; changed at any time by Reading > Parts; kept with the play. SEEN ON THE SHIELD: the
+  grid, Lane, the name's mark. This book > Reset book for every book (887).
+- THE WINDOWS READER IS ALWAYS FULL SCREEN (890, notes/ui-design-1.md), its right button the menu.
+NEXT, in the owner's order (13:31, 15:41): **ROKU has the parts next** (readerroku; it was part done) - then Vega, Tizen.
+Each reads epubunum-script.xml itself; the rules are ui-design-3.md's.
+THEN, none begun:
+- The Editor / Creator: proof-reading the parts (two names made one, one renamed, the play's start, who reads each) -
+  notes/drama-and-lines.md. His answer to every guess about names. The design note and window are not made.
+- Plays and kidbooks into the Public library once proof-read; collections (notes/collections.md); then the YouTube advert,
+  his shape of 13:33. Earnest, The Proposal and Swan Song have no doubled names.
+- A German play for a tester: Der Baer (notes/drama-and-lines.md). A Midsummer Night's Dream (96.8 %): its log not seen.
+- OFFERED, NOT ANSWERED: names in the full colour; "Jack's first line is in 3 minutes"; "wait for me" at a turn's end;
+  Differences as a debug row now that Windows has no menu bar; Mac and Linux full screen too.
+- THE NEW APPLE TV, iPhone 12 mini and Pi 3 B+ (below, THE TEST DEVICES): the first log before anything is updated.
+- iOS: the build's minimum is 15.0 (Delphi's own); nobody has run it on an iPhone. Vizio OS: web apps, no reader; two people
+  in the US may test.
+- THIS FILE: its "Next, in this order" below is of December and ~55 KB - to be gone through with him and cut.
+
 ## PublicRead - where it stands (2026-12-14 12:42: THE 51 BOOKS ARE ON R2 AND LISTED; the Worker as the cap - zip 800) - READ THIS FIRST FOR PublicRead
 
 2026-12-15 (ZIP 807): library.json HAS 44 BOOKS - the 8 whose sound
@@ -753,7 +779,7 @@ The readers' state is the section below (session 33's, with what zips
   (LibriVox's recordings are public domain; TheLittleRead's years are
   the general rules).
 
-## Where it stands (2026-12-07 15:35, END OF SESSION 33 - the menus one set for every reader; Closing book; covers in place; the Mac's discovery port; BookManager's log) - READ THIS FIRST
+## Where it stands (2026-12-07 15:35, END OF SESSION 33 - the menus one set for every reader; Closing book; covers in place; the Mac's discovery port; BookManager's log) - older than the section above
 
 SESSION 33 (2026-12-07 13:10 - 15:35, two contexts): zips 728 - 741 here;
 nothing in the other repositories. PUSHED by the owner as 144554a (0.0.737;
@@ -794,6 +820,15 @@ NOT CHECKED YET - session 34.
 section 7's rows for 728 - 740 - DONE in zip 760 with its split, and the
 iPad's findings of 2026-12-08 with them.)
 
+THE TEST DEVICES, 2027-01-02 (the owner, 15:05 - 15:11): the old Apple TV and the ROG Ally are traded in. On their
+way: an Apple TV 4K 3rd gen (A2843, 128 GB, Ethernet), an iPhone 12 mini (the first iPhone to try the iOS reader on),
+a Raspberry Pi 3 B+. The Apple TV is the 128 GB one "to see what it reports as available as the 64G one was
+inconclusive", and runs the latest tvOS, so Xcode supports it properly: "letting me do screen grabs etc" (15:18).
+The old one (4K of 2017, tvOS 26.6.1): 1.19 GB
+free of 31.8 GB (so a 32 GB box), the same after apps were deleted (ReaderTVOS's CLAUDE.md, FREE SPACE).
+Note the iOS / tvOS version of each BEFORE it is updated. AMD is still here: the Steam Deck
+and the Steam Machine, and both can run Windows too (the owner, 15:13).
+
 THE APPLE TV IS UNAVAILABLE FOR SEVERAL WEEKS (the owner 2026-12-06
 15:05): nothing is tried on it until he says it is back.
 
@@ -814,6 +849,9 @@ Theme Colours" or "Modify Theme" (asked in 730); the TO SEE lists of 708,
 
 ## Next, in this order
 
+0 u. COLLECTIONS, then PLAYS WITH A PART OF YOUR OWN (the owner 2027-01-02, notes only for now): a library shown in
+   folders, Public's kidbooks and plays in theirs - notes/collections.md; "choose your part" in the reader and videos
+   made with it - notes/drama-and-lines.md's last section. Both wait for him to say when.
 0 t. A STREAMED BOOK OF SOUND SLOW TO START (PicoPanel's handoff 16,
    2026-12-20 - the owner: "book streaming was REALLY slow to start", 78 s
    from a panel; notes/picopanel.md has the four answers). PicoPanel's
@@ -1691,74 +1729,6 @@ where 8 were, none beside the sound.)
 Presto's logs joined - notes/picopanel.md): moved to archive/CLAUDE.028 in
 zip 827.)
 
-## Zip 826 (on top of zip 825): the background stopped as the library comes; the copy's speed in the log
-
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-uStreamBook.pas, notes/picopanel.md, CLAUDE.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-20 15:18: "Picopanel notes/handoff-epubunum.md then
-  fix". The handoff (cb7429a): its 16 grown (a run of 14:38, 823 seen
-  from the panel) and a new 17, PicoPanel's word on what was left open -
-  both in notes/picopanel.md. Nothing in them asks a change of the reader;
-  "fix" taken as the two small things of the Shield's log of 15:03.
-- ShowLibrary's first lines: StreamBackgroundStop(True), a server's book
-  under way dropped, Hold(PREP_QUIET_MS) - when the library is not
-  showing yet. PrepQuiet (DrawLibrary's end) as before.
-- TDownState.FirstDone / FirstMs: DownloadBytes' "(N MB/s)" is of the
-  bytes since the first ones, over the time since; the first line of a
-  fetch has no speed.
-- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2:
-  DownloadBytes' and NewDownState's own text with stand-ins - the Shield's
-  case and a download from nothing (6 checks). ShowLibrary's lines: read
-  only. NOT COMPILED BY DELPHI.
-- TO SEE: the Shield's log, a book left for the library while its copy
-  comes: no "prep: preparing" of a server's book after "library:
-  showing"; "cache: ... N of M MB" with no speed first, a true one after.
-- NOT BUILT, THE OWNER'S TO SAY ("Next" 0 t): the index kept on the
-  device - PicoPanel says (b); the sound asked for when the book's package
-  is known.
-
-## Zip 827 (on top of zip 826): "Select library" is "Library" in every menu of the reader
-
-NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py,
-tools/gen_reader_input.py, demos/EpubReader/src/uReaderMenu.pas,
-uReaderInput.pas, uMain.pas, notes/reader-menu.md, notes/reader-menu.json,
-notes/ui-design-3.md, notes/ui-design-4.md, notes/Web-libraries.md,
-demos/EpubReader/README.md, CLAUDE.md, archive/CLAUDE.028 (new),
-archive/INDEX.md, demos/common/uVersion.pas.
-- THE OWNER 2026-12-21 09:16: "On All Readers menus change the text for
-  "Select library" to "Library"". WORDS ONLY: no row moved, no action
-  changed, no key changed.
-- The tables: gen_reader_menu.py's LINK "Library" (MENU_REVISION 36) and
-  gen_reader_input.py's Controls row "Library" (the page's text only - no
-  LAYOUT_REVISION, the script's own rule; the .vdf files come out as they
-  were and are not in the zip). The three menu files and uReaderInput.pas
-  are the scripts' output, not edited by hand.
-- uMain.pas, the words the tables do not carry: the box's title; the
-  empty library's and Books folders' row; "the menu's Library" / "File >
-  Library..." in the empty library's sentences; the library bar's
-  "Library..."; File's "&Library..." (no other L in File); three log
-  lines ("library: the Library box (which one) - <name> shown").
-  COMMENTS AND NAMES KEEP "Select library" (miSelectLibraryClick,
-  btnLibSelect, ShowLibrarySelect ...): the same row, and so do the notes
-  and zip sections before this one.
-- TWO ROWS OF ONE WORD: the page's menu has had "Library" (LIBRARY - from
-  a page to the library) since 585, on a phone. LINK is in the library's
-  menu only and LIBRARY in the page's only, so no menu shows both - said
-  to the owner.
-- THE OTHER READERS (ReaderTVOS, ReaderVega, the webOS reader) are other
-  repositories: OWED there, from reader-menu.json's revision 36
-  (ui-design 9's table).
-- CLAUDE.md: zips 822 - 825 out to a new archive/CLAUDE.028 (.027 is
-  61 KB); 826 stays, not reported seen yet.
-- SEEN HERE: gen_reader_menu.py --check unchanged x3; gen_reader_input.py
-  run against G3DGames/TSteamAPI's writer - first with nothing changed
-  (the unit came out byte for byte: the writer is the one it was made
-  with), then with the row; both tools (project_check: only FastMM5).
-  NOT COMPILED BY DELPHI.
-- TO SEE: any reader - the library's menu's row and its box's title say
-  Library; an empty Downloaded; a desktop's File menu and library bar;
-  Settings > Controls.
-
 ## THE REWIND (2026-12-24) - zips 828 - 849 are withdrawn; READ THIS BEFORE ANY OF THEIR NUMBERS IS MET
 
 - THE OWNER 2026-12-24 14:53: "This is all very wrong, we need to rewind
@@ -1799,596 +1769,153 @@ archive/INDEX.md, demos/common/uVersion.pas.
   AND RUN in the builds to 849 - but never without the database's lines
   around them: THIS TEXT IS NOT COMPILED BY DELPHI.
 
-## Zip 850 (on top of 9646358, zip 827 - the repository rewound): zip 828 again - a pairing ended at the library is forgotten; the reader's id in the log
+## Zip 880 (on top of zip 879): take a part in a play; a play starts at the play
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/common/uLink.pas,
-demos/EpubReader/src/uStreamBook.pas, uReaderStreams.pas, uReaderPair.pas,
-uMain.pas, notes/picopanel.md, notes/picopanel-early.md (new),
-notes/Link-protocol.md, notes/ui-design-3.md, README.md, CLAUDE.md,
-demos/common/uVersion.pas. ZIP 828's text, as it was (its number in the
-code's comments and the notes stays 828):
-- THE OWNER 2026-12-21 15:45: "read ... handoff-epubunum.md for changes";
-  15:53 "yes" to building what the reply offered. PicoPanel's 1c36c9b: 17
-  added to (build 97: a sound at a book's speed), 18 (a pairing ended at
-  the panel - asked: never ask again with the old token) and 19 (two
-  pairings of one reader - asked: one id for good?), all in
-  notes/picopanel.md with the answers.
-- ONLY A PROOF FORGETS A PAIRING: a 401 "not paired" alone does not (the
-  same 401 answers a wrong proof). uStreamBook: a list refused as "not
-  paired" (StreamNotPaired) drops the session and marks the server
-  (TStreamServer.Doubted). uReaderStreams.Proved: a mark taken
-  (StreamPairDoubted) proves it again. ProofAnswered: refused with
-  LINK_WHY_NO_PAIRING (/info "paired":false) - OnPairingGone, never asked
-  again with the old token (until now every PROOF_RETRY_MS, for good).
-  uLink: LINK_WHY_NO_PAIRING moved to the interface, nothing else.
-- uMain.StreamPairingGone: PairTokensForget (uReaderPair, new - the
-  tokens only; its name and address stay), FReaderLink.SetTokens,
-  FPairEnded (this run): LinkManagerState "not paired - it ended our
-  pairing"; StreamUnpaired pairs it by no ticket by itself. Not kept
-  between runs (no PicoPanel takes tickets; a Delphi BookManager in an
-  account would be paired again by its ticket at the next start).
-- THE READER'S ID IN THE LOG (19): LoadSettings "link: this reader's id
-  <id> (kept in the settings)"; EnsureLinkId "... made now - no settings
-  had one".
-- notes/picopanel.md passed 60 KB: its sections 0 - 11 split out to
-  notes/picopanel-early.md (the table stays). NOTES/LINK-PROTOCOL.MD WAS
-  60.6 KB BEFORE THIS ZIP (61.3 now): OWED a split by subject.
-- SEEN HERE: both tools (project_check: only FastMM5). FPC 3.2.2 on the
-  real text of StreamNotPaired, StreamPairDoubted, TReaderStreams.Proved
-  and ProofAnswered, TfrmMain.StreamPairingGone, LinkManagerState and
-  StreamUnpaired with stand-ins (39 checks: a doubt proves again; no
-  pairing forgets the tokens, its and the site's, keeps the others', the
-  row, no ticket by itself; a wrong proof and an old answer forget
-  nothing); uReaderPair's old tests pass. NOT COMPILED BY DELPHI: the
-  listing thread's lines, uLink's moved const, LoadSettings' and
-  EnsureLinkId's log lines.
-- TO SEE: a panel's "End it" on a reader that is running: "gave no list -
-  not paired; its pairing to be proved again", "refused a call as not
-  paired - its pairing proved again", "holds no pairing with this reader
-  now", "pair: Presto (...) ended our pairing"; its row in Private library
-  "not paired - it ended our pairing" and its code pairs it again. The
-  same at a start (no list line first). The log's first lines: "link:
-  this reader's id ...".
+PACKAGE REBUILD: EpubUnum (lib/Epub.Book.pas, lib/Epub.Writer.pas), for Linux64 as well; EpubUnumFMX
+(fmx/Epub.FMX.View.pas); then dclEpubUnumFMX. ONE .dproj: EpubReader's (uReaderPart added). STEAM REBUILD:
+EpubBuilder, EpubReader. New: demos/EpubReader/src/uReaderPart.pas.
+- THE OWNER 2027-01-02 13:28: "yes, then I'll build everything at once inc package rebuilds". notes/ui-design-3.md, "Take
+  a part", has his words and the rules; only a book of style play with speeches has it (TfrmMain.HasParts).
+- A TURN: FTurn >= 0, the player PAUSED, FTurnAt moved on by TurnTick at FPendingSpeed. Anything that asks where the
+  reading is uses PlaceNow, not FPlayer.Position. StartClip on a clip of the part begins the turn. FTurnDone: a player
+  that still tells a place before the one asked for does not begin the same turn again.
+- THE VIEW: SetPart / PartColor, ranges under both highlights, kept until set again.
+- THE START: PlayBegins (uBookStyle) -> SetPlayStart -> the script file's start -> NarrationStartClip.
+- SEEN HERE (FPC): PlayBegins on his three transcripts: 64.5, 43.8 and 30.4 s. uMain's own methods (StartClip, StopPlaying,
+  tmPlayTimer, the turns) taken out as they are and run with a made player over whole plays: Algernon 216 turns, Jack
+  227 at 0.5x, Lomov 83 at 1.5x, Ivanitch 18 - each turn once, in order, never a sound during one; at most 2 of Jack's
+  words heard, at most 6 of the others' in a play missed. NOT COMPILED BY DELPHI: uMain, Epub.FMX.View, uBuildThread.
+  NOT RUN with a real player, nor drawn.
 
-## Zip 851 (on top of zip 850): zip 829 again - the same books on two servers, read from the one that is on, on desktops too
+## Zip 881 (on top of zip 880): uBuildThread compiles
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-notes/picopanel.md, notes/picopanel-early.md, CLAUDE.md,
-demos/common/uVersion.pas. ZIP 829's text, as it was (THE REWIND above
-says how it was put back; RehomeBooks here is 829's own - the database's
-CopyFor of zip 844 is not in it):
-- THE OWNER 2026-12-22 12:07: "If two servers have identical books then
-  one seems to take precedence (probably the first seen) ... I have two
-  picopanels with the same collection of harry potter books. If one is on
-  then they are visible but turning that one off and the other on shows
-  them as unavailable even though they are on the connected picopanel".
-- READ IN THE CODE: one library entry a book (BookKey), holding one
-  server's address. RehomeBooks moves it to a copy that can be read now -
-  ON TOUCHBUILD ONLY (RefreshBooks, OpenRecent); a desktop's Consider
-  finds the entry by identity and leaves a streamed one alone. So a
-  desktop kept the book on the panel switched off. The phone's way looks
-  right (a panel lost -> OnListChanged -> RefreshBooks -> RehomeBooks).
-- BUILT: RehomeBooks on desktops (RefreshBooks' desktop branch), a
-  server's copies and streamed entries only; OpenRecent looks for another
-  server for a streamed book whose server is away on every platform (a
-  phone's missing file still TouchBuild's); StreamTwinOf a reachable
-  server's copy first. The log: "library: <file> read from <panel> while
-  <panel> is away (<address>)". Both on: it stays where it is.
-- SEEN HERE: pasdoc_check 0, project_check only FastMM5; FPC 3.2.2 on the
-  real text of RehomeBooks and StreamTwinOf with stand-ins, a desktop and
-  a phone (24 checks: A off -> B with its place; A back -> stays on B; B
-  off -> A; both off -> stays; the open book stays; a desktop's own file
-  keeps its rules, a phone's missing file goes to a server as before).
-  NOT COMPILED BY DELPHI.
-- NOT KNOWN: which device the owner saw it on. If it was the Shield the
-  phone's way should have moved it already - its log, from switching one
-  panel off, is wanted.
-- TO SEE: a desktop, the two panels: one on - the books; that one off, the
-  other on - the same books readable, their places kept, the log line.
+NO PACKAGE REBUILD beyond 880's. No .dproj. Files: demos/EpubBuilder/src/uBuildThread.pas, notes/ui-design-3.md.
+- THE FAULT (his compiler, 2027-01-02 13:54: E2003 TEpubWriter, and 21 that follow from it): 879's WriteScript has a
+  TEpubWriter parameter in the class's declaration, and Epub.Writer was in the implementation's uses only. Now in the
+  interface's. A type in a new method's header: look which uses clause has its unit.
 
-## Zip 852 (on top of zip 851): zip 835 again - a TV remote's Back in the library asks to exit
+## Zip 882 (on top of zip 881): a play asks who is playing; several parts; cleared from the library
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-demos/EpubReader/README.md, notes/ui-design-1.md, ui-design-2.md,
-ui-design-4.md, CLAUDE.md, demos/common/uVersion.pas. ZIP 835's text, as
-it was - SEEN on the Shield and the Fire TV in the builds that followed
-it (the notes still say "0.0.835": that build's number). With 850 and 851
-on, uMain differs from the push of 835 (90f24f0) by zip 833's ten hunks
-(uLibrary) and nothing else - compared here:
-- THE OWNER 2026-12-22 16:02: "With Android can you make the Back button
-  in the remote Exit the App asking for Y/N confirmation first - this is a
-  common pattern on Android"; "This should only happen from the Library's
-  main menu". READ AS: the library with no menu over it (the app's top
-  level), an empty library's box too. With the library's MENU open Back
-  closes the menu, as before - said to the owner, his to correct.
-- AskExit, MODE_EXIT_ASK: "Exit EpubReader?" Yes / No, No selected; Back,
-  a tap beside, No: the library again (an empty one's box). Yes:
-  ExitReader, as the menu's Exit. FTV only: a phone's Back as before, a
-  pad's B does nothing in the library as before.
-- The owner's 2026-11-27 trouble (Back held left the app): a held key is
-  one press (TvKeyIgnored), and Back never says Yes.
-- The Remote page's Back row: "Library; exit".
-- SEEN HERE: pasdoc_check 0, project_check only FastMM5. Nothing of it
-  compiled or run.
-- TO SEE, the Shield: Back in a book - the library; Back there - the
-  question; Back - gone; Back, Up, OK - out. Back held - the question, no
-  more.
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubReader, EpubBuilder. Files: demos/EpubReader/src/uMain.pas,
+uReaderPart.pas, uReaderSettings.pas, uReaderMenu.pas and notes/reader-menu.* (generated: tools/gen_reader_menu.py,
+revision 39), demos/EpubBuilder/src/uBuilder.pas, the READMEs, notes/ui-design-3.md, notes/drama-and-lines.md.
+- 881 BUILT (13:58) AND RAN ON THE SHIELD (15:42): "once it's started it's fine". How it was chosen was not: his words and
+  the rules are in notes/ui-design-3.md, "Parts".
+- THE GATE is in btnPlayClick (AutoPlay comes through it): PartsReady - no parts to choose, chosen already, or taken now
+  from what is kept - else ShowParts(True). Anything new that starts a book goes through btnPlayClick too.
+- KEPT: settings key "parts" (TReaderSettings.Parts), a line a play by BookKey, the 200 newest. FPartsSet: chosen for the
+  open play, nobody's too. TakeParts never writes it; PartsChoose and ClearParts do.
+- SEVERAL: PartsTurns joins the speakers' turns in the play's order; said together = one turn.
+- EpubBuilder (his queue of 13:59: "no jobs"): a job saved as done whose book is gone is queued again when a queue file is
+  loaded; not when the queue from last time comes back at the start.
+- THE PARTS ARE PUT RIGHT IN THE EDITOR, not guessed (14:25): notes/drama-and-lines.md.
+- SEEN HERE (FPC, uMain's own methods with a made player): asks first, not again once kept, asks again once cleared; three
+  parts of Earnest (541 turns) and all of The Proposal (223): each turn once, in order, no sound during one. NOT COMPILED
+  BY DELPHI, not drawn.
 
-## Zip 853 (on top of zip 852): zip 842 again - a server that cannot be reached is gone, whatever its announcements say
+## Zip 883 (on top of zip 882): a colour for each part, shown in the list
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/common/uLink.pas,
-notes/Link-protocol.md, CLAUDE.md, demos/common/uVersion.pas. uLink AS IT
-WAS IN THE PUSHES OF 844 AND 845 (fdc9b67), whole - 827's, 828's lines and
-842's; nothing of the database was ever in it. With it TLinkPeer.Answered
-(840's field: when the address asked last answered), which Reached's
-lines use; nothing else reads it now - the log's "(last heard N s ago,
-last answered N s ago)" was uReaderStreams' in 840 and is NOT back (THE
-REWIND above), so "is no longer on the network" says no times. ZIP 842's
-text, as it was - SEEN then on the Fire TV, Windows and the Shield (the
-owner's test below is of 2026-12-22):
-- THE OWNER 17:38: Presto pulled, waited for, ResTouch pulled, waited for;
-  both back; again the other way round. "is no longer on the network":
-    Fire TV  last answered 50, 52, 47, 52 s ago - last heard 12, 11, 13, 13
-    Shield   last answered 13, 12, 13, 12 s ago - last heard 12, 11, 12, 12
-  So the Fire TV went on getting announcements for 34 - 41 s after the
-  last answer. As zip 438's iPad did (13 - 40 s late). What holds them on
-  the Fire TV is not known.
-- TLinkFinder.Reached, called by the watcher (a paired server's address is
-  always watched): not reached WATCH_SILENT (3) times running = out of the
-  list at once, its announcements not believed until it answers. Reckoned:
-  9 - 15 s on both TVs, by how many others are switched off (1.5 s each
-  round for one that does not answer).
-- NOT COUNTED: a refused port, an HTTP error, connected and no answer in
-  time (a busy panel).
-- THE PRICE: a server switched on again is believed when it ANSWERS, not
-  when it announces: up to 2 - 5 s later than the Shield had it.
-- BookManager's finder watches nothing: unchanged. The iOS reader ignores
-  announcements already.
-- NOT COMPILED BY DELPHI. Heard, Reached and Peers run in FPC, uLink's own
-  text (the queue taken out): 9 checks passed.
-- TO SEE: the same test on the Fire TV: "last answered 9 - 15 s ago". A
-  book read or streamed from a PicoPanel: not taken as gone meanwhile.
+PACKAGE REBUILD: EpubUnumFMX (fmx/Epub.FMX.View.pas), then dclEpubUnumFMX. No .dproj. STEAM REBUILD: EpubReader (and
+EpubBuilder at its next: uPadMenu is its too, nothing changed for it). Files: those, demos/EpubReader/src/uMain.pas,
+uReaderPart.pas and uPadMenu.pas, EpubReader's README, notes/ui-design-3.md.
+- THE OWNER 2027-01-02 15:49: "yes, but also add the highlight colour to the part selection menu so people know what
+  their colour is".
+- A name's PLACE in FParts is its colour (PartColour); '' = a place left empty, so that nobody's colour moves when a name
+  is ticked off. TPartTurn.Speaker is that place, -1 = said together.
+- SetPart has a third parameter, a colour a range (the property PartColor is for ranges without one).
+- TPadMenuItem.Swatch / SetSwatch: a patch of colour behind a row's value.
+- SEEN HERE (FPC, as 882): six parts of Earnest, one ticked off: the colours stay, 640 turns in order, one said together,
+  no sound during one. Each colour's contrast with the themes' text worked out: 3.5 and more, as Learning's green. NOT
+  COMPILED BY DELPHI: uMain, uPadMenu, Epub.FMX.View; nothing drawn.
 
-## Zip 854 (on top of zip 853): panels and libraries are two things - link 3
+## Zip 884 (on top of zip 883): each person chooses a colour from a grid
 
-NO PACKAGE REBUILD. No .dproj. Files: notes/Link-libraries.md (new),
-notes/Link-protocol.md, notes/picopanel.md, notes/ui-design-3.md,
-demos/common/uLink.pas, demos/EpubReader/src/uStreamBook.pas,
-uReaderStreams.pas, uMain.pas, demos/common/uVersion.pas, CLAUDE.md. GOES WITH
-PicoPanel's 117 and fpcBookManager's 82: this reader sends nothing to a server
-below link 3 ("needs updating").
-- THE OWNER 2026-12-24: 14:45 "If you switch the SD Cards in the PicoPanels
-  the Panels need re-pairing, this is obviously wrong"; 15:20 "a PicoPanel has
-  an ID and a Nickname ... A Library ... is given an ID ... Cards can now
-  freely be swapped between PicoPanels"; 15:36 no id for no card, copies not
-  worried about, the same books in two panels are two libraries; 15:56 "All
-  readers and panels will be rebuilt according to these specs"; 16:00 "put
-  these in notes in the next zip / Build based on these specs"; 16:01 "Readers
-  will be using SQLite soon, ATM they are JSON"; 16:02 "Delphi BookManager will
-  be deprecated". THE SPEC IS notes/Link-libraries.md.
-- WHAT A BOOKS FOLDER OF A SERVER IS NOW: a SOURCE, bookmanager://LIBRARY@SERVER/
-  (StreamSourceId, StreamLibraryId, StreamServerId). uStreamBook's Servers has a
-  record a server (its connection, no books) and one a source (its books).
-- uReaderStreams.Look: a proved server is asked for /libraries (every 20 s, and
-  at once when its "changes" is another: TLinkPeer.Changes), and only a source
-  whose revision is not ours for /books. OnAdopt for each source; OnLibraries.
-- uMain.StreamLibraries: a server says a library is not in it, and the library
-  can be read in another - its entries are renamed to that source
-  (StreamBookMoved: places kept) and the folder dropped. The last folder of a
-  library stays, faint. Not while a book of it is open. StreamAdopt goes by the
-  library's id; FStreamSeen holds library ids now.
-- 409 "library not here": that source away, the server asked again. Nothing
-  taken off by it.
-- A cached copy is the library's, wherever its card is (CopyFileOf).
-- FOLDERS OF BEFORE (bookmanager://SERVER/) are kept while a book is known by
-  them alone, and nothing is read from them; RehomeBooks moves such a book to
-  the first copy that is there, its place kept; the folder then goes.
-- uLink: LINK_LIBRARIES_VERSION 3, TLinkClient.NeedLink, Library_, Libraries;
-  LinkLibrarySliceProof. LINK_VERSION STAYS 2: the reader's own link panel and
-  EpubBuilder's server are as they were (EpubBuilder's turn is to come).
-  BookManager and EpubBuilder compile against it unchanged, by reading.
-- LEFT AS IT IS: the reader's offers code (/taken, TakeOffers) - no server
-  makes any now; it goes when BookManager does.
-- SEEN HERE: pasdoc_check 0, project_check only FastMM5. FPC 3.2.2 on the real
-  text of the functions above with stand-ins, 44 checks: two cards crossed (the
-  books go with them, places kept, no folder left over), one out, a copy in both
-  panels, a panel off, moved, not proved, the open book, taken off by hand,
-  folders of before. NOT COMPILED BY DELPHI: the threads, the JSON lines,
-  uReaderStreams.
-- TO SEE: the two panels paired (once more: they have new ids); the cards
-  swapped - within some 20 s "library: ... is in <panel> now", "N book(s) moved
-  with their library, their places kept", no pairing asked. A sound playing at
-  the swap stops. Private library's rows: "paired - N books", "paired - no
-  library (no card)".
-- OWED: Link-protocol.md's split (828's word; it grew by 9 lines); EpubBuilder;
-  webOS, Vega, tvOS.
+PACKAGE REBUILD: 883's (EpubUnumFMX, dclEpubUnumFMX), nothing more. No .dproj. STEAM REBUILD: EpubReader, EpubBuilder.
+Files: demos/EpubReader/src/uMain.pas, uReaderPart.pas, uPadMenu.pas, EpubReader's README, demos/EpubBuilder/src/uBookStyle.pas,
+notes/ui-design-3.md, notes/drama-and-lines.md.
+- THE OWNER 2027-01-02 15:51: "People may want specific colours so show a colour grid they can select for their part, the
+  name in the list then becomes that colour and next person continues until all done. What's the max number of parts?" -
+  any number (Cyrano lists 163); 12 colours, a colour being a person's.
+- A PART IS KEPT AS "ALGERNON=3" (PartWith, PartName, PartColourNo); one without a number (882, 883) has its place's.
+  TPartTurn.Colour, -1 = said together by two colours.
+- THE GRID (MODE_PART_HUE): a paint box in the menu's PictureArea, as the pairing code's; the directions are HueMove's while
+  no row is selected (TPadMenu.Select(-1)), OK with none selected is the colour.
+- 883's patch behind the value is now behind the row's text (TPadMenuItem.Swatch); SetSwatch has gone: the list is shown
+  again after each choice.
+- The style Play knows German headings and openings (15:54: "Are there any plays in german (for a tester)").
+- SEEN HERE (FPC, as 882): four parts of Earnest, two in one colour: 594 turns in order, no sound during one; the three
+  transcripts' beginnings as before. NOT COMPILED BY DELPHI: uMain, uPadMenu. The grid and the list: never drawn.
 
-## Zip 855 (on top of zip 854): the libraries' panel opened by itself, and said "getting its books" for ever
+## Zip 885 (on top of zip 884): OK on a name is that name, not Start
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-notes/Link-libraries.md, demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER 2026-12-24 16:57: "Reader issues - keeps trying to read book list
-  from Presto", with the logs of the reader (854, Windows) and both panels (117).
-- IN THE LOG: the lists CAME (16:43:41 9 books, 16:51:10 8 books). After 16:49:02,
-  the ResTouch back and its pairing proved, the library was never drawn again
-  though both panels answered; the same after 16:48:07 until something over the
-  library was closed (16:48:26 "library: showing").
-- READ IN THE CODE: StreamProved calls LinkRefresh, which opened the link panel
-  whenever FMenuMode was still MODE_LINK - it stays that after the panel closes,
-  and FReaderLink is there for the form's life. So once the panel had been used, a
-  panel coming back opened it over the library, unlogged, its row "paired -
-  getting its books" as at the proof's moment; nothing refreshed it when the list
-  came, and the library is not drawn under a menu. OLDER THAN 854 in the code; two
-  panels restarting made it plain.
-- BUILT: LinkRefresh only while the panel shows and its link runs. StreamListChanged
-  refreshes the panel's rows.
-- FOUND ON THE WAY (not in the log): Forget it left the libraries of that server in
-  FStreamSeen as "taken off by hand": paired again they were not listed. LinkForget
-  takes them out; a pairing by the panel's code brings them back whether the link's
-  own server runs or not. A server whose books are taken off says so in its row.
-- bookpanel takes the Delphi BookManager's place (the owner 16:30):
-  notes/Link-libraries.md 10.
-- SEEN HERE: pasdoc_check 0, project_check only FastMM5; FPC on the real text of
-  854's functions and LinkManagerState, 46 checks. NOT COMPILED BY DELPHI.
-- TO SEE: the panel used once and closed, a PicoPanel restarted: nothing opens,
-  the books faint and then readable. Then the two cards swapped.
-- SEEN IN THE LOGS, NOT TOUCHED: the ResTouch's new card said "card can't be
-  written" for 4 s before its library file was made at the second try (16:51:06);
-  a sound's index from the Presto took 9.6 s to open and 18 s to be heard.
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubReader. Files: demos/EpubReader/src/uMain.pas, notes/ui-design-3.md.
+- 882 - 884 BUILT (2027-01-02 16:06). THE FAULT ("Didn't get colour selection"): 882 made PAD_PLAY Start from any row of the
+  parts' list, meant for the Play / Pause key - but PAD_PLAY is OK, Enter and A too. OK on a name began the play with nobody
+  ticked and kept that. Now OK is the row, as in every menu; Play / Pause
+  does nothing over a menu (his rule of 2026-11-27), so Start is its row only.
+- WHY IT WAS NOT SEEN HERE: the test called PartsChoose itself, never PadPress. What a press does is read in PadPress and
+  FormKeyDown before a delivery.
+- A play tried with 882 - 884 has "nobody" kept: Clear part selection, or Reading > Parts.
 
-## Zip 856 (on top of zip 855): a streamed sound whose server goes away is stopped, its place kept, and Play carries on from another copy
+## Zip 886 (on top of zip 885): Clear everyone in the parts' list
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-notes/Link-libraries.md, demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER 2026-12-24 17:27: switched the Presto off while a book played from it,
-  on purpose; "It was possible it would continue from the other copy but no - and
-  that's fair enough". 17:29: "OK + I'll pull power mid-stream again".
-- IN THE LOG (855): the Presto last answered before 17:20:02, "no longer on the
-  network" 17:20:09, nothing at all about the sound; at the close, 17:20:28, "1
-  streamed sound(s) still waiting for the network".
-- WHY, from the code (TFFMpegAPI's lib/FFmpeg.Player.pas, FFmpeg.Media.pas,
-  FFmpeg.AudioOut.pas read): no time limit is set on FFmpeg's reads, so one from a
-  server without power never comes back; the output's Clock never passes what was
-  written, so the place stands still, no error, not Ended. AND THE OTHER WAY: a
-  connection CLOSED (a card pulled, a panel started again) makes av_read_frame
-  fail, which is taken for the end of the file - an audiobook went on to its next
-  file or was "played to its end", its place lost. Not seen, read in the code.
-- BUILT (uMain, every platform): SoundDry - the place stands still 3 s while
-  playing: "waiting for X" in the status line; stopped when its server is known to
-  be gone (StreamReachable of its source), or after 20 s. SoundCutShort - Ended
-  more than 5 s before the file's end is not the end; ending at the same place
-  again is believed. SoundGone - stopped, the player let go of, the place saved,
-  "X has gone - press Play to carry on". ReadElsewhere (Play) - the open book
-  cannot be read where it was: another copy by BookKey, RehomeBooks' rules, opened
-  as from the library. A sound being opened whose server goes: no longer waited
-  for 180 s.
-- NEVER BY ITSELF, never while playing: the owner's rule, Link-libraries.md 8.
-- NOT DONE: Learn to read's single words (a word that never comes says nothing).
-  The thread stuck in FFmpeg's read stays until the program ends (as before): a
-  read timeout is TFFMpegAPI's to add (avformat_open_input is given no options).
-- FOUND ON THE WAY, not touched: a streamed sound is OPENED TWICE -
-  TFFmpegAudioPlayer.Open opens the address, reads its index and closes it, then
-  the feeding thread opens it again. Each start in the log: ~6.5 s "its address
-  open", then ~6.5 s more until it is heard.
-- SEEN HERE: FPC on the real text of the new functions, 30 checks; pasdoc_check 0,
-  project_check only FastMM5. NOT COMPILED BY DELPHI.
-- TO SEE: power off while playing, then Play with the other panel on; a card pulled
-  while an audiobook plays: its place kept.
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubReader. Files: demos/EpubReader/src/uMain.pas, uReaderPart.pas,
+notes/ui-design-3.md.
+- THE OWNER 2027-01-02 16:07 (of 884): "no way to reset players". Reading > Parts was no use with 885's fault; whether
+  Library > This book > Clear part selection was there is NOT KNOWN. Now the list has "Clear everyone" under Start
+  (FPartsFirst: the first speaker's row).
+- A book's key is put in one line (LineKey): a title with a line break in it would never have been found again.
 
-## Zip 857 (on top of zip 856): "has gone" is said in a box, with Carry on
+## Zip 887 (on top of zip 886): Reset book, for every book
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-notes/Link-libraries.md, demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER 2026-12-24 17:40: "wait for what message?" On a desktop 856 said it
-  only in lblStatus: the END of a long line, right of the tool bar's buttons.
-- BUILT: SoundGoneBox (MODE_SOUND_GONE = 30), every platform: what happened, "Your
-  place in the book is kept", Carry on (= Play) and Close. Carry on, or Play, with
-  the server still away and no other copy: the box again, saying that.
-- SoundFailed still says its words in the status line alone on a desktop.
-- SEEN HERE: the FPC checks of 856 again, 31; pasdoc_check 0, project_check only
-  FastMM5. NOT COMPILED BY DELPHI.
-- TO SEE: 856's list.
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubReader. Files: demos/EpubReader/src/uMain.pas, uReaderMenu.pas and
+notes/reader-menu.* (generated, revision 40), tools/gen_reader_menu.py, EpubReader's README, notes/ui-design-3.md.
+- THE OWNER 2027-01-02 16:09: "all books need a reset - just make it reset book for all books. For normal books this clears
+  place etc for plays it additionally clears part lists". In place of 882's Clear part selection; notes/ui-design-3.md's end.
+- In the library only: no book is open there (zip 687), so nothing writes the place back.
+- NOT COMPILED BY DELPHI, not run.
 
-## Zip 858 (on top of zip 857): a streamed sound run dry was never noticed on Windows
+## Zip 888 (on top of zip 887): the parts' list cannot be cleared on the way to Start
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-notes/Link-libraries.md, demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER 2026-12-24 17:42, a picture: "Says it's playing (it's not - pulled
-  plug)". No "waiting for". No log came with it, nor which build it was.
-- WHY, from TFFMpegAPI's lib/FFmpeg.AudioOut.pas: in an underrun WASAPI's buffer is
-  kept full of silence, ReportPlayed is given what was written LESS that padding,
-  and Clock runs on from each report: up to 0.1 s forward and back for ever. 856's
-  SoundDry took more than 0.001 s for moving, so its count began again each time.
-  856's notes said "the place stands still": WRONG on Windows. Its checks had a
-  still place.
-- BUILT: SOUND_DRY_MOVE_S = 0.5.
-- SEEN HERE: FPC, 35 checks, a clock that jitters among them (they fail with
-  0.001); pasdoc_check 0, project_check only FastMM5. NOT COMPILED BY DELPHI.
-- TO SEE: 856's list.
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubReader. Files: demos/EpubReader/src/uMain.pas, notes/ui-design-3.md.
+- THE GRID SEEN ON THE SHIELD (his picture, 2027-01-02 16:14): drawn right. 16:18: "Colour for Jack" is enough; "What's Only
+  hear this part for?" - the row now only for a part taken.
+- "This only appears to work for Algenon, I chose Jack and there was no highlight and the part played": NOT SEEN HERE (Jack's
+  227 turns run in the test). GUESSED, NO LOG YET: 886 put Clear everyone between Start and Jack, the first name - one
+  press up and OK cleared him. Now it is the last row, and a colour chosen leaves the list on Start. The log says what
+  Start took, the first turns and each turn begun: ASK FOR IT if Jack still plays.
 
-## Zip 859 (on top of zip 858): a copy kept was never found again - the sound broken every 26 s
+## Zip 889 (on top of zip 888): parts added and given back while the play goes on
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uStreamBook.pas, uMain.pas,
-demos/common/uVersion.pas, CLAUDE.md. EVERY DELPHI READER, 854 to 858.
-- THE OWNER 2026-12-29 18:49, the Shield's log (858, a book of the Pi5's): "There is a regular
-  gap of well under a second that is noticable".
-- IN THE LOG: 181 times in 78 minutes, 25.6 to 26.0 s apart - the copy kept (294 MB, 14.8 s),
-  "read from this device now", then "streaming ... from Pi5" again, heard 0.45 to 0.71 s
-  late, 10 s, and another copy fetched. Some 56 GB.
-- WHY: 854's CopyFileOf names a copy without the server; FindCopy still hashed the whole
-  address. Written under one name, looked for under another: StreamHasCopy,
-  StreamCachedCopy and StreamDropCopy never found one of a server's books. So also: no
-  kept book read with its server away, and each fetched whole again when played.
-- BUILT: FindCopy takes CopyFileOf's name. StreamCopyWasKept looks for the copy before it
-  touches the sound: not found, the sound goes on from the server and the log says so; a
-  sound streamed again after a copy begins no other.
-- ONE GAP REMAINS, some 0.5 s, 25 s after a book's first Play: the change to the copy (772's).
-- 854 to 858's copies are under the right name: found by this one. Those of before 854 are
-  not: they go as the least used.
-- SEEN HERE: FPC on the real text of SplitSource, CopyFileOf and FindCopy, before and
-  after; pasdoc_check, project_check. NOT COMPILED BY DELPHI.
-- TO SEE: the log says "playing ... from this device's copy of the book" once, and no second
-  "keeping a copy".
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubReader. Files: demos/EpubReader/src/uMain.pas, notes/ui-design-3.md.
+- 888's JACK WAS NO FAULT (the owner 16:28: "My bad - chose wrong part"): he comes in 3 minutes after the start. Lane:
+  "the part name is now highlighted and accented when on the word".
+- "adding a part mid-play doesn't do anything. You should be able to add / remove parts at any time": the list took nothing
+  until Start, and Back from it dropped the change. Now ApplyParts at every change when the play has begun
+  (not FPartsOpening); the first row is Done.
 
-## Zip 860 (on top of zip 859): the change to the kept copy made where it is not heard
+## Zip 890 (on top of zip 889): the Windows reader is always full screen
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uMain.pas,
-notes/ui-audio-only.md, demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER 2026-12-29 18:57: "Any way to stop first gap?"; of 859, 19:01: "One noticable
-  gap after ~25s for new book" (859 RAN: no other).
-- 772 changed the streamed sound to the copy the moment it was in, so that the network
-  may pause (a phone, a Deck). Now the sound heard is left alone (FCopyWaits) and opened from
-  the copy at the first of: Play after a pause, a jump, Learn to read; a new chapter -
-  a book's: when the last words of a document are said, in the silence before the next
-  (the next clip from its start); an audiobook's: at the chapter's mark; its server
-  gone, or the player failing (CopyTakesOver): the copy goes on, no "has gone" box.
-- An audiobook of many files: the next file is opened at its end as ever; nothing to change.
-- So the network stays on until then, the first time a book is played. A book that is ONE
-  document (A Christmas Carol) changes at a pause or a jump only.
-- SEEN HERE: pasdoc_check, project_check.
-- RAN (his Shield's log, 19:05; "No gap"): a new book's copy in after 20 s, the sound left alone.
-- TO SEE: the log's "its sound changes to the copy at ...",
-  then "a new chapter - from this device's copy"; how the chapter's start sounds; the server
-  stopped while it streams: a short gap, and on.
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubReader (Windows). Files: demos/EpubReader/src/uMain.pas, uReaderUtil.pas,
+EpubReader's README, notes/ui-design-1.md.
+- THE OWNER 2027-01-02 16:32: "Can you make Windows reader always full screen - the same thing Steam in Big Picture does".
+- BigScreen (uReaderUtil): Steam's Big Picture, or any Windows run; MenuLayout goes by it. SteamBigPicture is left where it
+  is the Mac's full screen or TSteamAPI's window. What is for "Big Picture's layout" asks BigScreen from now on.
+- CoverScreen: no frame, the screen's bounds, in FormCreate - the Mac's way (uMacWindow, zip 618), so that no window is seen
+  first. CoverCheck looks once it shows, logs both sizes, and takes FMX's FullScreen when they differ.
+- The mouse's right button is the menu (MouseMenu). NOT COMPILED BY DELPHI, not run.
 
-## Zip 861 (on top of zip 860): This book > Technical details...
+## Zip 891 (on top of zip 890): a part's name keeps its colour
 
-NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py, demos/EpubReader/src/uMain.pas,
-uReaderMenu.pas (generated), notes/reader-menu.md, reader-menu.json (generated),
-notes/ui-design-3.md, ui-design-4.md, demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER 2026-12-29 20:28: his words and the page are in notes/ui-design-3.md 5. Menu
-  revision 37: DETAILS, This book's last row - so in an unavailable book's menu too (the
-  table lets a row be in a menu or in its submenu, not both).
-- uMain: FindDetailPlaces (every listed copy with the book's key, and the entry's; what can be
-  read now first), DetailSize, ShowDetails (MODE_DETAILS), ShowDetailPlaces.
-- A server's state is asked of its library's folder: StreamReachable of a BOOK counts a copy
-  kept here, and would have said "available" of a server that is off.
-- LIMITS: a copy is known by the book's identity (BookKey) - another edition of the same title is
-  another book. The Public library's copy only when its list came, or the book was seen in it.
-  A folder chosen in Android's picker: no size.
-- SEEN HERE: FPC on the real text of the four functions with stand-ins (six places, one server
-  off, a cached copy, an audiobook of many files); gen_reader_menu.py --check, pasdoc_check 0,
-  project_check. NOT COMPILED BY DELPHI.
-- TO SEE: the page on the Shield; Back from it and from Locations.
+NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubReader. Files: demos/EpubReader/src/uMain.pas, uReaderPart.pas, the
+README, notes/ui-design-3.md.
+- THE OWNER 2027-01-02 16:38: "The part name should not change colour when it is the next "word" - it currenly goes slightly
+  lighter, this should only happen to the text the part is meant to speak". A turn's lighting begins after the name
+  (TurnText); the name has SetPart's mark only. NOT COMPILED BY DELPHI.
 
-## Zip 862 (on top of zip 861): Technical details - a long value pushed the rows' words out
+## Zip 892 (on top of zip 891): notes only - the handover, and the zips to 879 in the archive
 
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uPadMenu.pas, uMain.pas,
-demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER 2026-12-29 20:56, the Shield's picture (861) of an unavailable book: the values
-  alone, "ate - BookManager 48f525ba-883e-..." cut at its left. 861 RAN otherwise.
-- TPadMenu.Show: the value column was as wide as its widest value, the box or not. Now it
-  leaves the rows' texts their room, never under half the row; a longer value ends in "...".
-- DetailServer: a server not heard since the start by the name kept of it (FLinkNames), else
-  "server 48f525ba".
-- NOT COMPILED BY DELPHI. TO SEE: that page; the other menus as before.
+NO PACKAGE REBUILD. No .dproj. NOTHING TO BUILD (the number in uVersion.pas only). Sections 826 - 879 moved to
+archive/CLAUDE.028 (archive/INDEX.md); WHERE IT STANDS above. THE REWIND's section stays here.
 
-## Zip 863 (on top of zip 862): This book > Book details...
-
-NO PACKAGE REBUILD. No .dproj. Files: tools/gen_reader_menu.py, demos/EpubReader/src/uMain.pas,
-uReaderFiles.pas, uReaderMenu.pas (generated), demos/common/uAudioBook.pas, uVersion.pas,
-notes/reader-menu.md, reader-menu.json (generated), notes/ui-design-3.md, book-details.md,
-CLAUDE.md.
-- THE OWNER 2026-12-29 20:56: his words and the page are in notes/ui-design-3.md 5. Menu
-  revision 38: BOOK_DETAILS, above DETAILS.
-- uReaderFiles: ReadBookDetails (an EPUB: its package read again, PackageDetails - EPUB 2 and 3's
-  ways of saying narrator, series, date, ISBN; an audiobook: its tags), PlainParagraphs,
-  TextPages. uAudioBook: About (ldes, else desc, else the comment).
-- uMain: ReadInfo (the first place FindDetailPlaces says can be read; a thread), ShowInfo
-  (MODE_INFO), ShowInfoText (MODE_INFO_TEXT).
-- LIMITS: an .mp3 book has no synopsis (its comment frames are not read); one of many .mp3 files
-  read by an address has no Length. Nothing is kept: an unavailable book shows title, author,
-  year and genre only.
-- SEEN HERE: FPC on the real text of uReaderFiles' six functions and on uAudioBook: a package
-  of each kind, a real EPUB, an .m4b, the paging. gen_reader_menu.py --check, pasdoc_check 0,
-  project_check. uMain's part NOT RUN; NOT COMPILED BY DELPHI.
-- TO SEE: the log's "book details: ... read in N ms"; Back from the page and from Synopsis; a
-  real book's synopsis.
-
-## Zip 864 (on top of zip 863): 863 did not compile
-
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uReaderSettings.pas, uReaderFiles.pas,
-demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER'S BUILD 2026-12-29 21:11: E2003 Undeclared identifier 'TBookDetails' at uMain's form,
-  every other error after it. uMain uses uReaderFiles in its IMPLEMENTATION only.
-- TBookDetails is uReaderSettings' now, beside TRecentBook. A TYPE OF A FIELD OF uMain's FORM MUST COME
-  FROM A UNIT OF uMain's INTERFACE USES (no check here sees it).
-- IT BUILT, and RAN (the Shield, 21:23): a synopsis read and shown, too long for its box (zip 865).
-
-## Zip 865 (on top of zip 864): a long text's pages fit the box
-
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uPadMenu.pas, uMain.pas, uReaderFiles.pas,
-uLicences.pas, demos/common/uVersion.pas, notes/ui-design-3.md, CLAUDE.md.
-- THE OWNER 2026-12-29 21:24, the Shield's picture: a synopsis' page ran out of the box at the foot,
-  Next page and Back with it. Pages were cut at 700 letters, whatever the text's size.
-- TPadMenu.FitText cuts a text by the box's own measure (Show's sums: KEEP THE TWO THE SAME).
-  uMain: FitPages, ShowTextPage - the synopsis and About's licences. LicencePages and TextPages gone.
-- SEEN HERE: FPC on FitText's real text with a stand-in for the text's layout: nothing lost, every
-  page fits. pasdoc_check 0, project_check. NOT COMPILED BY DELPHI.
-- IT BUILT, and RAN (the Shield, 21:30): four pages, each whole in its box. TO SEE: a licence; a phone's.
-
-## Zip 866 (on top of zip 865): the foot of a long text's pages stands still
-
-NO PACKAGE REBUILD. No .dproj. Files: demos/EpubReader/src/uPadMenu.pas, demos/common/uVersion.pas,
-notes/ui-design-3.md, CLAUDE.md.
-- THE OWNER 2026-12-29 21:30, four pictures: "The footer keeps changine height + position - make
-  them all same layout as 1st". The box was of one height, the text's room as tall as each text.
-- TPadMenu.Show: with NextHeightShare a text's room takes what the box has left.
-- NOT COMPILED BY DELPHI. TO SEE: the four pages of the same synopsis.
-
-## Zip 867 (on top of zip 866): BuilderConsole, EpubBuilder without a window
-
-NO PACKAGE REBUILD. .dproj: EpubBuilder (two units added), BuilderConsole (new); EpubUnum.groupproj.
-STEAM REBUILD: EpubBuilder. Files: demos/BuilderConsole/ (new), demos/EpubBuilder/ (.dpr, .dproj,
-uBuilder, uCalibration; new uBuildThread, uBuildBase), demos/common/uVersion.pas, tools/redist.sh,
-tools/gen_projects.py, README.md, CLAUDE.md.
-- THE OWNER 2026-12-31 09:16: "I'd just need builder as a headless linux"; 09:18: "The WhisperConsole
-  benchmark is flawed"; "the point of a headless builder would be to create our epubs". An hour or
-  two on a rented card.
-- THE SPLIT: the build (TBuildThread and its helpers) from uBuilder into uBuildThread, the reference
-  texts, devices, FFmpeg and queue names into uBuildBase, moved as they were: compared line by line,
-  only headers and uses clauses differ. NO WINDOW CODE IN THOSE TWO.
-- uConsoleBuild: several copies share a queue by a folder <output>.building (CreateDir is the lock; a
-  beat each 15 s, stale after 180 s, renamed aside by the one that takes it). At the queue's end a copy
-  waits for books others hold; one given back without a book is counted as failed, not tried again.
-- setsid, NOT nohup: uQuitSignal installs its own SIGHUP handler over nohup's.
-- No guard of the backends (a mark left by a crash), as EpubBuilder has: copies start together.
-- SEEN HERE: BuilderConsole whole with FPC trunk, RUN on Linux on the processor with whisper.cpp 1.9.6,
-  FFmpeg 8 and a test model: a queue, four copies at once, a killed one, a stopped one (exit 2), going
-  on from the part, books with their overlays. The test model hears nothing: the books' words came
-  from saved transcripts.
-- NOT COMPILED BY DELPHI, neither program; no graphics card here; the signal itself (Stop was
-  called instead), the benchmarks and their power line NOT RUN. TO SEE: EpubBuilder builds and builds a book as before.
-
-## Zip 868 (on top of zip 867): BuilderConsole packed for Linux on Windows
-
-NO PACKAGE REBUILD. No .dproj. Files: tools/builder_pack.py (new), demos/BuilderConsole/README.md,
-notes/Building-distributions.md, demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER 2026-12-31 09:50, of 867's "tools/redist.sh deploy Linux64 ...": "That's not going to work
-  on a Windows build box". A DELIVERY'S COMMANDS ARE FOR HIS WINDOWS PC unless they say otherwise;
-  redist.sh is for Linux and the Mac.
-- builder_pack.py: one .tar.gz of the Linux64 program, redistributable_bin/Linux64 without ROCm (the
-  parts as steam_stage.py reads them), the licences, media/. It sets the executable bits Windows has
-  not, makes sftp's copies links again, and prints the lines for the other machine.
-- THE CUDA PART NEEDS NVIDIA'S DRIVER 580 (redist's read-me).
-- SEEN HERE: run on Linux on a stand-in repository (parts.txt with Windows line ends, a missing
-  library, no CUDA, no media); unpacked, the program's --check ran from it. NOT RUN ON WINDOWS.
-
-## Zip 869 (on top of zip 868): BuilderConsole's benchmark takes a model, no number
-
-NO PACKAGE REBUILD. No .dproj. Files: demos/BuilderConsole/BuilderConsole.dpr, src/uConsoleBuild.pas,
-README.md, demos/common/uVersion.pas, CLAUDE.md.
-- THE OWNER 2026-12-31 10:32: "Pride & Predjudice is a Text Long... the numbers are pointless, should
-  only specify model to use". --benchmark MODEL (base, large-v3-turbo, any ggml-*.bin of the models'
-  folder), always the long text; one line "Score - MODEL on DEVICE: ...". A model that is not there: those
-  that are, listed.
-- 867 BUILT AND RAN on his IdeaPad (Ubuntu 26.04, 10:14 - 10:26): both backends, the scores, the power.
-  Short text, base: Vulkan1 57.5 s, CUDA0 83.2 s, 30 W of 85 on both; 98.4 / 98.2 % of the words. Vulkan0
-  there is the Intel graphics. 4 GB hold ONE copy with turbo (1.6 of 3.6 GB free once loaded).
-- SEEN HERE: FPC; no such model, no text, a run without words (no score, exit 1). The score line itself
-  NOT RUN (no model that hears here). NOT COMPILED BY DELPHI.
-
-## Zip 870 (on top of zip 868 or 869): BuilderConsole has no benchmark
-
-NO PACKAGE REBUILD. No .dproj. Files: demos/BuilderConsole/ (.dpr, src/uConsoleBuild.pas, README.md),
-tools/builder_pack.py, tools/redist.sh, README.md, demos/common/uVersion.pas, CLAUDE.md. GitHub had 868.
-- THE OWNER 2026-12-31 10:33: "should be able to try other models on big GPU e.g. medium.en"; 10:42: "This
-  is benchmarking A Christmas Carol..."; 10:47: "Get rid of benchmark". EpubBuilder's own stay.
-- A test is a book of the queue: --model NAME (any of the folder), --out DIR for each. The BUILT line has
-  the model, the device and the card's power now (median, highest, limit), as the benchmark had.
-- builder_pack.py packs no media/ and prints the line for turbo only.
-- SEEN HERE: FPC; medium.en and large-v2 test models, their alignment heads found (large-v3 NOT); a build that transcribed to
-  its end, its BUILT line. The power NOT SEEN here (no card). NOT COMPILED BY DELPHI.
-
-## Zip 871 (on top of zip 868, 869 or 870): several parts of one book at once
-
-NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubBuilder (uBuildThread). Files: 870's, and
-demos/EpubBuilder/src/uBuildThread.pas.
-- THE OWNER 2026-12-31 12:31, on a rented L40S: "at least ATM we'll only ever want to build one after
-  another". SEVERAL COPIES ARE NOT HOW HE BUILDS: speed is one book's. "next" at 12:56.
-- MEASURED BY HIM (869, L40S, large-v3-turbo): Alice, 2:58:53 of audio, alone: CUDA 88.0x, Vulkan 64.9x, 99.0 %
-  of the words both. Four copies 131x, with NVIDIA's MPS 164x, six 180 - 207x (328 of 350 W, 8 vCPUs busy).
-- TBuildThread.PartsAtOnce (1: as before, the old loop untouched); BuilderConsole --parts N. EpubBuilder does
-  not set it yet. TranscribeAtOnce: a TPartWorker thread per part, each its own TWhisperModel (TWhisper runs
-  one at a time per model); loaded while the first works, while free memory >= 1.5 x what the first took.
-  Parts joined in order as they come; the partial file holds the parts up to the first gap, as before.
-- SEEN HERE: FPC, on the processor, with a model of random weights (it hears the same nonsense each time):
-  1, 3 and 6 at once wrote the same overlays, byte for byte. Stopped, gone on, a part that fails, a book
-  without a language, a file cut short.
-- NOT COMPILED BY DELPHI. NOT RUN ON A GRAPHICS CARD: the gain, the memory check, ggml's backends with several
-  models in one program. TO SEE: Alice with --parts 1, 3, 6 on his laptop, both devices.
-
-## Zip 872 (on top of zip 871): Project Gutenberg's notices are not the book; an .mp3 book's tags in a few KB
-
-NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubBuilder and EpubReader. Files: demos/EpubBuilder/src/uBuildThread.pas,
-demos/EpubReader/src/uStreamBook.pas and uMain.pas, demos/common/uAudioBook.pas and uVersion.pas, CLAUDE.md. GitHub had 871.
-- THE OWNER 2026-12-31 15:12 (picture books, on the Roku): "The first one I tried (random) had the first text
-  being a URL to visit..."; 15:31, with the book (Johnny Crow's Garden): "This is the one that spoke out about
-  URLs to download".
-- THE CAUSE: the LibriVox opening says "... are in the public domain ... gutenberg.org/etext/10469"; the book's
-  file has "[eBook #10469]" before the book and the licence after it, and the aligner matched them: the first
-  clip was the eBook number, at 0:26.6, and five words of the licence had 0:04.9.
-- OwnWords (uBuildThread): the words between "*** START OF THE PROJECT GUTENBERG EBOOK ... ***" and "*** END OF"
-  only are matched; the log says how many were left out. A book without those lines: as before.
-- SEEN HERE (FPC, base.en, real books): 10469, 18155, 17254 begin and end with the book's own words, 10557 as before.
-- BOOKS BUILT BEFORE KEEP IT: they must be built again.
-- THE OWNER 15:22: "Fetching from ResTouch is excritiationgly slow"; 15:23: "I thing it was the mp3s"; logs of
-  both. THE CAUSE: 74 books new to the Shield, read in 7:15. Eight of them .mp3 books of 312 files: 3:53 - each
-  file 512 KB or 1 MB asked for (a picture in every file's tag) for its name, number and length. One .m4b: 49 s,
-  76 blocks = 38 MB, its chapter names lie among the sound. The panel sends 1.2 MB/s, as it always did. Only the
-  FIRST time: the facts are kept.
-- uAudioBook: a tag over 16 KB is walked, its picture passed over (WantedFrames); the first frame looked for in 8 KB,
-  then in 256. AudioFew tells the stream (StreamFewBytes): what is in no block kept is asked for by 16 KB.
-- SEEN HERE (FPC, the reads counted): the same facts, old and new, of .mp3 books with ID3 2.3, 2.4, without a Xing
-  header, the picture first, no picture, damaged ones: 9017 KB became 256 KB for 8 files with an 865 KB
-  picture. An .m4b with 60 names spread: 31.8 MB became 2.5 MB, the names the same.
-- NOT COMPILED BY DELPHI, uStreamBook and uMain not by FPC either. TO SEE: how long the .mp3 books take on the
-  Shield. Two calls a file remain, about 0.15 s each by his log.
-
-## Zip 873 (on top of zip 872): words after a pause; verse in its own spans; a large picture scrolled past
-
-PACKAGE REBUILD: EpubUnum (lib/Epub.Writer.pas) and EpubUnumFMX (fmx/Epub.FMX.View.pas). No .dproj. STEAM REBUILD:
-EpubBuilder and EpubReader. Files: those two, demos/EpubBuilder/src/uBuildThread.pas, demos/common/uVersion.pas, CLAUDE.md.
-- 872 BUILT AND RAN: his logs of 16:18 (49 picture books again, from their saved transcripts, notices left out).
-- THE OWNER 2026-12-31 16:43: "You picked one of the bad ones...", "We also need a way to edit the final ePub to alter
-  the timing for certain passages etc (e.g. JC's Garden)". The editor is NOT here (below, FOR LATER).
-- WORDS LIT EARLY: a word after a pause had the end of the word before it and the pause ("In" at 1:07.1, said at
-  1:08.0). WhisperTrimWordSilence takes quiet off a word's edges only, and this one's edge is not quiet. TrimWords
-  (uBuildThread; the package TWhisper is left as it is): sound of 0.25 s at most, quiet of 0.15 s or more, the
-  rest: it begins after the quiet. MEASURED against wav2vec2's forced alignment, a model that knows nothing of
-  Whisper: of 239 words moved in five books 2 were within 0.15 s before, 214 after.
-- A saved transcript is brought up to date from its audio, once ("word_edges": "after pauses").
-- "Internal error: tagging ... changed its words (6294, was 5425)" - The Golden Goose Book: its style sheet has
-  ".poem span { display: block }" for a verse's lines, so each word's span was a line. Such a document's spans say
-  "display:inline" themselves. Built here.
-- THE OWNER 17:03: "Bedtime stories has large images. When scrolling over an image on shield the text can be
-  off-screen while it slowly scrolls past the image". The scroll was a fifth of the way EACH TICK, so it took as
-  long as twenty frames do, and each frame made the picture smaller anew from its file's size. Now by the clock
-  (over in about 0.3 s, whatever a frame takes), and the picture is kept in the size it is drawn (ScaledPicture).
-- SEEN HERE: the builder's half (FPC, six real books). NOT SEEN: Epub.FMX.View is compiled by nothing here.
-
-## Zip 874 (on top of zip 873): front and back matter nobody read is not lit
-
-NO PACKAGE REBUILD. No .dproj. STEAM REBUILD: EpubBuilder. Files: demos/EpubBuilder/src/uBuildThread.pas,
-demos/EpubBuilder/README.md, demos/BuilderConsole/README.md, demos/common/uVersion.pas, CLAUDE.md. GitHub had 873.
-- 873 BUILT AND RAN, Windows and Linux64: 50 picture books built, The Golden Goose Book among them. It needs the
-  package EpubUnum built for Linux64 AS WELL (Dcp\Linux64): with the Windows one only, BuilderConsole says 873
-  and still fails on that book (his log, 2027-01-01 21:58).
-- THE FAULT (his logs, 2027-01-01 and 02): The Golden Goose Book at 0:36, 44 words of the title page timed while the
-  reader gives LibriVox's address; Night Watch with large-v3-turbo at 14:39:39, 123 and 28 words of the page about
-  the author during the closing credits (large-v3 left them out).
-- THE CAUSE: the aligner (TWhisper) gives words not heard the time between their neighbours when they could have
-  been read in it. It does not look at what WAS heard there.
-- UnreadEdges (uBuildThread; the package is left as it is): in the first and last 1000 words, a stretch of 8 words or
-  more not heard, where other words were heard that sound nothing like it, is not spoken. Words only dropped
-  (nothing heard in their place) stay timed. ONLY THE EDGES: in the middle, another translation or edition read
-  aloud would lose its light.
-- SEEN HERE (FPC, his transcripts, Gutenberg's texts): 44 words out of 15661, none out of 11757, 11, 46, 271, 45. The
-  Night Watch kind on a made-up ending only. uBuildThread itself: NOT COMPILED BY DELPHI, nor whole by FPC.
-- BOOKS BUILT BEFORE KEEP IT: built again from the saved transcript, in a second.
-- MEASURED BY HIM, 2027-01-01, RTX 5090 laptop (175 W), Ubuntu 26.04, 873: 48 picture books, 34:00 of audio in 16:11
-  (126x), --parts 6, turbo, Vulkan. Night Watch, 14:41:29: turbo --parts 6 5:06 on CUDA and on Vulkan, --parts 8
-  5:06; large-v3 --parts 4 14:03 on CUDA, 17:28 on Vulkan (Windows, one part, 2026-11: 39:20 and 29:16).
-- OFFERED, not answered: --parts for EpubBuilder's window too.
-
-Last number used: 874
+Last number used: 892

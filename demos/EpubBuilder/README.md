@@ -45,7 +45,7 @@ The menu bar has **File** only: **Settings...** and **Exit**. "Settings >"
 in this text is **File > Settings...**: the Settings page of the menu
 that Big Picture uses, over the window - Model (with Download every
 model), Re-calibrate and Diagnostics (this model, every model), Device,
-Language, Power, Lowest acceptable speed, Chapters of a file, Use a
+Language, Style, Power, Lowest acceptable speed, Chapters of a file, Use a
 saved transcript (this build only), Window GPU (Windows), Dark mode,
 Expert mode, Output, the Books / Audio / Output folders, the Models
 folder (not in Steam builds), Calibration results, Build
@@ -56,8 +56,8 @@ Picture.
 
 **Settings...** (the window's button) opens the same page; the line on
 the window says what is set - the model, the device, the language, the
-power, and what is not as usual (a file's chapters not parts, USING THE
-SAVED TRANSCRIPT). In Big Picture the pad's menu has all of these, and
+power, and what is not as usual (a style other than Book, a file's
+chapters not parts, USING THE SAVED TRANSCRIPT). In Big Picture the pad's menu has all of these, and
 the window shows the progress and the last message only.
 
 For the calibration and the diagnostics (below), the **reference texts**
@@ -558,6 +558,37 @@ where any code Whisper knows can be written). `und`, `mul` and `zxx`
 in a book count as no language (Whisper detects it). The log says
 `Language: en, chosen in the builder (the book says ...)`.
 
+## Style
+
+What the builder does with words of the book that were not heard depends on
+the kind of book, so a book is built in a **style**, chosen in Settings:
+
+- **Book** (the usual one): such a word was most likely read and only missed
+  by Whisper. It gets the time between the heard words on both sides of it.
+- **Play**: speakers' names ("JACK.") and stage directions ("[Languidly.]")
+  that were not heard were not read, so they are not lit. A name somebody
+  says just before it is printed ("honoured Natalya Stepanovna? NATALYA
+  STEPANOVNA. Well, ...") lights where he says it. In a recording that reads
+  the names out - at least half of them - they light as any other word.
+
+The names are found by the book's layout: in capitals at the start of a
+paragraph or line, or, in a book that has them another way ("Mar."), what
+begins many paragraphs. Directions are what is in brackets, paragraphs all in
+italics, and those that begin "Enter" or "Exit". The log's STYLE lines say how
+many there are and how many were not read; the figures, the longest stretches
+and the differences are then of the speeches.
+
+A play's book also says who speaks when (`epubunum-script.xml` in it), for a
+reader that lets you take a part; the log's "Who speaks" line names those with
+most to say, with their speeches and their time.
+
+The style goes back to Book for every new book and is kept with a queued job
+(`"style": "play"` in the queue file). It is never changed by the builder: a
+Book that looks like a play only gets a line in the log saying so. A book
+built before is built again in another style from its saved transcript, in
+seconds. The style is written into the book (`<meta name="epubunum:style"
+content="play"/>`; none for Book).
+
 ## Folders
 
 EpubBuilder works with three folders: books (the EPUBs to read along),
@@ -940,7 +971,7 @@ adds a new job. Update job is off for the job running, and after Remove,
 Up or Down until a job is clicked again. **Save...** writes the queue to a JSON file
 and **Load...** adds the jobs of one, so a list of books can be prepared
 and run later. Loading asks nothing, so it says what it did in the log: a
-job saved as done is not queued (the book is built),
+job saved as done is not queued (the book is built) unless its book is gone,
 a job whose output is its own book, or whose output a job of the queue
 writes already, is left out; a job whose output is there already is added
 with a note that it will be replaced. A queue file made elsewhere - by
@@ -1097,7 +1128,7 @@ row, returns:
 - **Model**: a list of every model - installed, or its size to download
   (choosing one not installed asks to download it; turbo is a good
   first choice);
-- **Device**, **Language**, **Power**, **Lowest acceptable speed**,
+- **Device**, **Language**, **Style**, **Power**, **Lowest acceptable speed**,
   **Chapters of a file are parts**: left / right change them;
 - **Re-calibrate (this model)**, **Re-calibrate every model**, **Diagnostics
   (this model)**, **Diagnostics (every model)**;

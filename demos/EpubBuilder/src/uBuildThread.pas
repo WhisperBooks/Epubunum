@@ -14,10 +14,11 @@ interface
 
 uses
   System.SysUtils, System.Classes, System.SyncObjs,
-  // TEpubDifferenceKind
-  Epub.Book,
+  // TEpubDifferenceKind, TEpubBook; TEpubWriter
+  Epub.Book, Epub.Writer,
   FFmpeg.API,
-  Whisper.Types, Whisper.API, Whisper.Core, Whisper.Words, Whisper.Align, Whisper.AudioSet;
+  Whisper.Types, Whisper.API, Whisper.Core, Whisper.Words, Whisper.Align, Whisper.AudioSet,
+  uBookStyle;
 
 type
   { The figures of one build, for the queue's report (filled by the
@@ -176,6 +177,11 @@ type
     FPriorSeconds: Double;
     { Backing field of @link(CoverChoice). }
     FCoverChoice: string;
+    { Backing field of @link(Style). }
+    FStyle: TBookStyle;
+    { A play: where it begins on the joined time line, the aligner's units
+      (PlayBegins; -1 = not known). }
+    FPlayBegins: Int64;
     { The diagnostic switches this build runs with (BuildDiagnostics; '' =
       none). With any, no saved or part-way transcript is read or kept:
       every diagnostic build transcribes all of the audio and leaves the
@@ -285,6 +291,34 @@ type
     function TranscribeAtOnce(AAudio: TWhisperAudioSet; AModel: TWhisperModel; const ACP: TWhisperContextParams;
       AFreeBefore: UInt64; AParams: TWhisperParams; ADone: Integer; ARunStarted: TDateTime;
       var AResult: TWhisperTranscription): Integer;
+    { The style's rules over the aligner's result (ApplyBookStyle), said in
+      the log. With bsBook nothing is changed; the log says so when the book
+      reads like a play.
+      @param(ABook  the book)
+      @param(ASplit  the aligner's book words)
+      @param(AWordOf  the book's word each of them is of)
+      @param(AWords  the transcript)
+      @param(AAligned  the aligner's result, changed here)
+      @param(AStats  its figures, kept in step)
+      @param(AShown  AAligned for the figures, the longest stretches and the
+        differences: a name or direction nobody read is none of them)
+      @param(AShownStats  AStats for the figures, without them)
+      @param(AMarks  what each word of the book is (empty with bsBook))
+      @param(AFacts  who speaks in it) }
+    procedure StyleWords(ABook: TEpubBook; const ASplit: TWhisperStringArray; const AWordOf: TWhisperIndexArray;
+      const AWords: TWhisperWordArray; var AAligned: TWhisperAlignedWordArray; var AStats: TWhisperAlignStats;
+      out AShown: TWhisperAlignedWordArray; out AShownStats: TWhisperAlignStats; out AMarks: TScriptMarks;
+      out AFacts: TScriptFacts);
+    { Who speaks when, into the book (TEpubWriter.AddSpeech) and the log.
+      @param(AWriter  the book being written; its audio files are added)
+      @param(AMarks  StyleWords')
+      @param(AFacts  StyleWords')
+      @param(ANumbers  the book's word of each word given to the aligner)
+      @param(ATimes  their times)
+      @param(AJoined  how each got its time) }
+    procedure WriteScript(AWriter: TEpubWriter; const AMarks: TScriptMarks; const AFacts: TScriptFacts;
+      const ANumbers: TWhisperIndexArray; const ATimes: TWhisperFileTimeArray;
+      const AJoined: TWhisperAlignedWordArray);
     { TranscribeAtOnce: ends the runs of all its threads. }
     procedure CancelParts;
     { A benchmark's score (Summary's Bench* fields): the book words
@@ -335,6 +369,9 @@ type
     { The cover chosen ('' automatic, 'book', 'audio', a picture's path):
       set before Start. }
     property CoverChoice: string read FCoverChoice write FCoverChoice;
+    { The style the book is built in (uBookStyle; bsBook, the default: as
+      every book was before there were styles): set before Start. }
+    property Style: TBookStyle read FStyle write FStyle;
     { Set before Start: a benchmark's build (Benchmark Lite / Full). No
       saved or part-way transcript is read or kept (every benchmark
       transcribes all of its audio), and each part long enough is
@@ -408,7 +445,7 @@ implementation
 
 uses
   System.Math, System.StrUtils, System.DateUtils, System.IOUtils, System.Character, System.Generics.Collections,
-  Epub.Zip, Epub.Layout, Epub.Writer, Epub.Mobi,
+  Epub.Zip, Epub.Layout, Epub.Mobi,
   Whisper.Audio,
   uDebugLog, uVersion, uMachine, uEpubUnum, uCovers, uBuildBase;
 
@@ -2396,18 +2433,158 @@ begin
   end;
 end;
 
+procedure TBuildThread.StyleWords(ABook: TEpubBook; const ASplit: TWhisperStringArray;
+  const AWordOf: TWhisperIndexArray; const AWords: TWhisperWordArray; var AAligned: TWhisperAlignedWordArray;
+  var AStats: TWhisperAlignStats; out AShown: TWhisperAlignedWordArray; out AShownStats: TWhisperAlignStats; out AMarks: TScriptMarks;
+  out AFacts: TScriptFacts);
+var
+  Split: TScriptMarks;
+  Report: TBookStyleReport;
+  I, First, Last, Silent: Integer;
+begin
+  AShown := AAligned;
+  AShownStats := AStats;
+  AMarks := nil;
+  FPlayBegins := -1;
+  AFacts := Default(TScriptFacts);
+  if FBenchmark then
+    Exit;
+  if FStyle = bsBook then
+  begin
+    // a word in the log only: whatever goes wrong here is no matter of the
+    // build's
+    try
+      MarkScript(ABook, AFacts);
+      if LooksLikePlay(AFacts) then
+        Log(Format('This book looks like a play (%d speakers'' names): built in the style "%s", names nobody ' +
+          'reads are not lit. It is built as a %s, as asked.', [AFacts.Names, BOOK_STYLES[bsPlay].Title,
+          BOOK_STYLES[FStyle].Title]));
+    except
+      on E: Exception do
+        DebugLog('looking for speakers'' names: ' + E.Message);
+    end;
+    Exit;
+  end;
+  AMarks := MarkScript(ABook, AFacts);
+  SetLength(Split, Length(AWordOf));
+  for I := 0 to High(AWordOf) do
+    Split[I] := AMarks[AWordOf[I]];
+  Report := ApplyBookStyle(FStyle, ASplit, Split, AAligned, AStats);
+  Log('');
+  Log(Format('STYLE - %s: %d speakers'' names and %d stage directions in what was read',
+    [BOOK_STYLES[FStyle].Title, Report.Names, Report.Directions]));
+  if Report.Names = 0 then
+    Log('  No speakers'' names were found: is this a play, with the names before the speeches?')
+  else if Report.NamesRead then
+    Log('  The names are read out in this recording: lit as any other word')
+  else
+    Log(Format('  Names not read, so not lit: %d (%d of them had taken the same name said beside them)',
+      [Report.NamesUnlit, Report.NamesGivenBack]));
+  Log(Format('  Directions not read, so not lit: %d', [Report.DirectionsUnlit]));
+  FPlayBegins := PlayBegins(Split, AAligned, AWords);
+  if FPlayBegins >= 0 then
+    Log('  The play begins at ' + WhisperTimeToStr(FPlayBegins) + ', after the recording''s opening: a reader starts ' +
+      'there');
+  // the figures are of what should have been heard; front and back matter
+  // (LogResults: before the first word heard and after the last) is counted
+  // whole, names and all
+  First := 0;
+  while (First <= High(AAligned)) and not (AAligned[First].Match in [wamExact, wamSimilar]) do
+    Inc(First);
+  Last := High(AAligned);
+  while (Last > First) and not (AAligned[Last].Match in [wamExact, wamSimilar]) do
+    Dec(Last);
+  AShown := Copy(AAligned, 0, Length(AAligned));
+  AShownStats := AStats;
+  Silent := 0;
+  for I := First to Last do
+    if (Split[I].Part <> spSaid) and (AShown[I].Match = wamNotSpoken) then
+    begin
+      AShown[I].Match := wamNone;
+      Inc(Silent);
+    end;
+  Dec(AShownStats.NotSpoken, Silent);
+  Inc(AShownStats.Punctuation, Silent);
+end;
+
+procedure TBuildThread.WriteScript(AWriter: TEpubWriter; const AMarks: TScriptMarks; const AFacts: TScriptFacts;
+  const ANumbers: TWhisperIndexArray; const ATimes: TWhisperFileTimeArray;
+  const AJoined: TWhisperAlignedWordArray);
+const
+  { Speakers named in the log, those with most to say first. }
+  NAMED_MOST = 12;
+var
+  Stretches: TScriptStretchArray;
+  Names: TWhisperStringArray;
+  Who: TStringList;
+  Seconds: array of Double;
+  Speeches, Last: array of Integer;
+  I, K, N, Best: Integer;
+  Line: string;
+begin
+  if Length(AMarks) = 0 then
+    Exit;
+  Stretches := SpeechStretches(AMarks, ANumbers, ATimes, AJoined);
+  Who := TStringList.Create;
+  try
+    for I := 0 to High(Stretches) do
+    begin
+      Names := SpeakerNames(AFacts, Stretches[I].Speaker);
+      for K := 0 to High(Names) do
+      begin
+        AWriter.AddSpeech(Names[K], Stretches[I].Speech, Stretches[I].FileIndex, Stretches[I].Start,
+          Stretches[I].Stop, Stretches[I].NameWord, Stretches[I].NameWords);
+        N := Who.IndexOf(Names[K]);
+        if N < 0 then
+        begin
+          N := Who.Add(Names[K]);
+          SetLength(Seconds, N + 1);
+          SetLength(Speeches, N + 1);
+          SetLength(Last, N + 1);
+          Seconds[N] := 0;
+          Speeches[N] := 0;
+          Last[N] := 0;
+        end;
+        Seconds[N] := Seconds[N] + Stretches[I].Stop - Stretches[I].Start;
+        if Last[N] <> Stretches[I].Speech then
+          Inc(Speeches[N]);
+        Last[N] := Stretches[I].Speech;
+      end;
+    end;
+    Line := '';
+    for I := 1 to Min(NAMED_MOST, Who.Count) do
+    begin
+      Best := 0;
+      for N := 1 to Who.Count - 1 do
+        if Seconds[N] > Seconds[Best] then
+          Best := N;
+      if Line <> '' then
+        Line := Line + ', ';
+      Line := Line + Format('%s %d (%s)', [Who[Best], Speeches[Best], WhisperTimeToStr(Round(Seconds[Best]) * 100)]);
+      Seconds[Best] := -1;
+    end;
+    if Who.Count > NAMED_MOST then
+      Line := Line + Format(' and %d more', [Who.Count - NAMED_MOST]);
+    Log(Format('Who speaks: %d speaker(s) - speeches and time: %s', [Who.Count, IfThen(Line = '', 'none', Line)]));
+  finally
+    Who.Free;
+  end;
+end;
+
 procedure TBuildThread.Execute;
 var
+  Marks: TScriptMarks;
+  Facts: TScriptFacts;
   Book: TEpubBook;
   FF: TFFmpegLibrary;
   Audio: TWhisperAudioSet;
   Given, Split: TWhisperStringArray;
-  Numbers, Map: TWhisperIndexArray;
+  Numbers, Map, WordOf: TWhisperIndexArray;
   R: TWhisperTranscription;
   Parts: TWhisperAudioPartArray;
   OwnFirst, OwnLast: Integer;
-  Aligned, Joined: TWhisperAlignedWordArray;
-  Stats: TWhisperAlignStats;
+  Aligned, Shown, Joined: TWhisperAlignedWordArray;
+  Stats, ShownStats: TWhisperAlignStats;
   Times: TWhisperFileTimeArray;
   Files: TStringList;
   Writer: TEpubWriter;
@@ -2564,12 +2741,16 @@ begin
       if N > 0 then
         Log(Format('Something else was read in the place of %d words at the front or back of the book: not timed',
           [N]));
+      SetLength(WordOf, Length(Split));
+      for I := 0 to High(Split) do
+        WordOf[I] := Numbers[Map[I]];
+      StyleWords(Book, Split, WordOf, R.Words, Aligned, Stats, Shown, ShownStats, Marks, Facts);
       Joined := WhisperJoinAligned(Aligned, Map, Length(Given));
-      LogResults(Stats, Length(R.Words), Split, Aligned, WhisperAlignRegions(Aligned, REGION_MIN_WORDS));
+      LogResults(ShownStats, Length(R.Words), Split, Shown, WhisperAlignRegions(Shown, REGION_MIN_WORDS));
       if FBenchmark then
         ScoreBenchmark(Aligned, Parts)
       else if FDiagnostic = '' then
-        WriteDifferences(Split, Aligned, R.Words, Parts);
+        WriteDifferences(Split, Shown, R.Words, Parts);
       Files := WhisperPartFiles(Parts);
       Times := WhisperWordFileTimes(Joined, Parts, Files);
       Progress(93);
@@ -2580,6 +2761,9 @@ begin
       Writer := TEpubWriter.Create(Book);
       // marked as ours: choosing this book again is warned about
       Writer.WrittenBy := 'EpubBuilder';
+      // for the readers: how it was built
+      if FStyle <> bsBook then
+        Writer.Style := BOOK_STYLES[FStyle].Name;
       // the cover: the user's from the Covers folder, else the audiobook's
       // when the book has none or a picture no cover is shaped like (The
       // Sword of Shannara's MOBI: Word 2000's logo, 680 x 510)
@@ -2621,6 +2805,16 @@ begin
       end;
       for I := 0 to High(Times) do
         Writer.AddWord(Numbers[Times[I].Word], Times[I].FileIndex, Times[I].StartTime, Times[I].EndTime);
+      WriteScript(Writer, Marks, Facts, Numbers, Times, Joined);
+      if (Length(Marks) > 0) and (FPlayBegins >= 0) then
+      begin
+        K := High(Parts);
+        while (K > 0) and (FPlayBegins < Round(Parts[K].Offset * WHISPER_TICKS_PER_SECOND)) do
+          Dec(K);
+        if (K >= 0) and (Files.IndexOf(Parts[K].FileName) >= 0) then
+          Writer.SetPlayStart(Files.IndexOf(Parts[K].FileName), Parts[K].Start + FPlayBegins /
+            WHISPER_TICKS_PER_SECOND - Parts[K].Offset);
+      end;
       Log(Format('Writing %s ...', [FOutFile]));
       Status('Writing the book (the audio is copied in) ...');
       Writer.SaveToFile(FOutFile);

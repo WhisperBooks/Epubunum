@@ -21,7 +21,7 @@ interface
 uses
   System.SysUtils, System.Classes,
   Whisper.Types,
-  uBuildThread;
+  uBookStyle, uBuildThread;
 
 type
   { One book of a queue. }
@@ -40,6 +40,8 @@ type
     Language: string;
     { The cover: '', 'book', 'audio' or a picture's path. }
     Cover: string;
+    { The style it is built in (uBookStyle). }
+    Style: TBookStyle;
     { Chapters of a file are parts. }
     Chapters: Boolean;
     { Use a saved transcript when it fits. }
@@ -70,6 +72,10 @@ type
     FOutFolder: string;
     { Backing field of @link(PartsAtOnce). }
     FPartsAtOnce: Integer;
+    { A style was given for every book (SetStyle), ... }
+    FStyleGiven: Boolean;
+    { ... this one. }
+    FStyle: TBookStyle;
     { Asked to stop. }
     FStop: Boolean;
     { The build that runs (nil = none). }
@@ -123,6 +129,10 @@ type
       another copy; then waits for those, and builds one whose copy ended.
       @returns(the exit code: 0 = none failed, 1 = some did, 2 = stopped) }
     function Build(const AJobs: TArray<TConsoleJob>): Integer;
+    { The style for every book, whatever the queue says.
+      @param(AName  its name; '' = the queue's)
+      @raises(Exception when no style has that name) }
+    procedure SetStyle(const AName: string);
     { Ends the build that runs; the parts transcribed are kept. }
     procedure Stop;
     { Parts of a book transcribed at once (TBuildThread.PartsAtOnce). }
@@ -132,7 +142,13 @@ type
 implementation
 
 uses
+  {$IF Defined(POSIX)}
+  // RenameFile's inline body expands only with it (H2443)
+  Posix.Stdio,
+  {$ENDIF}
   System.Math, System.StrUtils, System.DateUtils, System.IOUtils, System.JSON,
+  // TJSONArray's inline getters expand only with it (H2443)
+  System.Generics.Collections,
   FFmpeg.API,
   Whisper.API, Whisper.Core,
   uDebugLog, uVersion, uMachine, uGpuPower, uBuildBase;
@@ -222,6 +238,13 @@ begin
   Flush(Output);
   if FBookLog <> nil then
     FBookLog.Add(AText);
+end;
+
+procedure TConsoleBuilder.SetStyle(const AName: string);
+begin
+  FStyleGiven := AName <> '';
+  if not FindBookStyle(AName, FStyle) then
+    raise Exception.CreateFmt('no style is called "%s": --style takes one of %s', [AName, BookStyleNames]);
 end;
 
 procedure TConsoleBuilder.Stop;
@@ -359,6 +382,7 @@ begin
   Result.Language := ALanguage;
   Result.Chapters := True;
   Result.Reuse := True;
+  Result.Style := FStyle;
   Asked := IfThen(FModel = '', BENCH_DETAILED_MODEL, FModel);
   Result.Model := ModelFile(Asked);
   CheckJob(Result, Asked);
@@ -413,6 +437,13 @@ begin
       J.TryGetValue<Boolean>('chapters', Job.Chapters);
       J.TryGetValue<Boolean>('useSavedTranscript', Job.Reuse);
       J.TryGetValue<string>('language', Job.Language);
+      Text := '';
+      J.TryGetValue<string>('style', Text);
+      if FStyleGiven then
+        Job.Style := FStyle
+      else if not FindBookStyle(Text, Job.Style) then
+        Say(Format('%s: no style is called "%s" (%s): built as a %s', [Job.Title, Text, BookStyleNames,
+          BOOK_STYLES[Job.Style].Title]));
       J.TryGetValue<string>('cover', Job.Cover);
       if (Job.Cover <> '') and (Job.Cover <> 'book') and (Job.Cover <> 'audio') then
       begin
@@ -458,6 +489,8 @@ begin
     else
     begin
       State := 'to build with ' + ExtractFileName(AJobs[I].Model);
+      if AJobs[I].Style <> bsBook then
+        State := State + ', style ' + BOOK_STYLES[AJobs[I].Style].Title;
       if TDirectory.Exists(AJobs[I].Output + CLAIM_SUFFIX) then
         State := State + ' (held by a copy, or left by one that ended)';
       Inc(Ready);
@@ -555,6 +588,7 @@ begin
   end;
   try
     FBuild.CoverChoice := AJob.Cover;
+    FBuild.Style := AJob.Style;
     FBuild.PartsAtOnce := FPartsAtOnce;
     FPercent := 0;
     FAudio := 0;
@@ -627,7 +661,6 @@ var
 begin
   Built := 0;
   Failed := 0;
-  Held := 0;
   There := 0;
   Audio := 0;
   Began := Now;
